@@ -337,6 +337,51 @@ $$;
 revoke execute on function public.admin_publish_car_release(text, text, text, text, text, smallint, bigint, boolean) from public, anon;
 grant execute on function public.admin_publish_car_release(text, text, text, text, text, smallint, bigint, boolean) to authenticated;
 
+-- An expiring release that a chain still needs tells the release publishers, so a chain never strands cars silently: called by
+-- update_check (the cars ask every few hours), at most one notification per release per week.
+alter table public.notifications drop constraint if exists notifications_kind_check;
+alter table public.notifications add constraint notifications_kind_check
+  check (kind in ('station_failure', 'comment', 'reaction', 'vehicle_trip', 'vehicle_service', 'car_rollback', 'car_charge_draft',
+                  'car_beta_request', 'car_beta', 'car_guest_mode', 'car_chain_expiring'));
+
+create or replace function public.car_notify_expiring_chains()
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = public
+as $$
+declare
+  r record;
+begin
+  -- the releases of a live step's chain that expire within 30 days, unless a later fully contained release replaces the step
+  for r in
+    select distinct k.serial, k.expires_at
+      from public.car_releases s
+     cross join lateral public.car_release_chain(s.serial) k
+     where s.after_serial is not null and s.expires_at > now()
+       and not exists (select 1 from public.car_release_chain(s.serial) w where public.car_release_withdrawn(w.serial))
+       and k.expires_at < now() + interval '30 days'
+       and not exists (select 1 from public.car_releases f
+                        where f.serial > s.serial and f.after_serial is null and not f.is_kill and f.expires_at > now()
+                          and not public.car_release_withdrawn(f.serial) and (s.channel = 'beta' or f.channel = 'stable'))
+  loop
+    insert into public.notifications (user_id, kind, title)
+    select p.user_id, 'car_chain_expiring',
+           left(format('La versión %s del auto %s el %s y hay pasos que la necesitan: publicá una versión completa (serial %s)',
+                       r.serial, case when r.expires_at <= now() then 'venció' else 'vence' end,
+                       to_char(r.expires_at at time zone 'America/Montevideo', 'DD/MM'), r.serial), 200)
+      from public.car_release_publishers p
+     where public.is_active_moderator(p.user_id)
+       and not exists (select 1 from public.notifications n
+                        where n.user_id = p.user_id and n.kind = 'car_chain_expiring'
+                          and n.title like '%(serial ' || r.serial || ')' and n.created_at > now() - interval '7 days');
+  end loop;
+end;
+$$;
+
+revoke execute on function public.car_notify_expiring_chains() from public, anon, authenticated;
+
 -- 5. update_check ----------------------------------------------------------------------------------------------------------------
 
 -- As 0059, and: records applied / accepts_after; returns EVERY live release of the car's channels (the Edge Function chooses),
@@ -394,6 +439,12 @@ begin
          last_line = coalesce(excluded.last_line, s.last_line), serial = coalesce(excluded.serial, s.serial),
          applied = excluded.applied, accepts_after = excluded.accepts_after,
          checked_at = now(), updated_at = now();
+
+  begin
+    perform public.car_notify_expiring_chains();
+  exception when others then
+    null;                                                          -- a notification problem never blocks the check
+  end;
 
   select coalesce(jsonb_agg(r order by r.serial desc), '[]'::jsonb) into v_out
     from (select c.serial, c.channel, c.manifest, c.signature, c.download_base, c.is_kill,

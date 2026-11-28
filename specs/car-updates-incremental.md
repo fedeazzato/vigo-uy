@@ -30,6 +30,7 @@ ships first and keeps those cars on fully contained releases.
 | S8 | `car_update_check` returns **every** live release of the car's channels (before: the newest 5), steps only when the report declares the format. |
 | S9 | The order rules are checked at publish (`car_release_check`), the same ones the release tool checks before signing (below). A step is published with `p_after`, which only the new function takes: an older database refuses it. |
 | S10 | Google notices ("Estado del auto") come from the newest fully contained release. |
+| S11 | Expiry never strands a chain silently: when a release that a live step still needs expires within 30 days (and no later fully contained release replaces the step), the release publishers get the notification `car_chain_expiring` (opens "Versiones del auto"), at most one per release per week. It is raised from `car_update_check`, so it needs cars that keep asking; there is no scheduled job. |
 
 ## The order rules
 
@@ -69,6 +70,7 @@ the publisher confirms (`p_confirm`). The release tool asks for the same stateme
   each car "admite pasos, aplicada N".
 - R4 `src/lib/carReleases.ts`: the `after` line (refused when repeated, not a positive number, not earlier, or on a kill
   switch), `releaseAfter`, `releaseChain`, `chainWarning`, `publishRelease`.
+- R5 `car_notify_expiring_chains()` + notification kind `car_chain_expiring` (0088, `src/lib/notifications.ts`).
 
 ## Deploy order (each step needs the owner's OK)
 
