@@ -78,9 +78,9 @@ the publisher confirms (`p_confirm`). The release tool asks for the same stateme
 2. Deploy `car-device`. Safe even before 1: it reads `after` from the manifest text.
 3. `npm run gen:types`, then deploy the site. Safe even before 1: it sends the new arguments only for a step or a
    confirmation, and an older database refuses a step with a clear message.
-4. Only then the car side (Mi Vigo 2.34 by release; the root helper by installer / cable), and later the first step.
+4. Only then the car side (Mi Vigo 2.35 by release; the root helper by installer / cable), and later the first step.
 
-`db push` before the function deploy is the preferred order. Mi Vigo 2.34 must not reach cars before the new
+`db push` before the function deploy is the preferred order. Mi Vigo 2.35 must not reach cars before the new
 `car-device` is deployed (it would ask again without the new fields, but only because of that fallback).
 
 ## Acceptance criteria
