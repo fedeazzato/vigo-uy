@@ -972,6 +972,8 @@ export type Database = {
           rollout_salt: string
           serial: number
           signature: string
+          withdrawn_at: string | null
+          withdrawn_by: string | null
         }
         Insert: {
           channel: string
@@ -988,6 +990,8 @@ export type Database = {
           rollout_salt: string
           serial: number
           signature: string
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
         }
         Update: {
           channel?: string
@@ -1004,6 +1008,8 @@ export type Database = {
           rollout_salt?: string
           serial?: number
           signature?: string
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
         }
         Relationships: []
       }
@@ -2745,6 +2751,10 @@ export type Database = {
       }
       admin_set_user_moderator: {
         Args: { make_moderator: boolean; target_user: string }
+        Returns: undefined
+      }
+      admin_withdraw_car_release: {
+        Args: { p_release: string }
         Returns: undefined
       }
       admin0059_publish_car_release: {

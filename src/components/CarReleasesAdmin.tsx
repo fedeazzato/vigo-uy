@@ -12,16 +12,21 @@ import {
   setCarBeta,
   setReleaseCap,
   verifyManifestSignature,
+  withdrawImpact,
+  withdrawQuestion,
+  withdrawRelease,
   type CarReleaseRow,
   type CarUpdateAdminRow,
 } from '../lib/carReleases'
 import { decideBetaRequest, fetchBetaRequests, type BetaRequestAdminRow } from '../lib/carBeta'
+import { confirmDialog } from '../lib/confirmDialog'
 import formStyles from '../styles/formControls.module.css'
 import listStyles from '../styles/listPatterns.module.css'
 
 // Moderation › "Versiones del auto" (specs/car-updates.md R7): publish a signed release (manifest + signature pasted from
 // SignManifest.java; files already on GitHub Releases), kill switch (a pre-signed kill manifest goes through the same
 // form), server-side rollout cap / pause, beta cars and the per-car status. The page never signs anything.
+// "Retirar" (specs/car-release-withdraw.md): the release is offered to no car, after a confirmation.
 
 function fmtDate(iso: string | null): string {
   return iso ? new Date(iso).toLocaleString('es-UY', { dateStyle: 'short', timeStyle: 'short' }) : '—'
@@ -218,7 +223,18 @@ export default function CarReleasesAdmin() {
     else await load()
   }
 
-  const newest = (channel: string) => releases?.find((r) => r.channel === channel) ?? null
+  async function withdraw(row: CarReleaseRow) {
+    setBusy(true)
+    // the whole history, not only the rows listed: what a release brought first is told from all the earlier ones
+    const all = await fetchReleases(1000)
+    setBusy(false)
+    if (all.error) return setError(all.error)
+    const question = withdrawQuestion(row.serial, withdrawImpact(all.rows, row))
+    if (!(await confirmDialog(question, { confirmLabel: 'Retirar', danger: true }))) return
+    await act(withdrawRelease(row.id))
+  }
+
+  const newest = (channel: string) => releases?.find((r) => r.channel === channel && !r.withdrawn_at) ?? null
   const phases = countPhases(cars)
 
   return (
@@ -260,15 +276,17 @@ export default function CarReleasesAdmin() {
                   <div className={listStyles.itemTitle}>
                     Serial {r.serial} <Badge>{r.channel === 'beta' ? 'Beta' : 'Estable'}</Badge>
                     {r.is_kill && <Badge>Kill switch</Badge>}
+                    {r.withdrawn_at && <Badge>Retirada</Badge>}
                   </div>
                   <div className={listStyles.itemMeta}>
                     Rollout firmado {r.rollout_percent} %
                     {r.rollout_cap != null &&
                       ` · limitado a ${r.rollout_cap} %${r.rollout_cap === 0 ? ' (pausado)' : ''}`}
                     {' · '}publicado {fmtDate(r.created_at)} · vence {fmtDate(r.expires_at)}
+                    {r.withdrawn_at && ` · retirada ${fmtDate(r.withdrawn_at)}`}
                     {r.note && ` · ${r.note}`}
                   </div>
-                  {!r.is_kill && (
+                  {!r.is_kill && !r.withdrawn_at && (
                     <div className={listStyles.itemActions}>
                       <button
                         className={listStyles.actionLink}
@@ -296,6 +314,16 @@ export default function CarReleasesAdmin() {
                           onClick={() => void act(setReleaseCap(r.id, null))}
                         >
                           Sin límite
+                        </button>
+                      )}
+                      {/* only on a database that can withdraw: migration 0088 adds the column */}
+                      {'withdrawn_at' in r && (
+                        <button
+                          className={listStyles.actionLink}
+                          disabled={busy}
+                          onClick={() => void withdraw(r)}
+                        >
+                          Retirar
                         </button>
                       )}
                     </div>

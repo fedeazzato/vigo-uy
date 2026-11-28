@@ -8,6 +8,9 @@ import {
   parseManifest,
   pendingNotices,
   verifyManifestSignature,
+  withdrawImpact,
+  withdrawQuestion,
+  type WithdrawRow,
 } from './carReleases'
 
 // Made with vigo-hack updater/tools/SignManifest.java and a throwaway key (deleted): DER signature, base64.
@@ -52,6 +55,109 @@ describe('parseManifest', () => {
     ['file before app', MANIFEST.replace('app com.vigo.carga 7 0.7 app/Carga\n', '')],
   ])('refuses %s', (_n, text) => {
     expect('error' in parseManifest(text)).toBe(true)
+  })
+})
+
+describe('withdraw (specs/car-release-withdraw.md)', () => {
+  const NOW = Date.parse('2026-12-01T00:00:00Z')
+  const row = (serial: number, apps: [string, number][], over: Partial<WithdrawRow> = {}): WithdrawRow => ({
+    serial,
+    channel: 'beta',
+    is_kill: false,
+    manifest: [
+      'vigo-update 1',
+      `serial ${serial}`,
+      ...apps.map(([p, v]) => `app com.vigo.${p} ${v} 0.${v} app/X`),
+      'end',
+      '',
+    ].join('\n'),
+    expires_at: new Date(NOW + 60 * 86400_000).toISOString(),
+    rollout_percent: 100,
+    rollout_cap: null,
+    withdrawn_at: null,
+    ...over,
+  })
+  const gone = { withdrawn_at: '2026-11-30T00:00:00Z' }
+  const old = { expires_at: new Date(NOW - 86400_000).toISOString() }
+  // newest first, as fetched: r23 and r22 carry the new Carga 28; r22 brought it
+  const r23 = row(23, [
+    ['carga', 28],
+    ['tts.es', 8],
+  ])
+  const r22 = row(22, [
+    ['carga', 28],
+    ['tts.es', 7],
+  ])
+  const r21 = row(
+    21,
+    [
+      ['carga', 27],
+      ['tts.es', 7],
+    ],
+    { channel: 'stable' }
+  )
+  const rows = [r23, r22, r21]
+
+  it('names the releases that carry what this one brought, and what could no longer be published', () => {
+    expect(withdrawImpact(rows, r22, NOW)).toEqual({
+      lost: [],
+      alsoIn: [{ serial: 23, apps: ['Carga 0.28'] }],
+      instead: [], // not the newest for anyone: r23 for beta cars, r21 for stable ones
+    })
+    // Voz 8 is only in r23; Carga 28 also in r22, and r23 did not bring it
+    expect(withdrawImpact(rows, r23, NOW)).toMatchObject({ lost: ['Voz en español 0.8'], alsoIn: [] })
+    // once r22 is withdrawn, withdrawing r23 leaves Carga 28 nowhere
+    expect(withdrawImpact([r23, { ...r22, ...gone }, r21], r23, NOW).lost).toEqual([
+      'Carga 0.28',
+      'Voz en español 0.8',
+    ])
+  })
+
+  it('an expired or withdrawn release is not "still offered", but an expired one did publish its files', () => {
+    const impact = withdrawImpact([{ ...r23, ...old }, r22, r21], r22, NOW)
+    expect(impact.alsoIn).toEqual([])
+    expect(impact.lost).toEqual([])
+    expect(withdrawImpact([{ ...r23, ...gone }, r22, r21], r22, NOW).alsoIn).toEqual([])
+  })
+
+  it('says what each group of cars gets instead', () => {
+    expect(withdrawImpact(rows, r23, NOW).instead).toEqual([
+      { cars: 'beta', next: { serial: 22, kill: false, apps: ['Carga 0.28', 'Voz en español 0.7'] } },
+    ])
+    // the newest stable release is also the newest for stable cars only: beta cars have r23
+    expect(withdrawImpact(rows, r21, NOW).instead).toEqual([{ cars: 'stable', next: null }])
+    const stable = row(24, [['carga', 29]], { channel: 'stable' })
+    expect(
+      withdrawImpact([stable, ...rows], stable, NOW).instead.map((i) => [i.cars, i.next?.serial])
+    ).toEqual([
+      ['stable', 21],
+      ['beta', 23],
+    ])
+    expect(withdrawImpact([stable], stable, NOW).instead).toEqual([{ cars: 'all', next: null }])
+    // paused: a stable car was never offered it; a beta car was
+    const paused = { ...stable, rollout_cap: 0 }
+    expect(withdrawImpact([paused, ...rows], paused, NOW).instead.map((i) => i.cars)).toEqual(['beta'])
+  })
+
+  it('warns when a kill switch comes back', () => {
+    const kill = row(25, [], { is_kill: true })
+    const after = row(26, [['carga', 30]])
+    const impact = withdrawImpact([after, kill, ...rows], after, NOW)
+    expect(impact.instead).toEqual([{ cars: 'beta', next: { serial: 25, kill: true, apps: [] } }])
+    expect(withdrawQuestion(26, impact)).toContain('vuelven a recibir el kill switch 25')
+  })
+
+  it('writes the question', () => {
+    const q = withdrawQuestion(22, withdrawImpact(rows, r22, NOW))
+    expect(q).toContain('¿Retirar la versión 22?')
+    expect(q).toContain('no se puede deshacer'.slice(1))
+    expect(q).toContain('puede instalarla igual')
+    expect(q).toContain('la versión 23 también trae Carga 0.28')
+    expect(q).toContain('«release r22» en updater/withdrawn.txt')
+    expect(q).not.toContain('volver a publicar')
+    const q23 = withdrawQuestion(23, withdrawImpact(rows, r23, NOW))
+    expect(q23).toContain('los autos beta que no instalaron la 23 reciben la 22 (Carga 0.28')
+    expect(q23).toContain('volver a publicar con el mismo número de versión: Voz en español 0.8')
   })
 })
 

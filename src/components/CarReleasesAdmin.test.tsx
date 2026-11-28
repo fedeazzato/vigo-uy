@@ -9,7 +9,11 @@ const mocks = vi.hoisted(() => ({
   decideBetaRequest: vi.fn(),
   publishRelease: vi.fn(),
   verifyManifestSignature: vi.fn(),
+  withdrawRelease: vi.fn(),
+  confirmDialog: vi.fn(),
 }))
+
+vi.mock('../lib/confirmDialog', () => ({ confirmDialog: mocks.confirmDialog }))
 
 vi.mock('../lib/carReleases', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/carReleases')>()),
@@ -17,6 +21,7 @@ vi.mock('../lib/carReleases', async (importOriginal) => ({
   fetchCarUpdates: mocks.fetchCarUpdates,
   publishRelease: mocks.publishRelease,
   verifyManifestSignature: mocks.verifyManifestSignature,
+  withdrawRelease: mocks.withdrawRelease,
 }))
 vi.mock('../lib/carBeta', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/carBeta')>()),
@@ -133,5 +138,94 @@ describe('CarReleasesAdmin publishing with a limit', () => {
     await fill('150')
     expect(await screen.findByText(/número entero de 0 a 100/)).toBeTruthy()
     expect(mocks.publishRelease).not.toHaveBeenCalled()
+  })
+})
+
+describe('CarReleasesAdmin withdraw', () => {
+  const row = (serial: number, extra: Record<string, unknown> = {}) => ({
+    id: `id${serial}`,
+    serial,
+    channel: 'beta',
+    manifest: `vigo-update 1\nserial ${serial}\nend\n`,
+    is_kill: false,
+    rollout_percent: 100,
+    rollout_cap: null,
+    note: null,
+    created_at: '2026-11-25T12:00:00Z',
+    expires_at: new Date(Date.now() + 60 * 86400_000).toISOString(),
+    ...extra,
+  })
+
+  beforeEach(() => {
+    cleanup()
+    for (const m of Object.values(mocks)) m.mockReset()
+    mocks.fetchBetaRequests.mockResolvedValue({ rows: [], error: null })
+    mocks.fetchCarUpdates.mockResolvedValue({ rows: [], error: null })
+    mocks.withdrawRelease.mockResolvedValue(null)
+  })
+
+  it('withdraws only after the confirmation, which is asked over the whole history', async () => {
+    mocks.fetchReleases.mockResolvedValue({ rows: [row(9, { withdrawn_at: null })], error: null })
+    mocks.confirmDialog.mockResolvedValueOnce(false).mockResolvedValue(true)
+    render(<CarReleasesAdmin />)
+    const button = await screen.findByRole<HTMLButtonElement>('button', { name: 'Retirar' })
+    fireEvent.click(button)
+    await waitFor(() => expect(mocks.confirmDialog).toHaveBeenCalledTimes(1))
+    expect(mocks.fetchReleases).toHaveBeenLastCalledWith(1000)
+    expect(mocks.confirmDialog.mock.calls[0][0]).toContain('¿Retirar la versión 9?')
+    expect(mocks.confirmDialog.mock.calls[0][1]).toMatchObject({ confirmLabel: 'Retirar', danger: true })
+    expect(mocks.withdrawRelease).not.toHaveBeenCalled()
+    await waitFor(() => expect(button.disabled).toBe(false))
+    fireEvent.click(button)
+    await waitFor(() => expect(mocks.withdrawRelease).toHaveBeenCalledWith('id9'))
+  })
+
+  it('asks nothing when the history cannot be read', async () => {
+    mocks.fetchReleases.mockResolvedValueOnce({ rows: [row(9, { withdrawn_at: null })], error: null })
+    mocks.fetchReleases.mockResolvedValue({ rows: [], error: 'Sin conexión.' })
+    render(<CarReleasesAdmin />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Retirar' }))
+    expect(await screen.findByText(/Sin conexión/)).toBeTruthy()
+    expect(mocks.confirmDialog).not.toHaveBeenCalled()
+    expect(mocks.withdrawRelease).not.toHaveBeenCalled()
+  })
+
+  it("shows the server's refusal", async () => {
+    mocks.fetchReleases.mockResolvedValue({ rows: [row(9, { withdrawn_at: null })], error: null })
+    mocks.confirmDialog.mockResolvedValue(true)
+    mocks.withdrawRelease.mockResolvedValue('solo el responsable de las versiones puede retirar una versión')
+    render(<CarReleasesAdmin />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Retirar' }))
+    expect(await screen.findByText(/puede retirar una versión/)).toBeTruthy()
+  })
+
+  it('a withdrawn release says so and offers no actions; the channel summary skips it', async () => {
+    mocks.fetchReleases.mockResolvedValue({
+      rows: [row(9, { withdrawn_at: '2026-11-27T12:00:00Z' }), row(8, { withdrawn_at: null })],
+      error: null,
+    })
+    render(<CarReleasesAdmin />)
+    expect(await screen.findByText('Retirada')).toBeTruthy()
+    expect(screen.getByText(/Beta: serial 8/)).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Retirar' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Pausar' })).toHaveLength(1)
+  })
+
+  it('a kill switch has no "Retirar"', async () => {
+    mocks.fetchReleases.mockResolvedValue({
+      rows: [row(9, { withdrawn_at: null, is_kill: true })],
+      error: null,
+    })
+    render(<CarReleasesAdmin />)
+    expect(await screen.findByText('Kill switch')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Retirar' })).toBeNull()
+  })
+
+  it('shows no "Retirar" on a database from before migration 0088', async () => {
+    mocks.fetchReleases.mockResolvedValue({ rows: [row(9)], error: null })
+    render(<CarReleasesAdmin />)
+    expect(await screen.findByRole('button', { name: 'Pausar' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Retirar' })).toBeNull()
+    expect(screen.queryByText('Retirada')).toBeNull()
   })
 })

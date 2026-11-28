@@ -19,6 +19,9 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  /* a long question scrolls: the buttons stay reachable on a phone */
+  max-height: 100%;
+  overflow-y: auto;
 }
 
 .message {
@@ -26,6 +29,8 @@
   font-size: 16px;
   line-height: 1.5;
   color: var(--text-primary);
+  /* a blank line separates the things to know */
+  white-space: pre-line;
 }
 
 .buttons {

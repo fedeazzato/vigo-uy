@@ -4,6 +4,8 @@
 **NOT deployed**. Car side: vigo-hack `updater/PLAN.md` sections 10-11 (root helper) and the Mi Vigo 2.9 updater UI.
 Design source: vigo-hack `updater/SPEC_car-updates.md` (kept in sync).
 
+Withdrawing a published release (migration 0088, changes D5, D9 and "Novedades") is in `car-release-withdraw.md`.
+
 ## Context
 
 Owners have no Play Store, so nothing updates our apps after the cable install. The car's updater (Mi Vigo + a root
