@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-27",
+  "updated": "2026-11-28",
   "groups": [
     {
       "id": "seguridad",
@@ -127,7 +127,15 @@
           "status": "incluido",
           "benefit": "Agregás una emisora escribiendo su frecuencia, tenés el volumen a mano al costado y ves todas tus favoritas juntas.",
           "where": "La app de Radio de siempre: el + aparece al editar las favoritas.",
-          "photo": "Radio con el teclado de frecuencia abierto y el control de volumen"
+          "photo": "Radio con el teclado de frecuencia abierto y el control de volumen",
+          "shots": [
+            {
+              "src": "installer/radio-teclado.jpg",
+              "alt": "La Radio con el teclado para agregar una emisora a las favoritas y el volumen al costado",
+              "width": 1280,
+              "height": 720
+            }
+          ]
         },
         {
           "id": "fotos",
@@ -140,6 +148,12 @@
             {
               "src": "installer/fondo.jpg",
               "alt": "Pantalla de inicio del auto con una foto de paisaje de fondo",
+              "width": 1280,
+              "height": 720
+            },
+            {
+              "src": "installer/galeria.jpg",
+              "alt": "La Galería en la pestaña «En el auto», con una foto guardada en el auto",
               "width": 1280,
               "height": 720
             }
@@ -240,7 +254,15 @@
           "status": "incluido",
           "benefit": "Los avisos importantes de tus apps —por ejemplo, que terminó la carga— quedan en la campana hasta que los resolvés.",
           "where": "La campana de la barra de arriba; en Mi Vigo › Avisos elegís de qué apps.",
-          "photo": "La campana abierta con un aviso de una app"
+          "photo": "La campana abierta con un aviso de una app",
+          "shots": [
+            {
+              "src": "installer/avisos.jpg",
+              "alt": "Mi Vigo › Avisos: los avisos de otras apps en la campana, con un interruptor para cada app",
+              "width": 1280,
+              "height": 720
+            }
+          ]
         }
       ]
     }
