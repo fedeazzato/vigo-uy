@@ -128,7 +128,10 @@ export function releaseAfter(manifest: string): number | null {
   return m ? Number(m[1]) : null
 }
 
-type ChainRow = Pick<CarReleaseRow, 'serial' | 'manifest' | 'expires_at' | 'channel' | 'is_kill'>
+type ChainRow = Pick<CarReleaseRow, 'serial' | 'manifest' | 'expires_at' | 'channel' | 'is_kill'> & {
+  /** Missing before migration 0088. */
+  withdrawn_at?: string | null
+}
 
 /** A release's chain, oldest first: the fully contained release it starts at, then each step up to this one. */
 export function releaseChain<T extends ChainRow>(
@@ -149,27 +152,63 @@ export function releaseChain<T extends ChainRow>(
   return { serials, links }
 }
 
+/** The withdrawn release a step depends on: such a step is offered to no car. null = none. */
+export function cutBy(rows: ChainRow[], row: ChainRow): number | null {
+  const links = releaseChain(rows, row.serial).links
+  return links.find((r) => r.serial !== row.serial && r.withdrawn_at)?.serial ?? null
+}
+
+/**
+ * The newest live kill switch after `serial` among those cars of `channel` see (beta cars see every one, stable cars the
+ * stable ones). No car is offered anything older than a kill switch it sees.
+ */
+function killAfter(rows: ChainRow[], serial: number, channel: string, now: number): ChainRow | null {
+  const kills = rows.filter(
+    (r) =>
+      r.is_kill &&
+      r.serial > serial &&
+      Date.parse(r.expires_at) > now &&
+      (channel === 'beta' || r.channel === 'stable')
+  )
+  return kills.sort((a, b) => b.serial - a.serial)[0] ?? null
+}
+
 /** How long a release that a chain still needs should have to live (the release tool asks the same). */
 export const CHAIN_WARN_DAYS = 30
 
 /**
- * A warning for a step cars may still need: a release of its chain expires soon or has expired, and no later fully
- * contained release replaces the chain for those cars. null = nothing to say.
+ * A warning for a step cars may still need: a release it depends on was withdrawn, a kill switch put the step or part of its
+ * chain out of reach, or a release of the chain expires soon or has expired; nothing once a later fully contained release
+ * replaces the chain for those cars. null = nothing to say.
  */
 export function chainWarning(rows: ChainRow[], row: ChainRow, now: number = Date.now()): string | null {
-  if (releaseAfter(row.manifest) === null) return null
+  if (releaseAfter(row.manifest) === null || row.withdrawn_at) return null
   if (Date.parse(row.expires_at) <= now) return null // the step itself is no longer offered
+  const gone = cutBy(rows, row)
+  if (gone !== null) return `La versión ${gone} de la cadena está retirada: este paso ya no se ofrece.`
   const replaced = rows.some(
     (r) =>
       r.serial > row.serial &&
       !r.is_kill &&
+      !r.withdrawn_at &&
       releaseAfter(r.manifest) === null &&
       (row.channel === 'beta' || r.channel === 'stable') &&
       Date.parse(r.expires_at) > now
   )
   if (replaced) return null
-  const soon = releaseChain(rows, row.serial)
-    .links.filter((r) => Date.parse(r.expires_at) - now < CHAIN_WARN_DAYS * 86400_000)
+  const stopped = killAfter(rows, row.serial, row.channel, now)
+  if (stopped)
+    return `El kill switch ${stopped.serial} frenó este paso: ya no se ofrece. Publicá una versión completa y después volvé a publicar el paso.`
+  const links = releaseChain(rows, row.serial).links
+  // any kill switch above the base of the chain (a beta one stops beta cars even on a stable step)
+  const above = links.length > 0 ? killAfter(rows, links[0].serial, 'beta', now) : null
+  const out = above ? links.filter((r) => r.serial < above.serial).pop() : undefined
+  if (above && out) {
+    const who = row.channel === 'stable' && above.channel === 'beta' ? 'Los autos beta' : 'Los autos'
+    return `${who} que no instalaron la versión ${out.serial} ya no pueden recibirla (kill switch ${above.serial}): publicá una versión completa.`
+  }
+  const soon = links
+    .filter((r) => Date.parse(r.expires_at) - now < CHAIN_WARN_DAYS * 86400_000)
     .sort((a, b) => Date.parse(a.expires_at) - Date.parse(b.expires_at))[0]
   if (!soon) return null
   const when = new Date(soon.expires_at).toLocaleDateString('es-UY')
@@ -274,7 +313,7 @@ export interface CarUpdateAdminRow {
   offered_serial: number | null
   checked_at: string | null
   reported_at: string | null
-  /** Missing before migration 0088. */
+  /** Missing before migration 0089. */
   applied?: number | null
   accepts_after?: boolean | null
 }
@@ -320,8 +359,10 @@ export interface WithdrawNext {
 export interface WithdrawImpact {
   /** File versions that no other release (withdrawn ones aside) carries: they cannot be published again. */
   lost: string[]
-  /** Releases still offered that carry a file version first published in this one. */
+  /** Releases still offered that carry a file version first published in this one (the cut steps aside). */
   alsoIn: { serial: number; apps: string[] }[]
+  /** Steps that stop being offered because they depend on this release. */
+  cutSteps: number[]
   /** What cars get instead, when they would stop being offered this release. */
   instead: WithdrawNext[]
 }
@@ -334,7 +375,20 @@ export function withdrawImpact(
 ): WithdrawImpact {
   const mine = appFiles(row.manifest)
   const others = rows.filter((r) => r.serial !== row.serial && !r.is_kill)
-  const offered = (r: WithdrawRow) => !r.withdrawn_at && Date.parse(r.expires_at) > now
+  // a step that depends on a withdrawn release is offered to no car (car_update_check)
+  const offered = (r: WithdrawRow) =>
+    !r.withdrawn_at && Date.parse(r.expires_at) > now && cutBy(rows, r) === null
+  const cutSteps = others
+    .filter(
+      (r) =>
+        offered(r) &&
+        r.serial > row.serial &&
+        releaseAfter(r.manifest) !== null &&
+        killAfter(rows, r.serial, r.channel, now) === null &&
+        releaseChain(rows, r.serial).serials.includes(row.serial)
+    )
+    .map((r) => r.serial)
+    .sort((a, b) => a - b)
   const kept = new Set(others.filter((r) => !r.withdrawn_at).flatMap((r) => [...appFiles(r.manifest).keys()]))
   const earlier = new Set(
     others.filter((r) => r.serial < row.serial).flatMap((r) => [...appFiles(r.manifest).keys()])
@@ -342,7 +396,7 @@ export function withdrawImpact(
   const added = [...mine].filter(([file]) => !earlier.has(file))
 
   const alsoIn = others
-    .filter(offered)
+    .filter((r) => offered(r) && !cutSteps.includes(r.serial))
     .map((r) => {
       const has = appFiles(r.manifest)
       return { serial: r.serial, apps: added.filter(([file]) => has.has(file)).map(([, label]) => label) }
@@ -350,9 +404,12 @@ export function withdrawImpact(
     .filter((r) => r.apps.length > 0)
     .sort((a, b) => a.serial - b.serial)
 
-  // as car-device chooses: a stable car takes stable releases it is not held back from, a beta car takes any of them
+  // as car-device chooses: a stable car takes stable releases it is not held back from, a beta car takes any of them. A car
+  // without steps only ever sees fully contained releases and kill switches
   const newestFor = (sees: (r: WithdrawRow) => boolean, without?: number) =>
-    rows.filter((r) => offered(r) && sees(r) && r.serial !== without).sort((a, b) => b.serial - a.serial)[0]
+    rows
+      .filter((r) => offered(r) && releaseAfter(r.manifest) === null && sees(r) && r.serial !== without)
+      .sort((a, b) => b.serial - a.serial)[0]
   const groups = [
     ['stable', (r: WithdrawRow) => r.channel === 'stable' && (r.is_kill || effectivePercent(r) > 0)],
     ['beta', () => true],
@@ -367,7 +424,12 @@ export function withdrawImpact(
     else instead.push({ cars, next })
   }
 
-  return { lost: [...mine].filter(([file]) => !kept.has(file)).map(([, label]) => label), alsoIn, instead }
+  return {
+    lost: [...mine].filter(([file]) => !kept.has(file)).map(([, label]) => label),
+    alsoIn,
+    cutSteps,
+    instead,
+  }
 }
 
 const CARS: Record<WithdrawNext['cars'], string> = {
@@ -393,6 +455,10 @@ export function withdrawQuestion(serial: number, impact: WithdrawImpact): string
         `Después, ${CARS[cars]} que no instalaron la ${serial} reciben la ${next.serial}${next.apps.length > 0 ? ` (${next.apps.join(', ')})` : ''}.`
       )
   }
+  if (impact.cutSteps.length > 0)
+    parts.push(
+      `También dejan de ofrecerse los pasos que dependen de esta: ${impact.cutSteps.join(', ')}. Los autos que ya la instalaron siguen como están y salen con la próxima versión completa.`
+    )
   for (const r of impact.alsoIn)
     parts.push(
       `Ojo: la versión ${r.serial} también trae ${r.apps.join(', ')}. Si el problema es eso, retirá también la ${r.serial}.`
@@ -422,7 +488,7 @@ export async function fetchCarUpdates(): Promise<{ rows: CarUpdateAdminRow[]; er
 /** The server asks the publisher to confirm (a fully contained release over apps that went out as steps). */
 export const CONFIRM_PREFIX = 'Confirmación necesaria:'
 export const STEPS_NOT_READY =
-  'El servidor todavía no admite versiones por pasos (falta aplicar la migración 0088). No se publicó nada.'
+  'El servidor todavía no admite versiones por pasos (falta aplicar la migración 0089). No se publicó nada.'
 
 export async function publishRelease(args: {
   channel: 'stable' | 'beta'
@@ -446,7 +512,7 @@ export async function publishRelease(args: {
     p_note: args.note,
     // sent only when set, so publishing without a limit also works before migration 0087
     ...(args.cap === null || args.cap === undefined ? {} : { p_cap: args.cap }),
-    // a step is published only through a function that knows steps (0088): an older database has none and refuses
+    // a step is published only through a function that knows steps (0089): an older database has none and refuses
     ...(args.after === undefined ? {} : { p_after: args.after }),
     ...(args.confirm ? { p_confirm: true } : {}),
   })

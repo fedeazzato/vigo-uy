@@ -4,6 +4,7 @@ import {
   chainWarning,
   CONFIRM_PREFIX,
   countPhases,
+  cutBy,
   effectivePercent,
   fetchCarUpdates,
   fetchReleases,
@@ -288,7 +289,9 @@ export default function CarReleasesAdmin() {
     await act(withdrawRelease(row.id))
   }
 
-  const newest = (channel: string) => releases?.find((r) => r.channel === channel && !r.withdrawn_at) ?? null
+  // the newest one cars can be offered: not withdrawn, and not a step that depends on a withdrawn release
+  const newest = (channel: string) =>
+    releases?.find((r) => r.channel === channel && !r.withdrawn_at && cutBy(releases, r) === null) ?? null
   const newestFull = (channel: string) =>
     releases?.find(
       (r) => r.channel === channel && !r.is_kill && !r.withdrawn_at && releaseAfter(r.manifest) === null

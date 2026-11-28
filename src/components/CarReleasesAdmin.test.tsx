@@ -229,6 +229,24 @@ describe('CarReleasesAdmin release list with steps', () => {
     expect(screen.getByText(/admite pasos, aplicada 21/)).toBeTruthy()
     expect(screen.getAllByText(/admite pasos/)).toHaveLength(1)
   })
+
+  it('a step that depends on a withdrawn release says so, and the channel summary skips it', async () => {
+    mocks.fetchReleases.mockResolvedValue({
+      rows: [
+        { ...row(22, 21, 80), withdrawn_at: null },
+        { ...row(21, 20, 70), withdrawn_at: '2026-11-30T12:00:00Z' },
+        { ...row(20, null, 60), withdrawn_at: null },
+      ],
+      error: null,
+    })
+    mocks.fetchCarUpdates.mockResolvedValue({ rows: [], error: null })
+    render(<CarReleasesAdmin />)
+    expect(
+      await screen.findByText(/La versión 21 de la cadena está retirada: este paso ya no se ofrece/)
+    ).toBeTruthy()
+    expect(screen.getByText(/serial 20 · 100 %/)).toBeTruthy()
+    expect(screen.queryByText(/paso después de 21/)).toBeNull()
+  })
 })
 
 describe('CarReleasesAdmin withdraw', () => {

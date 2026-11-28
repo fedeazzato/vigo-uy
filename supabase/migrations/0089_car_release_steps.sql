@@ -8,13 +8,16 @@
 --   1. car_releases.after_serial; car_update_status.applied / accepts_after.
 --   2. Publishing checks the order rules (the same ones vigo-hack updater/tools/Release.java checks before signing), so a car can
 --      never be led past a step it has not installed. p_confirm = the publisher states what the tool already asked for.
---   3. car_update_check returns every live release (not the newest 5), with steps only for cars that declare them; the Edge
---      Function chooses.
+--   3. car_update_check: the newest 5 fully contained releases, as before, for every car; a car that declares steps also gets
+--      the steps after the release it applied (at most 50, oldest first). The Edge Function chooses.
+--
+-- Withdrawn releases (0088) stay withdrawn: this uses its car_release_withdrawn() and car_manifest_apps(), and the functions
+-- replaced here keep its rules.
 --
 -- Works with the car-device function deployed before or after it: the old function sends no "formats", so it gets no steps; the new
 -- one reads "after" from the signed text, so it works on the old database too.
 --
--- Anon surface added: none. Needs 0087. Apply with `npx supabase db push`, deploy car-device, then `npm run gen:types`.
+-- Anon surface added: none. Needs 0088. Apply with `npx supabase db push`, deploy car-device, then `npm run gen:types`.
 
 -- 1. Columns -------------------------------------------------------------------------------------------------------------------
 
@@ -24,7 +27,7 @@ alter table public.car_releases add constraint car_releases_after_serial_check
   check (after_serial is null or (after_serial > 0 and after_serial < serial and not is_kill));
 
 comment on column public.car_releases.after_serial is
-  'Steps (0088): the signed "after N" line; null = a fully contained release.';
+  'Steps (0089): the signed "after N" line; null = a fully contained release.';
 
 alter table public.car_update_status add column if not exists applied bigint;                                   -- the release the car applied
 alter table public.car_update_status add column if not exists accepts_after boolean not null default false;     -- it understands steps
@@ -60,28 +63,6 @@ begin
   end if;
   return v_after;
 end;
-$$;
-
--- The "app" lines: package and versionCode.
-create or replace function public.car_manifest_apps(p_manifest text)
-returns table (package text, version_code bigint)
-language sql
-immutable
-set search_path = public
-as $$
-  select f[2], f[3]::bigint
-    from (select string_to_array(l, ' ') as f from unnest(string_to_array(p_manifest, E'\n')) as l) x
-   where f[1] = 'app' and array_length(f, 1) = 5 and f[3] ~ '^[0-9]{1,18}$';
-$$;
-
--- Is a release withdrawn? Nothing can be withdrawn yet; a later migration may replace this.
-create or replace function public.car_release_withdrawn(p_serial bigint)
-returns boolean
-language sql
-stable
-set search_path = public
-as $$
-  select false;
 $$;
 
 -- A release's chain: itself, the release it comes after, and so on back to a fully contained one.
@@ -136,6 +117,7 @@ declare
   v_step record;
   v_full bigint;
   v_newer bigint;
+  v_kill bigint;
   v_reasons text[] := '{}';
 begin
   select * into h from public.car_manifest_header(p_manifest);
@@ -164,10 +146,11 @@ begin
                         and exists (select 1 from public.car_manifest_apps(o.manifest) b
                                      where b.package = a.package and b.version_code = a.version_code))
    group by a.package, a.version_code
+   order by a.package
    limit 1;
   if found then
-    raise exception '% % salió en la versión %, que está retirada: no se puede volver a publicar (subí el versionCode)',
-      r.package, r.version_code, r.serial;
+    raise exception '% (versionCode %) salió en la versión %, que está retirada: no se puede volver a publicar. En la laptop anotá en updater/withdrawn.txt «release r%» y «release r%» (esta, que no salió) y prepará otra; una app arreglada necesita un versionCode más alto',
+      r.package, r.version_code, r.serial, r.serial, h.serial;
   end if;
 
   if v_after is not null then
@@ -185,10 +168,17 @@ begin
     if p_channel = 'stable' and v_base.channel <> 'stable' then
       raise exception 'la versión % es beta: los autos estables nunca la instalan, así que este paso no les llegaría', v_after;
     end if;
-    -- cars can still get there
+    -- cars can still get there. A car is never offered anything older than a kill switch (car_update_check, car-device), so a
+    -- release of the chain below the newest live one cannot be reached any more, and the car would get nothing at all. A beta
+    -- kill switch counts for a stable step too: beta cars take stable releases.
+    select max(c.serial) into v_kill from public.car_releases c where c.is_kill and c.expires_at > now();
     for r in select * from public.car_release_chain(v_after) k order by k.serial desc loop
       if public.car_release_withdrawn(r.serial) then
         raise exception 'la versión % de la cadena está retirada', r.serial;
+      end if;
+      if r.serial < v_kill then
+        raise exception 'la versión % es anterior al kill switch %: un auto que no la instaló ya no la recibe, así que se quedaría sin esa versión y sin este paso. Encadená después de una versión posterior al kill switch % (si no hay ninguna, publicá antes una completa)',
+          r.serial, v_kill, v_kill;
       end if;
       if r.expires_at <= now() + interval '7 days' then
         raise exception 'la versión % de la cadena vence el %: publicá antes una versión completa y encadená después de ella',
@@ -297,8 +287,6 @@ end;
 $$;
 
 revoke execute on function public.car_manifest_after(text) from public, anon, authenticated;
-revoke execute on function public.car_manifest_apps(text) from public, anon, authenticated;
-revoke execute on function public.car_release_withdrawn(bigint) from public, anon, authenticated;
 revoke execute on function public.car_release_chain(bigint) from public, anon, authenticated;
 revoke execute on function public.car_release_content(bigint) from public, anon, authenticated;
 revoke execute on function public.car_release_check(text, text, bigint, boolean) from public, anon, authenticated;
@@ -354,13 +342,18 @@ as $$
 declare
   r record;
 begin
-  -- the releases of a live step's chain that expire within 30 days, unless a later fully contained release replaces the step
+  -- the releases of a live step's chain that expire within 30 days, unless a later fully contained release replaces the step, or
+  -- a later kill switch that all its cars see stopped it (the step is then offered to none)
   for r in
     select distinct k.serial, k.expires_at
       from public.car_releases s
      cross join lateral public.car_release_chain(s.serial) k
      where s.after_serial is not null and s.expires_at > now()
+       and not public.car_release_withdrawn(s.serial)
        and not exists (select 1 from public.car_release_chain(s.serial) w where public.car_release_withdrawn(w.serial))
+       and not exists (select 1 from public.car_releases x
+                        where x.is_kill and x.serial > s.serial and x.expires_at > now()
+                          and (s.channel = 'beta' or x.channel = 'stable'))
        and k.expires_at < now() + interval '30 days'
        and not exists (select 1 from public.car_releases f
                         where f.serial > s.serial and f.after_serial is null and not f.is_kill and f.expires_at > now()
@@ -384,8 +377,10 @@ revoke execute on function public.car_notify_expiring_chains() from public, anon
 
 -- 5. update_check ----------------------------------------------------------------------------------------------------------------
 
--- As 0059, and: records applied / accepts_after; returns EVERY live release of the car's channels (the Edge Function chooses),
--- with "after_serial"; steps only for a car whose report lists the format "after".
+-- As 0088, and: records applied / accepts_after, adds "after_serial". Every car gets the newest 5 fully contained releases
+-- (kill switches among them), exactly as before steps; a car whose report says it takes them (format "after" AND the release
+-- it applied) also gets the steps after that release and after the newest kill switch, at most 50, oldest first (it installs
+-- them one at a time, so the oldest ones are the ones it needs). The Edge Function chooses.
 create or replace function public.car_update_check(p_device_id uuid, p_ts bigint, p_report jsonb)
 returns jsonb
 language plpgsql
@@ -446,15 +441,22 @@ begin
     null;                                                          -- a notification problem never blocks the check
   end;
 
+  with live as (
+    select c.serial, c.channel, c.manifest, c.signature, c.download_base, c.is_kill,
+           least(c.rollout_percent, coalesce(c.rollout_cap, 100)) as percent, c.rollout_salt as salt, c.after_serial
+      from public.car_releases c
+     where c.expires_at > now() and (c.channel = 'stable' or v_beta)
+       and not public.car_release_withdrawn(c.serial)),
+  contained as (
+    select * from live l where l.after_serial is null order by l.serial desc limit 5),
+  steps as (
+    select * from live l
+     where v_steps and v_applied is not null and l.after_serial is not null
+       and l.serial > greatest(v_applied, (select max(k.serial) from live k where k.is_kill))
+       and not exists (select 1 from public.car_release_chain(l.serial) k where public.car_release_withdrawn(k.serial))
+     order by l.serial limit 50)
   select coalesce(jsonb_agg(r order by r.serial desc), '[]'::jsonb) into v_out
-    from (select c.serial, c.channel, c.manifest, c.signature, c.download_base, c.is_kill,
-                 least(c.rollout_percent, coalesce(c.rollout_cap, 100)) as percent, c.rollout_salt as salt, c.after_serial
-            from public.car_releases c
-           where c.expires_at > now() and (c.channel = 'stable' or v_beta)
-             and not public.car_release_withdrawn(c.serial)
-             and (c.after_serial is null
-                  or (v_steps and not exists (select 1 from public.car_release_chain(c.serial) k
-                                               where public.car_release_withdrawn(k.serial))))) r;
+    from (select * from contained union all select * from steps) r;
 
   return jsonb_build_object('ok', true, 'beta', v_beta, 'releases', v_out);
 exception when others then

@@ -1,8 +1,8 @@
 # Withdraw a published car release
 
 **Status:** built offline 2026-11-28 (branch `feature/withdraw-releases`), merged; migration `0088_car_release_withdraw.sql`
-**applied 2026-11-28 with the owner’s OK** and the site deployed. Needs 0087. Independent of the release-steps work (`feature/incremental-releases`),
-which has to be rebased on this.
+**applied 2026-11-28 with the owner’s OK** and the site deployed. Needs 0087. It does not depend on the release-steps work
+(`car-updates-incremental.md`, migration 0089), which builds on it.
 
 See also `car-updates.md` (the release list this changes).
 
@@ -22,6 +22,7 @@ release could not be taken back from the beta cars (release 7 of November 2026 w
 | W5 | A kill switch cannot be withdrawn: that would bring back what it stopped. A kill switch is never held back at publish. |
 | W6 | It stops offers only; there is no new server-to-car channel (the car acts only on signed manifests). A car that installed it stays so (the kill switch undoes it only during the 15-minute trial); a car that downloaded it may still install it. The kill switch discards it. A newer release replaces it **only if it brings an app newer than the car has installed** (Mi Vigo hands nothing over otherwise). |
 | W7 | The confirmation says: the above; what cars get instead (per group: stable / beta) when this was their newest release, and loudly when that is a kill switch coming back; other releases still offered that carry a file first published in this one; the files that could not be published again; and the line to add on the laptop. It is computed from the whole release history, read when the button is pressed. |
+| W8 | With steps (0089, `car-updates-incremental.md`): the steps whose chain holds a withdrawn release are offered to no car either, and nothing chains after them; cars that installed it get out with the next fully contained release. The confirmation names those steps; "what cars get instead" follows `pickRelease` (a car without steps sees fully contained releases and kill switches only); the list warns on a step that depends on a withdrawn release. |
 
 ## Requirements / files
 

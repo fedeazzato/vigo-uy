@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest'
 import {
   chainWarning,
   countPhases,
+  cutBy,
   derToP1363,
   effectivePercent,
   parseManifest,
@@ -105,6 +106,7 @@ describe('withdraw (specs/car-release-withdraw.md)', () => {
     expect(withdrawImpact(rows, r22, NOW)).toEqual({
       lost: [],
       alsoIn: [{ serial: 23, apps: ['Carga 0.28'] }],
+      cutSteps: [],
       instead: [], // not the newest for anyone: r23 for beta cars, r21 for stable ones
     })
     // Voz 8 is only in r23; Carga 28 also in r22, and r23 did not bring it
@@ -161,6 +163,43 @@ describe('withdraw (specs/car-release-withdraw.md)', () => {
     const q23 = withdrawQuestion(23, withdrawImpact(rows, r23, NOW))
     expect(q23).toContain('los autos beta que no instalaron la 23 reciben la 22 (Carga 0.28')
     expect(q23).toContain('volver a publicar con el mismo número de versión: Voz en español 0.8')
+  })
+
+  const step = (serial: number, after: number, apps: [string, number][], over: Partial<WithdrawRow> = {}) => {
+    const r = row(serial, apps, over)
+    return { ...r, manifest: r.manifest.replace(`serial ${serial}\n`, `serial ${serial}\nafter ${after}\n`) }
+  }
+
+  it('names the steps that stop with it, once, and says what happens to those cars', () => {
+    const s24 = step(24, 23, [['carga', 29]])
+    const s25 = step(25, 24, [['carga', 30]])
+    const impact = withdrawImpact([s25, s24, ...rows], r23, NOW)
+    expect(impact.cutSteps).toEqual([24, 25])
+    // cars without steps never saw them: what they get instead comes from the fully contained releases only
+    expect(impact.instead).toEqual([
+      { cars: 'beta', next: { serial: 22, kill: false, apps: ['Carga 0.28', 'Voz en español 0.7'] } },
+    ])
+    expect(withdrawQuestion(23, impact)).toContain('los pasos que dependen de esta: 24, 25')
+    // a step in the middle of the chain cuts only what comes after it
+    expect(withdrawImpact([s25, s24, ...rows], s24, NOW)).toMatchObject({ cutSteps: [25], instead: [] })
+    // an already cut step is not offered any more: it is not named again
+    expect(withdrawImpact([s25, { ...s24, ...gone }, ...rows], r23, NOW).cutSteps).toEqual([])
+    expect(withdrawQuestion(22, withdrawImpact(rows, r22, NOW))).not.toContain('los pasos que dependen')
+  })
+
+  it('a cut step is not listed as another release that carries the file', () => {
+    // r24 (a step after r23) carries the file r23 brought: withdrawing r23 stops r24 anyway
+    const s24 = step(24, 23, [
+      ['tts.es', 8],
+      ['carga', 31],
+    ])
+    expect(withdrawImpact([s24, ...rows], r23, NOW)).toMatchObject({ cutSteps: [24], alsoIn: [] })
+    // a step on another chain that carries it is listed
+    const other = step(24, 22, [['tts.es', 8]])
+    expect(withdrawImpact([other, ...rows], r23, NOW)).toMatchObject({
+      cutSteps: [],
+      alsoIn: [{ serial: 24, apps: ['Voz en español 0.8'] }],
+    })
   })
 })
 
@@ -220,6 +259,40 @@ describe('steps (specs/car-updates-incremental.md)', () => {
     expect(chainWarning([row(23, null, 90), ...rows], rows[0], NOW)).toBeNull()
     // a beta release replaces nothing for stable cars
     expect(chainWarning([row(23, null, 90, 'beta'), ...rows], rows[0], NOW)).not.toBeNull()
+  })
+
+  it('says when a release the step depends on was withdrawn', () => {
+    const rows = [row(22, 21, 80), row(21, 20, 70), { ...row(20, null, 60), withdrawn_at: '2026-11-30' }]
+    expect(chainWarning(rows, rows[0], NOW)).toBe(
+      'La versión 20 de la cadena está retirada: este paso ya no se ofrece.'
+    )
+    expect(cutBy(rows, rows[0])).toBe(20)
+    expect(cutBy(rows, rows[2])).toBeNull()
+    // the withdrawn step itself says nothing (it has its own badge)
+    expect(chainWarning(rows, { ...rows[0], withdrawn_at: '2026-11-30' }, NOW)).toBeNull()
+  })
+
+  const kill = (serial: number, days = 60, channel = 'stable') => ({
+    ...row(serial, null, days, channel),
+    is_kill: true,
+  })
+
+  it('says when a kill switch put the step, or part of its chain, out of reach', () => {
+    const rows = [row(22, 21, 80), row(21, 20, 70), row(20, null, 60)]
+    // after the step: nobody gets it
+    expect(chainWarning([kill(23), ...rows], rows[0], NOW)).toContain('El kill switch 23 frenó este paso')
+    // a beta kill switch after a stable step: only beta cars lose it
+    expect(chainWarning([kill(23, 60, 'beta'), ...rows], rows[0], NOW)).toContain(
+      'Los autos beta que no instalaron la versión 22'
+    )
+    // between the chain and the step (published late): a car below it never gets there
+    const gap = [row(23, 21, 80), row(21, 20, 70), row(20, null, 60)]
+    expect(chainWarning([kill(22), ...gap], gap[0], NOW)).toContain(
+      'Los autos que no instalaron la versión 21 ya no pueden recibirla (kill switch 22)'
+    )
+    // an expired kill switch holds nothing back; a later full release replaces the chain
+    expect(chainWarning([kill(23, -1), ...rows], rows[0], NOW)).toBeNull()
+    expect(chainWarning([row(24, null, 90), kill(23), ...rows], rows[0], NOW)).toBeNull()
   })
 })
 

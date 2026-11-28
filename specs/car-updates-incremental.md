@@ -1,8 +1,10 @@
 # Car updates by steps ("after <serial>")
 
-**Status:** built offline 2026-11-28 (branch `feature/incremental-releases`). Migration `0088_car_release_steps.sql`
-**NOT applied**, `car-device` **NOT deployed**, site not deployed. Extends `car-updates.md`. Car side and release tool:
-vigo-hack `updater/PLAN_INCREMENTAL.md` and `updater/RELEASING.md`.
+**Status:** built offline 2026-11-28, rebased on the standalone withdraw the same day (branch
+`feature/incremental-releases-v2`, **not merged**: it waits for a car visit with a cable). Migration
+`0089_car_release_steps.sql` **NOT applied** (needs 0088, `car-release-withdraw.md`), `car-device` **NOT deployed**, site not
+deployed. Extends `car-updates.md`. Car side and release tool: vigo-hack `updater/PLAN_INCREMENTAL.md` and
+`updater/RELEASING.md`.
 
 ## Context
 
@@ -27,10 +29,12 @@ ships first and keeps those cars on fully contained releases.
 | S5 | With nothing newer, such a car gets the newest fully contained release or kill switch as before (so an up-to-date car keeps getting `same` and the Google notices); a kill switch older than `applied` is not sent again. |
 | S6 | The reply to such a car carries `pending`: the installs left, this one included (the releases of its chain that bring an app newer than it reported). The car shows "Actualización 1 de 2". |
 | S7 | Kill switch unchanged: nothing older than the newest kill is offered, and it applies to every car. A kill switch cannot be a step. |
-| S8 | `car_update_check` returns **every** live release of the car's channels (before: the newest 5), steps only when the report declares the format. |
+| S8 | `car_update_check` returns the **newest 5 fully contained** releases (kill switches among them) to every car, exactly as before steps. A car that sends both `formats` containing `after` and `applied` also gets the steps newer than `applied` and than the newest live kill switch of its channels, at most **50, oldest first** (it installs one at a time, so the oldest are the ones it needs; the window moves up as it goes). |
 | S9 | The order rules are checked at publish (`car_release_check`), the same ones the release tool checks before signing (below). A step is published with `p_after`, which only the new function takes: an older database refuses it. |
 | S10 | Google notices ("Estado del auto") come from the newest fully contained release. |
-| S11 | Expiry never strands a chain silently: when a release that a live step still needs expires within 30 days (and no later fully contained release replaces the step), the release publishers get the notification `car_chain_expiring` (opens "Versiones del auto"), at most one per release per week. It is raised from `car_update_check`, so it needs cars that keep asking; there is no scheduled job. |
+| S11 | Expiry never strands a chain silently: when a release that a live step still needs expires within 30 days (and no later fully contained release replaces the step, and no kill switch or withdrawal already stopped it), the release publishers get the notification `car_chain_expiring` (opens "Versiones del auto"), at most one per release per week. It is raised from `car_update_check`, so it needs cars that keep asking; there is no scheduled job. |
+| S12 | A step never depends on a release older than a kill switch: a car is offered nothing older than the newest kill switch it sees, so a car that had not installed that release would get neither it nor the step. Publishing refuses a step when any release of its chain is below a live kill switch of **any** channel (beta cars take stable releases too). An expired kill switch does not count. Publishing a kill switch is never refused. |
+| S13 | Withdrawn releases (0088): a step whose chain holds one is offered to no car, nothing chains after it, and its files do not come back. |
 
 ## The order rules
 
@@ -40,8 +44,8 @@ A car that applied a release is meant to have at least its content: `after N` re
 **A step** `after N`:
 
 1. N is published, not a kill switch, older than the step; a stable step only follows a stable release.
-2. N and the releases it comes after are not withdrawn and expire more than 7 days from now (the tool asks 30 days when
-   signing).
+2. N and the releases it comes after are not withdrawn, are newer than every live kill switch (S12) and expire more than
+   7 days from now (the tool asks 30 days when signing).
 3. N is the newest live release the step's cars can take (beta step: any channel; stable step: stable).
 4. Every release published since N includes N's content (a car that took one of them takes this step too).
 5. The step brings something N's content does not.
@@ -55,26 +59,28 @@ the publisher confirms (`p_confirm`). The release tool asks for the same stateme
 
 ## Requirements / files
 
-- R1 `supabase/migrations/0088_car_release_steps.sql`: `car_releases.after_serial`; `car_update_status.applied`,
-  `accepts_after`; `car_manifest_after`, `car_manifest_apps`, `car_release_withdrawn` (always false here),
-  `car_release_chain`, `car_release_content`, `car_release_check` (all not executable by clients);
-  `admin_publish_car_release(..., p_after, p_confirm)` replaces the 6-argument one (defaults keep old calls working);
-  `car_update_check`, `admin_list_car_updates` (+ `applied`, `accepts_after`), `car_update_notices`, `car_release_notes`.
-  Anon surface: unchanged.
+- R1 `supabase/migrations/0089_car_release_steps.sql` (needs 0088, whose `car_release_withdrawn` and
+  `car_manifest_apps` it uses): `car_releases.after_serial`; `car_update_status.applied`, `accepts_after`;
+  `car_manifest_after`, `car_release_chain`, `car_release_content`, `car_release_check` (all not executable by clients;
+  it holds 0088's refusal of a withdrawn file); `admin_publish_car_release(..., p_after, p_confirm)` replaces the
+  6-argument one (defaults keep old calls working); `car_update_check`, `admin_list_car_updates` (+ `applied`,
+  `accepts_after`), `car_update_notices`, `car_release_notes`. Anon surface: unchanged.
 - R2 `supabase/functions/_shared/carDevice.ts`: `applied` / `formats`, `releaseAfter`, `pickRelease(..., applied)`,
   `pendingInstalls`.
 - R3 Moderation › "Versiones del auto": the publish form says "Versión completa" or "Paso: se instala solo en autos que
   ya aplicaron la versión N", shows the server's confirmation question with a checkbox (dropped when the manifest or the
   channel changes); the list shows "Paso después de N", the chain "20 → 21 → 22", a warning when a release a step still
-  needs expires within 30 days; per channel the newest release and, when it is a step, the newest fully contained one;
-  each car "admite pasos, aplicada N".
+  needs expires within 30 days, was withdrawn, or is out of reach behind a kill switch; per channel the newest release cars
+  can be offered and, when it is a step, the newest fully contained one; each car "admite pasos, aplicada N".
 - R4 `src/lib/carReleases.ts`: the `after` line (refused when repeated, not a positive number, not earlier, or on a kill
-  switch), `releaseAfter`, `releaseChain`, `chainWarning`, `publishRelease`.
-- R5 `car_notify_expiring_chains()` + notification kind `car_chain_expiring` (0088, `src/lib/notifications.ts`).
+  switch), `releaseAfter`, `releaseChain`, `cutBy`, `chainWarning`, `publishRelease`; `withdrawImpact` /
+  `withdrawQuestion` name the steps that stop with a withdrawal.
+- R5 `car_notify_expiring_chains()` + notification kind `car_chain_expiring` (0089, `src/lib/notifications.ts`).
 
 ## Deploy order (each step needs the owner's OK)
 
-1. `npx supabase db push` (0088). Safe with the deployed `car-device`: it sends no `formats`, so no car is offered a step.
+0. The standalone withdraw first: done (0088 applied and the site deployed 2026-11-28, `car-release-withdraw.md`).
+1. `npx supabase db push` (0089). Safe with the deployed `car-device`: it sends no `formats`, so no car is offered a step.
 2. Deploy `car-device`. Safe even before 1: it reads `after` from the manifest text.
 3. `npm run gen:types`, then deploy the site. Safe even before 1: it sends the new arguments only for a step or a
    confirmation, and an older database refuses a step with a clear message.
@@ -87,8 +93,9 @@ the publisher confirms (`p_confirm`). The release tool asks for the same stateme
 
 - A car that sends no `formats` gets exactly the releases it got before, and never a step.
 - A car that takes steps walks r20 → r21 → r22 one request at a time; a later full release replaces the steps before it.
-- Publishing refuses every case of the order rules; the current site keeps publishing full releases after 0088.
-- The new site publishes full releases on a database without 0088.
+- Publishing refuses every case of the order rules; the current site keeps publishing full releases after 0089.
+- The new site publishes full releases on a database without 0089.
+- With no step published, `car_update_check`, "Novedades" and the Google notices answer exactly as at 0088.
 
 ## Test plan
 
@@ -96,6 +103,8 @@ the publisher confirms (`p_confirm`). The release tool asks for the same stateme
   `pending`, request parsing and refusals, old-database rows.
 - `src/lib/carReleases.test.ts`, `src/lib/carReleasesPublish.test.ts`: manifest, chain, warning, publish arguments.
 - `src/components/CarReleasesAdmin.test.tsx`: step / full texts, confirmation flow, chain and warnings in the list.
-- SQL (not part of `npm test`: the repo has no database tests): 0059, 0072, 0080, 0087 and 0088 were run on PGlite with
-  stubs for the rest of the schema on 2026-11-28 and the rules above exercised (publish refusals and confirmations,
-  `car_update_check` with and without `formats`, privileges). Not run against Supabase.
+- SQL (not part of `npm test`: the repo has no database tests): 0059, 0072, 0080, 0087, 0088 and 0089 run on PGlite
+  with stubs for the rest of the schema and Supabase-like default grants (2026-11-28, a script outside the repo, 143
+  checks): the same answers as at 0088 with no step; publish refusals and confirmations; kill switches; the bounded step
+  list, with the main and the new `car-device` choosing on the answers; withdrawals; notifications; privileges. **Not run
+  against Supabase**; the table lock was not exercised with two sessions.

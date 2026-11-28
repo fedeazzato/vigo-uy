@@ -1,4 +1,4 @@
-// specs/car-updates-incremental.md: what publishing sends, so it stays safe on a database from before steps (0088).
+// specs/car-updates-incremental.md: what publishing sends, so it stays safe on a database from before steps (0089).
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const rpc = vi.hoisted(() => vi.fn())
