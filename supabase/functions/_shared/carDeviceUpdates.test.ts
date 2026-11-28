@@ -5,7 +5,9 @@ import {
   handleCarDevice,
   parseCarRequest,
   parseChargeDraft,
+  pendingInstalls,
   pickRelease,
+  releaseAfter,
   rolloutBucket,
   SIGNATURE_HEADER,
   SIGNING_PREFIX,
@@ -212,6 +214,164 @@ describe('update_report', () => {
   it('needs a known phase', () => {
     expect(parseCarRequest(body({ phase: undefined }))).toBeNull()
     expect(parseCarRequest(body({ phase: 'DONE' }))).toBeNull()
+  })
+})
+
+// ---- steps (specs/car-updates-incremental.md) ----
+
+const apps = (list: Record<string, number>) =>
+  Object.entries(list)
+    .map(([p, v]) => `app ${p} ${v} ${v} app/X\n`)
+    .join('')
+const full = (serial: number, a: Record<string, number> = {}, o: Partial<ReleaseCandidate> = {}) =>
+  rel(serial, { manifest: `vigo-update 1\nserial ${serial}\n${apps(a)}end\n`, ...o })
+const step = (serial: number, after: number, a: Record<string, number> = {}, o: Partial<ReleaseCandidate> = {}) =>
+  rel(serial, { manifest: `vigo-update 1\nserial ${serial}\nafter ${after}\n${apps(a)}end\n`, ...o })
+const C = 'com.vigo.carga'
+const serialOf = async (c: ReleaseCandidate[], applied: number | null, beta = false) =>
+  (await pickRelease(c, DEVICE, beta, applied))?.serial ?? null
+
+describe('steps: which release a car sees', () => {
+  // the plan's example: r20 full, r21 after 20, r22 after 21, r23 full
+  const chain = [step(22, 21, { [C]: 53 }), step(21, 20, { [C]: 52 }), full(20, { [C]: 51 })]
+  const closed = [full(23, { [C]: 54 }), ...chain]
+
+  it('reads "after" from the signed text', () => {
+    expect(releaseAfter(chain[0])).toBe(21)
+    expect(releaseAfter(chain[2])).toBeNull()
+    // malformed or repeated: a step nobody satisfies, never a full release
+    expect(releaseAfter({ manifest: 'vigo-update 1\nafter x\nend\n' })).toBe(Infinity)
+    expect(releaseAfter({ manifest: 'vigo-update 1\nafter 1\nafter 2\nend\n' })).toBe(Infinity)
+  })
+
+  it('a car from before steps never sees one: the newest fully contained release', async () => {
+    expect(await serialOf(chain, null)).toBe(20)
+    expect(await serialOf(chain, null, true)).toBe(20)
+    expect(await serialOf(closed, null)).toBe(23)
+    expect(await serialOf([step(21, 20)], null)).toBeNull()
+  })
+
+  it('the newest fully contained release first, then one step at a time', async () => {
+    expect(await serialOf(chain, 19)).toBe(20)
+    expect(await serialOf(chain, 20)).toBe(21)
+    expect(await serialOf(chain, 21)).toBe(22)
+    expect(await serialOf(closed, 19)).toBe(23)
+    expect(await serialOf(closed, 20)).toBe(23) // a full release replaces the steps before it
+    expect(await serialOf([step(24, 23), ...closed], 23)).toBe(24)
+    expect(await serialOf([step(24, 23), ...closed], 19)).toBe(23)
+  })
+
+  it('the oldest step the car satisfies, never one it does not', async () => {
+    // r22 comes after r21: a car at 20 gets r21; one that cannot take r21 (outside its rollout) gets nothing newer
+    const limited = [chain[0], step(21, 20, { [C]: 52 }, { percent: 0 }), chain[2]]
+    expect(await serialOf(limited, 20)).toBe(20)
+    expect(await serialOf(limited, 20, true)).toBe(21) // beta: any percent
+    // two steps satisfied by numbers: the older one first
+    expect(await serialOf([step(24, 20), step(21, 20), full(20)], 20)).toBe(21)
+    expect(await serialOf([step(24, 20), step(21, 20), full(20)], 21)).toBe(24)
+  })
+
+  it('a full release outside the rollout does not hide the steps', async () => {
+    const c = [full(23, {}, { percent: 0 }), ...chain]
+    expect(await serialOf(c, 20)).toBe(21)
+    expect(await serialOf(c, 20, true)).toBe(23)
+  })
+
+  it('with nothing newer: the newest fully contained one, as before (the car reads it as "same" or older)', async () => {
+    expect(await serialOf(chain, 22)).toBe(20)
+    expect(await serialOf(closed, 23)).toBe(23)
+    expect(await serialOf([step(21, 20)], 22)).toBeNull()
+  })
+
+  it('the kill switch wins over everything before it', async () => {
+    const kill = rel(25, { is_kill: true, percent: 0 })
+    expect(await serialOf([kill, ...closed], 19)).toBe(25) // nothing older than the kill, full releases included
+    expect(await serialOf([kill, ...closed], 19, true)).toBe(25)
+    expect(await serialOf([kill, ...closed], null)).toBe(25)
+    // published after the kill: offered again
+    expect(await serialOf([step(26, 23), kill, ...closed], 23)).toBe(26)
+    expect(await serialOf([step(26, 23), kill, ...closed], 19)).toBe(25)
+    expect(await serialOf([full(26), kill, ...closed], 19)).toBe(26)
+    // a car that applied something newer than the kill is past it
+    expect(await serialOf([step(26, 23), kill, ...closed], 26)).toBe(23)
+  })
+
+  it('counts the installs left, only the releases that bring something to this car', async () => {
+    const count = (c: ReleaseCandidate[], applied: number, installed: Record<string, number>) =>
+      pendingInstalls(c, DEVICE, false, applied, installed)
+    expect(await count(chain, 20, { [C]: 51 })).toBe(2)
+    expect(await count(chain, 21, { [C]: 52 })).toBe(1)
+    expect(await count(chain, 22, { [C]: 53 })).toBe(0)
+    expect(await count(chain, 19, { [C]: 50 })).toBe(3)
+    expect(await count(chain, 19, { [C]: 51 })).toBe(2) // r20 brings nothing: it is only recorded
+    expect(await count(chain, 20, { [C]: 53 })).toBe(0)
+    expect(await count(closed, 19, { [C]: 50 })).toBe(1)
+  })
+})
+
+describe('update_check with steps', () => {
+  const releases = [step(22, 21, { [C]: 8 }), step(21, 20, { [C]: 7 }), full(20, { [C]: 6 })]
+  const rpcFor = () =>
+    fakeRpc({
+      car_device_public_key: ok(fresh.spki),
+      car_update_check: ok({ ok: true, beta: false, releases }),
+      car_update_offered: ok(null),
+    })
+
+  it('accepts applied and formats and passes them on', async () => {
+    const { rpc, calls } = rpcFor()
+    const r = await call(checkBody({ applied: 20, formats: ['after'], have_serial: 20 }), rpc)
+    expect(r.status).toBe(200)
+    expect(r.body.serial).toBe(21)
+    expect(r.body.pending).toBe(2)
+    expect(calls[1].args.p_report).toMatchObject({ applied: 20, formats: ['after'] })
+  })
+
+  it("today's car: same report as before, no step, no pending", async () => {
+    const { rpc, calls } = rpcFor()
+    const r = await call(checkBody({ have_serial: 6 }), rpc)
+    expect(r.body.serial).toBe(20)
+    expect(r.body).not.toHaveProperty('pending')
+    expect(calls[1].args.p_report).not.toHaveProperty('applied')
+    expect(calls[1].args.p_report).not.toHaveProperty('formats')
+  })
+
+  it.each([
+    ['formats without applied', { formats: ['after'] }],
+    ['applied without formats', { applied: 20 }],
+    ['another format only', { applied: 20, formats: ['later'] }],
+  ])('offers no step for %s', async (_n, extra) => {
+    const r = await call(checkBody(extra), rpcFor().rpc)
+    expect(r.body.serial).toBe(20)
+    expect(r.body).not.toHaveProperty('pending')
+  })
+
+  it('answers same when nothing is newer than what the car applied', async () => {
+    const { rpc } = fakeRpc({
+      car_device_public_key: ok(fresh.spki),
+      car_update_check: ok({ ok: true, beta: false, releases: [full(20)] }),
+      car_update_offered: ok(null),
+    })
+    expect((await call(checkBody({ applied: 20, have_serial: 20, formats: ['after'] }), rpc)).body).toEqual({
+      ok: true,
+      same: true,
+      serial: 20,
+      server_time: NOW,
+    })
+  })
+
+  it('works on a database from before 0088: rows without after_serial, steps told by the text', async () => {
+    expect(releases[0]).not.toHaveProperty('after_serial')
+    expect((await call(checkBody(), rpcFor().rpc)).body.serial).toBe(20)
+  })
+
+  it('refuses bad values', () => {
+    expect(parseCarRequest(checkBody({ applied: -1 }))).toBeNull()
+    expect(parseCarRequest(checkBody({ applied: '20' }))).toBeNull()
+    expect(parseCarRequest(checkBody({ formats: 'after' }))).toBeNull()
+    expect(parseCarRequest(checkBody({ formats: ['After'] }))).toBeNull()
+    expect(parseCarRequest(checkBody({ formats: Array(9).fill('after') }))).toBeNull()
+    expect(parseCarRequest(checkBody({ formats: ['after', 'later'], applied: 0 }))?.action).toBe('update_check')
   })
 })
 

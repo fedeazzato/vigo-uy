@@ -958,6 +958,7 @@ export type Database = {
       }
       car_releases: {
         Row: {
+          after_serial: number | null
           channel: string
           created_at: string
           created_by: string | null
@@ -976,6 +977,7 @@ export type Database = {
           withdrawn_by: string | null
         }
         Insert: {
+          after_serial?: number | null
           channel: string
           created_at?: string
           created_by?: string | null
@@ -994,6 +996,7 @@ export type Database = {
           withdrawn_by?: string | null
         }
         Update: {
+          after_serial?: number | null
           channel?: string
           created_at?: string
           created_by?: string | null
@@ -1206,6 +1209,8 @@ export type Database = {
       }
       car_update_status: {
         Row: {
+          accepts_after: boolean
+          applied: number | null
           channel: string
           checked_at: string | null
           device_id: string | null
@@ -1220,6 +1225,8 @@ export type Database = {
           vehicle_id: string
         }
         Insert: {
+          accepts_after?: boolean
+          applied?: number | null
           channel?: string
           checked_at?: string | null
           device_id?: string | null
@@ -1234,6 +1241,8 @@ export type Database = {
           vehicle_id: string
         }
         Update: {
+          accepts_after?: boolean
+          applied?: number | null
           channel?: string
           checked_at?: string | null
           device_id?: string | null
@@ -2696,6 +2705,8 @@ export type Database = {
       admin_list_car_updates: {
         Args: never
         Returns: {
+          accepts_after: boolean
+          applied: number
           beta: boolean
           channel: string
           checked_at: string
@@ -2728,8 +2739,10 @@ export type Database = {
       }
       admin_publish_car_release: {
         Args: {
+          p_after?: number
           p_cap?: number
           p_channel: string
+          p_confirm?: boolean
           p_download_base: string
           p_manifest: string
           p_note?: string

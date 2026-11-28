@@ -2,11 +2,14 @@
 // specs/car-updates.md: manifest reading, the Java-made signature vector (SignManifest.java, DER), notices.
 import { describe, it, expect } from 'vitest'
 import {
+  chainWarning,
   countPhases,
   derToP1363,
   effectivePercent,
   parseManifest,
   pendingNotices,
+  releaseAfter,
+  releaseChain,
   verifyManifestSignature,
   withdrawImpact,
   withdrawQuestion,
@@ -158,6 +161,65 @@ describe('withdraw (specs/car-release-withdraw.md)', () => {
     const q23 = withdrawQuestion(23, withdrawImpact(rows, r23, NOW))
     expect(q23).toContain('los autos beta que no instalaron la 23 reciben la 22 (Carga 0.28')
     expect(q23).toContain('volver a publicar con el mismo número de versión: Voz en español 0.8')
+  })
+})
+
+describe('steps (specs/car-updates-incremental.md)', () => {
+  const stepText = MANIFEST.replace('kill 0\n', 'kill 0\nafter 41\n')
+
+  it('reads the "after" line; without one the release is fully contained', () => {
+    const r = parseManifest(stepText)
+    expect('summary' in r && r.summary.after).toBe(41)
+    const f = parseManifest(MANIFEST)
+    expect('summary' in f && f.summary.after).toBeUndefined()
+    expect(releaseAfter(stepText)).toBe(41)
+    expect(releaseAfter(MANIFEST)).toBeNull()
+  })
+
+  it.each([
+    ['repeated', stepText.replace('after 41\n', 'after 41\nafter 40\n')],
+    ['zero', stepText.replace('after 41', 'after 0')],
+    ['not a number', stepText.replace('after 41', 'after r41')],
+    ['an extra field', stepText.replace('after 41', 'after 41 40')],
+    ['not earlier', stepText.replace('after 41', 'after 42')],
+    ['on a kill switch', stepText.replace('kill 0', 'kill 1')],
+  ])('refuses an "after" line that is %s', (_n, text) => {
+    expect('error' in parseManifest(text)).toBe(true)
+  })
+
+  const NOW = Date.parse('2026-12-01T00:00:00Z')
+  const row = (serial: number, after: number | null, days: number, channel = 'stable') => ({
+    serial,
+    channel,
+    is_kill: false,
+    manifest: `vigo-update 1\nserial ${serial}\n${after ? `after ${after}\n` : ''}end\n`,
+    expires_at: new Date(NOW + days * 86400_000).toISOString(),
+  })
+
+  it('walks the chain back to the fully contained release', () => {
+    const rows = [row(22, 21, 80), row(21, 20, 70), row(20, null, 60)]
+    expect(releaseChain(rows, 22).serials).toEqual([20, 21, 22])
+    expect(releaseChain(rows, 20).serials).toEqual([20])
+    expect(releaseChain(rows.slice(0, 2), 22).serials).toEqual([20, 21, 22]) // older than the loaded list
+  })
+
+  it('warns when a release a step still needs expires within 30 days', () => {
+    const rows = [row(22, 21, 80), row(21, 20, 70), row(20, null, 10)]
+    expect(chainWarning(rows, rows[0], NOW)).toContain('La versión 20 de la cadena vence el')
+    expect(
+      chainWarning([row(22, 21, 80), row(21, 20, 70), row(20, null, -1)], row(22, 21, 80), NOW)
+    ).toContain('venció')
+    expect(
+      chainWarning([row(22, 21, 80), row(21, 20, 70), row(20, null, 40)], row(22, 21, 80), NOW)
+    ).toBeNull()
+    expect(chainWarning(rows, rows[2], NOW)).toBeNull() // not a step
+  })
+
+  it('says nothing once a later fully contained release replaces the chain for those cars', () => {
+    const rows = [row(22, 21, 80), row(21, 20, 70), row(20, null, 10)]
+    expect(chainWarning([row(23, null, 90), ...rows], rows[0], NOW)).toBeNull()
+    // a beta release replaces nothing for stable cars
+    expect(chainWarning([row(23, null, 90, 'beta'), ...rows], rows[0], NOW)).not.toBeNull()
   })
 })
 

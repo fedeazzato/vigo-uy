@@ -749,7 +749,16 @@ export interface CarUpdateReport {
   phase: UpdatePhase | null
   last: string | null
   serial: number | null
+  /** Steps (specs/car-updates-incremental.md): the release the car applied. Present only when the car sends it. */
+  applied?: number
+  /** What the car understands beyond the plain manifest ("after"). Present only when the car sends it. */
+  formats?: string[]
 }
+
+export const UPDATE_MAX_FORMATS = 8
+const FORMAT_TOKEN = /^[a-z][a-z0-9_-]{0,31}$/
+/** The format name of steps (updater core Manifest.FORMAT_AFTER). */
+export const FORMAT_AFTER = 'after'
 
 function optSerial(v: unknown): number | null | undefined {
   if (v === undefined || v === null) return null
@@ -788,7 +797,27 @@ export function parseUpdateReport(o: Record<string, unknown>): CarUpdateReport |
   const last = optLast(o.last)
   const serial = optSerial(o.serial)
   if (phase === undefined || last === undefined || serial === undefined) return null
-  return { channel, firmware, installed, phase, last, serial }
+  const applied = optSerial(o.applied)
+  if (applied === undefined) return null
+  const formats = o.formats ?? null
+  if (
+    formats !== null &&
+    (!Array.isArray(formats) ||
+      formats.length > UPDATE_MAX_FORMATS ||
+      !formats.every((f) => typeof f === 'string' && FORMAT_TOKEN.test(f)))
+  )
+    return null
+  // absent keys stay absent: a car from before steps reports exactly what it did
+  return {
+    channel,
+    firmware,
+    installed,
+    phase,
+    last,
+    serial,
+    ...(applied === null ? {} : { applied }),
+    ...(formats === null ? {} : { formats: formats as string[] }),
+  }
 }
 
 /** A release candidate as car_update_check returns it. */
@@ -801,6 +830,27 @@ export interface ReleaseCandidate {
   is_kill: boolean
   percent: number
   salt: string
+}
+
+/**
+ * The release a step comes after, read from the signed text itself (so it holds on any database version): null for a fully
+ * contained release. A malformed or repeated "after" line is a step nobody satisfies.
+ */
+export function releaseAfter(c: Pick<ReleaseCandidate, 'manifest'>): number | null {
+  const lines = c.manifest.split('\n').filter((l) => l === 'after' || l.startsWith('after '))
+  if (lines.length === 0) return null
+  const m = lines.length === 1 ? /^after ([0-9]{1,15})$/.exec(lines[0]) : null
+  return m && Number(m[1]) > 0 ? Number(m[1]) : Number.POSITIVE_INFINITY
+}
+
+/** The "app" lines of a manifest: package → versionCode. */
+export function manifestApps(manifest: string): [string, number][] {
+  const out: [string, number][] = []
+  for (const l of manifest.split('\n')) {
+    const f = l.split(' ')
+    if (f[0] === 'app' && f.length === 5 && /^[0-9]{1,15}$/.test(f[2])) out.push([f[1], Number(f[2])])
+  }
+  return out
 }
 
 function releaseCandidates(v: unknown): ReleaseCandidate[] | null {
@@ -833,20 +883,94 @@ export async function rolloutBucket(salt: string, deviceId: string): Promise<num
   return ((h[0] << 8) | h[1]) % 100
 }
 
+/** May this car take the release? A kill manifest always applies; a beta car takes any percent (owner O4). */
+async function mayTake(c: ReleaseCandidate, deviceId: string, beta: boolean): Promise<boolean> {
+  if (c.is_kill || beta || c.percent >= 100) return true
+  return c.percent > 0 && (await rolloutBucket(c.salt, deviceId)) < c.percent
+}
+
+const newestFirst = (candidates: ReleaseCandidate[]) => [...candidates].sort((a, b) => b.serial - a.serial)
+
 /**
- * The release this car should see: candidates come newest first; a kill manifest always applies; a beta car takes any
- * percent (owner O4); otherwise the first release whose rollout includes the car. null = none.
+ * For a car that takes steps: what it installs after `applied` (vigo-hack updater/PLAN_INCREMENTAL.md section 3). Among the
+ * releases it may take, newer than the one it applied and than the newest kill switch: the newest fully contained one;
+ * otherwise the OLDEST step whose "after" the car satisfies (one at a time). null = nothing newer.
+ */
+async function nextRelease(
+  sorted: ReleaseCandidate[],
+  deviceId: string,
+  beta: boolean,
+  applied: number
+): Promise<ReleaseCandidate | null> {
+  const floor = Math.max(applied, sorted.find((c) => c.is_kill)?.serial ?? 0)
+  let step: ReleaseCandidate | null = null
+  for (const c of sorted) {
+    if (c.serial <= floor) break
+    if (!(await mayTake(c, deviceId, beta))) continue
+    const after = releaseAfter(c)
+    if (after === null) return c
+    if (after <= applied) step = c // newest first: the last one kept is the oldest
+  }
+  return step
+}
+
+/**
+ * The release this car should see, null = none.
+ * - A car from before steps (`applied` null): the newest fully contained release or kill switch it may take, as always.
+ * - A car that takes steps: `nextRelease`; with nothing newer, the newest one it may take as above (so an up-to-date car
+ *   keeps getting "same" and the Google notices), except a kill switch it has already moved past.
  */
 export async function pickRelease(
   candidates: ReleaseCandidate[],
   deviceId: string,
-  beta: boolean
+  beta: boolean,
+  applied: number | null = null
 ): Promise<ReleaseCandidate | null> {
-  for (const c of candidates) {
-    if (c.is_kill || beta || c.percent >= 100) return c
-    if (c.percent > 0 && (await rolloutBucket(c.salt, deviceId)) < c.percent) return c
+  const sorted = newestFirst(candidates)
+  if (applied !== null) {
+    const next = await nextRelease(sorted, deviceId, beta, applied)
+    if (next) return next
+  }
+  for (const c of sorted) {
+    if (releaseAfter(c) !== null) continue
+    if (applied !== null && c.is_kill && c.serial < applied) continue
+    if (await mayTake(c, deviceId, beta)) return c
   }
   return null
+}
+
+const PENDING_MAX = 99
+
+/**
+ * How many installs a car that takes steps has left, the next one included ("Actualización 1 de 2"): the chain it would
+ * walk from `applied`, counting the releases that bring an app newer than it has.
+ */
+export async function pendingInstalls(
+  candidates: ReleaseCandidate[],
+  deviceId: string,
+  beta: boolean,
+  applied: number,
+  installed: Record<string, number>
+): Promise<number> {
+  const sorted = newestFirst(candidates)
+  const have = new Map(Object.entries(installed))
+  let at = applied
+  let count = 0
+  while (count < PENDING_MAX) {
+    const c = await nextRelease(sorted, deviceId, beta, at)
+    if (!c) break
+    let brings = false
+    for (const [pkg, version] of manifestApps(c.manifest)) {
+      const has = have.get(pkg)
+      if (has === undefined || version > has) {
+        have.set(pkg, version)
+        brings = true
+      }
+    }
+    if (brings) count++
+    at = c.serial // always newer than before: the walk ends
+  }
+  return count
 }
 
 const UPDATE_CHECK_KEYS = [
@@ -861,6 +985,8 @@ const UPDATE_CHECK_KEYS = [
   'last',
   'serial',
   'have_serial',
+  'applied',
+  'formats',
 ]
 
 export function isP256Spki(key: unknown): key is string {
@@ -1287,7 +1413,11 @@ export async function handleCarDevice(req: Request, deps: HandlerDeps): Promise<
         log('update_check: malformed releases')
         return fail('server', now)
       }
-      const pick = await pickRelease(candidates, parsed.deviceId, row.beta === true)
+      const { report } = parsed
+      // steps only for a car that says it understands them and which release it applied; everything else as before
+      const applied = report.formats?.includes(FORMAT_AFTER) && report.applied !== undefined ? report.applied : null
+      const beta = row.beta === true
+      const pick = await pickRelease(candidates, parsed.deviceId, beta, applied)
       if (!pick) return reply(200, { ok: true, none: true }, now)
       const offered = await deps.rpc('car_update_offered', {
         p_device_id: parsed.deviceId,
@@ -1305,6 +1435,11 @@ export async function handleCarDevice(req: Request, deps: HandlerDeps): Promise<
           manifest: pick.manifest,
           signature: pick.signature,
           download_base: pick.download_base,
+          ...(applied === null
+            ? {}
+            : {
+                pending: await pendingInstalls(candidates, parsed.deviceId, beta, applied, report.installed),
+              }),
         },
         now
       )

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Card, Badge } from './UI'
 import {
+  chainWarning,
+  CONFIRM_PREFIX,
   countPhases,
   effectivePercent,
   fetchCarUpdates,
@@ -9,6 +11,8 @@ import {
   parseManifest,
   phaseLabel,
   publishRelease,
+  releaseAfter,
+  releaseChain,
   setCarBeta,
   setReleaseCap,
   verifyManifestSignature,
@@ -26,6 +30,8 @@ import listStyles from '../styles/listPatterns.module.css'
 // Moderation › "Versiones del auto" (specs/car-updates.md R7): publish a signed release (manifest + signature pasted from
 // SignManifest.java; files already on GitHub Releases), kill switch (a pre-signed kill manifest goes through the same
 // form), server-side rollout cap / pause, beta cars and the per-car status. The page never signs anything.
+// Steps (specs/car-updates-incremental.md): each release shows whether it is fully contained or comes after another, with
+// its chain; the server checks the order rules at publish and may ask for a confirmation.
 // "Retirar" (specs/car-release-withdraw.md): the release is offered to no car, after a confirmation.
 
 function fmtDate(iso: string | null): string {
@@ -41,11 +47,15 @@ function PublishForm({ onDone }: { onDone: () => void }) {
   const [limit, setLimit] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  // what the server asked to confirm, and for which manifest (another paste asks again)
+  const [asked, setAsked] = useState<{ manifest: string; channel: string; reason: string } | null>(null)
+  const [confirmed, setConfirmed] = useState(false)
 
   // A pasted textarea may drop the final newline: the signed bytes end with "end\n".
   const text = manifest.length > 0 && !manifest.endsWith('\n') ? manifest + '\n' : manifest
   const parsed = useMemo(() => (text ? parseManifest(text) : null), [text])
   const summary = parsed && 'summary' in parsed ? parsed.summary : null
+  const question = asked && asked.manifest === text && asked.channel === channel ? asked.reason : null
 
   async function submit() {
     setMessage(null)
@@ -72,9 +82,25 @@ function PublishForm({ onDone }: { onDone: () => void }) {
         'La firma no corresponde a este manifiesto con ninguna clave de confianza. No se publicó nada.'
       )
     }
-    const err = await publishRelease({ channel, manifest: text, signature, downloadBase, note, cap })
+    const err = await publishRelease({
+      channel,
+      manifest: text,
+      signature,
+      downloadBase,
+      note,
+      cap,
+      after: summary.after,
+      confirm: question !== null && confirmed,
+    })
     setBusy(false)
+    if (err?.startsWith(CONFIRM_PREFIX)) {
+      setAsked({ manifest: text, channel, reason: err.slice(CONFIRM_PREFIX.length).trim() })
+      setConfirmed(false)
+      return
+    }
     if (err) return setMessage(err)
+    setAsked(null)
+    setConfirmed(false)
     setManifest('')
     setSignature('')
     setNote('')
@@ -135,6 +161,13 @@ function PublishForm({ onDone }: { onDone: () => void }) {
             vence {new Date(summary.expires * 1000).toLocaleDateString('es-UY')}
           </p>
         )}
+        {summary && !summary.kill && (
+          <p className={formStyles.hint}>
+            {summary.after === undefined
+              ? 'Versión completa: la puede recibir cualquier auto.'
+              : `Paso: se instala solo en autos que ya aplicaron la versión ${summary.after}. Los autos que no admiten pasos siguen con la última completa.`}
+          </p>
+        )}
       </div>
       <div className={formStyles.field}>
         <label className={formStyles.label} htmlFor="rel-sig">
@@ -183,16 +216,37 @@ function PublishForm({ onDone }: { onDone: () => void }) {
           </p>
         </div>
       )}
+      {question && (
+        <div className={formStyles.field}>
+          <p className={formStyles.hintWarning}>⚠️ Falta confirmar: {question}</p>
+          <label className={formStyles.hint}>
+            <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> Es
+            lo que declaré al preparar la versión: publicarla igual
+          </label>
+        </div>
+      )}
       {message && <p className={formStyles.hintWarning}>⚠️ {message}</p>}
       <button
         type="button"
         className={formStyles.submitBtnCompact}
-        disabled={busy || !summary}
+        disabled={busy || !summary || (question !== null && !confirmed)}
         onClick={() => void submit()}
       >
         {summary?.kill ? 'Publicar kill switch' : 'Verificar firma y publicar'}
       </button>
     </div>
+  )
+}
+
+/** A step's chain, and a warning when a release it still needs is about to expire. */
+function StepInfo({ rows, row }: { rows: CarReleaseRow[]; row: CarReleaseRow }) {
+  if (releaseAfter(row.manifest) === null) return null
+  const warning = chainWarning(rows, row)
+  return (
+    <>
+      <div className={listStyles.itemMeta}>Cadena: {releaseChain(rows, row.serial).serials.join(' → ')}</div>
+      {warning && <p className={formStyles.hintWarning}>⚠️ {warning}</p>}
+    </>
   )
 }
 
@@ -235,6 +289,10 @@ export default function CarReleasesAdmin() {
   }
 
   const newest = (channel: string) => releases?.find((r) => r.channel === channel && !r.withdrawn_at) ?? null
+  const newestFull = (channel: string) =>
+    releases?.find(
+      (r) => r.channel === channel && !r.is_kill && !r.withdrawn_at && releaseAfter(r.manifest) === null
+    ) ?? null
   const phases = countPhases(cars)
 
   return (
@@ -254,12 +312,16 @@ export default function CarReleasesAdmin() {
             <div className={listStyles.itemMeta}>
               {(['beta', 'stable'] as const).map((ch) => {
                 const r = newest(ch)
+                const after = r ? releaseAfter(r.manifest) : null
+                // cars from before steps get the newest fully contained release
+                const full = after === null ? null : newestFull(ch)
                 return (
                   <div key={ch}>
                     {ch === 'beta' ? 'Beta' : 'Estable'}:{' '}
                     {r
-                      ? `serial ${r.serial}${r.is_kill ? ' (kill)' : ''} · ${effectivePercent(r)} %`
+                      ? `serial ${r.serial}${r.is_kill ? ' (kill)' : ''}${after === null ? '' : ` (paso después de ${after})`} · ${effectivePercent(r)} %`
                       : 'sin versiones'}
+                    {full && ` · completa más nueva: ${full.serial}`}
                   </div>
                 )
               })}
@@ -276,8 +338,12 @@ export default function CarReleasesAdmin() {
                   <div className={listStyles.itemTitle}>
                     Serial {r.serial} <Badge>{r.channel === 'beta' ? 'Beta' : 'Estable'}</Badge>
                     {r.is_kill && <Badge>Kill switch</Badge>}
+                    {releaseAfter(r.manifest) !== null && (
+                      <Badge>{`Paso después de ${releaseAfter(r.manifest)}`}</Badge>
+                    )}
                     {r.withdrawn_at && <Badge>Retirada</Badge>}
                   </div>
+                  <StepInfo rows={releases} row={r} />
                   <div className={listStyles.itemMeta}>
                     Rollout firmado {r.rollout_percent} %
                     {r.rollout_cap != null &&
@@ -390,6 +456,7 @@ export default function CarReleasesAdmin() {
                 </div>
                 <div className={listStyles.itemMeta}>
                   {phaseLabel(c.phase)} · serial {c.serial ?? '—'}
+                  {c.accepts_after && ` · admite pasos, aplicada ${c.applied ?? '—'}`}
                   {c.offered_serial != null &&
                     c.offered_serial !== c.serial &&
                     ` (ofrecido ${c.offered_serial})`}{' '}
