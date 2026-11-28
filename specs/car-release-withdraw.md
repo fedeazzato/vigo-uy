@@ -1,7 +1,7 @@
 # Withdraw a published car release
 
-**Status:** built offline 2026-11-28 (branch `feature/withdraw-releases`). Migration `0088_car_release_withdraw.sql`
-**NOT applied**, site not deployed. Needs 0087. Independent of the release-steps work (`feature/incremental-releases`),
+**Status:** built offline 2026-11-28 (branch `feature/withdraw-releases`), merged; migration `0088_car_release_withdraw.sql`
+**applied 2026-11-28 with the owner’s OK** and the site deployed. Needs 0087. Independent of the release-steps work (`feature/incremental-releases`),
 which has to be rebased on this.
 
 See also `car-updates.md` (the release list this changes).

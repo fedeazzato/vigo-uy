@@ -1,4 +1,4 @@
--- Withdraw a published car release (specs/car-release-withdraw.md). NOT APPLIED YET.
+-- Withdraw a published car release (specs/car-release-withdraw.md). Applied 2026-11-28.
 --
 -- Until now a published release could only be paused (rollout cap 0), and a beta car takes any percent: nothing could take a
 -- bad release back from the beta cars. A withdrawn release is offered to no car at all, beta cars included, and is left out of
