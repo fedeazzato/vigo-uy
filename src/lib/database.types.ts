@@ -2831,6 +2831,13 @@ export type Database = {
         Args: { p_app_version?: string; p_device_id: string; p_ts: number }
         Returns: Json
       }
+      car_manifest_apps: {
+        Args: { p_manifest: string }
+        Returns: {
+          package: string
+          version_code: number
+        }[]
+      }
       car_manifest_header: {
         Args: { p_manifest: string }
         Returns: {
@@ -2874,6 +2881,10 @@ export type Database = {
           published_at: string
           serial: number
         }[]
+      }
+      car_release_withdrawn: {
+        Args: { p_release_serial: number }
+        Returns: boolean
       }
       car_store_status: {
         Args: {
