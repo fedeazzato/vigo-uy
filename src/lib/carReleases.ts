@@ -3,6 +3,7 @@
 // (vigo-hack updater/tools/SignManifest.java) and this page only checks the signature before publishing, so a wrong
 // paste is refused early. The car verifies again with its own compiled-in keys (the real boundary).
 import { supabase } from './supabaseClient'
+import { appName } from './carReleaseNotes'
 import { toFriendlyError } from './errors'
 import type { Json, Tables } from './database.types'
 
@@ -207,14 +208,137 @@ export interface CarUpdateAdminRow {
   reported_at: string | null
 }
 
-export async function fetchReleases(): Promise<{ rows: CarReleaseRow[]; error: string | null }> {
+export async function fetchReleases(limit = 30): Promise<{ rows: CarReleaseRow[]; error: string | null }> {
   if (!supabase) return { rows: [], error: null }
   const { data, error } = await supabase
     .from('car_releases')
     .select('*')
     .order('serial', { ascending: false })
-    .limit(30)
+    .limit(limit)
   return { rows: data ?? [], error: error ? toFriendlyError(error) : null }
+}
+
+// ---- withdraw (specs/car-release-withdraw.md) ----
+
+export type WithdrawRow = Pick<
+  CarReleaseRow,
+  'serial' | 'channel' | 'is_kill' | 'manifest' | 'expires_at' | 'rollout_percent' | 'rollout_cap'
+> & {
+  /** Missing before migration 0088. */
+  withdrawn_at?: string | null
+}
+
+/** The "app" lines of a manifest: "package versionCode" → the name owners know and the version name. */
+function appFiles(manifest: string): Map<string, string> {
+  return new Map(
+    [...manifest.matchAll(/^app (\S+) ([0-9]+) (\S+) \S+$/gm)].map((m) => [
+      `${m[1]} ${m[2]}`,
+      `${appName(m[1])} ${m[3]}`,
+    ])
+  )
+}
+
+export interface WithdrawNext {
+  /** The cars for which the withdrawn release was the newest one. */
+  cars: 'all' | 'stable' | 'beta'
+  /** The newest release left for them; null = none. */
+  next: { serial: number; kill: boolean; apps: string[] } | null
+}
+
+export interface WithdrawImpact {
+  /** File versions that no other release (withdrawn ones aside) carries: they cannot be published again. */
+  lost: string[]
+  /** Releases still offered that carry a file version first published in this one. */
+  alsoIn: { serial: number; apps: string[] }[]
+  /** What cars get instead, when they would stop being offered this release. */
+  instead: WithdrawNext[]
+}
+
+/** What the publisher should know before withdrawing `row`. `rows` = every published release. */
+export function withdrawImpact(
+  rows: WithdrawRow[],
+  row: WithdrawRow,
+  now: number = Date.now()
+): WithdrawImpact {
+  const mine = appFiles(row.manifest)
+  const others = rows.filter((r) => r.serial !== row.serial && !r.is_kill)
+  const offered = (r: WithdrawRow) => !r.withdrawn_at && Date.parse(r.expires_at) > now
+  const kept = new Set(others.filter((r) => !r.withdrawn_at).flatMap((r) => [...appFiles(r.manifest).keys()]))
+  const earlier = new Set(
+    others.filter((r) => r.serial < row.serial).flatMap((r) => [...appFiles(r.manifest).keys()])
+  )
+  const added = [...mine].filter(([file]) => !earlier.has(file))
+
+  const alsoIn = others
+    .filter(offered)
+    .map((r) => {
+      const has = appFiles(r.manifest)
+      return { serial: r.serial, apps: added.filter(([file]) => has.has(file)).map(([, label]) => label) }
+    })
+    .filter((r) => r.apps.length > 0)
+    .sort((a, b) => a.serial - b.serial)
+
+  // as car-device chooses: a stable car takes stable releases it is not held back from, a beta car takes any of them
+  const newestFor = (sees: (r: WithdrawRow) => boolean, without?: number) =>
+    rows.filter((r) => offered(r) && sees(r) && r.serial !== without).sort((a, b) => b.serial - a.serial)[0]
+  const groups = [
+    ['stable', (r: WithdrawRow) => r.channel === 'stable' && (r.is_kill || effectivePercent(r) > 0)],
+    ['beta', () => true],
+  ] as const
+  const instead: WithdrawNext[] = []
+  for (const [cars, sees] of groups) {
+    if (newestFor(sees)?.serial !== row.serial) continue
+    const n = newestFor(sees, row.serial)
+    const next = n ? { serial: n.serial, kill: n.is_kill, apps: [...appFiles(n.manifest).values()] } : null
+    const same = instead.find((i) => i.next?.serial === next?.serial)
+    if (same) same.cars = 'all'
+    else instead.push({ cars, next })
+  }
+
+  return { lost: [...mine].filter(([file]) => !kept.has(file)).map(([, label]) => label), alsoIn, instead }
+}
+
+const CARS: Record<WithdrawNext['cars'], string> = {
+  all: 'los autos',
+  stable: 'los autos estables',
+  beta: 'los autos beta',
+}
+
+/** The question asked before withdrawing: one paragraph per thing to know. */
+export function withdrawQuestion(serial: number, impact: WithdrawImpact): string {
+  const parts = [
+    `¿Retirar la versión ${serial}? Ningún auto la va a recibir de acá en adelante, tampoco los beta. No se puede deshacer.`,
+    'Lo que ya está en un auto no cambia. Si la instaló, se queda así (el kill switch solo la deshace mientras está a prueba, los primeros 15 minutos). Si la descargó y todavía no la instaló, puede instalarla igual: para frenarlo, publicá el kill switch. Para corregir una app, publicala arreglada con un número de versión más alto.',
+  ]
+  for (const { cars, next } of impact.instead) {
+    if (!next) parts.push(`Después no queda ninguna versión para ofrecerles a ${CARS[cars]}.`)
+    else if (next.kill)
+      parts.push(
+        `Ojo: ${CARS[cars]} que no instalaron la ${serial} vuelven a recibir el kill switch ${next.serial}: quedan frenados hasta que publiques una versión más nueva.`
+      )
+    else
+      parts.push(
+        `Después, ${CARS[cars]} que no instalaron la ${serial} reciben la ${next.serial}${next.apps.length > 0 ? ` (${next.apps.join(', ')})` : ''}.`
+      )
+  }
+  for (const r of impact.alsoIn)
+    parts.push(
+      `Ojo: la versión ${r.serial} también trae ${r.apps.join(', ')}. Si el problema es eso, retirá también la ${r.serial}.`
+    )
+  if (impact.lost.length > 0)
+    parts.push(
+      `No vas a poder volver a publicar con el mismo número de versión: ${impact.lost.join(', ')} (aunque no tengan ningún problema).`
+    )
+  parts.push(
+    `Después, en la laptop, anotá «release r${serial}» en updater/withdrawn.txt y guardá el cambio (commit).`
+  )
+  return parts.join('\n\n')
+}
+
+export async function withdrawRelease(id: string): Promise<string | null> {
+  if (!supabase) return 'Sin conexión con el servidor.'
+  const { error } = await supabase.rpc('admin_withdraw_car_release', { p_release: id })
+  return error ? toFriendlyError(error) : null
 }
 
 export async function fetchCarUpdates(): Promise<{ rows: CarUpdateAdminRow[]; error: string | null }> {
