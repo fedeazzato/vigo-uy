@@ -325,6 +325,21 @@ export type Database = {
           },
         ]
       }
+      car_diagnostic_issue_closures: {
+        Row: {
+          issue_number: number
+          queued_at: string
+        }
+        Insert: {
+          issue_number: number
+          queued_at?: string
+        }
+        Update: {
+          issue_number?: number
+          queued_at?: string
+        }
+        Relationships: []
+      }
       car_diagnostic_parts: {
         Row: {
           data: string
@@ -359,6 +374,8 @@ export type Database = {
           created_at: string
           device_id: string | null
           id: string
+          issue_claimed_at: string | null
+          issue_number: number | null
           note: string
           parts: number
           received: number
@@ -371,6 +388,8 @@ export type Database = {
           created_at?: string
           device_id?: string | null
           id: string
+          issue_claimed_at?: string | null
+          issue_number?: number | null
           note?: string
           parts: number
           received?: number
@@ -383,6 +402,8 @@ export type Database = {
           created_at?: string
           device_id?: string | null
           id?: string
+          issue_claimed_at?: string | null
+          issue_number?: number | null
           note?: string
           parts?: number
           received?: number
@@ -2792,6 +2813,7 @@ export type Database = {
       }
       cancel_car_guest_request: { Args: never; Returns: Json }
       cancel_car_order: { Args: { p_id: string }; Returns: Json }
+      car_claim_diag_issue: { Args: { p_upload_id: string }; Returns: Json }
       car_clean_text: { Args: { max_len: number; t: string }; Returns: string }
       car_device_accept: {
         Args: { p_device_id: string; p_kind?: string; p_ts: number }
@@ -2871,6 +2893,7 @@ export type Database = {
         }
         Returns: Json
       }
+      car_release_diag_issue: { Args: { p_upload_id: string }; Returns: Json }
       car_release_notes: {
         Args: { p_limit?: number }
         Returns: {
@@ -2885,6 +2908,14 @@ export type Database = {
       car_release_withdrawn: {
         Args: { p_release_serial: number }
         Returns: boolean
+      }
+      car_requeue_diag_issue_closure: {
+        Args: { p_issue_number: number }
+        Returns: Json
+      }
+      car_set_diag_issue: {
+        Args: { p_issue_number: number; p_upload_id: string }
+        Returns: Json
       }
       car_store_status: {
         Args: {
@@ -2933,6 +2964,7 @@ export type Database = {
         Args: { p_device_id: string; p_draft: Json; p_ts: number }
         Returns: Json
       }
+      car_take_diag_issue_closures: { Args: never; Returns: Json }
       car_unpair: { Args: { p_device_id: string; p_ts: number }; Returns: Json }
       car_update_check: {
         Args: { p_device_id: string; p_report: Json; p_ts: number }
