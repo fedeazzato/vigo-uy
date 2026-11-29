@@ -30,6 +30,8 @@ One workflow for the whole Vigo project (adopted 2026-11-28, issue #1). **This r
 - **Merge policy (default until the lead changes it): the lead merges, or tells the assistant to.**
 - **Pull requests are squash-merged into `main`** (the title becomes the commit subject).
 - **Conflicts: merge `main` into the pull request branch**, resolve, re-run the checks, push. **Never rebase** or force-push.
+- `main` is protected (#5): a pull request and a passing CI `build` are required, history stays linear, no force-push or
+  deletion, administrators included.
 - After a merge that changes the site, deploy from up-to-date `main` (standing authorisation). Migrations and Edge Function deploys
   still need the lead's explicit OK.
 - **Never** in an issue, pull request, commit or picture: secrets, keys, personal data, plates, VIN, places or coordinates, third
