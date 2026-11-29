@@ -28,6 +28,8 @@ One workflow for the whole Vigo project (adopted 2026-11-28, issue #1). **This r
   and what was not tested), risk and rollback, delivery, before / after pictures for UI. Draft until CI passes.
   **Write `Closes #<issue>` in the description, so merging closes the issue** (`Refs #<issue>` only for issues that stay open).
 - **Merge policy (default until the lead changes it): the lead merges, or tells the assistant to.**
+- **Pull requests are squash-merged into `main`** (the title becomes the commit subject).
+- **Conflicts: merge `main` into the pull request branch**, resolve, re-run the checks, push. **Never rebase** or force-push.
 - After a merge that changes the site, deploy from up-to-date `main` (standing authorisation). Migrations and Edge Function deploys
   still need the lead's explicit OK.
 - **Never** in an issue, pull request, commit or picture: secrets, keys, personal data, plates, VIN, places or coordinates, third
