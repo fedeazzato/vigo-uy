@@ -874,6 +874,46 @@ describe('handleCarDevice: diag_put', () => {
     expect((await call(post(PART1, SIG), rpc)).status).toBe(401)
     expect(calls.map((c) => c.fn)).not.toContain('car_submit_diag_part')
   })
+
+  // specs/car-diagnostics.md D8, D11
+  it('asks for the follow-up after the first and the completing part only', async () => {
+    const seen: [string, boolean][] = []
+    const send = async (body: string, answer: unknown) => {
+      const { rpc } = fakeRpc({ car_device_public_key: ok(fresh.spki), car_submit_diag_part: ok(answer) })
+      return handleCarDevice(post(body, await fresh.sign(body)), {
+        rpc,
+        now: () => VECTOR_NOW,
+        diagReceived: (id, complete) => seen.push([id, complete]),
+      })
+    }
+    await send(PART0, { ok: true, received: 1, parts: 2, complete: false })
+    await send(PART1, { ok: true, received: 1, parts: 3, complete: false }) // a middle part
+    await send(PART1, { error: 'rate_limited' })
+    await send(PART1, { ok: true, received: 2, parts: 2, complete: true })
+    expect(seen).toEqual([
+      [UPLOAD, false],
+      [UPLOAD, true],
+    ])
+  })
+
+  it('a failing follow-up changes nothing for the car', async () => {
+    const { rpc } = fakeRpc({
+      car_device_public_key: ok(fresh.spki),
+      car_submit_diag_part: ok({ ok: true, received: 2, parts: 2, complete: true }),
+    })
+    const logs: string[] = []
+    const res = await handleCarDevice(post(PART1, await fresh.sign(PART1)), {
+      rpc,
+      now: () => VECTOR_NOW,
+      log: (m) => logs.push(m),
+      diagReceived: () => {
+        throw new Error('boom')
+      },
+    })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ ok: true, complete: true })
+    expect(logs.join()).toContain('boom')
+  })
 })
 
 // ---- remote orders (specs/car-remote-e3.md R4)

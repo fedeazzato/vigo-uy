@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { PageHeader, Card, CardTitle, Alert, Badge, Skeleton } from '../components/UI'
 import {
   STATE_LABELS,
@@ -22,7 +22,7 @@ import formStyles from '../styles/formControls.module.css'
 // "Diagnósticos del auto" (specs/car-diagnostics.md R3): what Mi Vigo sent with "Enviar diagnóstico". RLS lets the vehicle's members
 // and the moderators read them; logs were redacted on the car. Before migration 0051 the fetch fails and the page says there is
 // nothing to read. Moderators see every vehicle's reports: then each one says whose car it is (members' names, else the vehicle
-// id) and the search box also matches that name.
+// id) and the search box also matches that name. `?codigo=` (the link in the maintainer's issue, D8) fills the search box.
 
 function when(iso: string): string {
   return new Date(iso).toLocaleString('es-UY', { dateStyle: 'medium', timeStyle: 'short' })
@@ -46,7 +46,8 @@ export default function CarDiagnosticsPage() {
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [names, setNames] = useState<Map<string, string>>(() => new Map())
-  const [query, setQuery] = useState('')
+  const [params] = useSearchParams()
+  const [query, setQuery] = useState(() => params.get('codigo') ?? '')
   const { profile } = useAuth()
 
   useEffect(() => {
@@ -143,7 +144,12 @@ export default function CarDiagnosticsPage() {
           </p>
         </Card>
       )}
-      {rows && rows.length > 1 && (
+      <p className={styles.shared}>
+        Al enviar un diagnóstico, tu nota y un resumen de las apps (versión, estado y cierres inesperados) también se
+        copian a un registro privado en GitHub, que solo ve quien mantiene el proyecto. En esa copia se ocultan los
+        correos y los números largos de la nota. Los registros de las apps no se copian.
+      </p>
+      {rows && (rows.length > 1 || query !== '') && (
         <input
           type="search"
           className={`${formStyles.input} ${styles.search}`}

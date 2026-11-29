@@ -44,9 +44,9 @@ const ROW: CarDiagnosticRow = {
   completed_at: null,
 }
 
-const page = () =>
+const page = (at = '/mi-vigo/diagnosticos') =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[at]}>
       <CarDiagnosticsPage />
     </MemoryRouter>
   )
@@ -157,6 +157,32 @@ describe('CarDiagnosticsPage', () => {
     page()
     expect(await screen.findByText(/código 0b9d6a7e/)).toBeTruthy()
     expect(screen.queryByRole('searchbox')).toBeNull()
+  })
+
+  it('a link with ?codigo= shows that report, also when there is only one', async () => {
+    mocks.fetchDiagnostics.mockResolvedValue([MINE, OTHER])
+    page('/mi-vigo/diagnosticos?codigo=7c3a9f10')
+    expect(await screen.findByText(/código 7c3a9f10/)).toBeTruthy()
+    expect(screen.queryByText(/código 0b9d6a7e/)).toBeNull()
+    expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe('7c3a9f10')
+  })
+
+  it('a code that is not there leaves the box to clear it', async () => {
+    mocks.fetchDiagnostics.mockResolvedValue([ROW])
+    page('/mi-vigo/diagnosticos?codigo=ffffffff')
+    expect(await screen.findByText('Ningún diagnóstico coincide con «ffffffff».')).toBeTruthy()
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } })
+    expect(screen.getByText(/código 0b9d6a7e/)).toBeTruthy()
+  })
+
+  it('says what is copied to GitHub, with and without reports', async () => {
+    mocks.fetchDiagnostics.mockResolvedValue([ROW])
+    const first = page()
+    expect(await screen.findByText(/copian a un registro privado en GitHub/)).toBeTruthy()
+    first.unmount()
+    mocks.fetchDiagnostics.mockResolvedValue([])
+    page()
+    expect(await screen.findByText(/copian a un registro privado en GitHub/)).toBeTruthy()
   })
 
   it('the search filters by code, and by name for moderators', async () => {

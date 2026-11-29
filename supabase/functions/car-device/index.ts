@@ -3,36 +3,37 @@
 //   npx supabase functions deploy car-device --no-verify-jwt
 // (config.toml also sets verify_jwt = false: the car authenticates with its
 // ECDSA P-256 signature, not with a JWT). All logic lives in
-// ../_shared/carDevice.ts; this file only wires the service-role database
-// access. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected by
-// Supabase; nothing secret is stored in the repository.
-import { handleCarDevice, type RpcResult } from '../_shared/carDevice.ts'
+// ../_shared/carDevice.ts and ../_shared/diagIssues.ts; this file only wires
+// the service-role database access. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
+// are injected by Supabase; the optional DIAG_GITHUB_* secrets (a private issue
+// per car diagnostic, specs/car-diagnostics.md D8) are set by the owner.
+// Nothing secret is stored in the repository.
+import { handleCarDevice } from '../_shared/carDevice.ts'
+import { diagIssueConfig, processDiagUpload } from '../_shared/diagIssues.ts'
+import { serviceRpc } from '../_shared/serviceRpc.ts'
 
-const url = Deno.env.get('SUPABASE_URL') ?? ''
-const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+// Supabase's runtime: keeps the function alive for work that goes on after the reply.
+declare const EdgeRuntime: { waitUntil(work: Promise<unknown>): void } | undefined
 
-// Legacy service_role keys are JWTs (also sent as Bearer); the newer secret
-// keys (sb_secret_...) are not and travel in `apikey` only.
-const isJwt = (k: string) => k.startsWith('eyJ') && k.split('.').length === 3
-
-async function rpc(fn: string, args: Record<string, unknown>): Promise<RpcResult> {
-  if (!url || !serviceKey) return { data: null, error: 'missing SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY' }
-  const headers: Record<string, string> = {
-    apikey: serviceKey,
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-  }
-  if (isJwt(serviceKey)) headers.Authorization = `Bearer ${serviceKey}`
-  const res = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', headers, body: JSON.stringify(args) })
-  const text = await res.text()
-  if (!res.ok) return { data: null, error: `${res.status} ${text.slice(0, 300)}` }
-  try {
-    return { data: text ? JSON.parse(text) : null, error: null }
-  } catch {
-    return { data: null, error: 'invalid JSON from PostgREST' }
-  }
-}
+const rpc = serviceRpc(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
+const config = diagIssueConfig((name) => Deno.env.get(name))
+const log = (m: string) => console.error(m)
 
 Deno.serve((req: Request) =>
-  handleCarDevice(req, { rpc, now: () => Date.now(), log: (m: string) => console.error(m) })
+  handleCarDevice(req, {
+    rpc,
+    now: () => Date.now(),
+    log,
+    diagReceived: (uploadId: string, complete: boolean) => {
+      // not awaited: the car's reply never waits for GitHub
+      const work = processDiagUpload(uploadId, complete, {
+        rpc,
+        fetch: (u: string, init: RequestInit) => fetch(u, init),
+        now: () => Date.now(),
+        log,
+        config,
+      })
+      if (typeof EdgeRuntime !== 'undefined') EdgeRuntime.waitUntil(work)
+    },
+  })
 )
