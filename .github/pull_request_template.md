@@ -1,6 +1,6 @@
 ## What and why
 
-<!-- Fixes #N or Refs #N -->
+<!-- Closes #N (merging closes the issue) -->
 
 ## Changes
 

@@ -26,7 +26,7 @@ One workflow for the whole Vigo project (adopted 2026-11-28, issue #1). **This r
 - **Branch** from up-to-date `main` as `<fix|feat|ux|docs|research>/<issue>-<slug>`; small commits with `Refs #<issue>`.
 - **One pull request per issue** (`.github/pull_request_template.md`): what and why, changes, verification (commands and results,
   and what was not tested), risk and rollback, delivery, before / after pictures for UI. Draft until CI passes.
-  `Fixes #<issue>` only when merging finishes the item.
+  **Write `Closes #<issue>` in the description, so merging closes the issue** (`Refs #<issue>` only for issues that stay open).
 - **Merge policy (default until the lead changes it): the lead merges, or tells the assistant to.**
 - After a merge that changes the site, deploy from up-to-date `main` (standing authorisation). Migrations and Edge Function deploys
   still need the lead's explicit OK.
