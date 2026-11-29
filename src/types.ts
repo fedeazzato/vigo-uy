@@ -597,8 +597,9 @@ export type CarOrder = Pick<
 // A trip shared from the linked car, waiting for review (specs/car-trip-drafts.md R3). Route and charges are jsonb.
 export type CarTripDraftRow = Tables['car_trip_drafts']['Row']
 
-// A diagnostic sent from the linked car (specs/car-diagnostics.md R3); apps is the jsonb per-app summary of part 0.
-export type CarDiagnosticRow = Tables['car_diagnostics']['Row']
+// A diagnostic sent from the linked car (specs/car-diagnostics.md R3); apps is the jsonb per-app summary of part 0. The issue
+// columns (R5) belong to the server: the page does not read them.
+export type CarDiagnosticRow = Omit<Tables['car_diagnostics']['Row'], 'issue_claimed_at' | 'issue_number'>
 export type CarDiagnosticPartRow = Tables['car_diagnostic_parts']['Row']
 
 // Licences page (specs/licences-and-sources.md): third-party parts of the car apps and the installer.
