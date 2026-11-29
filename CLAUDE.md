@@ -22,14 +22,19 @@ One workflow for the whole Vigo project (adopted 2026-11-28, issue #1). **This r
 - **Every issue gets its type** (`Bug`, `Feature` or `Task`) and the **Priority** field (`Urgent`, `High`, `Medium`, `Low`)
   (#8). No type or priority labels.
 - **Check facts and say how you know them:** `[code]` (`path:line`), `[doc]` (link), `[car]` (observed on the car), `[inferred]`,
-  `[unverified]`. A cause is confirmed only when a test shows it; label estimates; correct wrong conclusions openly.
+  `[unverified]`. A cause is confirmed only when a test shows it; label estimates; correct wrong conclusions openly. Before saying
+  something is missing, or building it, look for what exists (an open pull request, a spec, an earlier decision) (#18).
 - **Recommend, do not decide:** the project lead decides product behaviour, UX and anything irreversible or outward-facing. Ask
   one question at a time, with pictures for visual choices.
 - **Branch** from up-to-date `main` as `<fix|feat|ux|docs|research>/<issue>-<slug>`; small commits with `Refs #<issue>`.
 - **One pull request per issue** (`.github/pull_request_template.md`): what and why, changes, verification (commands and results,
   and what was not tested), risk and rollback, delivery, before / after pictures for UI. Draft until CI passes.
-  **Write `Closes #<issue>` in the description, so merging closes the issue** (`Refs #<issue>` only for issues that stay open).
-- **Merge policy (default until the lead changes it): the lead merges, or tells the assistant to.**
+  **Write `Closes #<issue>` in the description, so merging closes the issue** (`Refs #<issue>` only for issues that stay open,
+  also when a change only adds diagnostics for a cause still unknown). Judge checks by their exit code (`set -o pipefail` with a
+  pipe). A branch that takes a migration number checks it against `main` again after each merge of `main`.
+- **Merge policy: the assistant squash-merges its finished pull requests** (lead, 2026-11-29: «you merge everything») once CI
+  passes, and says so. A draft or a pull request waiting for a decision is not finished; the lead can hold any. Migrations and Edge
+  Function deploys still need an explicit OK.
 - **Pull requests are squash-merged into `main`** (the title becomes the commit subject).
   GitHub deletes the branch on merge (#6).
 - **Clean up right after the merge** (#16), before the next item; whoever merges does it (after a merge made on GitHub, the next
