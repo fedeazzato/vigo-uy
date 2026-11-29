@@ -79,6 +79,8 @@ export interface HandlerDeps {
   rpc: Rpc
   now: () => number
   log?: (message: string) => void
+  /** A stored diagnostic part that needs follow-up (the first one, and the one that completes a report): not awaited. */
+  diagReceived?: (uploadId: string, complete: boolean) => void
 }
 
 export type CarRequest =
@@ -1432,12 +1434,21 @@ export async function handleCarDevice(req: Request, deps: HandlerDeps): Promise<
       parsed.action === 'location'
     )
       return reply(200, { ok: true, stored: row.stored === true }, now)
-    if (parsed.action === 'diag_put')
+    if (parsed.action === 'diag_put') {
+      // the first part also removes old reports (their issues get closed); the last one completes this report
+      if (row.complete === true || parsed.part === 0) {
+        try {
+          deps.diagReceived?.(parsed.uploadId, row.complete === true)
+        } catch (e) {
+          log(`diag_put follow-up: ${e instanceof Error ? e.message : String(e)}`)
+        }
+      }
       return reply(
         200,
         { ok: true, received: Number(row.received) || 0, complete: row.complete === true },
         now
       )
+    }
     return reply(
       200,
       { ok: true, device_id: row.device_id, device_name: row.device_name, members: memberNames(row.members) },
