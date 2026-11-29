@@ -2,7 +2,7 @@
 
 **Status:** built offline 2026-11-28, rebased on the standalone withdraw the same day (branch
 `feature/incremental-releases-v2`, **not merged**: it waits for a car visit with a cable). Migration
-`0089_car_release_steps.sql` **NOT applied** (needs 0088, `car-release-withdraw.md`), `car-device` **NOT deployed**, site not
+`0091_car_release_steps.sql` **NOT applied** (needs 0088, `car-release-withdraw.md`), `car-device` **NOT deployed**, site not
 deployed. Extends `car-updates.md`. Car side and release tool: vigo-hack `updater/PLAN_INCREMENTAL.md` and
 `updater/RELEASING.md`.
 
@@ -59,7 +59,7 @@ the publisher confirms (`p_confirm`). The release tool asks for the same stateme
 
 ## Requirements / files
 
-- R1 `supabase/migrations/0089_car_release_steps.sql` (needs 0088, whose `car_release_withdrawn` and
+- R1 `supabase/migrations/0091_car_release_steps.sql` (needs 0088, whose `car_release_withdrawn` and
   `car_manifest_apps` it uses): `car_releases.after_serial`; `car_update_status.applied`, `accepts_after`;
   `car_manifest_after`, `car_release_chain`, `car_release_content`, `car_release_check` (all not executable by clients;
   it holds 0088's refusal of a withdrawn file); `admin_publish_car_release(..., p_after, p_confirm)` replaces the
@@ -75,26 +75,26 @@ the publisher confirms (`p_confirm`). The release tool asks for the same stateme
 - R4 `src/lib/carReleases.ts`: the `after` line (refused when repeated, not a positive number, not earlier, or on a kill
   switch), `releaseAfter`, `releaseChain`, `cutBy`, `chainWarning`, `publishRelease`; `withdrawImpact` /
   `withdrawQuestion` name the steps that stop with a withdrawal.
-- R5 `car_notify_expiring_chains()` + notification kind `car_chain_expiring` (0089, `src/lib/notifications.ts`).
+- R5 `car_notify_expiring_chains()` + notification kind `car_chain_expiring` (0091, `src/lib/notifications.ts`).
 
 ## Deploy order (each step needs the owner's OK)
 
 0. The standalone withdraw first: done (0088 applied and the site deployed 2026-11-28, `car-release-withdraw.md`).
-1. `npx supabase db push` (0089). Safe with the deployed `car-device`: it sends no `formats`, so no car is offered a step.
+1. `npx supabase db push` (0091). Safe with the deployed `car-device`: it sends no `formats`, so no car is offered a step.
 2. Deploy `car-device`. Safe even before 1: it reads `after` from the manifest text.
 3. `npm run gen:types`, then deploy the site. Safe even before 1: it sends the new arguments only for a step or a
    confirmation, and an older database refuses a step with a clear message.
-4. Only then the car side (Mi Vigo 2.35 by release; the root helper by installer / cable), and later the first step.
+4. Only then the car side (Mi Vigo 2.36 by release; the root helper by installer / cable), and later the first step.
 
-`db push` before the function deploy is the preferred order. Mi Vigo 2.35 must not reach cars before the new
+`db push` before the function deploy is the preferred order. Mi Vigo 2.36 must not reach cars before the new
 `car-device` is deployed (it would ask again without the new fields, but only because of that fallback).
 
 ## Acceptance criteria
 
 - A car that sends no `formats` gets exactly the releases it got before, and never a step.
 - A car that takes steps walks r20 → r21 → r22 one request at a time; a later full release replaces the steps before it.
-- Publishing refuses every case of the order rules; the current site keeps publishing full releases after 0089.
-- The new site publishes full releases on a database without 0089.
+- Publishing refuses every case of the order rules; the current site keeps publishing full releases after 0091.
+- The new site publishes full releases on a database without 0091.
 - With no step published, `car_update_check`, "Novedades" and the Google notices answer exactly as at 0088.
 
 ## Test plan
@@ -103,7 +103,7 @@ the publisher confirms (`p_confirm`). The release tool asks for the same stateme
   `pending`, request parsing and refusals, old-database rows.
 - `src/lib/carReleases.test.ts`, `src/lib/carReleasesPublish.test.ts`: manifest, chain, warning, publish arguments.
 - `src/components/CarReleasesAdmin.test.tsx`: step / full texts, confirmation flow, chain and warnings in the list.
-- SQL (not part of `npm test`: the repo has no database tests): 0059, 0072, 0080, 0087, 0088 and 0089 run on PGlite
+- SQL (not part of `npm test`: the repo has no database tests): 0059, 0072, 0080, 0087, 0088 and 0091 run on PGlite
   with stubs for the rest of the schema and Supabase-like default grants (2026-11-28, a script outside the repo, 143
   checks): the same answers as at 0088 with no step; publish refusals and confirmations; kill switches; the bounded step
   list, with the main and the new `car-device` choosing on the answers; withdrawals; notifications; privileges. **Not run

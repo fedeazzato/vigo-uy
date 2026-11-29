@@ -31,7 +31,15 @@
           "benefit": "El auto graba con sus propias cámaras mientras manejás. Si pasa algo, buscás el video por fecha o en el mapa y lo copiás a una memoria USB. Solo vos lo podés ver.",
           "where": "Ícono Dashcam en la pantalla de inicio: cambia de color mientras graba o si algo falla.",
           "needs": "Una cuenta de WikiVigo para guardar la llave de tus videos (si no, la anotás vos).",
-          "photo": "Ícono de Dashcam grabando en la pantalla de inicio, y la app con la búsqueda por fecha"
+          "photo": "Ícono de Dashcam grabando en la pantalla de inicio, y la app con la búsqueda por fecha",
+          "shots": [
+            {
+              "src": "installer/dashcam-ajustes.jpg",
+              "alt": "Dashcam › Ajustes: las cámaras, el espacio para grabaciones y la copia en Google Drive",
+              "width": 1280,
+              "height": 720
+            }
+          ]
         },
         {
           "id": "ubicacion",
@@ -68,6 +76,12 @@
             {
               "src": "installer/copiloto.jpg",
               "alt": "Copiloto en la pantalla del auto: «Tocá el micrófono y hablá»",
+              "width": 1280,
+              "height": 720
+            },
+            {
+              "src": "installer/copiloto-ajustes.jpg",
+              "alt": "Copiloto › Ajustes: «Despertar con voz» y la frase para despertarlo",
               "width": 1280,
               "height": 720
             }
@@ -153,7 +167,13 @@
             },
             {
               "src": "installer/galeria.jpg",
-              "alt": "La Galería en la pestaña «En el auto», con una foto guardada en el auto",
+              "alt": "La Galería en «En el auto», eligiendo fotos, con la papelera para borrar las marcadas",
+              "width": 1280,
+              "height": 720
+            },
+            {
+              "src": "installer/fondo-elegir.jpg",
+              "alt": "Mi Vigo › Fondo: las cuatro imágenes de la pantalla de inicio, dos con fotos propias",
               "width": 1280,
               "height": 720
             }
@@ -204,6 +224,12 @@
               "alt": "Ajustes de conducción del auto, en español",
               "width": 1280,
               "height": 720
+            },
+            {
+              "src": "installer/voz.jpg",
+              "alt": "Ajustes › Voz del auto, en español, con las opciones para Copiloto",
+              "width": 1280,
+              "height": 720
             }
           ]
         }
@@ -225,7 +251,7 @@
           "shots": [
             {
               "src": "installer/mi-vigo.jpg",
-              "alt": "Mi Vigo: las cuatro imágenes de fondo de la pantalla de inicio",
+              "alt": "Mi Vigo › Mi cuenta: la pantalla conectada a WikiVigo, con las pestañas a la izquierda",
               "width": 1280,
               "height": 720
             }

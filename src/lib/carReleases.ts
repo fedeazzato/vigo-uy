@@ -313,7 +313,7 @@ export interface CarUpdateAdminRow {
   offered_serial: number | null
   checked_at: string | null
   reported_at: string | null
-  /** Missing before migration 0089. */
+  /** Missing before migration 0091. */
   applied?: number | null
   accepts_after?: boolean | null
 }
@@ -488,7 +488,7 @@ export async function fetchCarUpdates(): Promise<{ rows: CarUpdateAdminRow[]; er
 /** The server asks the publisher to confirm (a fully contained release over apps that went out as steps). */
 export const CONFIRM_PREFIX = 'Confirmación necesaria:'
 export const STEPS_NOT_READY =
-  'El servidor todavía no admite versiones por pasos (falta aplicar la migración 0089). No se publicó nada.'
+  'El servidor todavía no admite versiones por pasos (falta aplicar la migración 0091). No se publicó nada.'
 
 export async function publishRelease(args: {
   channel: 'stable' | 'beta'
@@ -512,7 +512,7 @@ export async function publishRelease(args: {
     p_note: args.note,
     // sent only when set, so publishing without a limit also works before migration 0087
     ...(args.cap === null || args.cap === undefined ? {} : { p_cap: args.cap }),
-    // a step is published only through a function that knows steps (0089): an older database has none and refuses
+    // a step is published only through a function that knows steps (0091): an older database has none and refuses
     ...(args.after === undefined ? {} : { p_after: args.after }),
     ...(args.confirm ? { p_confirm: true } : {}),
   })

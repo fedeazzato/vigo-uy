@@ -20,6 +20,12 @@
   color: var(--text-secondary);
 }
 
+.shared {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
 .search {
   margin: 0 0 12px;
 }

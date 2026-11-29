@@ -1,4 +1,5 @@
 -- Car releases by steps (specs/car-updates-incremental.md; car side: vigo-hack updater/PLAN_INCREMENTAL.md). NOT APPLIED YET.
+-- Numbered 0089 until 2026-11-29, when 0090 (car diagnostic issues) went live first.
 --
 -- A release whose signed manifest has the line "after N" is a STEP: only a car that applied release N or a newer one takes it,
 -- and only a car that says it understands steps is ever offered one (a car built before them refuses the line). No line = a fully
@@ -27,7 +28,7 @@ alter table public.car_releases add constraint car_releases_after_serial_check
   check (after_serial is null or (after_serial > 0 and after_serial < serial and not is_kill));
 
 comment on column public.car_releases.after_serial is
-  'Steps (0089): the signed "after N" line; null = a fully contained release.';
+  'Steps (0091): the signed "after N" line; null = a fully contained release.';
 
 alter table public.car_update_status add column if not exists applied bigint;                                   -- the release the car applied
 alter table public.car_update_status add column if not exists accepts_after boolean not null default false;     -- it understands steps

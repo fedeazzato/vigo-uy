@@ -181,9 +181,23 @@ export async function deleteDiagnostic(id: string): Promise<boolean> {
   if (!supabase) return false
   try {
     const { error } = await supabase.from('car_diagnostics').delete().eq('id', id)
-    return !error
+    if (error) return false
+    void closeRemovedIssues()
+    return true
   } catch {
     return false
+  }
+}
+
+/**
+ * Asks the server to close the private GitHub issue of a removed report (specs/car-diagnostics.md D11). Best effort: if it fails or
+ * the function is not deployed, the next upload from a car closes it.
+ */
+async function closeRemovedIssues(): Promise<void> {
+  try {
+    await supabase?.functions.invoke('diag-issues', { method: 'POST' })
+  } catch {
+    // nothing to tell the user: the report is deleted
   }
 }
 

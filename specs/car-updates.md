@@ -5,7 +5,7 @@
 Design source: vigo-hack `updater/SPEC_car-updates.md` (kept in sync).
 
 Withdrawing a published release (migration 0088, changes D5, D9 and "Novedades") is in `car-release-withdraw.md`.
-Releases that must be applied in order ("after <serial>", migration 0089) are in `car-updates-incremental.md`; it changes
+Releases that must be applied in order ("after <serial>", migration 0091) are in `car-updates-incremental.md`; it changes
 D5 (choice of release), the wire (`applied`, `formats`, `pending`) and publishing for such releases.
 
 ## Context
