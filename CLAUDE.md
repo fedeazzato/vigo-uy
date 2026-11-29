@@ -13,6 +13,27 @@ npm run gen:types    # Regenerate src/lib/database.types.ts from the linked Supa
 npm run deploy       # Build + push to gh-pages branch (GitHub Pages)
 ```
 
+## Project methodology
+
+One workflow for the whole Vigo project (adopted 2026-11-28, issue #1). **This repository is public.**
+
+- **Every work item has a GitHub issue; every change reaches `main` through a pull request.** Open the issue first, with: request or
+  symptom, evidence, analysis, options and recommendation, acceptance criteria, test plan, delivery (`.github/ISSUE_TEMPLATE/`).
+- **Check facts and say how you know them:** `[code]` (`path:line`), `[doc]` (link), `[car]` (observed on the car), `[inferred]`,
+  `[unverified]`. A cause is confirmed only when a test shows it; label estimates; correct wrong conclusions openly.
+- **Recommend, do not decide:** the project lead decides product behaviour, UX and anything irreversible or outward-facing. Ask
+  one question at a time, with pictures for visual choices.
+- **Branch** from up-to-date `main` as `<fix|feat|ux|docs|research>/<issue>-<slug>`; small commits with `Refs #<issue>`.
+- **One pull request per issue** (`.github/pull_request_template.md`): what and why, changes, verification (commands and results,
+  and what was not tested), risk and rollback, delivery, before / after pictures for UI. Draft until CI passes.
+  `Fixes #<issue>` only when merging finishes the item.
+- **Merge policy (default until the lead changes it): the lead merges, or tells the assistant to.**
+- After a merge that changes the site, deploy from up-to-date `main` (standing authorisation). Migrations and Edge Function deploys
+  still need the lead's explicit OK.
+- **Never** in an issue, pull request, commit or picture: secrets, keys, personal data, plates, VIN, places or coordinates, third
+  parties' data, car firmware or its artwork, or research on the car's internals (that stays in the private car repository).
+- Users are car owners who are not technical: simplicity first. The lead is technical.
+
 ## Development methodology
 
 Before implementing a non-trivial change (new feature, bug fix, schema/migration change, or anything touching a subject an existing spec already tracks), write or update a spec file under `specs/` **first, as part of the same change** — not as a follow-up after the fact. Trivial changes (typo fixes, formatting, dependency bumps, pure refactors with no behavior change) are exempt.
@@ -22,7 +43,7 @@ Before implementing a non-trivial change (new feature, bug fix, schema/migration
 - **Keep existing trackers current**: if a change touches something an existing spec tracks — most commonly `specs/CONTENT-MIGRATION.md`'s curated-vs-community gates — update that spec's table in the same change. (This is the exact mistake this rule exists to prevent: accessories.json purchases were added without updating CONTENT-MIGRATION.md's row for it.)
 - **Tests are part of the spec, not an afterthought**: every feature or bug fix ships with the unit tests its test plan calls for (colocated `*.test.ts(x)`, per the Vitest convention above).
 - For non-trivial work, present a plan and get sign-off before writing code (as usual) — the difference now is the agreed plan gets persisted as the spec file instead of staying only in conversation.
-- **Every change is complete only once `npm run type-check`, `npm run lint`, and `npm test` all pass, followed by a commit and a push to `origin/main`.** This is a standing authorization — don't stop to ask before pushing on a change that reaches this point clean. If any of the three fail, stop and fix the underlying issue; never commit or push on a red run.
+- **A change is complete only once `npm run type-check`, `npm run lint` and `npm test` all pass** (CI runs them and the build on every pull request); never commit or push on a red run. It reaches `main` through its pull request (see Project methodology), not by a direct push.
 
 ## Architecture
 
