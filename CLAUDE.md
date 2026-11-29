@@ -19,6 +19,8 @@ One workflow for the whole Vigo project (adopted 2026-11-28, issue #1). **This r
 
 - **Every work item has a GitHub issue; every change reaches `main` through a pull request.** Open the issue first, with: request or
   symptom, evidence, analysis, options and recommendation, acceptance criteria, test plan, delivery (`.github/ISSUE_TEMPLATE/`).
+- **Every issue gets its type** (`Bug`, `Feature` or `Task`) and the **Priority** field (`Urgent`, `High`, `Medium`, `Low`)
+  (#8). No type or priority labels.
 - **Check facts and say how you know them:** `[code]` (`path:line`), `[doc]` (link), `[car]` (observed on the car), `[inferred]`,
   `[unverified]`. A cause is confirmed only when a test shows it; label estimates; correct wrong conclusions openly.
 - **Recommend, do not decide:** the project lead decides product behaviour, UX and anything irreversible or outward-facing. Ask
