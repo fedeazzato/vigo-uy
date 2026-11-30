@@ -31,7 +31,7 @@ awake and online (home Wi-Fi, a phone hotspot). No new always-on process on the 
 | L1 | New signed action **`location`**; `status` and `live` keep refusing any location key. | Separate consent, separate table, separate retention; E1's privacy guarantees stay literally true. |
 | L2 | **Coordinates rounded to 4 decimals** (≈ 11 m north-south, ≈ 9 m east-west at Uruguay's latitude) by the car AND again by the server (Edge Function and `numeric(…,4)` columns), so more precision can never be stored. | The car's GPS is 5-15 m anyway: 4 decimals still finds the car in a street or a parking lot; 3 decimals (≈ 110 m) would not. Nothing finer than the use needs is kept. |
 | L3 | **Accuracy** `acc_m` (whole metres, optional) is sent and shown ("precisión ~12 m"); the car drops fixes worse than **100 m** and never sends (0, 0). | Lets the page be honest about a weak fix (garage entrance); a 100 m+ fix would point at the wrong block. |
-| L4 | **While driving: one point every 5 minutes** (the first as soon as the trip has a fix), **a parked point at trip end** (the trip's last fix if it is at most 15 minutes older than the trip end). Nothing while parked/charging (the car does not move). | ≤ 13 calls/hour, well under the device cap of 120/hour shared with every other non-poll call; 5 minutes is enough to answer "where is the car" without becoming a track. |
+| L4 | **While driving: one point every 5 minutes** (the first as soon as the trip has a fix), **one each time the car comes to stand in P** (a `driving` point, no parking spot; added 2026-11-30), **a parked point at trip end** (the trip's last fix if it is at most 15 minutes older than the trip end). Nothing while the car is off or charging (it does not move). A `driving` point that says nothing new is not sent (R3). | ≤ 13 calls/hour while driving plus one per stop at another place, well under the device cap of 120/hour shared with every other non-poll call; 5 minutes is enough to answer "where is the car" without becoming a track. The connection is often gone when the car is switched off, so the parked point may only arrive at the next start; the stop in P is usually still online (to be confirmed on the car). |
 | L5 | **Purge without pg_cron** (not used in this project): spots older than 7 days are deleted on every `car_submit_location` (all vehicles, indexed) and on every `get_car_location` (the caller's vehicle); the read also filters `observed_at > now() − 7 days`, so an expired spot is never shown even if no write happened. Spots per vehicle capped at 300 (oldest deleted). | Works on the current Supabase setup; retention holds at read time regardless of traffic. |
 | L6 | **Mode travels with every call** (`off` / `last` / `spots`). `off` deletes the row and every spot; `last` deletes the spots; `spots` keeps them. A **forget call** is a call with the new mode and `point: null`; the car keeps it pending until the server answered OK. | One code path for "turn down" and "send a point"; a late point can never resurrect what a lower mode deleted, because the car empties its queue first (R5). |
 | L7 | When the vehicle has **no active (non-revoked) device** left, its location and spots are deleted (trigger on `car_devices`). | Nobody can turn the mode down from an unlinked screen; an old position must not stay forever. |
@@ -103,6 +103,9 @@ LOCATION_FORGET_BODY = {"v":1,"action":"location","device_id":"6f1c2b4e-8d3a-4c5
   point of the last 7 days (at most 50, oldest dropped) plus a driving point only if newer than all of them. Sent oldest first, at most
   20 calls per flush; network / server / rate-limit errors keep the rest for the next point, "Sincronizar ahora" or the Ajustes change;
   `bad_request` / `revoked` / unknown device drop the point.
+- **No place twice** (2026-11-30): a `driving` point within 30 m (or either fix's accuracy) and 1 hour of the newest point waiting, or,
+  with nothing waiting, of the last point the server answered `stored` for, is not queued; what waits is still sent. That memory is not
+  written to disk, and a mode change or another pairing forgets it. A `parked` point is never left out.
 - **Forget:** turning the mode down empties the queue of what the new mode does not allow, marks `forget pending` and sends a
   `point:null` call with the new mode at once (any mode change does, so the web learns "on, waiting for the first point"); the flag
   stays until the server answered OK. A later point call carries the new mode too (L6).
@@ -116,8 +119,10 @@ LOCATION_FORGET_BODY = {"v":1,"action":"location","device_id":"6f1c2b4e-8d3a-4c5
   granted). The track file is still written only with "Recorrido" on; for location the newest fix (time, lat, lon, accuracy) is kept
   in memory only.
 - Core `LocationShare` (pure, tested): rounding, the 100 m / (0, 0) filter, `drivingDue` (fix ≤ 2 minutes old and ≥ 5 minutes since the
-  last driving point) and `parkedFix` (the last fix ≤ 15 minutes before the trip end). The sampler sends the driving point on its tick
-  and the parked point in the step that closes the trip. Nothing is stored on disk for this feature; nothing is logged but the kind.
+  last driving point) and `parkedFix` (the last fix ≤ 15 minutes before the trip end). The sampler sends the driving point on its tick,
+  and also once each time the car comes to stand in P (gear P, no speed; the trip's last fix if at most 15 minutes old, `Cadence`), and
+  the parked point in the step that closes the trip, stamped 1 ms after a point already sent from the same fix so that the server (newer
+  only, R1) takes it. Nothing is stored on disk for this feature; nothing is logged but the kind.
 
 ## R5. Web: "Dónde está tu auto" (Mi Vigo, signed in, `VITE_CAR_LOCATION=1`)
 
