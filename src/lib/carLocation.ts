@@ -96,7 +96,7 @@ export function formatSpotTime(iso: string): string {
 }
 
 export interface CarLocationView {
-  /** "Estacionado" / "En viaje". */
+  /** "Estacionado" / "Última ubicación": a point that is not "parked" may be from a trip or from a stop in P (specs L4). */
   state: string
   /** "hace 2 h". */
   when: string
@@ -106,7 +106,7 @@ export interface CarLocationView {
 
 export function describeCarLocation(p: CarLocationPoint, now: Date = new Date()): CarLocationView {
   return {
-    state: p.kind === 'parked' ? 'Estacionado' : 'En viaje',
+    state: p.kind === 'parked' ? 'Estacionado' : 'Última ubicación',
     when: formatRelativeTime(new Date(p.observedAt), now),
     accuracy: p.accM !== null && p.accM > 0 ? `precisión ~${Math.round(p.accM)} m` : null,
   }

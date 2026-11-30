@@ -132,7 +132,8 @@ LOCATION_FORGET_BODY = {"v":1,"action":"location","device_id":"6f1c2b4e-8d3a-4c5
   y elegí «Última ubicación» o «Ubicación y paradas»."
 - Mode set, no point → "Activado. La primera ubicación llega cuando el auto ande con internet."
 - A point → the site's map (OpenFreeMap through `FittedMapContainer`, no new provider), an accent dot for the car; text "Estacionado ·
-  hace 2 h" / "En viaje · hace 4 min" (`observed_at`), "precisión ~12 m", a "Cómo llegar" link (Google Maps directions in a new tab)
+  hace 2 h" / "Última ubicación · hace 4 min" for a `driving` point, which may be from a trip or a stop in P (`observed_at`),
+  "precisión ~12 m", a "Cómo llegar" link (Google Maps directions in a new tab)
   and the muted line "Último dato que el auto envió con conexión; no es en vivo."
 - Mode `spots`: ring markers for the spots and a list "Estacionamientos de los últimos 7 días" (day + time + "hace X").
 - Footer: "Lo ven solo quien creó el vehículo y quienes tienen control. Se guarda solo la última ubicación[ y los estacionamientos de
@@ -220,7 +221,7 @@ git commit -am "Regenerate DB types after 0083 (car location)" && git push
 Undo: a new migration dropping the two tables, the three functions and the trigger; redeploy the previous `car-device`.
 
 Car test (vigo-hack NEXT_VISIT / `charge_app/CAR_TEST.md` L1-L6): Mi Vigo 2.16 + Carga 0.12; Carga with "Registrar viajes y cargas"
-and the location permission; Mi Vigo › Ajustes › "Última ubicación"; drive 10 min online → the card shows "En viaje"; park → "Estacionado"
+and the location permission; Mi Vigo › Ajustes › "Última ubicación"; drive 10 min online → the card shows "Última ubicación"; park → "Estacionado"
 at the spot; switch to "Ubicación y paradas", two short trips → two spots; back to "Apagado" → the card shows the empty state.
 
 ## Follow-up 2026-11-27 (owner): parking list
