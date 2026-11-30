@@ -107,11 +107,11 @@ describe('CarReleasesAdmin publishing with a limit', () => {
     mocks.publishRelease.mockResolvedValue(null)
   })
 
-  async function fill(limit: string) {
+  async function fill(limit: string, manifest = MANIFEST) {
     render(<CarReleasesAdmin />)
     await screen.findByText('Ningún auto conectado todavía.')
     fireEvent.change(screen.getByLabelText(/Carpeta de descarga/), { target: { value: BASE } })
-    fireEvent.change(screen.getByLabelText(/Manifiesto firmado/), { target: { value: MANIFEST } })
+    fireEvent.change(screen.getByLabelText(/Manifiesto firmado/), { target: { value: manifest } })
     fireEvent.change(screen.getByLabelText(/^Firma/), { target: { value: 'c2ln' } })
     fireEvent.change(screen.getByLabelText(/Limitar a/), { target: { value: limit } })
     fireEvent.click(screen.getByRole('button', { name: 'Verificar firma y publicar' }))
@@ -138,6 +138,114 @@ describe('CarReleasesAdmin publishing with a limit', () => {
     await fill('150')
     expect(await screen.findByText(/número entero de 0 a 100/)).toBeTruthy()
     expect(mocks.publishRelease).not.toHaveBeenCalled()
+  })
+
+  it('says a release is fully contained, and sends no "after"', async () => {
+    await fill('')
+    expect(screen.getByText(/Versión completa: la puede recibir cualquier auto/)).toBeTruthy()
+    await waitFor(() => expect(mocks.publishRelease).toHaveBeenCalledTimes(1))
+    expect(mocks.publishRelease.mock.calls[0][0]).toMatchObject({ after: undefined, confirm: false })
+  })
+
+  it('says a release is a step and publishes it with its "after"', async () => {
+    await fill('', MANIFEST.replace('kill 0', ['kill 0', 'after 8'].join(String.fromCharCode(10))))
+    expect(screen.getByText(/Paso: se instala solo en autos que ya aplicaron la versión 8/)).toBeTruthy()
+    await waitFor(() => expect(mocks.publishRelease).toHaveBeenCalledTimes(1))
+    expect(mocks.publishRelease.mock.calls[0][0]).toMatchObject({ after: 8 })
+  })
+
+  it('asks for the confirmation the server wants, and publishes only once it is given', async () => {
+    mocks.publishRelease.mockResolvedValueOnce(
+      'Confirmación necesaria: no trae com.vigo.carga 28 de un paso.'
+    )
+    await fill('')
+    expect(await screen.findByText(/Falta confirmar: no trae com.vigo.carga 28/)).toBeTruthy()
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Verificar firma y publicar' })
+    expect(button.disabled).toBe(true)
+    fireEvent.click(screen.getByRole('checkbox'))
+    expect(button.disabled).toBe(false)
+    fireEvent.click(button)
+    await waitFor(() => expect(mocks.publishRelease).toHaveBeenCalledTimes(2))
+    expect(mocks.publishRelease.mock.calls[1][0]).toMatchObject({ confirm: true })
+  })
+
+  it('drops the confirmation when the manifest changes', async () => {
+    mocks.publishRelease.mockResolvedValueOnce('Confirmación necesaria: algo.')
+    await fill('')
+    await screen.findByText(/Falta confirmar/)
+    fireEvent.change(screen.getByLabelText(/Manifiesto firmado/), {
+      target: { value: MANIFEST.replace('serial 9', 'serial 10') },
+    })
+    expect(screen.queryByText(/Falta confirmar/)).toBeNull()
+  })
+})
+
+describe('CarReleasesAdmin release list with steps', () => {
+  const nl = String.fromCharCode(10)
+  const row = (serial: number, after: number | null, days: number) => ({
+    id: `id${serial}`,
+    serial,
+    channel: 'stable',
+    manifest: ['vigo-update 1', `serial ${serial}`, ...(after ? [`after ${after}`] : []), 'end', ''].join(nl),
+    is_kill: false,
+    rollout_percent: 100,
+    rollout_cap: null,
+    note: null,
+    created_at: '2026-11-25T12:00:00Z',
+    expires_at: new Date(Date.now() + days * 86400_000).toISOString(),
+  })
+
+  beforeEach(() => {
+    for (const m of Object.values(mocks)) m.mockReset()
+    mocks.fetchBetaRequests.mockResolvedValue({ rows: [], error: null })
+  })
+
+  it('shows the chain of each step, warns before it breaks, and says which cars take steps', async () => {
+    mocks.fetchReleases.mockResolvedValue({
+      rows: [row(22, 21, 80), row(21, 20, 70), row(20, null, 5)],
+      error: null,
+    })
+    mocks.fetchCarUpdates.mockResolvedValue({
+      rows: [
+        {
+          vehicle_id: 'v1',
+          members: 'Ana',
+          beta: false,
+          installed: {},
+          phase: 'IDLE',
+          serial: 21,
+          accepts_after: true,
+          applied: 21,
+        },
+        { vehicle_id: 'v2', members: 'Beto', beta: false, installed: {}, phase: 'IDLE', serial: 20 },
+      ],
+      error: null,
+    })
+    render(<CarReleasesAdmin />)
+    expect(await screen.findByText('Cadena: 20 → 21 → 22')).toBeTruthy()
+    expect(screen.getByText('Paso después de 21')).toBeTruthy()
+    expect(screen.getAllByText(/La versión 20 de la cadena vence el/)).toHaveLength(2)
+    expect(screen.getByText(/paso después de 21.*completa más nueva: 20/)).toBeTruthy()
+    expect(screen.getByText(/admite pasos, aplicada 21/)).toBeTruthy()
+    expect(screen.getAllByText(/admite pasos/)).toHaveLength(1)
+  })
+
+  it('a step that depends on a withdrawn release says so, and the channel summary skips it', async () => {
+    mocks.fetchReleases.mockResolvedValue({
+      rows: [
+        { ...row(22, 21, 80), withdrawn_at: null },
+        { ...row(21, 20, 70), withdrawn_at: '2026-11-30T12:00:00Z' },
+        { ...row(20, null, 60), withdrawn_at: null },
+      ],
+      error: null,
+    })
+    mocks.fetchCarUpdates.mockResolvedValue({ rows: [], error: null })
+    render(<CarReleasesAdmin />)
+    expect(
+      await screen.findByText(/La versión 21 de la cadena está retirada: este paso ya no se ofrece/)
+    ).toBeTruthy()
+    expect(screen.getByText(/serial 20 · 100 %/)).toBeTruthy()
+    expect(screen.queryByText(/paso después de 21/)).toBeNull()
   })
 })
 

@@ -19,6 +19,7 @@ export type NotificationKind =
   | 'car_beta_request'
   | 'car_beta'
   | 'car_guest_mode'
+  | 'car_chain_expiring'
 
 export type FollowKind = 'station' | 'trip_log' | 'service_entry' | 'part_purchase'
 export interface FollowTarget {
@@ -44,6 +45,7 @@ export const NOTIFICATION_ICON: Record<NotificationKind, string> = {
   car_beta_request: '🧪',
   car_beta: '🧪',
   car_guest_mode: '🕶️',
+  car_chain_expiring: '⏳',
 }
 
 // Where tapping a notification goes. Content has no per-item page yet, so
@@ -59,6 +61,7 @@ export function notificationLink(
       return '/mi-vigo/registros'
     case 'car_rollback':
     case 'car_beta_request':
+    case 'car_chain_expiring':
       return '/moderacion?tab=versiones'
     case 'car_charge_draft':
       return '/mi-vigo/borradores'
