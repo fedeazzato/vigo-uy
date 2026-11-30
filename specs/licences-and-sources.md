@@ -16,6 +16,10 @@ Cargadores (Open Charge Map).
 - Our own code: the site is MIT; the car apps' and installer's licence is shown as pending (the owner has not chosen one).
 - Not listed: build-only tools that are never shipped (r8, apktool, android.jar platform 29, the laptop bench jars).
 
+**Trademark line (#21, 2026-11-29).** The car app «Mi Vigo» shows the YouTube and Chrome icons while those apps are not
+installed; the page carries the card «Marcas»: «YouTube y Chrome son marcas de Google LLC. Este proyecto no está afiliado a Google.»
+The icons themselves are never published on this site.
+
 ## Files
 `src/data/licences.json`, `src/types.ts`, `src/pages/LicencesPage.tsx` (+ `.module.css`, `.test.tsx`), `src/App.tsx`,
 `src/components/Layout.tsx`, `src/pages/PrepareCarPage.tsx`.

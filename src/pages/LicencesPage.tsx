@@ -105,6 +105,13 @@ export default function LicencesPage() {
       </Card>
 
       <Card>
+        <CardTitle icon="™️">Marcas</CardTitle>
+        <p className={styles.text}>
+          YouTube y Chrome son marcas de Google LLC. Este proyecto no está afiliado a Google.
+        </p>
+      </Card>
+
+      <Card>
         <CardTitle icon="🧩">Nuestro propio código</CardTitle>
         <p className={styles.text}>
           El código de este sitio (WikiVigo) tiene licencia MIT; sus dependencias están en{' '}
