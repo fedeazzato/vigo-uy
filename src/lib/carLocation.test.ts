@@ -91,7 +91,7 @@ describe('wording', () => {
     expect(
       describeCarLocation({ kind: 'driving', lat: 1, lon: 1, accM: null, observedAt: iso(4 * 60_000) }, NOW)
     ).toEqual({
-      state: 'En viaje',
+      state: 'Última ubicación',
       when: 'hace 4 min',
       accuracy: null,
     })

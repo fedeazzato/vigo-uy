@@ -99,7 +99,7 @@ describe('CarLocationCard', () => {
       ],
     })
     render(<CarLocationCard />)
-    expect(await screen.findByText(/En viaje · hace 4 min/)).toBeTruthy()
+    expect(await screen.findByText(/Última ubicación · hace 4 min/)).toBeTruthy()
     // collapsed by default, with the count
     const summary = screen.getByText(/Estacionamientos de los últimos 7 días \(2\)/)
     expect(summary.closest('details')?.open).toBe(false)
