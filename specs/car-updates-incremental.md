@@ -1,10 +1,9 @@
 # Car updates by steps ("after <serial>")
 
-**Status:** built offline 2026-11-28, rebased on the standalone withdraw the same day (branch
-`feature/incremental-releases-v2`, **not merged**: it waits for a car visit with a cable). Migration
-`0091_car_release_steps.sql` **NOT applied** (needs 0088, `car-release-withdraw.md`), `car-device` **NOT deployed**, site not
-deployed. Extends `car-updates.md`. Car side and release tool: vigo-hack `updater/PLAN_INCREMENTAL.md` and
-`updater/RELEASING.md`.
+**Status:** built offline 2026-11-28; the car side was tested with a cable on 2026-11-29 (U11.1). Merged, migration
+`0091_car_release_steps.sql` applied, types regenerated and site deployed on 2026-11-29 (owner's OK); `car-device` deployed on
+2026-11-30 (owner's OK). **No step release exists**, and Mi Vigo 2.36 is not released yet. Extends `car-updates.md`. Car side and
+release tool: vigo-hack `updater/PLAN_INCREMENTAL.md` and `updater/RELEASING.md`.
 
 ## Context
 
