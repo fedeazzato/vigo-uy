@@ -2866,6 +2866,7 @@ export type Database = {
         Args: { p_app_version?: string; p_device_id: string; p_ts: number }
         Returns: Json
       }
+      car_manifest_after: { Args: { p_manifest: string }; Returns: number }
       car_manifest_apps: {
         Args: { p_manifest: string }
         Returns: {
@@ -2884,6 +2885,7 @@ export type Database = {
         }[]
       }
       car_navigate_args_ok: { Args: { p_args: Json }; Returns: boolean }
+      car_notify_expiring_chains: { Args: never; Returns: undefined }
       car_order_result: {
         Args: {
           p_code: string
@@ -2905,6 +2907,29 @@ export type Database = {
           p_ts: number
         }
         Returns: Json
+      }
+      car_release_chain: {
+        Args: { p_serial: number }
+        Returns: {
+          expires_at: string
+          serial: number
+        }[]
+      }
+      car_release_check: {
+        Args: {
+          p_after: number
+          p_channel: string
+          p_confirm: boolean
+          p_manifest: string
+        }
+        Returns: undefined
+      }
+      car_release_content: {
+        Args: { p_serial: number }
+        Returns: {
+          package: string
+          version_code: number
+        }[]
       }
       car_release_diag_issue: { Args: { p_upload_id: string }; Returns: Json }
       car_release_notes: {
