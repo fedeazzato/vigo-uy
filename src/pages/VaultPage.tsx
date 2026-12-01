@@ -338,9 +338,11 @@ function DashcamCard({ shared }: { shared: Shared }) {
     <Card>
       <CardTitle icon="📹">Frase de recuperación de la dashcam</CardTitle>
       <p className={styles.text}>
-        Las 24 palabras que abren las grabaciones de la dashcam si el auto vuelve a fábrica. Para verlas en el
-        auto: Dashcam › Ajustes › Frase de recuperación (te pide el PIN) › «Ver las palabras». Si la Dashcam
-        todavía no está instalada en el auto, aún no hay frase.
+        Las 24 palabras son la llave de las grabaciones de la dashcam: guardalas, porque si el auto vuelve a
+        fábrica hacen falta para abrir las grabaciones anteriores. Por ahora no se pueden cargar de nuevo desde la
+        pantalla del auto; las copias que hagas en una memoria USB o en Google Drive se ven sin ellas. Para verlas
+        en el auto: Dashcam › Ajustes › Frase de recuperación › «Ver las palabras». Si la Dashcam todavía no está
+        instalada en el auto, aún no hay frase.
       </p>
       <p className={styles.status}>
         {item
@@ -503,7 +505,7 @@ function InboxCard({ shared }: { shared: Shared }) {
         <li>Acá, una sola vez: «Permitir que el auto envíe la frase».</li>
         <li>
           En el auto: «Guardar la clave en mi WikiVigo» en la primera pantalla de la Dashcam, o Dashcam › Ajustes ›
-          Frase de recuperación (te pide el PIN) › «Guardar en WikiVigo».
+          Frase de recuperación › «Guardar en WikiVigo».
         </li>
         <li>De vuelta acá: «Guardar en la bóveda» en el envío que aparece.</li>
       </ol>
