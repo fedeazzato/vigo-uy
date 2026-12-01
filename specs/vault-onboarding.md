@@ -93,7 +93,7 @@ both sides):
 - **Rotation:** "Generar una llave nueva" replaces the public key (new key_id) and the private item; anything sent to the old key is
   refused by the server (`stale_key`) or, if already stored, shown with "se cifró con una llave anterior".
 - **Replay:** device calls go through `car_device_accept` (signed ts, monotonic, 120/h); a replayed upload of an old ciphertext can at
-  worst re-deliver the same words. One row per user and kind; a new sending replaces the old.
+  worst re-deliver the same words. One row per user and kind; a new sending replaces the old. **Changed by `0092` (`vault-keys.md`):** sendings wait next to each other (6 at most), none is replaced.
 - **Recipient:** the member who paired the device (`car_devices.created_by`) while still a member of its vehicle (`car_vault_recipient`).
 - **One passkey prompt** per operation: `enableInbox` (generate, publish, store private) and `importInbox` (unwrap, decrypt, check
   the words with the recovery-code checksum, store as `dashcam_recovery` with source `car`, delete the row).
