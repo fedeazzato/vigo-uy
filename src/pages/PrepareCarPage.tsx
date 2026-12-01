@@ -196,8 +196,9 @@ export default function PrepareCarPage() {
           <Card>
             <CardTitle icon="1️⃣">Buscá el número de serie (PDSN)</CardTitle>
             <p className={styles.text}>
-              En la pantalla del auto: <strong>Ajustes › Información del vehículo › Acerca del IVI</strong>,
-              línea <strong>«Número de serie PDSN»</strong>. Escribilo acá tal cual lo ves.
+              En la pantalla del auto: <strong>Ajustes › Información del vehículo</strong>, pestaña{' '}
+              <strong>«Información del sistema» › «Acerca del IVI»</strong>, línea{' '}
+              <strong>«Número de serie PDSN»</strong>. Escribilo acá tal cual lo ves.
             </p>
             <PhotoPlaceholder caption="la pantalla «Acerca del IVI» con el número de serie PDSN" />
             <div className={formStyles.field}>
@@ -233,11 +234,15 @@ export default function PrepareCarPage() {
           <Card>
             <CardTitle icon="2️⃣">Entrá al modo de ingeniería</CardTitle>
             <p className={styles.text}>
-              Andá a <strong>Ajustes › Sistema</strong> y tocá unas <strong>7 veces seguidas</strong> la línea
-              de la versión de software. Aparece un cuadro que pide una contraseña: escribí el{' '}
-              <strong>código de fábrica</strong>.
+              En la misma ventana <strong>«Acerca del IVI»</strong> donde viste el número de serie, tocá unas{' '}
+              <strong>7 veces seguidas</strong>, rápido, la línea <strong>«Versión del software»</strong>.
+              Aparece un cuadro que pide una contraseña: escribí el <strong>código de fábrica</strong>.
             </p>
-            <PhotoPlaceholder caption="la línea de versión de software y el cuadro de contraseña" />
+            <Alert type="warning">
+              No toques el botón <strong>«Restaurar configuración de fábrica»</strong> que está en
+              «Información del sistema»: vuelve la pantalla a como salió de fábrica y borra lo que tenga.
+            </Alert>
+            <PhotoPlaceholder caption="«Acerca del IVI» con la línea «Versión del software» y el cuadro de contraseña" />
             {factory ? (
               <>
                 <p className={styles.echo}>
