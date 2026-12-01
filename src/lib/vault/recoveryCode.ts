@@ -114,6 +114,25 @@ export async function canonicalRecoveryCode(input: string): Promise<string> {
   return words.join(' ')
 }
 
+const REF_DOMAIN = utf8('vigo-vault/dashcam-key-ref/v1')
+export const DASHCAM_KEY_REF_HEX = 32
+
+/**
+ * The key reference (specs/vault-keys.md): the first 32 hex characters of
+ * SHA-256(domain ‖ 0x00 ‖ canonical words). It says whether two saved items are
+ * the same key without revealing it (the words carry 256 random bits). Pass the
+ * canonical form only: any other layout of the same words gives another value.
+ */
+export async function dashcamKeyRef(canonical: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    concatBytes(REF_DOMAIN, new Uint8Array([0]), utf8(canonical))
+  )
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, DASHCAM_KEY_REF_HEX)
+}
+
 /** Spanish message for the page (never contains the words). */
 export function recoveryErrorMessage(error: unknown): string {
   if (!(error instanceof RecoveryCodeError)) return 'No se pudo revisar la frase. Intentá de nuevo.'

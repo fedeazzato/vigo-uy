@@ -5,6 +5,7 @@ import {
   DASHCAM_PAYLOAD_PREFIX,
   RecoveryCodeError,
   canonicalRecoveryCode,
+  dashcamKeyRef,
   decodeRecoveryWords,
   encodeRecoveryScalar,
   recoveryErrorMessage,
@@ -35,6 +36,20 @@ describe('recovery word list (parity with the dashcam WordList)', () => {
     expect(new Set(RECOVERY_WORDS.map((w) => w.slice(0, 4))).size).toBe(2048)
     expect(RECOVERY_WORDS.every((w) => /^[a-z]{4,5}$/.test(w))).toBe(true)
     expect([...RECOVERY_WORDS].sort()).toEqual(RECOVERY_WORDS)
+  })
+})
+
+describe('key reference (specs/vault-keys.md)', () => {
+  // Computed apart from this code with Node's crypto; the car's Java side pins the same values when it gets the reference.
+  it('is the first 32 hex characters of SHA-256(domain, 0x00, canonical words)', async () => {
+    expect(await dashcamKeyRef(RECOVERY_VECTORS[3].words)).toBe('eb0255d83d384bf30214e68b6c5149c5')
+    expect(await dashcamKeyRef(RECOVERY_VECTORS[4].words)).toBe('50b0ebc701068901208e85a02d97c887')
+  })
+
+  it('is the same for every layout once the words are canonical', async () => {
+    const list = RECOVERY_VECTORS[3].words.split(' ')
+    const typed = list.map((w, i) => `${i + 1}. ${w.toUpperCase()}`).join('\n')
+    expect(await dashcamKeyRef(await canonicalRecoveryCode(typed))).toBe('eb0255d83d384bf30214e68b6c5149c5')
   })
 })
 

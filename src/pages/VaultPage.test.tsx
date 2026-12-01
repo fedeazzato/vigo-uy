@@ -4,10 +4,12 @@ import { MemoryRouter } from 'react-router'
 import { FakeAuthenticator, uninstallFakeAuthenticator } from '../test/fakeAuthenticator'
 import { RECOVERY_VECTORS, SAMPLE_PAYLOAD } from '../lib/vault/testVectors'
 import { PRF_UNSUPPORTED_MESSAGE } from '../lib/vault/webauthn'
-import { saveSecret } from '../lib/vault/vault'
+import { saveDashcamKey } from '../lib/vault/vault'
 import type { VaultItemRow, VaultKeyRow } from '../types'
 
 const WORDS = RECOVERY_VECTORS[3].words
+const OTHER_WORDS = RECOVERY_VECTORS[4].words
+const USER = { id: '6f1c2b4e-8d3a-4c5b-9e7f-0a1b2c3d4e5f', name: 'ana@x.uy' }
 
 const auth = vi.hoisted(() => ({ current: {} }))
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth.current }))
@@ -18,7 +20,8 @@ const db = vi.hoisted(() => ({
   items: [] as VaultItemRow[],
   sent: [] as unknown[],
 }))
-vi.mock('../lib/vault/vaultApi', () => ({
+vi.mock('../lib/vault/vaultApi', async () => ({
+  ...(await import('../test/fakeDashcamApi')).fakeDashcamApi(db),
   fetchVault: vi.fn(() => Promise.resolve({ keys: [...db.keys], items: [...db.items], error: null })),
   insertVaultKey: vi.fn((row: Omit<VaultKeyRow, 'created_at'>) => {
     db.sent.push(row)
@@ -30,11 +33,11 @@ vi.mock('../lib/vault/vaultApi', () => ({
     db.keys = db.keys.filter((k) => k.credential_id !== id)
     return Promise.resolve({ error: null })
   }),
-  saveVaultItem: vi.fn((item: Omit<VaultItemRow, 'updated_at'>) => {
+  saveVaultItem: vi.fn((item: Omit<VaultItemRow, 'updated_at' | 'ref'>) => {
     db.sent.push(item)
     db.items = [
       ...db.items.filter((i) => i.kind !== item.kind),
-      { ...item, updated_at: '2026-11-20T15:00:00Z' },
+      { ref: '', ...item, updated_at: '2026-11-20T15:00:00Z' },
     ]
     return Promise.resolve({ error: null })
   }),
@@ -68,13 +71,19 @@ async function enrol(label = 'Pixel de Ana') {
   await screen.findByText('¡Listo! La bóveda quedó activada con esta llave.')
 }
 
-async function typeAndSave(text: string) {
+async function typeAndSave(text: string, said = 'Clave guardada cifrada en la bóveda.') {
   fireEvent.click(screen.getByRole('button', { name: 'Escribir las 24 palabras' }))
   fireEvent.change(screen.getByLabelText('Las 24 palabras'), { target: { value: text } })
   await screen.findByText('Las 24 palabras pasan el control.')
   fireEvent.click(screen.getByRole('button', { name: 'Guardar en la bóveda' }))
-  await screen.findByText('Frase guardada cifrada en la bóveda.')
+  await screen.findByText(said)
 }
+
+const savedKeys = () =>
+  within(screen.getByRole('list', { name: 'Claves de la dashcam guardadas' })).getAllByRole('listitem', {
+    // the opened words are a list of their own inside a line
+    name: '',
+  }).filter((li) => li.textContent?.includes('Clave guardada el'))
 
 beforeEach(() => {
   db.keys = []
@@ -134,7 +143,7 @@ describe('VaultPage', () => {
   it('tells where the dashcam words are when none is saved (specs/vault-onboarding.md R-A1/R-A2)', async () => {
     renderPage()
     await enrol()
-    const hint = await screen.findByText(/Todavía no guardaste la frase\./)
+    const hint = await screen.findByText(/Todavía no guardaste ninguna clave\./)
     expect(hint.textContent).toContain('«Escribir las 24 palabras»')
     // flag off in tests: no pointer to the car-send card (see VaultPage.inbox.test.tsx)
     expect(hint.textContent).not.toContain('Recibir la frase desde el auto')
@@ -167,7 +176,8 @@ describe('VaultPage', () => {
     for (const w of list) expect(JSON.stringify(db.sent)).not.toContain(w)
     // the draft is gone after saving
     expect(screen.queryByLabelText('Las 24 palabras')).toBeNull()
-    expect(screen.getByText(/Guardada · última actualización/)).toBeTruthy()
+    expect(screen.getByText('1 clave guardada.')).toBeTruthy()
+    expect(savedKeys()).toHaveLength(1)
   })
 
   it('refuses a prefixed payload of another version and saves nothing', async () => {
@@ -185,14 +195,18 @@ describe('VaultPage', () => {
   it('still opens a phrase saved by the removed QR scan (source "qr")', async () => {
     const first = renderPage()
     await enrol()
-    const user = { id: '6f1c2b4e-8d3a-4c5b-9e7f-0a1b2c3d4e5f', name: 'ana@x.uy' }
-    expect(await saveSecret(user, db.keys, 'dashcam_recovery', WORDS, 'qr')).toEqual({ error: null })
+    expect(await saveDashcamKey(USER, db.keys, WORDS, 'qr')).toMatchObject({ error: null })
+    // as the page before 0092 left it: no reference
+    db.items = db.items.map((i) => ({ ...i, ref: '' }))
     first.unmount()
     renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'Ver' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Ver la clave guardada/ }))
     const grid = await screen.findByRole('list', { name: 'Frase de recuperación' })
     expect(within(grid).getAllByRole('listitem')).toHaveLength(24)
     expect(grid.textContent).toContain('rivup')
+    // opening it added the reference, and the words stay on screen after the list is read again
+    await waitFor(() => expect(db.items[0].ref).toMatch(/^[0-9a-f]{32}$/))
+    expect(screen.getByRole('list', { name: 'Frase de recuperación' })).toBeTruthy()
   })
 
   it('reveals the words after a passkey confirmation and hides them when the page is hidden', async () => {
@@ -200,7 +214,7 @@ describe('VaultPage', () => {
     await enrol()
     await typeAndSave(WORDS)
     const assertions = fake.getCalls.length
-    fireEvent.click(screen.getByRole('button', { name: 'Ver' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Ver la clave guardada/ }))
     const grid = await screen.findByRole('list', { name: 'Frase de recuperación' })
     expect(fake.getCalls.length).toBe(assertions + 1)
     expect(within(grid).getAllByRole('listitem')).toHaveLength(24)
@@ -223,7 +237,7 @@ describe('VaultPage', () => {
     await enrol()
     await typeAndSave(WORDS)
     fake.nextError = 'NotAllowedError'
-    fireEvent.click(screen.getByRole('button', { name: 'Ver' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Ver la clave guardada/ }))
     await screen.findByText(/Se canceló la confirmación/)
     expect(screen.queryByRole('list', { name: 'Frase de recuperación' })).toBeNull()
   })
@@ -273,6 +287,7 @@ describe('VaultPage', () => {
     db.items = [
       {
         kind: 'dashcam_recovery',
+        ref: '',
         version: 1,
         iv: 'AAAAAAAAAAAAAAAA',
         ciphertext: 'AAAA',
@@ -285,5 +300,81 @@ describe('VaultPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Borrar lo guardado' }))
     await screen.findByText(/Ya podés activar la bóveda de nuevo/)
     expect(db.items).toHaveLength(0)
+  })
+})
+
+describe('VaultPage dashcam keys: every key is kept (specs/vault-keys.md)', () => {
+  it('saving another key adds it without asking to replace anything', async () => {
+    renderPage()
+    await enrol()
+    await typeAndSave(WORDS)
+    const first = db.items[0]
+    await typeAndSave(OTHER_WORDS, 'Clave guardada. Las anteriores se conservaron.')
+    expect(confirmSpy).not.toHaveBeenCalled()
+    expect(db.items).toHaveLength(2)
+    expect(db.items[0]).toEqual(first)
+    expect(screen.getByText('2 claves guardadas.')).toBeTruthy()
+    expect(savedKeys()).toHaveLength(2)
+    // saved the same day: the time tells them apart
+    const labels = savedKeys().map((li) => li.textContent ?? '')
+    expect(labels[0]).toMatch(/Clave guardada el .+ a las \d\d:\d\d/)
+    expect(new Set(labels).size).toBe(2)
+  })
+
+  it('saving a saved key again says so', async () => {
+    renderPage()
+    await enrol()
+    await typeAndSave(WORDS)
+    await typeAndSave(WORDS, 'Esa clave ya estaba guardada.')
+    expect(db.items).toHaveLength(1)
+  })
+
+  it('«Ver» opens only that key, under its own line', async () => {
+    renderPage()
+    await enrol()
+    await typeAndSave(WORDS)
+    await typeAndSave(OTHER_WORDS, 'Clave guardada. Las anteriores se conservaron.')
+    // the list is newest first: the second line is the first key saved
+    const older = savedKeys()[1]
+    fireEvent.click(within(older).getByRole('button', { name: /^Ver/ }))
+    const grid = await within(older).findByRole('list', { name: 'Frase de recuperación' })
+    expect(grid.textContent).toContain('rivup')
+    expect(screen.getAllByRole('list', { name: 'Frase de recuperación' })).toHaveLength(1)
+  })
+
+  it('«Borrar» names the consequence and deletes that key only', async () => {
+    renderPage()
+    await enrol()
+    await typeAndSave(WORDS)
+    await typeAndSave(OTHER_WORDS, 'Clave guardada. Las anteriores se conservaron.')
+    const kept = db.items[0]
+    const buttons = () => screen.getAllByRole('button', { name: /^Borrar la clave guardada/ })
+    confirmSpy.mockReturnValueOnce(false)
+    fireEvent.click(buttons()[0])
+    await waitFor(() => expect(confirmSpy).toHaveBeenCalledTimes(1))
+    expect(String(confirmSpy.mock.calls[0][0])).toMatch(/¿Borrar esta clave\? .*en cualquiera de tus autos/)
+    expect(db.items).toHaveLength(2)
+    fireEvent.click(buttons()[0])
+    await screen.findByText('La clave se borró de la bóveda.')
+    expect(db.items).toEqual([kept])
+    expect(savedKeys()).toHaveLength(1)
+  })
+
+  it('says when the vault holds six keys and refuses a seventh', async () => {
+    const first = renderPage()
+    await enrol()
+    for (const v of RECOVERY_VECTORS.slice(0, 6)) await saveDashcamKey(USER, db.keys, v.words, 'typed')
+    first.unmount()
+    renderPage()
+    expect(await screen.findByText(/ya tiene 6 claves de la dashcam, el máximo/)).toBeTruthy()
+    expect(savedKeys()).toHaveLength(6)
+    fireEvent.click(screen.getByRole('button', { name: 'Escribir las 24 palabras' }))
+    fireEvent.change(screen.getByLabelText('Las 24 palabras'), { target: { value: RECOVERY_VECTORS[6].words } })
+    await screen.findByText('Las 24 palabras pasan el control.')
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar en la bóveda' }))
+    await screen.findByText(/Borrá una antes de guardar otra\.$/)
+    // the typed words stay in the form
+    expect(screen.getByLabelText('Las 24 palabras')).toBeTruthy()
+    expect(db.items).toHaveLength(6)
   })
 })

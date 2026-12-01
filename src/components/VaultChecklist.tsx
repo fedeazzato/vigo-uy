@@ -5,8 +5,7 @@ import RecoveryWordsForm from './RecoveryWordsForm'
 import { useAuth } from '../context/AuthContext'
 import { fetchVault, type VaultSnapshot } from '../lib/vault/vaultApi'
 import { detectPrfSupport, PRF_UNSUPPORTED_MESSAGE, type PrfSupport } from '../lib/vault/webauthn'
-import { enrolPasskey, guessDeviceLabel, saveSecret, type VaultUser } from '../lib/vault/vault'
-import { canonicalRecoveryCode, recoveryErrorMessage } from '../lib/vault/recoveryCode'
+import { enrolPasskey, guessDeviceLabel, saveDashcamKey, saveSecret, type VaultUser } from '../lib/vault/vault'
 import { generatePassphrase } from '../lib/vault/passphrase'
 import { VAULT_INBOX_ENABLED } from '../lib/vault/inboxFlag'
 import type { VaultItemKind } from '../types'
@@ -121,15 +120,8 @@ export default function VaultChecklist() {
 
   async function saveWords(text: string) {
     setError(null)
-    let canonical: string
-    try {
-      canonical = await canonicalRecoveryCode(text)
-    } catch (e) {
-      setError(recoveryErrorMessage(e))
-      return
-    }
     setBusy(true)
-    const r = await saveSecret(user_, keys, 'dashcam_recovery', canonical, 'typed')
+    const r = await saveDashcamKey(user_, keys, text, 'typed')
     setBusy(false)
     if (r.error) {
       setError(r.error)
@@ -249,9 +241,8 @@ export default function VaultChecklist() {
                 </p>
               )}
               <p className={styles.hint}>
-                <strong>Escribirla vos:</strong> en el auto, Dashcam › Ajustes › Frase de recuperación (te pide el
-                PIN) › «Ver las palabras», y copiá acá las 24. Si todavía no instalaste la Dashcam, dejalo para más
-                tarde.
+                <strong>Escribirla vos:</strong> en el auto, Dashcam › Ajustes › Frase de recuperación › «Ver las
+                palabras», y copiá acá las 24. Si todavía no instalaste la Dashcam, dejalo para más tarde.
               </p>
               {typing ? (
                 <RecoveryWordsForm

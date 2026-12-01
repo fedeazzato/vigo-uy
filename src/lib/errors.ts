@@ -28,6 +28,9 @@ const KNOWN_TRIGGER_MESSAGES = [
   'Ese dispositivo no está vinculado',
   // Bóveda (0046); its daily limit starts with 'Límite diario' too
   'Ya tenés 10 llaves',
+  // Bóveda dashcam keys (0092)
+  'Las claves de la dashcam no se reemplazan',
+  'Tu bóveda ya tiene',
 ]
 
 // Older server messages that still use retired words ("vincular", owner decision 2026-11-24 #3). Rewritten here so no

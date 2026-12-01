@@ -13,15 +13,19 @@ const auth = vi.hoisted(() => ({ current: {} }))
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth.current }))
 
 const db = vi.hoisted(() => ({ keys: [] as VaultKeyRow[], items: [] as VaultItemRow[] }))
-vi.mock('../lib/vault/vaultApi', () => ({
+vi.mock('../lib/vault/vaultApi', async () => ({
+  ...(await import('../test/fakeDashcamApi')).fakeDashcamApi(db),
   fetchVault: vi.fn(() => Promise.resolve({ keys: [...db.keys], items: [...db.items], error: null })),
   insertVaultKey: vi.fn((row: Omit<VaultKeyRow, 'created_at'>) => {
     db.keys.push({ ...row, created_at: '2026-11-21T15:00:00Z' })
     return Promise.resolve({ error: null })
   }),
   deleteVaultKey: vi.fn(() => Promise.resolve({ error: null })),
-  saveVaultItem: vi.fn((item: Omit<VaultItemRow, 'updated_at'>) => {
-    db.items = [...db.items.filter((i) => i.kind !== item.kind), { ...item, updated_at: '2026-11-21T15:00:00Z' }]
+  saveVaultItem: vi.fn((item: Omit<VaultItemRow, 'updated_at' | 'ref'>) => {
+    db.items = [
+      ...db.items.filter((i) => i.kind !== item.kind),
+      { ref: '', ...item, updated_at: '2026-11-21T15:00:00Z' },
+    ]
     return Promise.resolve({ error: null })
   }),
   deleteVaultItem: vi.fn(() => Promise.resolve({ error: null })),
@@ -102,7 +106,9 @@ describe('VaultChecklist', () => {
 
   it('reflects what the vault already holds', async () => {
     db.keys = [{ credential_id: 'a', prf_salt: 's', wrapped_dk: 'w', label: 'Pixel', created_at: '2026-11-20T00:00:00Z' }]
-    db.items = [{ kind: 'settings_backup_passphrase', version: 1, iv: 'i', ciphertext: 'c', updated_at: '2026-11-20T00:00:00Z' }]
+    db.items = [
+      { kind: 'settings_backup_passphrase', ref: '', version: 1, iv: 'i', ciphertext: 'c', updated_at: '2026-11-20T00:00:00Z' },
+    ]
     renderIt()
     await screen.findByText('3. Frase de recuperación de la dashcam')
     expect(screen.getAllByText('Listo')).toHaveLength(2)

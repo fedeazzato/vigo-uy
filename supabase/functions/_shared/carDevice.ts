@@ -40,6 +40,7 @@ export type CarErrorCode =
   | 'server'
   | 'no_inbox'
   | 'stale_key'
+  | 'inbox_full'
 
 const STATUS: Record<CarErrorCode, number> = {
   bad_request: 400,
@@ -53,6 +54,7 @@ const STATUS: Record<CarErrorCode, number> = {
   server: 500,
   no_inbox: 404,
   stale_key: 409,
+  inbox_full: 429, // an app that does not know the name reads the status as "too many requests, wait"
 }
 
 /** What the SQL guard (car_device_accept) may answer, mapped to the wire. */
@@ -65,6 +67,7 @@ const GUARD_ERRORS: Record<string, CarErrorCode> = {
   bad_request: 'bad_request', // car_submit_status: a value the database refuses
   no_inbox: 'no_inbox', // Bóveda inbox: nobody to send to (no key published / recipient left the vehicle)
   stale_key: 'stale_key', // Bóveda inbox: encrypted to a rotated key
+  inbox_full: 'inbox_full', // Bóveda inbox: too many sendings wait (0092); none is dropped to make room
 }
 
 export interface RpcResult {

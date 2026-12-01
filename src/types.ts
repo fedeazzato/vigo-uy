@@ -476,7 +476,10 @@ export type VaultInboxKeyRow = Pick<Tables['vault_inbox_keys']['Row'], 'key_id' 
 export type VaultInboxRow = Pick<
   Tables['vault_inbox']['Row'],
   'id' | 'kind' | 'key_id' | 'epk' | 'iv' | 'ciphertext' | 'created_at'
->
+> & {
+  /** The screen that sent it; null when it is not (any longer) one of the caller's vehicle screens. */
+  car_devices: { name: string } | null
+}
 
 
 // One enrolled passkey: its PRF salt and its wrap of the user's data key.
@@ -485,9 +488,10 @@ export type VaultKeyRow = Pick<
   'credential_id' | 'prf_salt' | 'wrapped_dk' | 'label' | 'created_at'
 >
 
-// One encrypted secret; `kind` narrowed to the CHECK constraint's values.
+// One encrypted secret; `kind` narrowed to the CHECK constraint's values. One row per kind, except 'dashcam_recovery':
+// one row per saved key (0092, specs/vault-keys.md), told apart by `ref` ('' until the page fills it in).
 export type VaultItemRow = Omit<
-  Pick<Tables['vault_items']['Row'], 'kind' | 'version' | 'iv' | 'ciphertext' | 'updated_at'>,
+  Pick<Tables['vault_items']['Row'], 'kind' | 'ref' | 'version' | 'iv' | 'ciphertext' | 'updated_at'>,
   'kind'
 > & {
   kind: VaultItemKind
