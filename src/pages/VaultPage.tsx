@@ -8,8 +8,10 @@ import {
   deleteDashcamKey,
   deleteInboxRow,
   deleteVaultItem,
+  fetchCarConfirms,
   fetchInbox,
   fetchVault,
+  rejectCarConfirm,
   type InboxSnapshot,
   type VaultSnapshot,
 } from '../lib/vault/vaultApi'
@@ -34,7 +36,7 @@ import { SECRET_INPUT_PROPS } from '../lib/vault/secretInput'
 import { generatePassphrase, passphraseError } from '../lib/vault/passphrase'
 import type { VaultPlaintext } from '../lib/vault/envelope'
 import { formatTimestampDate } from '../lib/carLink'
-import type { VaultInboxRow, VaultItemKind, VaultItemRow, VaultKeyRow } from '../types'
+import type { VaultCarConfirmRow, VaultInboxRow, VaultItemKind, VaultItemRow, VaultKeyRow } from '../types'
 import styles from './VaultPage.module.css'
 import formStyles from '../styles/formControls.module.css'
 import { confirmDialog } from '../lib/confirmDialog'
@@ -462,6 +464,56 @@ function DashcamCard({ shared }: { shared: Shared }) {
   )
 }
 
+// ── Un pedido del auto (specs/vault-find-key.md R3) ─────────────────────────
+
+/** A screen that waits for the owner's confirmation, at the top of the page: its code expires in minutes. */
+function CarRequestsCard() {
+  const [requests, setRequests] = useState<VaultCarConfirmRow[]>([])
+  const fb = useFeedback()
+
+  // Nothing is said when the list cannot be read (as before 0093): the card only speaks of a request that is there.
+  const load = useCallback(async () => {
+    const r = await fetchCarConfirms()
+    setRequests(r.requests)
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  async function reject(request: VaultCarConfirmRow) {
+    fb.reset()
+    const r = await rejectCarConfirm(request.id)
+    if (r.error) fb.setError(r.error)
+    else fb.setMessage('Pedido rechazado: no se envió nada. Si no reconocés esa pantalla, desconectala en Mi Vigo.')
+    await load()
+  }
+
+  if (requests.length === 0 && !fb.error && !fb.message) return null
+  return (
+    <Card>
+      <CardTitle icon="📱">Tu auto espera tu confirmación</CardTitle>
+      <Feedback error={fb.error} message={fb.message} />
+      {requests.map((r) => (
+        <div key={r.id} className={styles.revealed}>
+          <p className={styles.text}>
+            {r.car_devices ? `La pantalla «${r.car_devices.name}»` : 'El auto'} pide que confirmes tu bóveda antes
+            de enviarle una clave. Escaneá el código que muestra, o escribilo acá.
+          </p>
+          <div className={styles.actions}>
+            <Link to="/mi-vigo/boveda/auto" className={styles.primaryLink}>
+              Escribir el código
+            </Link>
+            <button type="button" className={styles.secondaryBtn} onClick={() => void reject(r)}>
+              No fui yo
+            </button>
+          </div>
+        </div>
+      ))}
+    </Card>
+  )
+}
+
 // ── Recibir la frase desde el auto (inbox, specs/vault-onboarding.md Phase C) ──
 
 function InboxCard({ shared }: { shared: Shared }) {
@@ -553,6 +605,10 @@ function InboxCard({ shared }: { shared: Shared }) {
         <li>
           En el auto: «Guardar la clave en mi WikiVigo» en la primera pantalla de la Dashcam, o Dashcam › Ajustes ›
           Frase de recuperación › «Guardar en WikiVigo».
+        </li>
+        <li>
+          Si el auto muestra un código QR, escanealo con este teléfono y tocá «Confirmar». Lo pide la primera vez y
+          cada vez que generes una llave nueva.
         </li>
         <li>De vuelta acá: «Guardar en la bóveda» en el envío que aparece.</li>
       </ol>
@@ -889,6 +945,7 @@ export default function VaultPage() {
         !loadError && <p className={formStyles.hint}>Cargando la bóveda…</p>
       ) : (
         <>
+          {VAULT_INBOX_ENABLED && <CarRequestsCard />}
           <KeysCard shared={shared} />
           <DashcamCard shared={shared} />
           {VAULT_INBOX_ENABLED && <InboxCard shared={shared} />}

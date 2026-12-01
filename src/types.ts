@@ -482,6 +482,14 @@ export type VaultInboxRow = Pick<
 }
 
 
+// A car screen asking the owner to confirm the inbox key (0093, specs/vault-find-key.md). The answer columns are not readable.
+export type VaultCarConfirmRow = Pick<
+  Tables['vault_inbox_confirms']['Row'],
+  'id' | 'car_tag' | 'created_at' | 'expires_at'
+> & {
+  car_devices: { name: string } | null
+}
+
 // One enrolled passkey: its PRF salt and its wrap of the user's data key.
 export type VaultKeyRow = Pick<
   Tables['vault_keys']['Row'],

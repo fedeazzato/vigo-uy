@@ -4,7 +4,7 @@ import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router'
 import { FakeAuthenticator, uninstallFakeAuthenticator } from '../test/fakeAuthenticator'
 import { RECOVERY_VECTORS } from '../lib/vault/testVectors'
-import type { VaultInboxRow, VaultItemRow, VaultKeyRow } from '../types'
+import type { VaultCarConfirmRow, VaultInboxRow, VaultItemRow, VaultKeyRow } from '../types'
 
 const WORDS = RECOVERY_VECTORS[3].words
 const USER = '6f1c2b4e-8d3a-4c5b-9e7f-0a1b2c3d4e5f'
@@ -25,6 +25,8 @@ const db = vi.hoisted(() => ({
   inboxKey: null as { key_id: string; public_key: string; created_at: string } | null,
   inbox: [] as VaultInboxRow[],
   inboxFetches: 0,
+  requests: [] as VaultCarConfirmRow[],
+  rejected: [] as string[],
 }))
 vi.mock('../lib/vault/vaultApi', async () => ({
   ...(await import('../test/fakeDashcamApi')).fakeDashcamApi(db),
@@ -53,6 +55,12 @@ vi.mock('../lib/vault/vaultApi', async () => ({
   deleteInboxKey: vi.fn(() => Promise.resolve({ error: null })),
   deleteInboxRow: vi.fn((id: string) => {
     db.inbox = db.inbox.filter((r) => r.id !== id)
+    return Promise.resolve({ error: null })
+  }),
+  fetchCarConfirms: vi.fn(() => Promise.resolve({ requests: [...db.requests], error: null })),
+  rejectCarConfirm: vi.fn((id: string) => {
+    db.rejected.push(id)
+    db.requests = db.requests.filter((r) => r.id !== id)
     return Promise.resolve({ error: null })
   }),
 }))
@@ -102,6 +110,8 @@ beforeEach(() => {
   db.inboxKey = null
   db.inbox = []
   db.inboxFetches = 0
+  db.requests = []
+  db.rejected = []
   auth.current = { user: { id: USER, email: 'ana@x.uy' }, status: 'signedIn' }
   new FakeAuthenticator('on-get').install()
   confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
@@ -189,7 +199,34 @@ describe('VaultPage inbox card', () => {
     expect(hint.textContent).toContain('Escribir las 24 palabras')
     expect(hint.textContent).toContain('Recibir la frase desde el auto')
     expect(screen.getByText(/«Guardar la clave en mi WikiVigo»/)).toBeTruthy()
-    expect(document.body.textContent).not.toMatch(/escane/i)
+    // The only code to scan is the one that confirms the vault (specs/vault-find-key.md): the words are never scanned.
+    expect(document.body.textContent?.match(/escane\p{L}*/giu)).toEqual(['escanealo'])
+    expect(screen.getByText(/Si el auto muestra un código QR/)).toBeTruthy()
+  })
+
+  it('a screen that waits for a confirmation is shown first, and can be rejected', async () => {
+    db.requests = [
+      {
+        id: '3f2a1b0c-9d8e-4f7a-b6c5-d4e3f2a1b0c9',
+        car_tag: 't',
+        created_at: '2026-12-01T12:00:00Z',
+        expires_at: '2026-12-01T12:10:00Z',
+        car_devices: { name: 'Mi Vigo' },
+      },
+    ]
+    renderPage()
+    expect(await screen.findByText('Tu auto espera tu confirmación')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Escribir el código' }).getAttribute('href')).toBe('/mi-vigo/boveda/auto')
+    fireEvent.click(screen.getByRole('button', { name: 'No fui yo' }))
+    expect(await screen.findByText(/Pedido rechazado: no se envió nada/)).toBeTruthy()
+    expect(db.rejected).toEqual(['3f2a1b0c-9d8e-4f7a-b6c5-d4e3f2a1b0c9'])
+    expect(screen.queryByRole('link', { name: 'Escribir el código' })).toBeNull()
+  })
+
+  it('with nothing waiting there is no card for it', async () => {
+    renderPage()
+    await screen.findByText('Llaves de acceso')
+    expect(screen.queryByText('Tu auto espera tu confirmación')).toBeNull()
   })
 
   it('a sending can be discarded', async () => {

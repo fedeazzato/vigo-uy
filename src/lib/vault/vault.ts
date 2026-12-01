@@ -23,6 +23,7 @@ import {
 } from './webauthn'
 import {
   addDashcamKey,
+  answerCarConfirm,
   deleteInboxKey,
   deleteInboxRow,
   deleteVaultItem,
@@ -35,9 +36,10 @@ import {
   type SingleItemKind,
 } from './vaultApi'
 import { decryptInbox, generateInboxKeyPair, packInboxPrivate, unpackInboxPrivate } from './inbox'
+import { confirmAnswerTag, publicKeyFromPrivate } from './carConfirm'
 import { RecoveryCodeError, canonicalRecoveryCode, dashcamKeyRef, recoveryErrorMessage } from './recoveryCode'
 import { base64ToBytes, bytesToBase64 } from './encoding'
-import type { VaultInboxRow, VaultItemRow, VaultKeyRow } from '../../types'
+import type { VaultInboxKeyRow, VaultInboxRow, VaultItemRow, VaultKeyRow } from '../../types'
 
 export const MAX_LABEL_LENGTH = 40
 
@@ -395,5 +397,39 @@ export async function importInbox(
   } catch (error) {
     if (error instanceof RecoveryCodeError) return keyFailure(recoveryErrorMessage(error))
     return keyFailure(vaultErrorMessage(error))
+  }
+}
+
+// ── Confirming the inbox key for a car screen (specs/vault-find-key.md R3) ──
+
+export const INBOX_KEY_OLD_MESSAGE =
+  'La llave para recibir desde el auto quedó a medias. En la Bóveda, tocá «Generar una llave nueva» y pedí otro código en el auto.'
+export const INBOX_KEY_MISMATCH_MESSAGE =
+  'La llave publicada en tu cuenta no es la de tu bóveda, así que no se confirmó nada. En la Bóveda, tocá «Generar una llave nueva» y pedí otro código en el auto.'
+
+/**
+ * Answers a screen's request: proves, under the code it shows, which inbox public key is the owner's. The key is derived from
+ * the private half in the vault (one passkey prompt); what the server publishes only has to agree with it.
+ */
+export async function confirmCarInbox(
+  user: VaultUser,
+  keys: VaultKeyRow[],
+  privateItem: VaultItemRow,
+  published: Pick<VaultInboxKeyRow, 'key_id' | 'public_key'>,
+  requestId: string,
+  code: string
+): Promise<{ error: string | null }> {
+  if (keys.length === 0) return { error: 'No hay ninguna llave que pueda abrir la bóveda.' }
+  try {
+    const dataKey = await unlockDataKey(user, keys, false)
+    const stored = await decryptItem(dataKey, user.id, 'vault_inbox_private_key', privateItem)
+    const priv = unpackInboxPrivate(stored.value)
+    if (!priv || priv.keyId !== published.key_id.toLowerCase()) return { error: INBOX_KEY_OLD_MESSAGE }
+    const derived = await publicKeyFromPrivate(priv.pkcs8)
+    if (derived !== published.public_key) return { error: INBOX_KEY_MISMATCH_MESSAGE }
+    const tag = await confirmAnswerTag(code, requestId, user.id, priv.keyId, derived)
+    return await answerCarConfirm(requestId, priv.keyId, tag)
+  } catch (error) {
+    return { error: vaultErrorMessage(error) }
   }
 }
