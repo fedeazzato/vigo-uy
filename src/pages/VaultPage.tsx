@@ -283,7 +283,14 @@ function DashcamCard({ shared }: { shared: Shared }) {
       fb.setError(recoveryErrorMessage(error))
       return false
     }
-    if (item && !(await confirmDialog('Ya hay una frase guardada. ¿Reemplazarla por esta?'))) return false
+    if (
+      item &&
+      !(await confirmDialog(
+        'Ya hay una frase guardada. Si la nueva es otra (por ejemplo, porque el auto volvió de fábrica), al reemplazarla se pierde la anterior y las grabaciones hechas con ella ya no se podrán abrir. ¿Reemplazarla por esta?',
+        { danger: true }
+      ))
+    )
+      return false
     shared.setBusy(true)
     const result = await saveSecret(shared.user, shared.keys, 'dashcam_recovery', canonical, 'typed')
     shared.setBusy(false)
@@ -471,7 +478,10 @@ function InboxCard({ shared }: { shared: Shared }) {
     }
     if (
       itemOf(shared.items, 'dashcam_recovery') &&
-      !(await confirmDialog('Ya hay una frase guardada. ¿Reemplazarla por la que envió el auto?'))
+      !(await confirmDialog(
+        'Ya hay una frase guardada. Si tu auto volvió de fábrica, la que envió es una frase nueva: las grabaciones de antes solo se abren con la guardada, y si la reemplazás se pierde. ¿Reemplazarla por la que envió el auto?',
+        { danger: true }
+      ))
     )
       return
     fb.reset()
