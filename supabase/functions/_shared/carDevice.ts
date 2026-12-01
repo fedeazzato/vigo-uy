@@ -27,6 +27,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const APP_VERSION = /^[0-9A-Za-z._+-]{1,20}$/
 const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
 const IV_B64 = /^[A-Za-z0-9+/]{16}$/
+// specs/vault-find-key.md: a dashcam key reference and a base64 HMAC-SHA-256.
+const KEY_REF = /^[0-9a-f]{32}$/
+const HMAC_B64 = /^[A-Za-z0-9+/]{43}=$/
+export const MAX_KEY_REFS = 8
+const KEY_STATES = ['saved', 'waiting', 'no', 'unknown'] as const
+const CONFIRM_STATES = ['pending', 'answered', 'rejected', 'cancelled', 'expired'] as const
 
 export type CarErrorCode =
   | 'bad_request'
@@ -41,6 +47,9 @@ export type CarErrorCode =
   | 'no_inbox'
   | 'stale_key'
   | 'inbox_full'
+  | 'no_owner'
+  | 'confirm_limit'
+  | 'no_request'
 
 const STATUS: Record<CarErrorCode, number> = {
   bad_request: 400,
@@ -55,6 +64,9 @@ const STATUS: Record<CarErrorCode, number> = {
   no_inbox: 404,
   stale_key: 409,
   inbox_full: 429, // an app that does not know the name reads the status as "too many requests, wait"
+  no_owner: 404,
+  confirm_limit: 429,
+  no_request: 404,
 }
 
 /** What the SQL guard (car_device_accept) may answer, mapped to the wire. */
@@ -68,6 +80,9 @@ const GUARD_ERRORS: Record<string, CarErrorCode> = {
   no_inbox: 'no_inbox', // Bóveda inbox: nobody to send to (no key published / recipient left the vehicle)
   stale_key: 'stale_key', // Bóveda inbox: encrypted to a rotated key
   inbox_full: 'inbox_full', // Bóveda inbox: too many sendings wait (0092); none is dropped to make room
+  no_owner: 'no_owner', // 0093: the member who connected the screen left the vehicle
+  confirm_limit: 'confirm_limit', // 0093: too many inbox confirmations asked in a day
+  no_request: 'no_request', // 0093: no such confirmation request for this screen
 }
 
 export interface RpcResult {
@@ -148,7 +163,12 @@ export type CarRequest =
       epk: string
       iv: string
       ciphertext: string
+      /** The key reference (0093); absent from cars that send none. */
+      ref?: string
     }
+  | { action: 'key_status'; ts: number; deviceId: string; refs: string[] }
+  | { action: 'inbox_confirm'; ts: number; deviceId: string; requestId: string; tag: string }
+  | { action: 'inbox_confirm_poll'; ts: number; deviceId: string; requestId: string }
 
 /** Diagnostics from the car (specs/car-diagnostics.md R2): one part of an upload; note and apps come with part 0 only. */
 export const DIAG_PART_CHARS = 24000
@@ -1214,6 +1234,8 @@ export function parseCarRequest(text: string): CarRequest | null {
         !BASE64.test(ct)
       )
         return null
+      const ref = o.ref
+      if (ref !== undefined && (typeof ref !== 'string' || !KEY_REF.test(ref))) return null
       return {
         action: 'inbox_put',
         ts,
@@ -1223,11 +1245,78 @@ export function parseCarRequest(text: string): CarRequest | null {
         epk: o.epk,
         iv: o.iv,
         ciphertext: ct,
+        ...(ref === undefined ? {} : { ref }),
+      }
+    }
+    // What the account holds, and the confirmation of its inbox key (specs/vault-find-key.md): strict bodies.
+    case 'key_status': {
+      if (typeof o.device_id !== 'string' || !UUID.test(o.device_id)) return null
+      if (hasOtherKeys(o, ['refs'])) return null
+      const refs = o.refs
+      if (!Array.isArray(refs) || refs.length > MAX_KEY_REFS) return null
+      if (!refs.every((r): r is string => typeof r === 'string' && KEY_REF.test(r))) return null
+      return { action: 'key_status', ts, deviceId: o.device_id.toLowerCase(), refs }
+    }
+    case 'inbox_confirm': {
+      if (typeof o.device_id !== 'string' || !UUID.test(o.device_id)) return null
+      if (hasOtherKeys(o, ['request_id', 'tag'])) return null
+      if (typeof o.request_id !== 'string' || !UUID.test(o.request_id)) return null
+      if (typeof o.tag !== 'string' || !HMAC_B64.test(o.tag)) return null
+      return {
+        action: 'inbox_confirm',
+        ts,
+        deviceId: o.device_id.toLowerCase(),
+        requestId: o.request_id.toLowerCase(),
+        tag: o.tag,
+      }
+    }
+    case 'inbox_confirm_poll': {
+      if (typeof o.device_id !== 'string' || !UUID.test(o.device_id)) return null
+      if (hasOtherKeys(o, ['request_id'])) return null
+      if (typeof o.request_id !== 'string' || !UUID.test(o.request_id)) return null
+      return {
+        action: 'inbox_confirm_poll',
+        ts,
+        deviceId: o.device_id.toLowerCase(),
+        requestId: o.request_id.toLowerCase(),
       }
     }
     default:
       return null
   }
+}
+
+const SIGNED_KEYS = ['v', 'action', 'device_id', 'ts']
+
+function hasOtherKeys(o: Record<string, unknown>, allowed: string[]): boolean {
+  return Object.keys(o).some((k) => !SIGNED_KEYS.includes(k) && !allowed.includes(k))
+}
+
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0
+
+/**
+ * The reply of key_status, field by field, or null when the row is not as expected. Only these fields ever reach the car
+ * (the narrow exception of specs/vault-find-key.md): anything else the database answered is dropped here.
+ */
+function keyStatusOut(row: Record<string, unknown>, asked: number): Record<string, unknown> | null {
+  const { owner = null, saved, saved_at = null, waiting, refs } = row
+  if (owner !== null && typeof owner !== 'string') return null
+  if (!isCount(saved) || !isCount(waiting)) return null
+  if (saved_at !== null && !isCount(saved_at)) return null
+  if (!Array.isArray(refs) || refs.length !== asked) return null
+  if (!refs.every((s) => (KEY_STATES as readonly unknown[]).includes(s))) return null
+  return { owner, saved, saved_at, waiting, refs }
+}
+
+/** The reply of inbox_confirm_poll, or null. The answer travels only while the request is answered. */
+function confirmPollOut(row: Record<string, unknown>): Record<string, unknown> | null {
+  const { state, expires_in } = row
+  if (!(CONFIRM_STATES as readonly unknown[]).includes(state) || !isCount(expires_in)) return null
+  if (state !== 'answered') return { state, expires_in }
+  const { key_id, tag } = row
+  if (typeof key_id !== 'string' || !UUID.test(key_id) || typeof tag !== 'string' || !HMAC_B64.test(tag))
+    return null
+  return { state, expires_in, key_id, tag }
 }
 
 function reply(status: number, body: Record<string, unknown>, now: number): Response {
@@ -1364,6 +1453,44 @@ export async function handleCarDevice(req: Request, deps: HandlerDeps): Promise<
     if (!isP256Spki(key)) return fail('bad_signature', now)
     if (!(await verifyCarSignature(key, signature, bytes))) return fail('bad_signature', now)
 
+    if (
+      parsed.action === 'key_status' ||
+      parsed.action === 'inbox_confirm' ||
+      parsed.action === 'inbox_confirm_poll'
+    ) {
+      const base = { p_device_id: parsed.deviceId, p_ts: parsed.ts }
+      const res =
+        parsed.action === 'key_status'
+          ? await deps.rpc('car_vault_key_status', { ...base, p_refs: parsed.refs })
+          : parsed.action === 'inbox_confirm'
+            ? await deps.rpc('car_vault_confirm_request', {
+                ...base,
+                p_request_id: parsed.requestId,
+                p_car_tag: parsed.tag,
+              })
+            : await deps.rpc('car_vault_confirm_poll', { ...base, p_request_id: parsed.requestId })
+      if (res.error) {
+        log(`${parsed.action} failed: ${res.error}`)
+        return fail('server', now)
+      }
+      const row = asRecord(res.data)
+      if (!row) return fail('server', now)
+      if (typeof row.error === 'string') return fail(GUARD_ERRORS[row.error] ?? 'server', now)
+      const out =
+        parsed.action === 'key_status'
+          ? keyStatusOut(row, parsed.refs.length)
+          : parsed.action === 'inbox_confirm'
+            ? isCount(row.expires_in)
+              ? { expires_in: row.expires_in }
+              : null
+            : confirmPollOut(row)
+      if (!out) {
+        log(`${parsed.action}: malformed row`)
+        return fail('server', now)
+      }
+      return reply(200, { ok: true, ...out }, now)
+    }
+
     if (parsed.action === 'inbox_key' || parsed.action === 'inbox_put') {
       const inboxRes =
         parsed.action === 'inbox_key'
@@ -1376,6 +1503,8 @@ export async function handleCarDevice(req: Request, deps: HandlerDeps): Promise<
               p_epk: parsed.epk,
               p_iv: parsed.iv,
               p_ciphertext: parsed.ciphertext,
+              // Passed only when the car sent one: without it the call also fits the function before 0093.
+              ...(parsed.ref === undefined ? {} : { p_ref: parsed.ref }),
             })
       if (inboxRes.error) {
         log(`${parsed.action} failed: ${inboxRes.error}`)
