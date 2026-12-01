@@ -69,7 +69,8 @@ Proposed instead, a **vault inbox** with asymmetric encryption, keeping the serv
 - Security: WikiVigo/Supabase only ever hold ciphertext (unchanged property); the car never sees the DK; a stolen session token cannot
   read the inbox (needs the private key, wrapped by the DK, which needs the passkey); a malicious server could swap the public key
   (same trust as serving the page's JavaScript today: documented in the threat model of `secret-vault.md`); the words still require
-  the Dashcam PIN on the car to be sent.
+  the Dashcam PIN on the car to be sent. **Since `vault-find-key.md` (0093)** a car with the current apps sends only to an inbox
+  key the owner confirmed under a code the server never sees, so a swapped key is refused.
 - Cost: a migration (`vault_inbox_keys`, `vault_inbox`, RLS, car-link RPC), browser crypto (ECIES in WebCrypto), Dashcam app UI +
   car-link client. Medium.
 
