@@ -20,13 +20,13 @@ The project's end goal is to reach non-technical Vigo owners (`vigo-hack/wikivig
 
 ## Phase A (implemented): say where the words are
 
-- R-A1. The dashcam card's description names the place: app **Dashcam › Ajustes › Frase de recuperación** (after the PIN) ›
+- R-A1. The dashcam card's description names the place: app **Dashcam › Ajustes › Frase de recuperación** (no PIN since 2026-11-28; the card also says the words cannot be typed into the car yet, #32) ›
   «Ver las palabras».
 - R-A2. The empty state ("Todavía no guardaste la frase.") says what to do («Escribir las 24 palabras», copied from the car's
   screen; with the inbox enabled, also "Recibir la frase desde el auto"), so the next step is visible without reading the card.
 - R-A3. The hint mentions that the Dashcam app must be installed on the car (until then there are no words).
 - Files: `src/pages/VaultPage.tsx`, `src/pages/VaultPage.test.tsx`, `specs/secret-vault.md` (R6 line).
-- Test plan: the dashcam card shows "Dashcam › Ajustes › Frase de recuperación (te pide el PIN) › «Ver las palabras»"; the empty state
+- Test plan: the dashcam card shows "Dashcam › Ajustes › Frase de recuperación › «Ver las palabras»"; the empty state
   names "Escribir las 24 palabras" (and the car-send card only with the inbox on); no text asks to scan the words.
 
 ## Phase B (implemented): guided flow right after "Vinculado"

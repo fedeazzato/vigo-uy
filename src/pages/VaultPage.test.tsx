@@ -139,7 +139,7 @@ describe('VaultPage', () => {
     // flag off in tests: no pointer to the car-send card (see VaultPage.inbox.test.tsx)
     expect(hint.textContent).not.toContain('Recibir la frase desde el auto')
     expect(
-      screen.getByText(/Dashcam › Ajustes › Frase de recuperación \(te pide el PIN\) › «Ver las palabras»/)
+      screen.getByText(/Dashcam › Ajustes › Frase de recuperación › «Ver las palabras»/)
     ).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/escane|QR del auto/i)
     expect(screen.getByText(/todavía no está instalada en el auto/)).toBeTruthy()
