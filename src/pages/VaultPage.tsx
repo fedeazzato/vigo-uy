@@ -5,6 +5,7 @@ import RecoveryWordsForm from '../components/RecoveryWordsForm'
 import RecoveryWordsGrid from '../components/RecoveryWordsGrid'
 import { useAuth } from '../context/AuthContext'
 import {
+  deleteDashcamKey,
   deleteInboxRow,
   deleteVaultItem,
   fetchInbox,
@@ -13,6 +14,7 @@ import {
   type VaultSnapshot,
 } from '../lib/vault/vaultApi'
 import { VAULT_INBOX_ENABLED } from '../lib/vault/inboxFlag'
+import { MAX_DASHCAM_KEYS, MAX_WAITING_SENDINGS } from '../lib/vault/limits'
 import { detectPrfSupport, PRF_UNSUPPORTED_MESSAGE, type PrfSupport } from '../lib/vault/webauthn'
 import {
   MAX_LABEL_LENGTH,
@@ -23,10 +25,11 @@ import {
   guessDeviceLabel,
   removePasskey,
   revealSecret,
+  saveDashcamKey,
   saveSecret,
+  type DashcamKeyResult,
   type VaultUser,
 } from '../lib/vault/vault'
-import { canonicalRecoveryCode, recoveryErrorMessage } from '../lib/vault/recoveryCode'
 import { SECRET_INPUT_PROPS } from '../lib/vault/secretInput'
 import { generatePassphrase, passphraseError } from '../lib/vault/passphrase'
 import type { VaultPlaintext } from '../lib/vault/envelope'
@@ -36,8 +39,8 @@ import styles from './VaultPage.module.css'
 import formStyles from '../styles/formControls.module.css'
 import { confirmDialog } from '../lib/confirmDialog'
 
-// "Bóveda" (specs/secret-vault.md R6): the dashcam's 24 recovery words and
-// the settings-backup passphrase, end-to-end encrypted with a key that only
+// "Bóveda" (specs/secret-vault.md R6, specs/vault-keys.md): the dashcam's keys
+// (24 recovery words each) and the settings-backup passphrase, end-to-end encrypted with a key that only
 // the owner's passkeys (WebAuthn PRF) can unwrap. Plaintext lives only in
 // this page's state, only while needed: revealed values disappear after two
 // minutes, when the page is hidden and on unmount; inputs are emptied after
@@ -113,6 +116,16 @@ function itemOf(items: VaultItemRow[], kind: VaultItemKind): VaultItemRow | unde
   return items.find((i) => i.kind === kind)
 }
 
+function timeOfDay(timestamp: string): string {
+  const d = new Date(timestamp)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+function savedKeyMessage(result: DashcamKeyResult): string {
+  if (result.alreadySaved) return 'Esa clave ya estaba guardada.'
+  return result.hasOthers ? 'Clave guardada. Las anteriores se conservaron.' : 'Clave guardada cifrada en la bóveda.'
+}
+
 // ── Llaves de acceso ─────────────────────────────────────────────────────────
 
 function KeysCard({ shared }: { shared: Shared }) {
@@ -142,7 +155,9 @@ function KeysCard({ shared }: { shared: Shared }) {
   async function remove(key: VaultKeyRow) {
     const last = keys.length === 1
     const question = last
-      ? `¿Quitar «${key.label}», tu única llave? Sin llaves nadie puede abrir la bóveda, así que también se borra lo guardado (la frase de la dashcam y la clave de respaldo). La frase sigue en el auto y en tu papel.`
+      ? `¿Quitar «${key.label}», tu única llave? Sin llaves nadie puede abrir la bóveda, así que también se borra lo guardado (todas las claves de la dashcam y la clave de respaldo).${
+          VAULT_INBOX_ENABLED ? ' Lo que el auto envió y no guardaste tampoco se va a poder abrir.' : ''
+        } La clave que usa hoy la dashcam sigue en el auto; las anteriores, solo donde las hayas anotado.`
       : `¿Quitar «${key.label}»? Ese dispositivo ya no va a poder abrir la bóveda; tus otras llaves siguen funcionando.`
     if (!(await confirmDialog(question))) return
     fb.reset()
@@ -181,7 +196,7 @@ function KeysCard({ shared }: { shared: Shared }) {
         <>
           <Alert type="danger">
             Hay datos guardados en la bóveda pero ninguna llave que los abra (se quitaron todas). No se pueden
-            recuperar: borralos para empezar de nuevo. La frase de la dashcam sigue en el auto y en tu papel.
+            recuperar: borralos para empezar de nuevo. La clave que usa hoy la dashcam sigue en el auto.
           </Alert>
           <button
             type="button"
@@ -266,57 +281,53 @@ function KeysCard({ shared }: { shared: Shared }) {
   )
 }
 
-// ── Frase de recuperación de la dashcam ─────────────────────────────────────
+// ── Claves de la dashcam (specs/vault-keys.md) ──────────────────────────────
 
 function DashcamCard({ shared }: { shared: Shared }) {
-  const item = itemOf(shared.items, 'dashcam_recovery')
+  const saved = shared.items
+    .filter((i) => i.kind === 'dashcam_recovery')
+    .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))
   const [typing, setTyping] = useState(false)
   const [revealed, setRevealed, hide] = useRevealed()
+  /** The row the revealed words belong to (a row's IV never changes). */
+  const [openIv, setOpenIv] = useState<string | null>(null)
   const fb = useFeedback()
   const canUse = shared.prfUsable && shared.keys.length > 0
 
-  async function store(input: string): Promise<boolean> {
-    let canonical: string
-    try {
-      canonical = await canonicalRecoveryCode(input)
-    } catch (error) {
-      fb.setError(recoveryErrorMessage(error))
-      return false
-    }
-    if (
-      item &&
-      !(await confirmDialog(
-        'Ya hay una frase guardada. Si la nueva es otra (por ejemplo, porque el auto volvió de fábrica), al reemplazarla se pierde la anterior y las grabaciones hechas con ella ya no se podrán abrir. ¿Reemplazarla por esta?',
-        { danger: true }
-      ))
-    )
-      return false
-    shared.setBusy(true)
-    const result = await saveSecret(shared.user, shared.keys, 'dashcam_recovery', canonical, 'typed')
-    shared.setBusy(false)
-    if (result.error) {
-      fb.setError(result.error)
-      return false
-    }
-    hide()
-    fb.setMessage('Frase guardada cifrada en la bóveda.')
-    await shared.reload()
-    return true
+  /** "30 nov", with the time when another key was saved the same day. */
+  function savedOn(item: VaultItemRow): string {
+    const date = formatTimestampDate(item.updated_at)
+    const sameDay = saved.filter((i) => formatTimestampDate(i.updated_at) === date).length > 1
+    return sameDay ? `${date} a las ${timeOfDay(item.updated_at)}` : date
   }
 
   async function onSaveTyped(text: string) {
     fb.reset()
-    if (await store(text)) setTyping(false)
+    shared.setBusy(true)
+    const result = await saveDashcamKey(shared.user, shared.keys, text, 'typed')
+    shared.setBusy(false)
+    if (result.error) fb.setError(result.error)
+    else {
+      hide()
+      setTyping(false)
+      fb.setMessage(savedKeyMessage(result))
+    }
+    await shared.reload()
   }
 
-  async function reveal() {
-    if (!item) return
+  async function reveal(item: VaultItemRow) {
     fb.reset()
+    hide()
     shared.setBusy(true)
     const result = await revealSecret(shared.user, shared.keys, item)
     shared.setBusy(false)
     if (result.error) fb.setError(result.error)
-    else setRevealed(result.plaintext)
+    else {
+      setOpenIv(item.iv)
+      setRevealed(result.plaintext)
+    }
+    // Opening a key saved before 0092 adds its reference.
+    if (item.ref === '') await shared.reload()
   }
 
   async function copy() {
@@ -326,71 +337,113 @@ function DashcamCard({ shared }: { shared: Shared }) {
     else fb.setMessage(COPY_WARNING)
   }
 
-  async function remove() {
-    if (!(await confirmDialog('¿Borrar la frase de la bóveda? Sigue en el auto (Ajustes, con el PIN) y en tu papel.')))
+  async function remove(item: VaultItemRow) {
+    if (
+      !(await confirmDialog(
+        '¿Borrar esta clave? Las grabaciones hechas con ella, en cualquiera de tus autos, no se van a poder abrir después de un reinicio de fábrica, salvo que la tengas en papel.',
+        { confirmLabel: 'Borrar', cancelLabel: 'No borrar', danger: true }
+      ))
+    )
       return
     fb.reset()
     hide()
     shared.setBusy(true)
-    const result = await deleteVaultItem('dashcam_recovery')
+    const result = await deleteDashcamKey(item.iv)
     shared.setBusy(false)
     if (result.error) fb.setError(result.error)
-    else {
-      fb.setMessage('La frase se borró de la bóveda.')
-      await shared.reload()
-    }
+    else fb.setMessage('La clave se borró de la bóveda.')
+    await shared.reload()
   }
 
   return (
     <Card>
-      <CardTitle icon="📹">Frase de recuperación de la dashcam</CardTitle>
+      <CardTitle icon="📹">Claves de la dashcam</CardTitle>
       <p className={styles.text}>
-        Las 24 palabras son la llave de las grabaciones de la dashcam: guardalas, porque si el auto vuelve a
-        fábrica hacen falta para abrir las grabaciones anteriores. Por ahora no se pueden cargar de nuevo desde la
-        pantalla del auto; las copias que hagas en una memoria USB o en Google Drive se ven sin ellas. Para verlas
-        en el auto: Dashcam › Ajustes › Frase de recuperación › «Ver las palabras». Si la Dashcam todavía no está
-        instalada en el auto, aún no hay frase.
+        Cada clave abre las grabaciones hechas con ella, y guardar otra no borra las anteriores. Una clave son 24
+        palabras: guardala, porque si el auto vuelve a fábrica hace falta para abrir las grabaciones anteriores. Por
+        ahora no se puede cargar de nuevo desde la pantalla del auto; las copias que hagas en una memoria USB o en
+        Google Drive se ven sin ella. Las palabras de la clave que usa el auto están en Dashcam › Ajustes › Frase de
+        recuperación › «Ver las palabras». Si la Dashcam todavía no está instalada en el auto, aún no hay clave.
       </p>
       <p className={styles.status}>
-        {item
-          ? `Guardada · última actualización el ${formatTimestampDate(item.updated_at)}`
-          : `Todavía no guardaste la frase. Tocá «Escribir las 24 palabras» y copialas de la pantalla del auto.${
+        {saved.length === 0
+          ? `Todavía no guardaste ninguna clave. Tocá «Escribir las 24 palabras» y copialas de la pantalla del auto.${
               VAULT_INBOX_ENABLED
                 ? ' O dejá que el auto la envíe solo: mirá «Recibir la frase desde el auto», acá abajo.'
                 : ''
-            }`}
+            }`
+          : saved.length === 1
+            ? '1 clave guardada.'
+            : `${saved.length} claves guardadas.`}
       </p>
+      {saved.length >= MAX_DASHCAM_KEYS && (
+        <Alert type="info">
+          Tu bóveda ya tiene {MAX_DASHCAM_KEYS} claves de la dashcam, el máximo. Para guardar otra, borrá antes
+          una.
+        </Alert>
+      )}
       <Feedback error={fb.error} message={fb.message} />
 
-      {revealed && (
-        <div className={styles.revealed}>
-          <RecoveryWordsGrid words={revealed.value.split(' ')} />
-          <span className={styles.meta}>
-            Guardada el {formatTimestampDate(revealed.savedAt)}. Se oculta sola en 2 minutos.
-          </span>
-          <div className={styles.actions}>
-            <button type="button" className={styles.secondaryBtn} onClick={() => void copy()}>
-              Copiar
-            </button>
-            <button type="button" className={styles.secondaryBtn} onClick={hide}>
-              Ocultar
-            </button>
-          </div>
-          <span className={formStyles.hint}>
-            Copiar pone la frase en el portapapeles, donde otras apps pueden leerla.
-          </span>
-        </div>
+      {saved.length > 0 && (
+        <ul className={styles.keyList} aria-label="Claves de la dashcam guardadas">
+          {saved.map((item) => (
+            <li key={item.iv} className={styles.savedKey}>
+              <div className={styles.savedKeyHead}>
+                <span className={styles.keyName}>Clave guardada el {savedOn(item)}</span>
+                <div className={styles.actions}>
+                  {!(revealed && openIv === item.iv) && (
+                    <button
+                      type="button"
+                      className={styles.secondaryBtn}
+                      onClick={() => void reveal(item)}
+                      disabled={!canUse || shared.busy}
+                      aria-label={`Ver la clave guardada el ${savedOn(item)}`}
+                    >
+                      Ver
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={styles.dangerBtn}
+                    onClick={() => void remove(item)}
+                    disabled={shared.busy}
+                    aria-label={`Borrar la clave guardada el ${savedOn(item)}`}
+                  >
+                    Borrar
+                  </button>
+                </div>
+              </div>
+              {revealed && openIv === item.iv && (
+                <div className={styles.revealed}>
+                  <RecoveryWordsGrid words={revealed.value.split(' ')} />
+                  <span className={styles.meta}>
+                    Guardada el {formatTimestampDate(revealed.savedAt)}. Se oculta sola en 2 minutos.
+                  </span>
+                  <div className={styles.actions}>
+                    <button type="button" className={styles.secondaryBtn} onClick={() => void copy()}>
+                      Copiar
+                    </button>
+                    <button type="button" className={styles.secondaryBtn} onClick={hide}>
+                      Ocultar
+                    </button>
+                  </div>
+                  <span className={formStyles.hint}>
+                    Copiar pone la clave en el portapapeles, donde otras apps pueden leerla.
+                  </span>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
 
-      {typing && (
+      {typing ? (
         <RecoveryWordsForm
           busy={shared.busy}
           onSave={(text) => void onSaveTyped(text)}
           onCancel={() => setTyping(false)}
         />
-      )}
-
-      {!typing && (
+      ) : (
         <div className={styles.actions}>
           <button
             type="button"
@@ -403,26 +456,6 @@ function DashcamCard({ shared }: { shared: Shared }) {
           >
             Escribir las 24 palabras
           </button>
-          {item && !revealed && (
-            <button
-              type="button"
-              className={styles.secondaryBtn}
-              onClick={() => void reveal()}
-              disabled={!canUse || shared.busy}
-            >
-              Ver
-            </button>
-          )}
-          {item && (
-            <button
-              type="button"
-              className={styles.dangerBtn}
-              onClick={() => void remove()}
-              disabled={shared.busy}
-            >
-              Borrar
-            </button>
-          )}
         </div>
       )}
     </Card>
@@ -436,6 +469,10 @@ function InboxCard({ shared }: { shared: Shared }) {
   const fb = useFeedback()
   const canUse = shared.prfUsable && shared.keys.length > 0
   const privateItem = itemOf(shared.items, 'vault_inbox_private_key')
+  /** Sendings made to the current inbox key: the ones the server counts. */
+  const waiting = inbox?.rows.filter((r) => r.key_id === inbox.key?.key_id).length ?? 0
+  /** Of those, the ones a new inbox key would close; with the private half gone they cannot be opened anyway. */
+  const openable = privateItem ? waiting : 0
 
   const { setError } = fb // stable (useState setter); `fb` itself is a new object on every render
   const load = useCallback(async () => {
@@ -449,13 +486,17 @@ function InboxCard({ shared }: { shared: Shared }) {
   }, [load])
 
   async function enable() {
-    if (
-      inbox?.key &&
-      !(await confirmDialog(
-        'Ya está activado. Si generás una llave nueva, lo que el auto haya enviado con la anterior ya no se puede abrir. ¿Seguir?'
-      ))
-    )
-      return
+    if (inbox?.key) {
+      const unsaved =
+        openable === 1
+          ? 'Hay 1 envío del auto sin guardar. Con una llave nueva ya no se puede abrir, y la clave que trae se puede perder: guardala antes.'
+          : `Hay ${openable} envíos del auto sin guardar. Con una llave nueva ya no se pueden abrir, y las claves que traen se pueden perder: guardalas antes.`
+      const question =
+        openable === 0
+          ? 'Ya está activado. Si generás una llave nueva, lo que el auto haya enviado con la anterior ya no se puede abrir. ¿Seguir?'
+          : `${unsaved} ¿Generar una llave nueva igual?`
+      if (!(await confirmDialog(question, { danger: openable > 0 }))) return
+    }
     fb.reset()
     shared.setBusy(true)
     const r = await enableInbox(shared.user, shared.keys)
@@ -476,28 +517,24 @@ function InboxCard({ shared }: { shared: Shared }) {
       )
       return
     }
-    if (
-      itemOf(shared.items, 'dashcam_recovery') &&
-      !(await confirmDialog(
-        'Ya hay una frase guardada. Si tu auto volvió de fábrica, la que envió es una frase nueva: las grabaciones de antes solo se abren con la guardada, y si la reemplazás se pierde. ¿Reemplazarla por la que envió el auto?',
-        { danger: true }
-      ))
-    )
-      return
     fb.reset()
     shared.setBusy(true)
-    const r = await importInbox(shared.user, shared.keys, privateItem, row)
+    const r = await importInbox(shared.user, shared.keys, privateItem, row, inbox?.rows)
     shared.setBusy(false)
-    if (r.error) {
-      fb.setError(r.error)
-      return
-    }
-    fb.setMessage('Frase guardada cifrada en la bóveda.')
+    if (r.error) fb.setError(r.error)
+    else fb.setMessage(savedKeyMessage(r))
     await shared.reload()
     await load()
   }
 
   async function discard(row: VaultInboxRow) {
+    if (
+      !(await confirmDialog(
+        '¿Descartar este envío? Si es la única copia de esa clave, las grabaciones hechas con ella no se van a poder abrir después de un reinicio de fábrica, salvo que la tengas en papel.',
+        { confirmLabel: 'Descartar', cancelLabel: 'No descartar', danger: true }
+      ))
+    )
+      return
     fb.reset()
     const r = await deleteInboxRow(row.id)
     if (r.error) fb.setError(r.error)
@@ -509,7 +546,7 @@ function InboxCard({ shared }: { shared: Shared }) {
       <CardTitle icon="📥">Recibir la frase desde el auto</CardTitle>
       <p className={styles.text}>
         Así el auto envía la frase de la dashcam directo a tu bóveda, sin escribir nada. Viaja cifrada: WikiVigo
-        no puede leerla.
+        no puede leerla. Lo que llega se guarda junto a las claves que ya tenés: ninguna se reemplaza.
       </p>
       <ol className={styles.howTo}>
         <li>Acá, una sola vez: «Permitir que el auto envíe la frase».</li>
@@ -526,11 +563,21 @@ function InboxCard({ shared }: { shared: Shared }) {
             ? `Activado el ${formatTimestampDate(inbox.key.created_at)}`
             : 'Sin activar.'}
       </p>
+      {waiting >= MAX_WAITING_SENDINGS && (
+        <Alert type="warning">
+          Hay {waiting} envíos sin guardar, el máximo. El auto no puede enviar otro hasta que guardes o descartes
+          alguno.
+        </Alert>
+      )}
       <Feedback error={fb.error} message={fb.message} />
       {inbox?.rows.map((row) => (
         <div key={row.id} className={styles.revealed}>
           <span className={styles.meta}>
-            El auto envió la frase de la dashcam el {formatTimestampDate(row.created_at)}.
+            {row.car_devices ? `La pantalla «${row.car_devices.name}»` : 'El auto'} envió una clave el{' '}
+            {formatTimestampDate(row.created_at)} a las {timeOfDay(row.created_at)}.
+            {inbox.key && row.key_id !== inbox.key.key_id
+              ? ' Es de antes de la última llave nueva: ya no se debería poder abrir.'
+              : ''}
           </span>
           <div className={styles.actions}>
             <button
@@ -848,8 +895,9 @@ export default function VaultPage() {
           <PassphraseCard shared={shared} />
           <p className={styles.footnote}>
             Si perdés <strong>todas</strong> tus llaves, nadie puede abrir la bóveda, tampoco WikiVigo: así
-            funciona el cifrado de punta a punta. La frase de la dashcam sigue en el auto (Ajustes, con el
-            PIN) y en tu papel; la clave de respaldo, solo donde la hayas anotado.{' '}
+            funciona el cifrado de punta a punta. La clave que usa hoy la dashcam sigue en el auto (Dashcam ›
+            Ajustes › Frase de recuperación); las anteriores y la clave de respaldo, solo donde las hayas
+            anotado.{' '}
             <Link to="/mi-vigo">Volver a Mi Vigo</Link>
           </p>
         </>

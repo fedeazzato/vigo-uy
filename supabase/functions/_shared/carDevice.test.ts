@@ -575,7 +575,7 @@ describe('handleCarDevice: inbox', () => {
     expect(forged.calls).toHaveLength(1) // never reached the inbox function
   })
 
-  it('inbox_put forwards the ciphertext fields and maps no_inbox / stale_key', async () => {
+  it('inbox_put forwards the ciphertext fields and maps no_inbox / stale_key / inbox_full', async () => {
     const body = putBody()
     const sig = await fresh.sign(body)
     const okRun = fakeRpc({ car_device_public_key: ok(fresh.spki), car_vault_inbox_put: ok({ ok: true }) })
@@ -596,6 +596,7 @@ describe('handleCarDevice: inbox', () => {
     for (const [guard, status] of [
       ['no_inbox', 404],
       ['stale_key', 409],
+      ['inbox_full', 429], // 0092: too many sendings wait; installed cars read the 429
       ['replay', 409],
     ] as const) {
       const run = fakeRpc({

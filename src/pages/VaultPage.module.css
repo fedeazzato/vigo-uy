@@ -94,6 +94,29 @@
   margin-bottom: 12px;
 }
 
+/* One saved Dashcam key (specs/vault-keys.md): the line with its actions, and the words under it when opened. */
+.savedKey {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.savedKey:last-child {
+  border-bottom: none;
+}
+.savedKey .revealed {
+  margin-bottom: 0;
+}
+
+.savedKeyHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
 .secret {
   display: block;
   padding: 12px;

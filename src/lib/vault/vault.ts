@@ -22,18 +22,22 @@ import {
   vaultAuthErrorMessage,
 } from './webauthn'
 import {
+  addDashcamKey,
   deleteInboxKey,
   deleteInboxRow,
   deleteVaultItem,
   deleteVaultKey,
+  fetchDashcamKeys,
   insertVaultKey,
   publishInboxKey,
   saveVaultItem,
+  setDashcamKeyRef,
+  type SingleItemKind,
 } from './vaultApi'
 import { decryptInbox, generateInboxKeyPair, packInboxPrivate, unpackInboxPrivate } from './inbox'
-import { RecoveryCodeError, canonicalRecoveryCode, recoveryErrorMessage } from './recoveryCode'
+import { RecoveryCodeError, canonicalRecoveryCode, dashcamKeyRef, recoveryErrorMessage } from './recoveryCode'
 import { base64ToBytes, bytesToBase64 } from './encoding'
-import type { VaultInboxRow, VaultItemKind, VaultItemRow, VaultKeyRow } from '../../types'
+import type { VaultInboxRow, VaultItemRow, VaultKeyRow } from '../../types'
 
 export const MAX_LABEL_LENGTH = 40
 
@@ -146,10 +150,11 @@ export async function enrolPasskey(
   }
 }
 
+/** For the kinds with one item per account. Dashcam keys go through saveDashcamKey, which never replaces one. */
 export async function saveSecret(
   user: VaultUser,
   keys: VaultKeyRow[],
-  kind: VaultItemKind,
+  kind: SingleItemKind,
   value: string,
   source: VaultSource,
   now: Date = new Date()
@@ -178,9 +183,106 @@ export async function revealSecret(
   try {
     const dataKey = await unlockDataKey(user, keys, false)
     const plaintext = await decryptItem(dataKey, user.id, item.kind, item)
+    if (item.kind === 'dashcam_recovery' && item.ref === '') await fillKeyRef(item, plaintext.value)
     return { plaintext, error: null }
   } catch (error) {
     return { plaintext: null, error: vaultErrorMessage(error) }
+  }
+}
+
+// ── Dashcam keys (specs/vault-keys.md) ───────────────────────────────────────
+// The vault keeps every key: saving adds a row or finds that the key is there
+// already. Nothing is replaced (the database refuses it, 0092).
+
+export interface DashcamKeyResult {
+  error: string | null
+  /** The key was in the vault already: nothing was added. */
+  alreadySaved: boolean
+  /** The vault holds other keys too; they were kept. */
+  hasOthers: boolean
+}
+
+export const UNOPENABLE_KEY_MESSAGE =
+  'Esa clave figura en la bóveda, pero lo guardado no se puede abrir. Borrala y volvé a guardarla.'
+
+function keyFailure(error: string): DashcamKeyResult {
+  return { error, alreadySaved: false, hasOthers: false }
+}
+
+/** Best effort: the reference only helps to recognise the key later, so a failure here changes nothing else. */
+async function fillKeyRef(item: VaultItemRow, words: string): Promise<void> {
+  try {
+    await setDashcamKeyRef(item.iv, await dashcamKeyRef(await canonicalRecoveryCode(words)))
+  } catch {
+    // Not a recovery code (nothing this page ever stored): it keeps no reference.
+  }
+}
+
+/** The words of a saved key, or null when this data key cannot open it. */
+async function openKey(dataKey: CryptoKey, userId: string, item: VaultItemRow): Promise<string | null> {
+  try {
+    const { value } = await decryptItem(dataKey, userId, 'dashcam_recovery', item)
+    return await canonicalRecoveryCode(value).catch(() => value)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Adds a key unless it is saved already. A key counts as saved only after its
+ * stored copy was opened and compared, never because of its reference alone
+ * (the caller may then discard the only other copy).
+ */
+async function addKey(
+  dataKey: CryptoKey,
+  user: VaultUser,
+  canonical: string,
+  source: VaultSource,
+  now: Date
+): Promise<DashcamKeyResult> {
+  // Read after the passkey prompt: another tab or device may have saved meanwhile.
+  const saved = await fetchDashcamKeys()
+  if (saved.error) return keyFailure(saved.error)
+  const ref = await dashcamKeyRef(canonical)
+  let found = false
+  for (const item of saved.keys) {
+    // A key with another reference is another key: no need to open it.
+    if (item.ref !== '' && item.ref !== ref) continue
+    const words = await openKey(dataKey, user.id, item)
+    if (words !== null && item.ref === '') await fillKeyRef(item, words)
+    if (words === canonical) found = true
+    // The reference is taken by something that is not this key, so it cannot be added next to it.
+    else if (item.ref === ref) return keyFailure(UNOPENABLE_KEY_MESSAGE)
+  }
+  if (found) return { error: null, alreadySaved: true, hasOthers: saved.keys.length > 1 }
+
+  const encrypted = await encryptItem(dataKey, user.id, 'dashcam_recovery', {
+    v: 1,
+    value: canonical,
+    source,
+    savedAt: now.toISOString(),
+  })
+  const added = await addDashcamKey({ ref, ...encrypted })
+  if (added.error) return keyFailure(added.error)
+  return { error: null, alreadySaved: false, hasOthers: saved.keys.length > 0 }
+}
+
+/** Saves the 24 words (typed, in any layout) as one more key. One passkey prompt. */
+export async function saveDashcamKey(
+  user: VaultUser,
+  keys: VaultKeyRow[],
+  words: string,
+  source: VaultSource,
+  now: Date = new Date()
+): Promise<DashcamKeyResult> {
+  if (keys.length === 0) return keyFailure('Primero activá la bóveda con una llave de acceso.')
+  try {
+    const canonical = await canonicalRecoveryCode(words)
+    const dataKey = await unlockDataKey(user, keys, false)
+    return await addKey(dataKey, user, canonical, source, now)
+  } catch (error) {
+    if (error instanceof RecoveryCodeError) return keyFailure(recoveryErrorMessage(error))
+    return keyFailure(vaultErrorMessage(error))
   }
 }
 
@@ -204,8 +306,8 @@ export async function removePasskey(
 }
 
 export async function deleteStoredItems(items: VaultItemRow[]): Promise<{ error: string | null }> {
-  for (const item of items) {
-    const result = await deleteVaultItem(item.kind)
+  for (const kind of new Set(items.map((i) => i.kind))) {
+    const result = await deleteVaultItem(kind)
     if (result.error) return result
   }
   return { error: null }
@@ -251,38 +353,47 @@ export async function enableInbox(
 
 /**
  * Moves what the car sent into the vault: decrypts the inbox row with the
- * private key item, checks the words, stores a normal dashcam_recovery item,
- * deletes the row. One passkey prompt.
+ * private key item, checks the words, adds the key unless it is saved already
+ * and deletes the row, with any other waiting row of the same key (cars send
+ * nothing that identifies a key, so sending it again waits again). One passkey
+ * prompt. A row whose key could not be saved stays.
  */
 export async function importInbox(
   user: VaultUser,
   keys: VaultKeyRow[],
   privateItem: VaultItemRow,
   row: VaultInboxRow,
+  waiting: VaultInboxRow[] = [],
   now: Date = new Date()
-): Promise<{ error: string | null }> {
-  if (keys.length === 0) return { error: 'No hay ninguna llave que pueda abrir la bóveda.' }
-  if (row.kind !== 'dashcam_recovery') return { error: 'Envío desconocido.' }
+): Promise<DashcamKeyResult> {
+  if (keys.length === 0) return keyFailure('No hay ninguna llave que pueda abrir la bóveda.')
+  if (row.kind !== 'dashcam_recovery') return keyFailure('Envío desconocido.')
   try {
     const dataKey = await unlockDataKey(user, keys, false)
     const stored = await decryptItem(dataKey, user.id, 'vault_inbox_private_key', privateItem)
     const priv = unpackInboxPrivate(stored.value)
     if (!priv || priv.keyId !== row.key_id.toLowerCase()) {
-      return { error: 'Este envío se cifró con una llave anterior. Pedile al auto que lo envíe de nuevo.' }
+      return keyFailure('Este envío se cifró con una llave anterior. Pedile al auto que lo envíe de nuevo.')
     }
-    const words = await decryptInbox(priv.pkcs8, user.id, 'dashcam_recovery', row.key_id, row)
-    const canonical = await canonicalRecoveryCode(words)
-    const encrypted = await encryptItem(dataKey, user.id, 'dashcam_recovery', {
-      v: 1,
-      value: canonical,
-      source: 'car',
-      savedAt: now.toISOString(),
-    })
-    const saved = await saveVaultItem({ kind: 'dashcam_recovery', ...encrypted })
-    if (saved.error) return saved
-    return await deleteInboxRow(row.id)
+    const open = async (r: VaultInboxRow) =>
+      canonicalRecoveryCode(await decryptInbox(priv.pkcs8, user.id, 'dashcam_recovery', r.key_id, r))
+    const canonical = await open(row)
+    const result = await addKey(dataKey, user, canonical, 'car', now)
+    if (result.error) return result
+    const removed = await deleteInboxRow(row.id)
+    if (removed.error) return { ...result, error: removed.error }
+    for (const other of waiting) {
+      if (other.id === row.id || other.key_id.toLowerCase() !== priv.keyId) continue
+      // Only a sending that opens to the key just saved goes; anything else waits for the owner.
+      const same = await open(other).then(
+        (words) => words === canonical,
+        () => false
+      )
+      if (same) await deleteInboxRow(other.id)
+    }
+    return result
   } catch (error) {
-    if (error instanceof RecoveryCodeError) return { error: recoveryErrorMessage(error) }
-    return { error: vaultErrorMessage(error) }
+    if (error instanceof RecoveryCodeError) return keyFailure(recoveryErrorMessage(error))
+    return keyFailure(vaultErrorMessage(error))
   }
 }

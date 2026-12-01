@@ -227,8 +227,8 @@ export default function MyVigoPage() {
           <Card>
             <CardTitle icon="🔐">Bóveda</CardTitle>
             <p className={styles.vaultText}>
-              Un lugar seguro para la frase de recuperación de la dashcam y la clave de respaldo. Se abre solo
-              con tu huella o tu cara; ni nosotros podemos leerla.
+              Un lugar seguro para las claves de la dashcam y la clave de respaldo. Se abre solo con tu huella o
+              tu cara; ni nosotros podemos leerlas.
             </p>
             <Link to="/mi-vigo/boveda" className={styles.vaultLink}>
               Abrir la bóveda

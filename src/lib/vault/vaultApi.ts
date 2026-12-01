@@ -8,7 +8,7 @@ import type { VaultInboxKeyRow, VaultInboxRow, VaultItemKind, VaultItemRow, Vaul
 
 const UNAVAILABLE_MESSAGE = 'La bóveda no está disponible en este momento.'
 export const VAULT_KEY_COLUMNS = 'credential_id, prf_salt, wrapped_dk, label, created_at'
-export const VAULT_ITEM_COLUMNS = 'kind, version, iv, ciphertext, updated_at'
+export const VAULT_ITEM_COLUMNS = 'kind, ref, version, iv, ciphertext, updated_at'
 
 export interface VaultSnapshot {
   keys: VaultKeyRow[]
@@ -49,8 +49,11 @@ export async function deleteVaultKey(credentialId: string): Promise<{ error: str
   return { error: error ? toFriendlyError(error) : null }
 }
 
+/** The kinds with one item per account: saving one again replaces it. Dashcam keys are only added (addDashcamKey). */
+export type SingleItemKind = Exclude<VaultItemKind, 'dashcam_recovery'>
+
 export interface EncryptedVaultItem {
-  kind: VaultItemKind
+  kind: SingleItemKind
   version: number
   iv: string
   ciphertext: string
@@ -74,10 +77,66 @@ export async function saveVaultItem(item: EncryptedVaultItem): Promise<{ error: 
   return { error: inserted.error ? toFriendlyError(inserted.error) : null }
 }
 
+/** Deletes every item of a kind: the backup passphrase, or everything when the vault is emptied. */
 export async function deleteVaultItem(kind: VaultItemKind): Promise<{ error: string | null }> {
   if (!supabase) return { error: UNAVAILABLE_MESSAGE }
   const { error } = await supabase.from('vault_items').delete().eq('kind', kind)
   return { error: error ? toFriendlyError(error) : null }
+}
+
+// ── Dashcam keys (migration 0092, specs/vault-keys.md) ────────────────────────
+// One row per key, added and deleted one at a time and never rewritten (the
+// database refuses it). A row is addressed by its IV, which never changes;
+// its `ref` can be filled in after the row was read.
+
+export async function fetchDashcamKeys(): Promise<{ keys: VaultItemRow[]; error: string | null }> {
+  if (!supabase) return { keys: [], error: UNAVAILABLE_MESSAGE }
+  const { data, error } = await supabase
+    .from('vault_items')
+    .select(VAULT_ITEM_COLUMNS)
+    .eq('kind', 'dashcam_recovery')
+  if (error) return { keys: [], error: toFriendlyError(error) }
+  return { keys: (data ?? []) as VaultItemRow[], error: null }
+}
+
+export const KEY_SAVED_ELSEWHERE_MESSAGE =
+  'Esa clave se estaba guardando al mismo tiempo en otra pestaña o dispositivo. Probá de nuevo.'
+
+export async function addDashcamKey(
+  item: Omit<EncryptedVaultItem, 'kind'> & { ref: string }
+): Promise<{ error: string | null }> {
+  if (!supabase) return { error: UNAVAILABLE_MESSAGE }
+  const { ref, version, iv, ciphertext } = item
+  const { error } = await supabase
+    .from('vault_items')
+    .insert({ kind: 'dashcam_recovery', ref, version, iv, ciphertext })
+  if (error?.code === '23505') return { error: KEY_SAVED_ELSEWHERE_MESSAGE }
+  return { error: error ? toFriendlyError(error) : null }
+}
+
+/** Adds the reference a key saved before 0092 does not have yet. */
+export async function setDashcamKeyRef(iv: string, ref: string): Promise<{ error: string | null }> {
+  if (!supabase) return { error: UNAVAILABLE_MESSAGE }
+  const { error } = await supabase
+    .from('vault_items')
+    .update({ ref })
+    .eq('kind', 'dashcam_recovery')
+    .eq('iv', iv)
+  return { error: error ? toFriendlyError(error) : null }
+}
+
+export const KEY_ALREADY_GONE_MESSAGE = 'Esa clave ya no estaba en la bóveda.'
+
+export async function deleteDashcamKey(iv: string): Promise<{ error: string | null }> {
+  if (!supabase) return { error: UNAVAILABLE_MESSAGE }
+  const { data, error } = await supabase
+    .from('vault_items')
+    .delete()
+    .eq('kind', 'dashcam_recovery')
+    .eq('iv', iv)
+    .select('iv')
+  if (error) return { error: toFriendlyError(error) }
+  return { error: (data ?? []).length > 0 ? null : KEY_ALREADY_GONE_MESSAGE }
 }
 
 // ── Inbox (migration 0049, specs/vault-onboarding.md Phase C) ─────────────────
@@ -92,7 +151,10 @@ export async function fetchInbox(): Promise<InboxSnapshot & { error: string | nu
   if (!supabase) return { key: null, rows: [], error: UNAVAILABLE_MESSAGE }
   const [key, rows] = await Promise.all([
     supabase.from('vault_inbox_keys').select('key_id, public_key, created_at').maybeSingle(),
-    supabase.from('vault_inbox').select('id, kind, key_id, epk, iv, ciphertext, created_at'),
+    supabase
+      .from('vault_inbox')
+      .select('id, kind, key_id, epk, iv, ciphertext, created_at, car_devices(name)')
+      .order('created_at', { ascending: false }),
   ])
   const error = key.error ?? rows.error
   if (error) return { key: null, rows: [], error: toFriendlyError(error) }
@@ -100,7 +162,7 @@ export async function fetchInbox(): Promise<InboxSnapshot & { error: string | nu
 }
 
 const INBOX_FALLBACK =
-  'Mientras tanto podés guardarla igual: en la tarjeta «Frase de recuperación de la dashcam» de esta página, escribí las 24 palabras (en el auto: Dashcam › Ajustes › Frase de recuperación › Ver las palabras).'
+  'Mientras tanto podés guardarla igual: en la tarjeta «Claves de la dashcam» de esta página, escribí las 24 palabras (en el auto: Dashcam › Ajustes › Frase de recuperación › Ver las palabras).'
 
 /** Shown when the server refuses the inbox key (42501): not the user's session, so "cerrá sesión" would not help. */
 export const INBOX_KEY_REFUSED_MESSAGE =
