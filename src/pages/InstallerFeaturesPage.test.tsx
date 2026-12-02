@@ -212,7 +212,7 @@ describe('InstallerFeaturesPage gate: beta testers and moderators only', () => {
 describe('InstallerFeaturesPage header (specs/my-vigo-ia.md W7)', () => {
   it('has the shared header: «‹ Pantalla y mejoras», one h1 «Qué agrega el instalador a tu Vigo»', () => {
     renderPage()
-    const back = screen.getByRole('link', { name: '‹ Pantalla y mejoras' })
+    const back = screen.getByRole('link', { name: 'Pantalla y mejoras' })
     expect(back.getAttribute('href')).toBe('/mi-vigo/pantalla')
     expect(screen.getByRole('heading', { level: 1, name: 'Qué agrega el instalador a tu Vigo' })).toBeTruthy()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)

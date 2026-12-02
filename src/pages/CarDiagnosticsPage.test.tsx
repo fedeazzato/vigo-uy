@@ -137,9 +137,9 @@ describe('CarDiagnosticsPage', () => {
     mocks.fetchDiagnostics.mockResolvedValue([MINE, OTHER])
     mocks.fetchVehicleNames.mockResolvedValue(new Map([[MINE.vehicle_id, 'Ana y Beto']]))
     page()
-    expect(await screen.findByText('🚗 Auto de Ana y Beto')).toBeTruthy()
+    expect(await screen.findByText('Auto de Ana y Beto')).toBeTruthy()
     // Not in the public list: the vehicle id stands in.
-    expect(screen.getByText('🚗 Auto 5f1e2d3c')).toBeTruthy()
+    expect(screen.getByText('Auto 5f1e2d3c')).toBeTruthy()
     expect(mocks.fetchVehicleNames).toHaveBeenCalledWith([MINE.vehicle_id, OTHER.vehicle_id].sort())
   })
 
@@ -147,7 +147,7 @@ describe('CarDiagnosticsPage', () => {
     mocks.fetchDiagnostics.mockResolvedValue([MINE, { ...MINE, id: '11111111-2222-4333-8444-555555555555' }])
     page()
     expect(await screen.findByText(/código 0b9d6a7e/)).toBeTruthy()
-    expect(screen.queryByText(/🚗/)).toBeNull()
+    expect(document.querySelector('[data-icon="car"]')).toBeNull()
     expect(screen.getByLabelText('Buscar por código')).toBeTruthy()
     expect(mocks.fetchVehicleNames).not.toHaveBeenCalled()
   })
@@ -190,7 +190,7 @@ describe('CarDiagnosticsPage', () => {
     mocks.fetchDiagnostics.mockResolvedValue([MINE, OTHER])
     mocks.fetchVehicleNames.mockResolvedValue(new Map([[MINE.vehicle_id, 'Ana y Beto']]))
     page()
-    expect(await screen.findByText('🚗 Auto de Ana y Beto')).toBeTruthy()
+    expect(await screen.findByText('Auto de Ana y Beto')).toBeTruthy()
     const search = screen.getByLabelText('Buscar por código o nombre')
     fireEvent.change(search, { target: { value: ' 7C3A ' } })
     expect(screen.queryByText(/código 0b9d6a7e/)).toBeNull()
@@ -207,7 +207,7 @@ describe('CarDiagnosticsPage header (specs/my-vigo-ia.md W7)', () => {
   it('has the shared header: «‹ Pantalla y mejoras», one h1 «Diagnósticos del auto»', async () => {
     mocks.fetchDiagnostics.mockResolvedValue(null)
     page()
-    expect(screen.getByRole('link', { name: '‹ Pantalla y mejoras' }).getAttribute('href')).toBe('/mi-vigo/pantalla')
+    expect(screen.getByRole('link', { name: 'Pantalla y mejoras' }).getAttribute('href')).toBe('/mi-vigo/pantalla')
     expect(screen.getByRole('heading', { level: 1, name: 'Diagnósticos del auto' })).toBeTruthy()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     await screen.findByText(/No hay diagnósticos/)

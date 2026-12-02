@@ -64,7 +64,7 @@ describe('Mi Vigo routes', () => {
   it('/mi-vigo/pantalla is an area page of its own, and needs a session like the others', async () => {
     const { unmount } = render(at('/mi-vigo/pantalla'))
     expect(await screen.findByRole('heading', { level: 2, name: 'Pantalla y mejoras' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: '‹ Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
+    expect(screen.getByRole('link', { name: 'Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
     expect(screen.getByRole('link', { name: 'Mi auto' }).getAttribute('aria-current')).toBe('page')
     unmount()
     auth.current = { user: null, profile: null, status: 'signedOut' }
@@ -75,7 +75,7 @@ describe('Mi Vigo routes', () => {
   it('/mi-vigo/controles and /mi-vigo/datos are area pages; «Mi auto» stays the current tab', async () => {
     const { unmount } = render(at('/mi-vigo/controles'))
     expect(await screen.findByRole('heading', { level: 2, name: 'Controles' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: '‹ Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
+    expect(screen.getByRole('link', { name: 'Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
     expect(screen.getByRole('link', { name: 'Mi auto' }).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('link', { name: 'Mis registros' }).getAttribute('aria-current')).toBeNull()
     unmount()
@@ -86,7 +86,7 @@ describe('Mi Vigo routes', () => {
   it('/mi-vigo/familia is the Familia area, with «Mi auto» as the current tab and the hub row pointing to it', async () => {
     const { unmount } = render(at('/mi-vigo/familia'))
     expect(await screen.findByRole('heading', { level: 2, name: 'Familia' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: '‹ Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
+    expect(screen.getByRole('link', { name: 'Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
     expect(screen.getByRole('link', { name: 'Mi auto' }).getAttribute('aria-current')).toBe('page')
     const own = screen.getAllByRole('link', { name: 'Familia' }).find((a) => a.getAttribute('aria-current') === 'page')
     expect(own?.getAttribute('href')).toBe('/mi-vigo/familia')

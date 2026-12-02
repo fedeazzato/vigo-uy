@@ -181,7 +181,7 @@ describe('wording', () => {
     expect(orderPhase(order({}), NOW)).toBe('queued')
     expect(orderPhase(order({ expires_at: ago(1) }), NOW)).toBe('expired')
     expect(orderStateView(order({ expires_at: ago(1) }), NOW)).toEqual({
-      icon: '⌛',
+      icon: 'danger',
       label: 'Vencida',
       detail: 'el auto no la recibió en 2 minutos',
     })
@@ -192,7 +192,7 @@ describe('wording', () => {
     expect(orderPhase(order({ state: 'taken', taken_at: ago(60_001) }), NOW)).toBe('no_response')
     expect(orderPhase(order({ state: 'taken', taken_at: null }), NOW)).toBe('taken')
     expect(orderStateView(order({ state: 'taken', taken_at: ago(5 * 60_000) }), NOW)).toEqual({
-      icon: '❔',
+      icon: 'info',
       label: 'Sin respuesta del auto',
       detail: 'La recibió pero no avisó si la hizo',
     })
@@ -203,11 +203,11 @@ describe('wording', () => {
   it('states with their reason in words', () => {
     expect(orderStateView(order({ state: 'taken', taken_at: ago(5_000) }), NOW).label).toBe('Recibida')
     expect(orderStateView(order({ state: 'done', result_code: 'ok' }), NOW)).toMatchObject({
-      icon: '✅',
+      icon: 'success',
       detail: null,
     })
     expect(orderStateView(order({ state: 'failed', result_code: 'not_parked' }), NOW)).toEqual({
-      icon: '⚠️',
+      icon: 'warning',
       label: 'Falló',
       detail: 'el auto no estaba en P y detenido',
     })

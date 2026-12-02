@@ -28,7 +28,10 @@ describe('GoogleFilesPage (specs/prepare-my-vigo.md D7)', () => {
     expect(screen.getByText(/la más nueva que sea 26.45 o mayor/)).toBeTruthy()
     expect(screen.getByText(/firma oficial de Waze o de Google/)).toBeTruthy()
     expect(screen.getAllByText(/arm64-v8a/).length).toBeGreaterThan(1)
-    expect(screen.getByRole('link', { name: 'Preparar mi Vigo' }).getAttribute('href')).toBe('/mi-vigo/preparar')
+    expect(screen.getAllByRole('link', { name: 'Preparar mi Vigo' }).map((l) => l.getAttribute('href'))).toEqual([
+      '/mi-vigo/preparar',
+      '/mi-vigo/preparar',
+    ])
   })
 })
 
@@ -39,7 +42,7 @@ describe('GoogleFilesPage header (specs/my-vigo-ia.md W7)', () => {
         <GoogleFilesPage />
       </MemoryRouter>
     )
-    const back = screen.getByRole('link', { name: '‹ Preparar mi Vigo' })
+    const back = screen.getAllByRole('link', { name: 'Preparar mi Vigo' })[0]
     expect(back.getAttribute('href')).toBe('/mi-vigo/preparar')
     expect(screen.getByRole('heading', { level: 1, name: 'Archivos de Google para el instalador' })).toBeTruthy()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)

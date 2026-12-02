@@ -61,7 +61,7 @@ describe('VehiclePage «Tu Vigo» (specs/my-vigo-ia.md W2)', () => {
     signedIn()
     renderPage()
     expect(screen.getByRole('heading', { level: 1, name: 'Tu Vigo' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: '‹ Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
+    expect(screen.getByRole('link', { name: 'Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
     expect(screen.getByRole('heading', { name: 'Modelo' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Color' })).toBeTruthy()
   })

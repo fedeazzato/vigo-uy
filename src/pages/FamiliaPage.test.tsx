@@ -68,7 +68,7 @@ describe('Familia page', () => {
   it('is an area page: the area title, the back link and the members with their roles, without the plate', async () => {
     view()
     expect(screen.getByRole('heading', { level: 2, name: 'Familia' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: '‹ Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
+    expect(screen.getByRole('link', { name: 'Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
     expect(await screen.findByText('Beto')).toBeTruthy()
     expect(screen.getByText('Ana')).toBeTruthy()
     expect(screen.getByText(/· creador/)).toBeTruthy()

@@ -15,6 +15,7 @@ import {
   FactList,
   AreaRow,
   PageTabs,
+  PageHeader,
 } from './UI'
 
 describe('Switch', () => {
@@ -314,5 +315,50 @@ describe('PageTabs with its own match', () => {
     )
     expect(screen.getByRole('link', { name: 'Mi auto' }).getAttribute('aria-current')).toBeNull()
     expect(screen.getByRole('link', { name: 'Mis registros' }).getAttribute('aria-current')).toBe('page')
+  })
+})
+
+describe('line glyphs in the title components (Mi Vigo, W6 #54)', () => {
+  it('CardTitle draws a glyph for an icon name, hidden from screen readers, and the text is the heading name', () => {
+    render(<CardTitle icon="chart">Datos del auto</CardTitle>)
+    const h = screen.getByRole('heading', { name: 'Datos del auto' })
+    expect(h.querySelector('svg[data-icon="chart"]')?.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('CardTitle still prints a plain emoji for the pages outside Mi Vigo', () => {
+    render(<CardTitle icon="📍">Solo</CardTitle>)
+    const h = screen.getByRole('heading', { name: 'Solo' })
+    expect(h.querySelector('svg')).toBeNull()
+    expect(h.textContent).toContain('📍')
+  })
+
+  it('CardTitle shows a step number in a ring instead of a glyph', () => {
+    render(<CardTitle step={2}>Entrá al modo de ingeniería</CardTitle>)
+    const h = screen.getByRole('heading', { name: 'Entrá al modo de ingeniería' })
+    expect(h.querySelector('svg')).toBeNull()
+    expect(h.querySelector('[aria-hidden="true"]')?.textContent).toBe('2')
+  })
+
+  it('PageHeader and SectionDivider take a glyph too', () => {
+    render(
+      <>
+        <PageHeader icon="car" title="Mi Vigo" />
+        <SectionDivider icon="undo" label="Qué podés deshacer" />
+      </>
+    )
+    expect(screen.getByRole('heading', { level: 1, name: 'Mi Vigo' }).querySelector('svg[data-icon="car"]')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Qué podés deshacer' }).querySelector('svg[data-icon="undo"]')).toBeTruthy()
+  })
+
+  it('AreaRow draws its glyph and a chevron, both hidden, and no text arrow', () => {
+    render(
+      <MemoryRouter>
+        <AreaRow icon="lock" title="Bóveda" state="Todo guardado" to="/mi-vigo/boveda" />
+      </MemoryRouter>
+    )
+    const link = screen.getByRole('link', { name: /Bóveda/ })
+    expect(link.querySelector('svg[data-icon="lock"]')).toBeTruthy()
+    expect(link.querySelector('svg[data-icon="chevron"]')?.getAttribute('aria-hidden')).toBe('true')
+    expect(link.textContent).not.toContain('›')
   })
 })
