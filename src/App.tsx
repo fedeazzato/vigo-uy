@@ -42,6 +42,7 @@ const CommunityFeedPage = lazy(() => import('./pages/CommunityFeedPage'))
 const ModerationPage = lazy(() => import('./pages/ModerationPage'))
 const LinkCarPage = lazy(() => import('./pages/LinkCarPage'))
 const VaultPage = lazy(() => import('./pages/VaultPage'))
+const VaultCarPage = lazy(() => import('./pages/VaultCarPage'))
 const PrepareCarPage = lazy(() => import('./pages/PrepareCarPage'))
 const GoogleFilesPage = lazy(() => import('./pages/GoogleFilesPage'))
 const InstallerFeaturesPage = lazy(() => import('./pages/InstallerFeaturesPage'))
@@ -112,6 +113,8 @@ export default function App() {
             <Route path="mi-vigo/vincular" element={<LinkCarPage />} />
             {/* End-to-end encrypted secrets, passkey PRF (specs/secret-vault.md). */}
             <Route path="mi-vigo/boveda" element={<VaultPage />} />
+            {/* The car's QR opens #/mi-vigo/boveda/auto?k=CODE (specs/vault-find-key.md). */}
+            <Route path="mi-vigo/boveda/auto" element={<VaultCarPage />} />
             <Route path="mi-vigo/configuracion" element={<VehicleConfigPage />} />
             <Route path="mi-vigo/preparar" element={<PrepareCarPage />} />
             <Route path="mi-vigo/preparar/archivos-google" element={<GoogleFilesPage />} />

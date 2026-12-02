@@ -5,7 +5,7 @@ import { ICON_NAMES } from './components/iconGlyphs'
 
 const SOURCES = import.meta.glob<string>(
   [
-    './pages/{MyVigoLayout,MyVigoHub,ControlesPage,DatosPage,PantallaPage,FamiliaPage,CuentaPage,VaultPage,LinkCarPage,VehiclePage,VehicleConfigPage,PrepareCarPage,GoogleFilesPage,InstallerFeaturesPage,CarDraftsPage,CarDiagnosticsPage,DashboardPage}.tsx',
+    './pages/{MyVigoLayout,MyVigoHub,ControlesPage,DatosPage,PantallaPage,FamiliaPage,CuentaPage,VaultPage,VaultCarPage,LinkCarPage,VehiclePage,VehicleConfigPage,PrepareCarPage,GoogleFilesPage,InstallerFeaturesPage,CarDraftsPage,CarDiagnosticsPage,DashboardPage}.tsx',
     './components/{AreaHeader,AreaPage,BestTrips,CarBetaCard,CarChargeDrafts,CarDataCard,CarDevicesCard,CarDiagnosticsCard,CarDraftsCard,CarGuestCard,CarLocationCard,CarNowSummary,CarRemoteCard,CarStatusCard,CarUpdateInfo,HubGroups,HubTodo,LoginPasskeysCard,OwnFirmwareLine,PasskeyCard,PlateField,ProfileCard,RecoveryWordsForm,RecoveryWordsGrid,SendPlaceCard,ServiceReminderCard,VaultChecklist,VehicleCard,VehicleEditor,VehicleIdentityCard}.tsx',
     './lib/{carRemote,hubSummary,credentials}.ts',
   ],

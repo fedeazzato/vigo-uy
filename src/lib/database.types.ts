@@ -2249,6 +2249,7 @@ export type Database = {
           iv: string
           key_id: string
           kind: string
+          ref: string
           user_id: string
         }
         Insert: {
@@ -2260,6 +2261,7 @@ export type Database = {
           iv: string
           key_id: string
           kind: string
+          ref?: string
           user_id: string
         }
         Update: {
@@ -2271,11 +2273,59 @@ export type Database = {
           iv?: string
           key_id?: string
           kind?: string
+          ref?: string
           user_id?: string
         }
         Relationships: [
           {
             foreignKeyName: "vault_inbox_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "car_devices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vault_inbox_confirms: {
+        Row: {
+          answered_at: string | null
+          car_tag: string
+          created_at: string
+          device_id: string
+          expires_at: string
+          id: string
+          key_id: string | null
+          state: string
+          tag: string | null
+          user_id: string
+        }
+        Insert: {
+          answered_at?: string | null
+          car_tag: string
+          created_at?: string
+          device_id: string
+          expires_at: string
+          id: string
+          key_id?: string | null
+          state?: string
+          tag?: string | null
+          user_id: string
+        }
+        Update: {
+          answered_at?: string | null
+          car_tag?: string
+          created_at?: string
+          device_id?: string
+          expires_at?: string
+          id?: string
+          key_id?: string | null
+          state?: string
+          tag?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vault_inbox_confirms_device_id_fkey"
             columns: ["device_id"]
             isOneToOne: false
             referencedRelation: "car_devices"
@@ -2812,6 +2862,10 @@ export type Database = {
         Args: { p_cap: number; p_release: string }
         Returns: undefined
       }
+      answer_car_vault_confirm: {
+        Args: { p_key_id: string; p_request_id: string; p_tag: string }
+        Returns: undefined
+      }
       assert_moderator: { Args: never; Returns: undefined }
       battery_health_community: {
         Args: never
@@ -3033,6 +3087,19 @@ export type Database = {
         }
         Returns: Json
       }
+      car_vault_confirm_poll: {
+        Args: { p_device_id: string; p_request_id: string; p_ts: number }
+        Returns: Json
+      }
+      car_vault_confirm_request: {
+        Args: {
+          p_car_tag: string
+          p_device_id: string
+          p_request_id: string
+          p_ts: number
+        }
+        Returns: Json
+      }
       car_vault_inbox_key: {
         Args: { p_device_id: string; p_ts: number }
         Returns: Json
@@ -3045,8 +3112,13 @@ export type Database = {
           p_iv: string
           p_key_id: string
           p_kind: string
+          p_ref?: string
           p_ts: number
         }
+        Returns: Json
+      }
+      car_vault_key_status: {
+        Args: { p_device_id: string; p_refs: string[]; p_ts: number }
         Returns: Json
       }
       car_vault_recipient: { Args: { p_device_id: string }; Returns: string }
@@ -3146,6 +3218,10 @@ export type Database = {
       request_car_pairing: {
         Args: { p_device_name?: string; p_public_key: string }
         Returns: Json
+      }
+      reject_car_vault_confirm: {
+        Args: { p_request_id: string }
+        Returns: undefined
       }
       reset_my_vehicle: { Args: never; Returns: string }
       revoke_car_device: { Args: { p_device_id: string }; Returns: undefined }

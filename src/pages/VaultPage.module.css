@@ -44,6 +44,15 @@
   flex-shrink: 0;
 }
 
+/* Links that act as the card's buttons. */
+.primaryLink {
+  composes: primary from '../styles/buttons.module.css';
+}
+
+.secondaryLink {
+  composes: secondary from '../styles/buttons.module.css';
+}
+
 .keyList {
   list-style: none;
   padding: 0;

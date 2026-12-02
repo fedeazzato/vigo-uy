@@ -74,7 +74,8 @@ recoveryCode,limits}.ts`, `src/pages/VaultPage.tsx` (and its CSS), `src/componen
   last passkey.
 - Removing the last passkey leaves the inbox public key published, so a car can still send to a key nobody can open until the owner
   activates the inbox again `[code]` (unchanged by this spec).
-- The server cannot check a `ref` against the encrypted words; only the owner's browser writes it.
+- The server cannot check a `ref` against the encrypted words. For saved keys only the owner's browser writes it; a waiting
+  sending's `ref` (0093, `vault-find-key.md`) is the car's claim.
 
 ## Acceptance criteria
 

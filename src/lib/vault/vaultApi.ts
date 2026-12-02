@@ -4,7 +4,14 @@
 // comes from the column default (auth.uid()), never from the client.
 import { supabase } from '../supabaseClient'
 import { toFriendlyError } from '../errors'
-import type { VaultInboxKeyRow, VaultInboxRow, VaultItemKind, VaultItemRow, VaultKeyRow } from '../../types'
+import type {
+  VaultCarConfirmRow,
+  VaultInboxKeyRow,
+  VaultInboxRow,
+  VaultItemKind,
+  VaultItemRow,
+  VaultKeyRow,
+} from '../../types'
 
 const UNAVAILABLE_MESSAGE = 'La bóveda no está disponible en este momento.'
 export const VAULT_KEY_COLUMNS = 'credential_id, prf_salt, wrapped_dk, label, created_at'
@@ -204,5 +211,48 @@ export async function deleteInboxKey(): Promise<{ error: string | null }> {
 export async function deleteInboxRow(id: string): Promise<{ error: string | null }> {
   if (!supabase) return { error: UNAVAILABLE_MESSAGE }
   const { error } = await supabase.from('vault_inbox').delete().eq('id', id)
+  return { error: error ? toFriendlyError(error) : null }
+}
+
+// ── Confirming the inbox key for a car screen (migration 0093, specs/vault-find-key.md) ───────────────────────────────
+
+export const CONFIRM_NOT_AVAILABLE_MESSAGE =
+  'Confirmar desde el auto todavía no está habilitado en el servidor de WikiVigo. Avisanos y probá de nuevo en unos días.'
+
+/** The screens waiting for the owner now. An answered, rejected or expired request is not listed. */
+export async function fetchCarConfirms(
+  now: Date = new Date()
+): Promise<{ requests: VaultCarConfirmRow[]; error: string | null }> {
+  if (!supabase) return { requests: [], error: UNAVAILABLE_MESSAGE }
+  const { data, error } = await supabase
+    .from('vault_inbox_confirms')
+    .select('id, car_tag, created_at, expires_at, car_devices(name)')
+    .eq('state', 'pending')
+    .gt('expires_at', now.toISOString())
+    .order('created_at', { ascending: false })
+  // The table is not there before 0093 is applied.
+  if (error?.code === '42P01' || error?.code === 'PGRST205')
+    return { requests: [], error: CONFIRM_NOT_AVAILABLE_MESSAGE }
+  if (error) return { requests: [], error: toFriendlyError(error) }
+  return { requests: data ?? [], error: null }
+}
+
+export async function answerCarConfirm(
+  requestId: string,
+  keyId: string,
+  tag: string
+): Promise<{ error: string | null }> {
+  if (!supabase) return { error: UNAVAILABLE_MESSAGE }
+  const { error } = await supabase.rpc('answer_car_vault_confirm', {
+    p_request_id: requestId,
+    p_key_id: keyId,
+    p_tag: tag,
+  })
+  return { error: error ? toFriendlyError(error) : null }
+}
+
+export async function rejectCarConfirm(requestId: string): Promise<{ error: string | null }> {
+  if (!supabase) return { error: UNAVAILABLE_MESSAGE }
+  const { error } = await supabase.rpc('reject_car_vault_confirm', { p_request_id: requestId })
   return { error: error ? toFriendlyError(error) : null }
 }
