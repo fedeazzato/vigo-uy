@@ -3,6 +3,7 @@
 // ceremony is client-side: the challenge is random and the server never
 // verifies an attestation or assertion (it only stores ciphertext; possession
 // of the data key requires the authenticator's PRF output).
+import { VAULT_KEY } from '../credentials'
 import { base64UrlToBytes, bytesToBase64Url, randomBytes, uuidToBytes, type Bytes } from './encoding'
 
 export type PrfSupport = 'supported' | 'unsupported' | 'unknown'
@@ -28,23 +29,23 @@ export class VaultAuthError extends Error {
 }
 
 export const PRF_UNSUPPORTED_MESSAGE =
-  'Este navegador o dispositivo no puede usar llaves de acceso con cifrado (extensión PRF), así que no puede abrir la bóveda. ' +
+  `Este navegador o dispositivo no puede usar la ${VAULT_KEY.nameInSentence}: le falta la extensión de cifrado PRF, así que no puede abrir la bóveda. ` +
   'Funciona con Chrome en Android, con Safari en iPhone o iPad (iOS 18 o posterior) y con una llave de seguridad FIDO2 en ' +
   'Chrome, Edge o Firefox de escritorio. No hay alternativa con contraseña.'
 
 const MESSAGES: Record<VaultAuthErrorCode, string> = {
   prf_unsupported: PRF_UNSUPPORTED_MESSAGE,
-  webauthn_unavailable: 'Este navegador no puede crear ni usar llaves de acceso.',
-  cancelled: 'Se canceló la confirmación con la llave de acceso (o pasó el tiempo). Probá de nuevo.',
+  webauthn_unavailable: `Este navegador no puede crear ni usar la ${VAULT_KEY.nameInSentence}.`,
+  cancelled: `Se canceló la confirmación con la ${VAULT_KEY.nameInSentence} (o pasó el tiempo). Probá de nuevo.`,
   already_registered:
-    'Este dispositivo ya tiene una llave de la bóveda. Para agregar otra, usá otro teléfono, una tablet o una llave de seguridad.',
+    `Este dispositivo ya tiene una ${VAULT_KEY.nameInSentence}. Para agregar otra, usá otro teléfono, una tablet o una llave de seguridad.`,
   insecure_context: 'La bóveda solo funciona en el sitio oficial de WikiVigo (https).',
   no_prf_result:
     'El dispositivo confirmó tu identidad pero no devolvió la clave de cifrado (PRF). Probá con otro navegador o dispositivo.',
   no_user_verification:
     'El dispositivo no confirmó tu identidad con huella, rostro o bloqueo de pantalla. Activá un bloqueo de pantalla y probá de nuevo.',
-  unknown_credential: 'Esa llave de acceso no es una de las de tu bóveda.',
-  failed: 'No se pudo completar la confirmación con la llave de acceso. Intentá de nuevo.',
+  unknown_credential: 'Esa no es una de las llaves de tu Bóveda.',
+  failed: `No se pudo completar la confirmación con la ${VAULT_KEY.nameInSentence}. Intentá de nuevo.`,
 }
 
 export function vaultAuthErrorMessage(code: VaultAuthErrorCode): string {
