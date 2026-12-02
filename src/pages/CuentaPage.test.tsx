@@ -4,7 +4,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import CuentaPage from './CuentaPage'
 
-const auth = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
+const auth = vi.hoisted(() => ({ current: {} }))
 const signOut = vi.hoisted(() => vi.fn())
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth.current }))
 // The cards that have their own tests are stood in for: this checks the page, its order and its own blocks.

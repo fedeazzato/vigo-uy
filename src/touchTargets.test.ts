@@ -3,6 +3,7 @@
 // set min-height >= 44px itself or compose a class that does (the car's buttons, or the touch helpers).
 import { describe, it, expect } from 'vitest'
 import hubGroups from './components/HubGroups.module.css?raw'
+import cuentaPage from './pages/CuentaPage.module.css?raw'
 import hubTodo from './components/HubTodo.module.css?raw'
 import areaPage from './components/AreaPage.module.css?raw'
 import ui from './components/UI.module.css?raw'
@@ -47,7 +48,8 @@ function height(css: string, name: string): number {
 }
 
 const CASES: [string, string, string[]][] = [
-  ['HubGroups.module.css', hubGroups, ['vaultLink', 'signOutBtn']],
+  ['HubGroups.module.css', hubGroups, ['vaultLink']],
+  ['CuentaPage.module.css', cuentaPage, ['link', 'signOutBtn']],
   ['HubTodo.module.css', hubTodo, ['action', 'all']],
   ['AreaPage.module.css', areaPage, ['back', 'area']],
   ['UI.module.css', ui, ['areaRow']],

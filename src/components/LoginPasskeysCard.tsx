@@ -3,13 +3,8 @@ import { Card, CardTitle } from './UI'
 import { useAuth, type LoginPasskey } from '../context/AuthContext'
 import { confirmDialog } from '../lib/confirmDialog'
 import { formatDate } from '../lib/format'
+import { passkeyLabel } from '../lib/loginPasskeys'
 import styles from './accountCards.module.css'
-
-/** What a login passkey is called in the list: the name the device gave it, or a plain one. */
-export function passkeyLabel(passkey: LoginPasskey, index: number): string {
-  const name = passkey.friendly_name?.trim()
-  return name ? name : `Llave ${index + 1}`
-}
 
 // «Aparatos que entran sin código» (Mi Vigo › Cuenta, issue #52, specs/my-vigo-ia.md F-14): the account's LOGIN passkeys, listed and
 // removable (Supabase Auth `passkey.list/delete`, the beta feature the «Entrar sin código» card registers with; the server answers

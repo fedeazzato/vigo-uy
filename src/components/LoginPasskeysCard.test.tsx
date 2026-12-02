@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import LoginPasskeysCard, { passkeyLabel } from './LoginPasskeysCard'
+import LoginPasskeysCard from './LoginPasskeysCard'
+import { passkeyLabel } from '../lib/loginPasskeys'
 
 const auth = vi.hoisted(() => ({
   supported: true,
@@ -15,8 +16,14 @@ vi.mock('../context/AuthContext', () => ({
     deletePasskey: auth.deletePasskey,
   }),
 }))
-// The site's confirm dialog is answered through the window.confirm spy.
-vi.mock('../lib/confirmDialog', () => ({ confirmDialog: (m: string) => Promise.resolve(window.confirm(m)) }))
+// The site's confirm dialog, answered by the test.
+const confirm = vi.hoisted(() => ({ ask: vi.fn(), answer: true }))
+vi.mock('../lib/confirmDialog', () => ({
+  confirmDialog: (m: string) => {
+    confirm.ask(m)
+    return Promise.resolve(confirm.answer)
+  },
+}))
 
 const keys = [
   { id: 'k1', friendly_name: 'Teléfono de Ana', created_at: '2026-11-20T12:00:00Z', last_used_at: '2026-12-01T09:00:00Z' },
@@ -27,7 +34,8 @@ beforeEach(() => {
   auth.supported = true
   auth.listPasskeys.mockReset().mockResolvedValue({ data: keys, error: null })
   auth.deletePasskey.mockReset().mockResolvedValue({ error: null })
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  confirm.ask.mockReset()
+  confirm.answer = true
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
@@ -64,8 +72,8 @@ describe('LoginPasskeysCard', () => {
   it('asks before removing, says the e-mail code keeps working and the vault does not change, then removes only that key', async () => {
     render(<LoginPasskeysCard />)
     fireEvent.click((await screen.findAllByRole('button', { name: 'Quitar' }))[0])
-    await waitFor(() => expect(window.confirm).toHaveBeenCalledTimes(1))
-    const question = vi.mocked(window.confirm).mock.calls[0][0]
+    await waitFor(() => expect(confirm.ask).toHaveBeenCalledTimes(1))
+    const question = String(confirm.ask.mock.calls[0][0])
     expect(question).toMatch(/¿Quitar «Teléfono de Ana»\?/)
     expect(question).toMatch(/código por email/)
     expect(question).toMatch(/bóveda no cambia/)
@@ -75,10 +83,10 @@ describe('LoginPasskeysCard', () => {
   })
 
   it('removes nothing when the owner cancels', async () => {
-    vi.mocked(window.confirm).mockReturnValue(false)
+    confirm.answer = false
     render(<LoginPasskeysCard />)
     fireEvent.click((await screen.findAllByRole('button', { name: 'Quitar' }))[0])
-    await waitFor(() => expect(window.confirm).toHaveBeenCalled())
+    await waitFor(() => expect(confirm.ask).toHaveBeenCalled())
     expect(auth.deletePasskey).not.toHaveBeenCalled()
     expect(screen.getAllByRole('button', { name: 'Quitar' })).toHaveLength(2)
   })
