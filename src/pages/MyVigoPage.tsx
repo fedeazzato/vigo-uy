@@ -1,16 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import {
-  useUserPrefs,
-  MODELS,
-  COLORS,
-  COLOR_HEX,
-  COLOR_DARK_TEXT,
-  COLOR_BORDER,
-} from '../context/UserPrefsContext'
-import type { Model, TripLog } from '../types'
+import type { TripLog } from '../types'
 import { Card, CardTitle, Alert, SectionGroup } from '../components/UI'
-import { CarPreview } from '../components/CarPreview'
+import VehicleIdentityCard from '../components/VehicleIdentityCard'
 import ProfileCard from '../components/ProfileCard'
 import VehicleCard from '../components/VehicleCard'
 import CarDevicesCard from '../components/CarDevicesCard'
@@ -35,17 +27,11 @@ import { INSTALLER_FEATURES_PATH } from '../lib/installerFeatures'
 import { useInstallerFeaturesAccess } from '../lib/installerFeaturesAccess'
 import styles from './MyVigoPage.module.css'
 
-const MODEL_INFO: Record<Model, { battery: string; extra: string }> = {
-  E2: { battery: '44,94 kWh', extra: 'Autonomía estándar' },
-  'E2+': { battery: '51,87 kWh', extra: 'Mayor autonomía · Pack ADAS' },
-}
-
 // Default display names assigned by handle_new_user (migration 0018) look
 // like "Miembro 1234" — prompt those users to pick a real public name.
 const PLACEHOLDER_NAME = /^Miembro \d{4}$/
 
 export default function MyVigoPage() {
-  const { model, color, setModel, setColor, clear } = useUserPrefs()
   const { status, profile, user, signOut } = useAuth()
   const showInstallerFeatures = useInstallerFeaturesAccess() === 'allowed'
   const [namePromptDismissed, setNamePromptDismissed] = useState(false)
@@ -100,7 +86,7 @@ export default function MyVigoPage() {
     <div>
       {status === 'signedIn' && hasCar === false && <CarDevicesCard />}
 
-      {/* Signed out, the page is only the two pickers: say what signing in adds (UX audit F-7). */}
+      {/* Signed out, the page is only the identity card: say what signing in adds (UX audit F-7). */}
       {status === 'signedOut' && (
         <Card>
           <p className={styles.vaultText}>
@@ -113,88 +99,8 @@ export default function MyVigoPage() {
         </Card>
       )}
 
-      {(model || color) && (
-        <div className={styles.currentSelection}>
-          {color && (
-            <span
-              className={styles.colorDot}
-              aria-hidden="true"
-              style={{
-                background: COLOR_HEX[color],
-                border: COLOR_BORDER[color] ? `1.5px solid ${COLOR_BORDER[color]}` : undefined,
-              }}
-            />
-          )}
-          <span>
-            {model && color ? (
-              <>
-                Tu Vigo es{' '}
-                <strong>
-                  {model} {color}
-                </strong>
-              </>
-            ) : model ? (
-              <>
-                Modelo seleccionado: <strong>{model}</strong>
-              </>
-            ) : (
-              <>
-                Color seleccionado: <strong>{color}</strong>
-              </>
-            )}
-          </span>
-          <button className={styles.clearBtn} onClick={clear}>
-            Limpiar
-          </button>
-        </div>
-      )}
-
-      {/* Desktop: the two pickers sit side by side (plan phase 2, item 5). */}
-      <div className={styles.pickersRow}>
-        <Card>
-          <CardTitle icon="⚙️">Modelo</CardTitle>
-          <div className={styles.modelGrid}>
-            {MODELS.map((m) => (
-              <button
-                key={m}
-                className={`${styles.modelCard} ${model === m ? styles.selected : ''}`}
-                onClick={() => setModel(m)}
-                aria-pressed={model === m}
-              >
-                <div className={styles.modelName}>{m}</div>
-                <div className={styles.modelBattery}>{MODEL_INFO[m].battery}</div>
-                <div className={styles.modelExtra}>{MODEL_INFO[m].extra}</div>
-              </button>
-            ))}
-          </div>
-        </Card>
-
-        <Card>
-          <CarPreview color={color} />
-          <CardTitle icon="🎨">Color</CardTitle>
-          <div className={styles.colorGrid}>
-            {COLORS.map((c) => (
-              <button
-                key={c}
-                className={`${styles.swatchBtn} ${color === c ? styles.selected : ''}`}
-                onClick={() => setColor(c)}
-                aria-pressed={color === c}
-              >
-                <span
-                  className={styles.swatch}
-                  aria-hidden="true"
-                  style={{
-                    background: COLOR_HEX[c],
-                    borderColor: COLOR_BORDER[c] ?? 'transparent',
-                    color: COLOR_DARK_TEXT[c] ? '#1a1a18' : '#fff',
-                  }}
-                />
-                <span className={styles.colorLabel}>{c}</span>
-              </button>
-            ))}
-          </div>
-        </Card>
-      </div>
+      {/* Which Vigo this is (model and colour, the car's odometer): the editor is «Tu Vigo» (/mi-vigo/vehiculo). */}
+      <VehicleIdentityCard signedIn={status === 'signedIn'} />
 
       {status === 'signedIn' && (
         <>

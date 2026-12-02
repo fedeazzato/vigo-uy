@@ -125,6 +125,67 @@ export function Alert({ children, type = 'warning' }: AlertProps) {
   )
 }
 
+// ---- A car fact shown once, with its source (specs/my-vigo-ia.md 3.1) ----
+
+/** Where a fact comes from: typed or chosen by the owner, read from the connected screen, or computed by the site. */
+export type FactSource = 'user' | 'car' | 'estimate'
+
+const SOURCE_LABEL: Record<FactSource, string> = {
+  user: 'Lo cargaste vos',
+  car: 'Lo informa tu auto',
+  estimate: 'Estimado',
+}
+
+interface SourceChipProps {
+  source: FactSource
+  /** When the car said it, already worded ("hace 5 min"): only for `car`. */
+  when?: string
+}
+
+// One chip per fact. The words always say where the value comes from (the shape only backs them up): `user` is an outline,
+// `car` a filled chip with the car glyph, `estimate` a dashed outline. Not the amber outline: that one is the community badge.
+export function SourceChip({ source, when }: SourceChipProps) {
+  return (
+    <span className={`${styles.sourceChip} ${styles[`source_${source}`]}`}>
+      {source === 'car' && <Icon name="car" size={12} className={styles.sourceIcon} />}
+      {SOURCE_LABEL[source]}
+      {source === 'car' && when ? ` · ${when}` : ''}
+    </span>
+  )
+}
+
+interface FactRowProps {
+  label: string
+  value: ReactNode
+  source: FactSource
+  when?: string
+  /** One line under the value: what the value is based on, or what the other source says. */
+  note?: ReactNode
+  /** A control for the fact (e.g. «Usar el del auto»). */
+  action?: ReactNode
+}
+
+// A label, its value, the one chip that says where it comes from and an optional note. Rows go inside a FactList.
+export function FactRow({ label, value, source, when, note, action }: FactRowProps) {
+  return (
+    <div className={styles.factRow}>
+      <dt className={styles.factLabel}>{label}</dt>
+      <dd className={styles.factBody}>
+        <span className={styles.factValueLine}>
+          <span className={styles.factValue}>{value}</span>
+          <SourceChip source={source} when={when} />
+        </span>
+        {note && <span className={styles.factNote}>{note}</span>}
+        {action}
+      </dd>
+    </div>
+  )
+}
+
+export function FactList({ children }: { children: ReactNode }) {
+  return <dl className={styles.factList}>{children}</dl>
+}
+
 interface FormErrorProps {
   children: ReactNode
 }

@@ -60,6 +60,7 @@ export default function CarDevicesCard() {
   }
 
   const now = new Date()
+  const activeCount = (devices ?? []).filter((d) => !d.revoked_at).length
 
   return (
     <Card>
@@ -85,15 +86,14 @@ export default function CarDevicesCard() {
               <li key={d.id} className={`${styles.row} ${d.revoked_at ? styles.revoked : ''}`}>
                 <span className={styles.info}>
                   <span className={styles.name}>{d.name}</span>
-                  <span className={styles.meta}>
-                    Conectado el {formatTimestampDate(d.created_at, now)}
-                    {d.app_version && ` · Mi Vigo ${d.app_version}`}
-                  </span>
-                  <span className={styles.meta}>
-                    {d.revoked_at
-                      ? `Desconectado el ${formatTimestampDate(d.revoked_at, now)}`
-                      : lastSeenLabel(d.last_seen_at, now)}
-                  </span>
+                  {/* The version and when the screen was last seen are shown once, as facts: «Software de tu auto» and
+                      «Tu auto ahora» (the newest screen). Only with several screens does each say when it was seen. */}
+                  <span className={styles.meta}>Conectado el {formatTimestampDate(d.created_at, now)}</span>
+                  {d.revoked_at ? (
+                    <span className={styles.meta}>Desconectado el {formatTimestampDate(d.revoked_at, now)}</span>
+                  ) : (
+                    activeCount > 1 && <span className={styles.meta}>{lastSeenLabel(d.last_seen_at, now)}</span>
+                  )}
                 </span>
                 {/* Unlinking is for the vehicle's creator and members with control; the server refuses a view-only member (0070). */}
                 {!d.revoked_at && canControl(role) && (

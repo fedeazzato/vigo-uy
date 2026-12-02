@@ -11,7 +11,6 @@ import {
   reminderText,
   type ServiceReminderData,
 } from '../lib/serviceReminder'
-import { formatRelativeTime } from '../lib/format'
 import { Alert, Card, CardTitle } from './UI'
 import styles from './FirmwareCard.module.css'
 
@@ -38,8 +37,7 @@ export default function ServiceReminderCard() {
       <p className={styles.big}>{r.label}</p>
       {r.state === 'due' ? <Alert type="warning">{text}</Alert> : <p className={styles.own}>{text}</p>}
       <p className={styles.note}>
-        Odómetro del auto: {data.odometerKm.toLocaleString('es-UY')} km (
-        {formatRelativeTime(new Date(data.observedAt))}).{' '}
+        Calculado con el odómetro de tu auto.{' '}
         {r.lastService
           ? `Último service registrado: ${r.lastService.odometer_km.toLocaleString('es-UY')} km.`
           : 'Todavía no registraste ningún service.'}{' '}
