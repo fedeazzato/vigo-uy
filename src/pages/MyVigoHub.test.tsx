@@ -431,15 +431,18 @@ describe('MyVigoHub signed out (UX audit F-7)', () => {
 })
 
 describe('MyVigoHub requests (issue #48, specs/my-vigo-ia.md F-13)', () => {
-  it('reads the devices, the status, the role and the beta state once, and one count each for drafts and vault', async () => {
+  it('reads the devices, the status and the role once, one count each for drafts, vault and members, and no beta state', async () => {
     car.hasCar = true
     car.withStatus = true
     renderSignedIn('Ana')
     expect(await screen.findByText('Tu auto ahora')).toBeTruthy()
     await waitFor(() => expect(row('Pantalla y mejoras').textContent).toMatch(/DFRD_TEST/))
     await screen.findByText(/Te toca el próximo service/)
-    expect(reads).toEqual({ devices: 1, status: 1, role: 1, beta: 1 })
-    expect(counts).toMatchObject({ drafted: 1, vaulted: 1, entries: 1 })
+    // the beta state is read only when a card that shows it opens (W3c: the hub saves that request for the members count)
+    expect(reads).toEqual({ devices: 1, status: 1, role: 1, beta: 0 })
+    expect(counts).toMatchObject({ drafted: 1, vaulted: 1, membered: 1, entries: 1 })
+    fireEvent.click(row('Pantalla y mejoras'))
+    await waitFor(() => expect(reads.beta).toBe(1))
   })
 })
 

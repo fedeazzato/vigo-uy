@@ -46,6 +46,8 @@ export interface UseCarLinkOptions {
   live?: boolean
   /** False reads nothing (signed out). */
   enabled?: boolean
+  /** The component shows the beta state (`beta`, `betaLoaded`): it is read, once, only when somebody asks. */
+  beta?: boolean
 }
 
 export function activeDevices(devices: CarDevice[] | null): CarDevice[] {
@@ -68,11 +70,14 @@ function usePrivateStore(): CarLinkStore {
   return store
 }
 
-export function useCarLink({ live = false, enabled = true }: UseCarLinkOptions = {}): CarLinkValue {
+export function useCarLink({ live = false, enabled = true, beta = false }: UseCarLinkOptions = {}): CarLinkValue {
   const shared = useOptionalCarLinkStore()
   const own = usePrivateStore()
   const store = shared ?? own
   useEffect(() => (enabled ? store.acquire(live) : undefined), [store, live, enabled])
+  useEffect(() => {
+    if (enabled && beta) store.ensureBeta()
+  }, [store, enabled, beta])
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
   return useMemo(() => {
     const devices = snap.devices
