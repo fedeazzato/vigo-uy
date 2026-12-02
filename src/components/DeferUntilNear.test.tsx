@@ -20,6 +20,7 @@ function stubObserver() {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 describe('DeferUntilNear', () => {
@@ -33,9 +34,10 @@ describe('DeferUntilNear', () => {
   })
 
   it('holds the place, and mounts the children when the place gets near the viewport', () => {
+    vi.useFakeTimers()
     const observers = stubObserver()
     const { container } = render(
-      <DeferUntilNear margin={250} placeholder={200}>
+      <DeferUntilNear margin={250} placeholder={200} settleMs={0}>
         <p>card</p>
       </DeferUntilNear>
     )
@@ -43,6 +45,9 @@ describe('DeferUntilNear', () => {
     const holder = container.firstElementChild as HTMLElement
     expect(holder.style.minHeight).toBe('200px')
     expect(holder.getAttribute('aria-hidden')).toBe('true')
+    act(() => {
+      vi.advanceTimersByTime(0)
+    })
     expect(observers).toHaveLength(1)
     expect(observers[0].options?.rootMargin).toBe('250px 0px')
     expect(observers[0].observe).toHaveBeenCalledWith(holder)
@@ -54,14 +59,51 @@ describe('DeferUntilNear', () => {
     expect(observers[0].disconnect).toHaveBeenCalled()
   })
 
+  it('judges «near» only after the page had time to lay itself out', () => {
+    vi.useFakeTimers()
+    const observers = stubObserver()
+    render(
+      <DeferUntilNear settleMs={1200}>
+        <p>card</p>
+      </DeferUntilNear>
+    )
+    act(() => {
+      vi.advanceTimersByTime(1199)
+    })
+    expect(observers).toHaveLength(0)
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(observers).toHaveLength(1)
+  })
+
   it('does not observe after unmounting', () => {
+    vi.useFakeTimers()
     const observers = stubObserver()
     const { unmount } = render(
-      <DeferUntilNear>
+      <DeferUntilNear settleMs={0}>
+        <p>card</p>
+      </DeferUntilNear>
+    )
+    act(() => {
+      vi.advanceTimersByTime(0)
+    })
+    unmount()
+    expect(observers[0].disconnect).toHaveBeenCalled()
+  })
+
+  it('unmounting before the page settled observes nothing', () => {
+    vi.useFakeTimers()
+    const observers = stubObserver()
+    const { unmount } = render(
+      <DeferUntilNear settleMs={1200}>
         <p>card</p>
       </DeferUntilNear>
     )
     unmount()
-    expect(observers[0].disconnect).toHaveBeenCalled()
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(observers).toHaveLength(0)
   })
 })
