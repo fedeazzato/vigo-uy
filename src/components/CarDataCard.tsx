@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Card, CardTitle, Switch, FormError } from './UI'
+import { Card, CardTitle, Switch, FormError, SourceChip } from './UI'
 import { useSubHeading } from './headingLevel'
 import {
   capacityEstimate,
@@ -75,11 +75,13 @@ export default function CarDataCard() {
       {km && (
         <section className={styles.section}>
           <Sub className={styles.h}>Kilómetros verificados</Sub>
-          <p className={styles.big}>{km.odometer.toLocaleString('es-UY')} km</p>
+          <p className={styles.big}>
+            {km.kmVerified.toLocaleString('es-UY')} km <SourceChip source="car" />
+          </p>
+          {/* The odometer itself is shown once, in «Tu Vigo» at the top of the page. */}
           <p className={styles.small}>
-            Odómetro informado por el auto (firmado por el dispositivo).{' '}
-            {km.kmVerified.toLocaleString('es-UY')} km recorridos desde el{' '}
-            {new Date(km.since + 'T12:00:00').toLocaleDateString('es-UY')}.
+            Recorridos desde el {new Date(km.since + 'T12:00:00').toLocaleDateString('es-UY')}, según el odómetro
+            que informa el auto (firmado por el dispositivo).
           </p>
           {km.anomaly && (
             <p className={styles.warn}>
@@ -94,7 +96,9 @@ export default function CarDataCard() {
         <section className={styles.section}>
           <Sub className={styles.h}>Salud de la batería</Sub>
           {estimate != null ? (
-            <p className={styles.big}>≈ {fmt(estimate)} kWh útiles</p>
+            <p className={styles.big}>
+              ≈ {fmt(estimate)} kWh útiles <SourceChip source="estimate" />
+            </p>
           ) : (
             <p className={styles.small}>
               Hace falta una carga de al menos 20 puntos de batería para estimar la capacidad.

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Card, CardTitle, StatGrid } from './UI'
+import { Card, CardTitle, StatGrid, SourceChip } from './UI'
 import { describeCarStatus, fetchCarStatus, STATUS_POLL_MS } from '../lib/carStatus'
 import { connectionLabel, fetchCarLastSeen, isOnline } from '../lib/carRemote'
 import type { CarStatus } from '../types'
@@ -57,7 +57,7 @@ export default function CarStatusCard() {
   const connection = link && (
     <p className={styles.connection}>
       <span className={`${styles.dot} ${online ? styles.dotOn : ''}`} aria-hidden="true" />
-      {connectionLabel(link.lastSeenAt, now)}
+      {connectionLabel(link.lastSeenAt, now)} <SourceChip source="car" />
     </p>
   )
 

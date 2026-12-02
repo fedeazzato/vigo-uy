@@ -158,8 +158,8 @@ describe('MyVigoPage grouping (specs/site-audit-2026-11.md, specs/my-vigo-ia.md 
   it('puts the connect-the-screen card first when there is no car', async () => {
     renderSignedIn('Ana')
     const connect = await screen.findByRole('heading', { name: /Pantalla del auto conectada/ })
-    const models = screen.getByRole('heading', { name: 'Modelo' })
-    expect(connect.compareDocumentPosition(models) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const identity = screen.getByRole('heading', { name: 'Tu Vigo' })
+    expect(connect.compareDocumentPosition(identity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // and only once: it is not repeated under «Configuración y service»
     expect(screen.getAllByRole('heading', { name: /Pantalla del auto conectada/ })).toHaveLength(1)
   })
@@ -168,20 +168,20 @@ describe('MyVigoPage grouping (specs/site-audit-2026-11.md, specs/my-vigo-ia.md 
     car.hasCar = true
     renderSignedIn('Ana')
     const connect = await screen.findByRole('heading', { name: /Pantalla del auto conectada/ })
-    const models = screen.getByRole('heading', { name: 'Modelo' })
-    expect(models.compareDocumentPosition(connect) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const identity = screen.getByRole('heading', { name: 'Tu Vigo' })
+    expect(identity.compareDocumentPosition(connect) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getAllByRole('heading', { name: /Pantalla del auto conectada/ })).toHaveLength(1)
   })
 })
 
 describe('MyVigoPage headings (UX audit F-12)', () => {
-  it('section headers are h2 and the cards under them h3; the pickers above any section are h2', async () => {
+  it('section headers are h2 and the cards under them h3; the identity card above any section is h2', async () => {
     renderSignedIn('Ana')
     expect(await screen.findByRole('heading', { level: 2, name: /Tu cuenta/ })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 2, name: /Configuración y service/ })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 3, name: /Bóveda/ })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 3, name: /Mi perfil/ })).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 2, name: 'Modelo' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Tu Vigo' })).toBeTruthy()
   })
 })
 
@@ -206,13 +206,13 @@ describe('MyVigoPage sign-out on phones (UX audit F-4)', () => {
 })
 
 describe('MyVigoPage signed out (UX audit F-7)', () => {
-  it('says what signing in adds, with «Iniciar sesión», above the pickers', () => {
+  it('says what signing in adds, with «Iniciar sesión», above the identity card', () => {
     renderSignedOut()
     const login = screen.getByRole('link', { name: 'Iniciar sesión' })
     expect(login.getAttribute('href')).toBe('/login')
     expect(screen.getByText(/Iniciá sesión para conectar la pantalla de tu auto/)).toBeTruthy()
-    const models = screen.getByRole('heading', { name: 'Modelo' })
-    expect(login.compareDocumentPosition(models) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const identity = screen.getByRole('heading', { name: 'Tu Vigo' })
+    expect(login.compareDocumentPosition(identity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // none of the signed-in sections
     expect(headingOf(/Tu cuenta/)).toBeNull()
   })
@@ -247,6 +247,38 @@ describe('MyVigoPage «Qué agrega el instalador» button (beta testers and mode
     )
     expect(screen.getByRole('link', { name: 'Qué agrega el instalador' }).getAttribute('href')).toBe(
       '/mi-vigo/preparar/que-agrega'
+    )
+  })
+})
+
+describe('MyVigoPage «Tu Vigo» identity card (specs/my-vigo-ia.md W2, F-2)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('replaces the strip and the two pickers: no second model/colour editor on Mi auto', () => {
+    renderSignedIn('Ana')
+    expect(screen.queryByRole('heading', { name: 'Modelo' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Color' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Limpiar/ })).toBeNull()
+    expect(screen.queryByText(/Tu Vigo es/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'E2+' })).toBeNull()
+  })
+
+  it('shows the model and colour once, with the «Lo cargaste vos» chip, and links to the editor', () => {
+    localStorage.setItem('vigo-prefs', JSON.stringify({ model: 'E2+', color: 'Blanco', theme: null }))
+    const { container } = renderSignedIn('Ana')
+    expect(screen.getAllByText('Vigo E2+ Blanco')).toHaveLength(1)
+    expect(screen.getByText('Lo cargaste vos')).toBeTruthy()
+    expect(container.textContent).not.toMatch(/51,87/) // the battery is a fact of «Tu Vigo», not a button label
+    expect(screen.getByRole('link', { name: 'Editar' }).getAttribute('href')).toBe('/mi-vigo/vehiculo')
+  })
+
+  it('invites a visitor with nothing chosen to choose, on the page of the editor', () => {
+    renderSignedOut()
+    expect(screen.getByText(/Todavía no elegiste el modelo y el color/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Elegir modelo y color' }).getAttribute('href')).toBe(
+      '/mi-vigo/vehiculo'
     )
   })
 })

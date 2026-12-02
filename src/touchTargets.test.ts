@@ -3,6 +3,9 @@
 // set min-height >= 44px itself or compose a class that does (the car's buttons, or the touch helpers).
 import { describe, it, expect } from 'vitest'
 import mivigo from './pages/MyVigoPage.module.css?raw'
+import vehiclePage from './pages/VehiclePage.module.css?raw'
+import editor from './components/VehicleEditor.module.css?raw'
+import identity from './components/VehicleIdentityCard.module.css?raw'
 import account from './components/accountCards.module.css?raw'
 import carData from './components/CarDataCard.module.css?raw'
 import drafts from './components/CarDraftsCard.module.css?raw'
@@ -40,7 +43,10 @@ function height(css: string, name: string): number {
 }
 
 const CASES: [string, string, string[]][] = [
-  ['MyVigoPage.module.css', mivigo, ['clearBtn', 'vaultLink', 'signOutBtn']],
+  ['MyVigoPage.module.css', mivigo, ['vaultLink', 'signOutBtn']],
+  ['VehicleEditor.module.css', editor, ['clearBtn', 'useCar']],
+  ['VehicleIdentityCard.module.css', identity, ['edit']],
+  ['VehiclePage.module.css', vehiclePage, ['back', 'button']],
   ['accountCards.module.css', account, ['removeLink', 'touchLink']],
   ['CarDataCard.module.css', carData, ['deleteBtn']],
   ['CarDraftsCard.module.css', drafts, ['link']],
