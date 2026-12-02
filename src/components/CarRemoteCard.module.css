@@ -81,6 +81,9 @@
 
 .listTitle {
   cursor: pointer;
+  min-height: 44px; /* a folding control: the site's touch rule (index.css) */
+  padding: 11px 0;
+  box-sizing: border-box;
   font-size: 14px;
   font-weight: 700;
   color: var(--text-primary);

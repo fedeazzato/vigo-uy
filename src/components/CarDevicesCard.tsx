@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { Card, CardTitle, Alert } from './UI'
+import { canControl, fetchMyCarRole, type CarRole } from '../lib/carRole'
 import { fetchCarDevices, formatTimestampDate, lastSeenLabel, revokeCarDevice } from '../lib/carLink'
 import type { CarDevice } from '../types'
 import styles from './CarDevicesCard.module.css'
@@ -12,6 +13,8 @@ import { confirmDialog } from '../lib/confirmDialog'
 // devices; revoking takes effect on the device's next call.
 export default function CarDevicesCard() {
   const [devices, setDevices] = useState<CarDevice[] | null>(null)
+  // null = unknown: the button stays, as before roles existed (specs/family-car-roles.md).
+  const [role, setRole] = useState<CarRole | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -25,6 +28,16 @@ export default function CarDevicesCard() {
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => {
+    let alive = true
+    void fetchMyCarRole().then((r) => {
+      if (alive) setRole(r)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   async function revoke(device: CarDevice) {
     if (
@@ -58,8 +71,8 @@ export default function CarDevicesCard() {
       ) : devices.length === 0 ? (
         <div className={styles.empty}>
           <p className={styles.emptyText}>
-            Todavía no conectaste la pantalla de tu Vigo. En el auto, abrí <strong>Mi Vigo</strong> y tocá el botón
-            de <strong>WikiVigo</strong>: vas a ver un código y un QR.
+            Todavía no conectaste la pantalla de tu Vigo. En el auto, abrí <strong>Mi Vigo</strong> y tocá el
+            botón de <strong>WikiVigo</strong>: vas a ver un código y un QR.
           </p>
           <Link to="/mi-vigo/vincular" className={styles.linkBtn}>
             Conectar la pantalla
@@ -82,7 +95,8 @@ export default function CarDevicesCard() {
                       : lastSeenLabel(d.last_seen_at, now)}
                   </span>
                 </span>
-                {!d.revoked_at && (
+                {/* Unlinking is for the vehicle's creator and members with control; the server refuses a view-only member (0070). */}
+                {!d.revoked_at && canControl(role) && (
                   <button
                     type="button"
                     className={styles.revokeBtn}
@@ -96,7 +110,10 @@ export default function CarDevicesCard() {
             ))}
           </ul>
           <p className={formStyles.hint}>
-            ¿Otro auto? <Link to="/mi-vigo/vincular">Conectar la pantalla</Link>
+            ¿Otro auto?{' '}
+            <Link to="/mi-vigo/vincular" className={styles.touchLink}>
+              Conectar la pantalla
+            </Link>
           </p>
         </>
       )}

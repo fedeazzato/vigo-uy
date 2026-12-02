@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../context/AuthContext'
 import { CAR_REMOTE_ENABLED } from '../lib/carRemoteFlag'
+import { canControl, fetchMyCarRoleCached, type CarRole } from '../lib/carRole'
 import {
   DELIVERY_NOTICE,
   DRIVING_NOTICE,
@@ -37,6 +38,8 @@ export default function SendToCarButton({ destination, enabled = CAR_REMOTE_ENAB
 function SendToCar({ destination }: { destination: CarDestination }) {
   const { status } = useAuth()
   const [link, setLink] = useState<CarLink | null>(null)
+  // null = unknown (old backend, no answer): the button stays, as before roles existed.
+  const [role, setRole] = useState<CarRole | null>(null)
   const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState<string | null>(null)
   const active = status === 'signedIn' && validDestination(destination)
@@ -47,12 +50,16 @@ function SendToCar({ destination }: { destination: CarDestination }) {
     void fetchCarLink().then((l) => {
       if (alive) setLink(l)
     })
+    void fetchMyCarRoleCached().then((r) => {
+      if (alive) setRole(r)
+    })
     return () => {
       alive = false
     }
   }, [active])
 
-  if (!active || !link?.hasCar) return null
+  // A view-only member sees the car but cannot send it orders (the server refuses them, 0070): no destination button.
+  if (!active || !link?.hasCar || !canControl(role)) return null
 
   const label = cleanLabel(destination.label)
   const send = async () => {
@@ -102,8 +109,8 @@ function SendToCar({ destination }: { destination: CarDestination }) {
       {phase === 'sent' && (
         <div className={styles.panel} role="status">
           <p className={styles.note}>
-            Destino enviado. Seguí si el auto lo recibió en{' '}
-            <Link to="/mi-vigo">Mi Vigo › Tu auto ahora</Link>.
+            Destino enviado. Seguí si el auto lo recibió en <Link to="/mi-vigo">Mi Vigo › Tu auto ahora</Link>
+            .
           </p>
         </div>
       )}

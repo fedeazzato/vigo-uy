@@ -1,6 +1,7 @@
-import { CSSProperties, KeyboardEvent, ReactNode, useEffect, useRef } from 'react'
+import { CSSProperties, KeyboardEvent, ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router'
 import styles from './UI.module.css'
+import { HeadingLevelContext, useCardHeading, type HeadingNumber } from './headingLevel'
 import { Icon } from './Icon'
 import type { IconName } from './Icon'
 import type { TipItem, StatItem, BadgeColor } from '../types'
@@ -45,21 +46,27 @@ export function Card({ children, className = '' }: CardProps) {
   return <div className={`${styles.card} ${className}`}>{children}</div>
 }
 
+// Card titles below this are h<level> (see headingLevel.ts).
+export function HeadingLevel({ level, children }: { level: HeadingNumber; children: ReactNode }) {
+  return <HeadingLevelContext.Provider value={level}>{children}</HeadingLevelContext.Provider>
+}
+
 interface CardTitleProps {
   icon?: string
   children: ReactNode
 }
 
 export function CardTitle({ icon, children }: CardTitleProps) {
+  const Tag = useCardHeading()
   return (
-    <div className={styles.cardTitle}>
+    <Tag className={styles.cardTitle}>
       {icon && (
         <span className={styles.cardIcon} aria-hidden="true">
           {icon}
         </span>
       )}
       <span>{children}</span>
-    </div>
+    </Tag>
   )
 }
 
@@ -325,11 +332,48 @@ interface SectionDividerProps {
   label: string
 }
 
+// A page section header: an h2 (the page title is the h1). Cards under it use <HeadingLevel level={3}>.
 export function SectionDivider({ label }: SectionDividerProps) {
   return (
-    <div className={styles.divider}>
+    <h2 className={styles.divider}>
       <span>{label}</span>
-    </div>
+    </h2>
+  )
+}
+
+interface SectionGroupProps {
+  label: string
+  /** A sentence under the header, shown with it. */
+  hint?: ReactNode
+  hintClassName?: string
+  children: ReactNode
+}
+
+// A SectionDivider plus the cards under it, whose titles go one level below the header. The cards load their own data and
+// render nothing when they have none (no car, no data, wrong role...), so the group looks at what actually reached the page:
+// with nothing under it the header and hint stay hidden instead of heading an empty stretch. The cards fetch and poll as
+// before; only the header depends on this.
+export function SectionGroup({ label, hint, hintClassName, children }: SectionGroupProps) {
+  const body = useRef<HTMLDivElement>(null)
+  // Hidden until the first card has content, so no empty header flashes while the cards load.
+  const [filled, setFilled] = useState(false)
+
+  useLayoutEffect(() => {
+    const el = body.current
+    if (!el) return
+    const check = () => setFilled(el.childElementCount > 0)
+    check()
+    const observer = new MutationObserver(check)
+    observer.observe(el, { childList: true })
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <HeadingLevel level={3}>
+      {filled && <SectionDivider label={label} />}
+      {filled && hint && <p className={hintClassName}>{hint}</p>}
+      <div ref={body}>{children}</div>
+    </HeadingLevel>
   )
 }
 

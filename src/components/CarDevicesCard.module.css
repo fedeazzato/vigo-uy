@@ -64,3 +64,8 @@
 .linkBtn {
   composes: secondary from '../styles/buttons.module.css';
 }
+
+/* A link on its own line under the list: a 44 px touch target (the site's rule, index.css). */
+.touchLink {
+  composes: link from '../styles/touch.module.css';
+}

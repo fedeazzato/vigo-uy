@@ -3,9 +3,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { searchPlaces, type FoundPlace } from '../lib/nominatimGeocoding'
 import { fetchCarLink } from '../lib/carNavigate'
+import { canControl, fetchMyCarRoleCached } from '../lib/carRole'
 import { Card, CardTitle } from './UI'
 import SendToCarButton from './SendToCarButton'
 import styles from './SendToCarButton.module.css'
+import formStyles from '../styles/formControls.module.css'
 
 export default function SendPlaceCard() {
   const [hasCar, setHasCar] = useState(false)
@@ -16,8 +18,9 @@ export default function SendPlaceCard() {
 
   useEffect(() => {
     let alive = true
-    void fetchCarLink().then((l) => {
-      if (alive) setHasCar(l.hasCar)
+    // A view-only member gets no destination form (the server refuses their orders, 0070); an unknown role keeps it.
+    void Promise.all([fetchCarLink(), fetchMyCarRoleCached()]).then(([l, role]) => {
+      if (alive) setHasCar(l.hasCar && canControl(role))
     })
     return () => {
       alive = false
@@ -44,6 +47,7 @@ export default function SendPlaceCard() {
       <form onSubmit={search} className={styles.row} style={{ marginTop: 8 }}>
         <input
           type="search"
+          className={formStyles.input}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Ej.: Plaza Independencia, Montevideo"

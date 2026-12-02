@@ -21,7 +21,10 @@ export default function OwnFirmwareLine() {
   if (!mine) return null
   return (
     <p className={styles.blockText}>
-      🧩 Tu pantalla: versión <code>{mine}</code> — <Link to="/novedades">¿hay una más nueva?</Link>
+      🧩 Tu pantalla: versión <code>{mine}</code> —{' '}
+      <Link to="/novedades" className={styles.touchLink}>
+        ¿hay una más nueva?
+      </Link>
     </p>
   )
 }

@@ -9,7 +9,7 @@ import {
   COLOR_BORDER,
 } from '../context/UserPrefsContext'
 import type { Model, TripLog } from '../types'
-import { Card, CardTitle, Alert, SectionDivider } from '../components/UI'
+import { Card, CardTitle, Alert, SectionGroup } from '../components/UI'
 import { CarPreview } from '../components/CarPreview'
 import ProfileCard from '../components/ProfileCard'
 import VehicleCard from '../components/VehicleCard'
@@ -28,6 +28,7 @@ import CarLocationCard from '../components/CarLocationCard'
 import CarBetaCard from '../components/CarBetaCard'
 import CarGuestCard from '../components/CarGuestCard'
 import { useAuth } from '../context/AuthContext'
+import { fetchCarLink } from '../lib/carNavigate'
 import { supabase } from '../lib/supabaseClient'
 import { formatDate } from '../lib/format'
 import { INSTALLER_FEATURES_PATH } from '../lib/installerFeatures'
@@ -45,7 +46,7 @@ const PLACEHOLDER_NAME = /^Miembro \d{4}$/
 
 export default function MyVigoPage() {
   const { model, color, setModel, setColor, clear } = useUserPrefs()
-  const { status, profile } = useAuth()
+  const { status, profile, user, signOut } = useAuth()
   const showInstallerFeatures = useInstallerFeaturesAccess() === 'allowed'
   const [namePromptDismissed, setNamePromptDismissed] = useState(false)
   const showNamePrompt =
@@ -56,6 +57,20 @@ export default function MyVigoPage() {
   // RLS returns exactly the caller's vehicle; vehicle-mates' trips show up
   // only if public and not hidden.
   const [topTrips, setTopTrips] = useState<TripLog[]>([])
+
+  // Whether the vehicle has a connected screen; null until known. Without one, "connect the screen" is the first thing to do,
+  // so its card goes to the top instead of the middle of the settings (UX audit F-6, specs/my-vigo-ia.md W1).
+  const [hasCar, setHasCar] = useState<boolean | null>(null)
+  useEffect(() => {
+    if (status !== 'signedIn') return
+    let alive = true
+    void fetchCarLink().then((l) => {
+      if (alive) setHasCar(l.hasCar)
+    })
+    return () => {
+      alive = false
+    }
+  }, [status])
 
   useEffect(() => {
     const client = supabase
@@ -83,6 +98,21 @@ export default function MyVigoPage() {
 
   return (
     <div>
+      {status === 'signedIn' && hasCar === false && <CarDevicesCard />}
+
+      {/* Signed out, the page is only the two pickers: say what signing in adds (UX audit F-7). */}
+      {status === 'signedOut' && (
+        <Card>
+          <p className={styles.vaultText}>
+            Iniciá sesión para conectar la pantalla de tu auto, ver sus datos y compartir tu Vigo con tu
+            familia.
+          </p>
+          <Link to="/login" className={styles.vaultLink}>
+            Iniciar sesión
+          </Link>
+        </Card>
+      )}
+
       {(model || color) && (
         <div className={styles.currentSelection}>
           {color && (
@@ -168,97 +198,114 @@ export default function MyVigoPage() {
 
       {status === 'signedIn' && (
         <>
-          <SectionDivider label="🚗 Tu auto" />
-          <p className={styles.sectionHint}>
-            Lo que tu auto manda es privado: lo ven solo quienes comparten tu Vigo, y nada se publica sin que
-            lo confirmes.
-          </p>
-          {/* One "Tu auto ahora" card: status, online/offline and the Control remoto buttons (owner decision 2026-11-24 #2). */}
-          <CarStatusCard />
-          {/* "Modo invitado" (specs/guest-mode.md R4): creator / control only, once the car reported support. */}
-          <CarGuestCard />
-          {/* "Dónde está tu auto" (specs/car-location.md R5): creator / control only, opt-in on the car. */}
-          {CAR_LOCATION_ENABLED && <CarLocationCard />}
-          {CAR_REMOTE_ENABLED && <SendPlaceCard />}
-          <ServiceReminderCard />
-          <CarDraftsCard />
+          {/* Each group hides its header while nothing is under it (no car, no data...): the cards decide for themselves. */}
+          <SectionGroup
+            label="🚗 Tu auto"
+            hint="Lo que tu auto manda es privado: lo ven solo quienes comparten tu Vigo, y nada se publica sin que lo confirmes."
+            hintClassName={styles.sectionHint}
+          >
+            {/* One "Tu auto ahora" card: status, online/offline and the Control remoto buttons (owner decision 2026-11-24 #2). */}
+            <CarStatusCard />
+            {/* "Modo invitado" (specs/guest-mode.md R4): creator / control only, once the car reported support. */}
+            <CarGuestCard />
+            {/* "Dónde está tu auto" (specs/car-location.md R5): creator / control only, opt-in on the car. */}
+            {CAR_LOCATION_ENABLED && <CarLocationCard />}
+            {CAR_REMOTE_ENABLED && <SendPlaceCard />}
+            <ServiceReminderCard />
+            <CarDraftsCard />
+          </SectionGroup>
 
-          <SectionDivider label="📊 Datos y estadísticas" />
-          <CarDataCard />
+          <SectionGroup label="📊 Datos y estadísticas">
+            <CarDataCard />
+          </SectionGroup>
 
-          <SectionDivider label="🔧 Configuración y service" />
-          <CarDevicesCard />
-          <OwnFirmwareLine />
-          <Card>
-            <CardTitle icon="🛠️">Mejoras de la comunidad</CardTitle>
-            <p className={styles.vaultText}>
-              Sumale a tu Vigo las aplicaciones de la comunidad: el modo invitado para el lavadero o el estacionamiento,
-              Waze en la pantalla, Android Auto sin cable, un copiloto que te entiende en español, un Centro de
-              Energía inteligente (tus viajes y cargas registrados solos, los cargadores de Uruguay a un toque),
-              una dashcam, la radio y la galería mejoradas y tu auto en WikiVigo. Se
-              instalan una vez, desde una computadora con Windows.
-            </p>
-            {showInstallerFeatures && (
-              <>
-                <Link to={INSTALLER_FEATURES_PATH} className={styles.vaultLink}>
-                  Qué agrega el instalador
-                </Link>{' '}
-              </>
+          <SectionGroup label="🔧 Configuración y service">
+            {/* Without a connected screen this card is at the top of the page instead. */}
+            {hasCar === true && <CarDevicesCard />}
+            <OwnFirmwareLine />
+            <Card>
+              <CardTitle icon="🛠️">Mejoras de la comunidad</CardTitle>
+              <p className={styles.vaultText}>
+                Sumale a tu Vigo las aplicaciones de la comunidad: el modo invitado para el lavadero o el
+                estacionamiento, Waze en la pantalla, Android Auto sin cable, un copiloto que te entiende en
+                español, un Centro de Energía inteligente (tus viajes y cargas registrados solos, los
+                cargadores de Uruguay a un toque), una dashcam, la radio y la galería mejoradas y tu auto en
+                WikiVigo. Se instalan una vez, desde una computadora con Windows.
+              </p>
+              {showInstallerFeatures && (
+                <>
+                  <Link to={INSTALLER_FEATURES_PATH} className={styles.vaultLink}>
+                    Qué agrega el instalador
+                  </Link>{' '}
+                </>
+              )}
+              <Link to="/mi-vigo/preparar" className={styles.vaultLink}>
+                Preparar mi Vigo
+              </Link>{' '}
+              <Link to="/novedades" className={styles.vaultLink}>
+                Novedades de las mejoras
+              </Link>
+            </Card>
+            {/* "Probar versiones beta" (specs/car-updates.md "Pedir beta"): creator / control with a connected screen only. */}
+            <CarBetaCard />
+            <Card>
+              <CardTitle icon="🧰">¿Vas al service?</CardTitle>
+              <ol className={styles.steps}>
+                <li>Antes de ir: en el instalador tocá «Antes del service».</li>
+                <li>Al volver: tocá «Después del service» y vuelven las mejoras y tus ajustes.</li>
+              </ol>
+              <Link to="/mi-vigo/configuracion" className={styles.vaultLink}>
+                Ver qué cambió en el auto
+              </Link>
+            </Card>
+            <Card>
+              <CardTitle icon="🔐">Bóveda</CardTitle>
+              <p className={styles.vaultText}>
+                Un lugar seguro para las claves de la dashcam y la clave de respaldo. Se abre solo con tu
+                huella o tu cara; ni nosotros podemos leerlas.
+              </p>
+              <Link to="/mi-vigo/boveda" className={styles.vaultLink}>
+                Abrir la bóveda
+              </Link>
+            </Card>
+          </SectionGroup>
+
+          <SectionGroup label="👤 Tu cuenta">
+            {profile?.banned_at && (
+              <Alert type="danger">Tu cuenta está suspendida: no podés publicar contenido nuevo.</Alert>
             )}
-            <Link to="/mi-vigo/preparar" className={styles.vaultLink}>
-              Preparar mi Vigo
-            </Link>{' '}
-            <Link to="/novedades" className={styles.vaultLink}>
-              Novedades de las mejoras
-            </Link>
-          </Card>
-          {/* "Probar versiones beta" (specs/car-updates.md "Pedir beta"): creator / control with a connected screen only. */}
-          <CarBetaCard />
-          <Card>
-            <CardTitle icon="🧰">¿Vas al service?</CardTitle>
-            <ol className={styles.steps}>
-              <li>Antes de ir: en el instalador tocá «Antes del service».</li>
-              <li>Al volver: tocá «Después del service» y vuelven las mejoras y tus ajustes.</li>
-            </ol>
-            <Link to="/mi-vigo/configuracion" className={styles.vaultLink}>
-              Ver qué cambió en el auto
-            </Link>
-          </Card>
-          <Card>
-            <CardTitle icon="🔐">Bóveda</CardTitle>
-            <p className={styles.vaultText}>
-              Un lugar seguro para las claves de la dashcam y la clave de respaldo. Se abre solo con tu huella o
-              tu cara; ni nosotros podemos leerlas.
-            </p>
-            <Link to="/mi-vigo/boveda" className={styles.vaultLink}>
-              Abrir la bóveda
-            </Link>
-          </Card>
-
-          <SectionDivider label="👤 Tu cuenta" />
-          {profile?.banned_at && (
-            <Alert type="danger">Tu cuenta está suspendida: no podés publicar contenido nuevo.</Alert>
-          )}
-          {showNamePrompt && (
-            <Alert type="info">
-              Elegí cómo querés aparecer en la comunidad — ahora te mostramos como{' '}
-              <strong>{profile.display_name}</strong>. Podés cambiar tu nombre acá abajo.{' '}
-              <button className={styles.dismissBtn} onClick={() => setNamePromptDismissed(true)}>
-                Ocultar
+            {showNamePrompt && (
+              <Alert type="info">
+                Elegí cómo querés aparecer en la comunidad — ahora te mostramos como{' '}
+                <strong>{profile.display_name}</strong>. Podés cambiar tu nombre acá abajo.{' '}
+                <button className={styles.dismissBtn} onClick={() => setNamePromptDismissed(true)}>
+                  Ocultar
+                </button>
+              </Alert>
+            )}
+            <ProfileCard />
+            <PasskeyCard />
+            <VehicleCard />
+            {/* The only sign-out on a phone: the sidebar's is hidden at 700 px and below (UX audit F-4). */}
+            <Card>
+              <CardTitle>Sesión iniciada</CardTitle>
+              {user?.email && (
+                <p className={styles.vaultText}>
+                  Entraste como <strong className={styles.email}>{user.email}</strong>.
+                </p>
+              )}
+              <button type="button" className={styles.signOutBtn} onClick={() => void signOut()}>
+                Cerrar sesión
               </button>
-            </Alert>
-          )}
-          <ProfileCard />
-          <PasskeyCard />
-          <VehicleCard />
+            </Card>
+          </SectionGroup>
 
           <CarDiagnosticsCard collapsible="Más detalles (para curiosos)" className={styles.more} />
         </>
       )}
 
       {topTrips.length > 0 && (
-        <>
-          <SectionDivider label="🏁 Tus mejores viajes" />
+        <SectionGroup label="🏁 Tus mejores viajes">
           <Card>
             <CardTitle icon="🏁">Los viajes más largos de tu vehículo</CardTitle>
             <ol className={styles.topTrips}>
@@ -278,7 +325,7 @@ export default function MyVigoPage() {
               ))}
             </ol>
           </Card>
-        </>
+        </SectionGroup>
       )}
     </div>
   )

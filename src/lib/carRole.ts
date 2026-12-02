@@ -39,3 +39,20 @@ export async function setMemberCarRole(
   const { error } = await supabase.rpc('set_vehicle_member_role', { p_user: userId, p_role: role })
   return { error: error ? toFriendlyError(error) : null }
 }
+
+const ROLE_CACHE_MS = 60_000
+let roleCache: { at: number; value: Promise<CarRole | null> } | null = null
+
+/** Test hook: forget the cached role. */
+export function resetCarRoleCache(): void {
+  roleCache = null
+}
+
+/** `fetchMyCarRole`, cached for a minute: many "Enviar al auto" buttons on one page (maps) share one read. */
+export function fetchMyCarRoleCached(now: number = Date.now()): Promise<CarRole | null> {
+  if (!roleCache || now - roleCache.at > ROLE_CACHE_MS) {
+    // A client that cannot answer (no session, old backend) leaves the role unknown, which keeps the buttons.
+    roleCache = { at: now, value: fetchMyCarRole().catch(() => null) }
+  }
+  return roleCache.value
+}

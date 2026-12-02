@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import CarDataCard from './CarDataCard'
+import { HeadingLevel } from './UI'
 import * as carData from '../lib/carData'
 
 vi.mock('../lib/carData', async (orig) => {
@@ -24,6 +25,30 @@ describe('CarDataCard', () => {
     const { container } = render(<CarDataCard />)
     await waitFor(() => expect(carData.fetchMyCarData).toHaveBeenCalled())
     expect(container.innerHTML).toBe('')
+  })
+
+  it('headings: title h2 with its parts h3, or h3 with h4 when the page nests it under a section (F-12)', async () => {
+    vi.mocked(carData.fetchMyCarData).mockResolvedValue({
+      ...empty,
+      odometer: [
+        { vehicle_id: 'v', day: '2026-11-01', odometer_km: 1000, anomaly: false },
+        { vehicle_id: 'v', day: '2026-11-02', odometer_km: 1100, anomaly: false },
+      ],
+    })
+    const { unmount } = render(<CarDataCard />)
+    expect(await screen.findByRole('heading', { level: 2, name: /Datos del auto/ })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 3, name: 'Kilómetros verificados' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 3, name: 'Eliminar mis datos' })).toBeTruthy()
+    expect(screen.queryAllByRole('heading', { level: 4 })).toHaveLength(0)
+    unmount()
+    render(
+      <HeadingLevel level={3}>
+        <CarDataCard />
+      </HeadingLevel>
+    )
+    expect(await screen.findByRole('heading', { level: 3, name: /Datos del auto/ })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 4, name: 'Kilómetros verificados' })).toBeTruthy()
+    expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0)
   })
 
   it('shows verified km, warnings with the community count, and all switches off by default', async () => {

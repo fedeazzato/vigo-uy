@@ -5,11 +5,16 @@ import { MemoryRouter } from 'react-router'
 
 const mocks = vi.hoisted(() => ({
   fetchCarLink: vi.fn(),
+  fetchMyCarRoleCached: vi.fn(),
   sendDestination: vi.fn(),
   auth: { status: 'signedIn' },
 }))
 
 vi.mock('../context/AuthContext', () => ({ useAuth: () => mocks.auth }))
+vi.mock('../lib/carRole', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/carRole')>()),
+  fetchMyCarRoleCached: mocks.fetchMyCarRoleCached,
+}))
 vi.mock('../lib/carNavigate', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/carNavigate')>()),
   fetchCarLink: mocks.fetchCarLink,
@@ -28,6 +33,8 @@ const renderIt = (enabled = true) =>
 
 beforeEach(() => {
   mocks.fetchCarLink.mockReset()
+  mocks.fetchMyCarRoleCached.mockReset()
+  mocks.fetchMyCarRoleCached.mockResolvedValue(null)
   mocks.sendDestination.mockReset()
   mocks.auth.status = 'signedIn'
 })
@@ -47,6 +54,23 @@ describe('SendToCarButton', () => {
     const r3 = renderIt()
     await waitFor(() => expect(mocks.fetchCarLink).toHaveBeenCalled())
     expect(r3.container.innerHTML).toBe('')
+  })
+
+  it('is hidden for a view-only member, and shown to owner, control and an unknown role', async () => {
+    mocks.fetchCarLink.mockResolvedValue({ hasCar: true, remoteOn: true })
+    mocks.fetchMyCarRoleCached.mockResolvedValue('view')
+    const hidden = renderIt()
+    await waitFor(() => expect(mocks.fetchMyCarRoleCached).toHaveBeenCalled())
+    await waitFor(() => expect(mocks.fetchCarLink).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 0))
+    expect(hidden.container.innerHTML).toBe('')
+    hidden.unmount()
+    for (const role of ['owner', 'control', null]) {
+      mocks.fetchMyCarRoleCached.mockResolvedValue(role)
+      const shown = renderIt()
+      expect(await screen.findByRole('button', { name: /Enviar al auto/ })).toBeTruthy()
+      shown.unmount()
+    }
   })
 
   it('confirms with the delivery and driving notices, then sends', async () => {
