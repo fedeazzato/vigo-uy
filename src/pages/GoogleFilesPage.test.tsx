@@ -26,12 +26,32 @@ describe('GoogleFilesPage (specs/prepare-my-vigo.md D7)', () => {
       </MemoryRouter>
     )
     expect(screen.getByText(/la más nueva que sea 26.45 o mayor/)).toBeTruthy()
-    expect(screen.getByText(/firma oficial de Waze o de Google/)).toBeTruthy()
+    expect(screen.getByText(/firma oficial de Google/)).toBeTruthy()
     expect(screen.getAllByText(/arm64-v8a/).length).toBeGreaterThan(1)
     expect(screen.getAllByRole('link', { name: 'Preparar mi Vigo' }).map((l) => l.getAttribute('href'))).toEqual([
       '/mi-vigo/preparar',
       '/mi-vigo/preparar',
     ])
+  })
+})
+
+describe('GoogleFilesPage: Waze comes from the Play Store (#36)', () => {
+  it('asks for the Play Store, Google Play services and the Services Framework, and links no Waze search', () => {
+    render(
+      <MemoryRouter>
+        <GoogleFilesPage />
+      </MemoryRouter>
+    )
+    const steps = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent ?? '')
+    expect(steps.some((t) => /Play Store/.test(t))).toBe(true)
+    expect(steps.some((t) => /Servicios de Google Play/.test(t))).toBe(true)
+    expect(steps.some((t) => /Google Services Framework/.test(t))).toBe(true)
+    expect(steps.some((t) => /^\W*(1\W*)?Waze$/.test(t.trim()))).toBe(false)
+    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href') ?? '')
+    expect(hrefs.some((h) => /s=waze/i.test(h))).toBe(false)
+    expect(hrefs.some((h) => h.includes('s=google%20play%20store'))).toBe(true)
+    expect(screen.getByText(/Waze no se baja acá/)).toBeTruthy()
+    expect(screen.getByText(/«\[9\]»/)).toBeTruthy()
   })
 })
 

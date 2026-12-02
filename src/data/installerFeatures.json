@@ -93,7 +93,7 @@
           "status": "incluido",
           "benefit": "La navegación que usás en el celular, ahora en la pantalla grande del auto: con tu cuenta de Google, tus lugares guardados y el tránsito en vivo. Le dictás la dirección y te lleva.",
           "where": "Ícono Waze en la pantalla de inicio, en el lugar de la navegación de fábrica.",
-          "needs": "Tu cuenta de Google, internet en la pantalla y los archivos de Waze que bajás vos de APKMirror.",
+          "needs": "Tu cuenta de Google e internet en la pantalla. Waze no viene en el instalador: lo instalás en el auto, desde la Play Store que el instalador deja lista, después del reinicio.",
           "photo": "Waze abierto en la pantalla del auto con una ruta"
         },
         {

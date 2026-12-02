@@ -107,6 +107,15 @@ describe('InstallerFeaturesPage (specs/installer-features-page.md)', () => {
     expect(within(card('Waze')).getAllByText(/cuenta de Google/).length).toBeGreaterThan(0)
   })
 
+  it('says Waze is installed on the car from the Play Store, not from a file downloaded by the owner (#36)', () => {
+    const { container } = renderPage()
+    const waze = screen.getByRole('heading', { level: 3, name: 'Waze' }).parentElement as HTMLElement
+    expect(within(waze).getByText(/lo instalás en el auto, desde la Play Store/)).toBeTruthy()
+    expect(waze.textContent).not.toMatch(/APKMirror|archivos de Waze/)
+    // The three Google files are named where the page lists what the owner needs.
+    expect(container.textContent).toMatch(/la Play Store, los servicios de Google Play y Google\s+Services Framework/)
+  })
+
   it('Modo invitado is the highlighted first card, with the PIN and WikiVigo on the phone', () => {
     renderPage()
     const first = screen.getAllByRole('heading', { level: 3 })[0]
