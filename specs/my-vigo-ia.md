@@ -397,7 +397,7 @@ What shipped, so W3c-d know where the pieces are. `[code]` on the W3b branch unl
 - **§9.1 rows 13-17 and 23** (screen card, software line, Mejoras, beta, ¿Vas al service?, Diagnósticos) are now on `/mi-vigo/pantalla`: 1 tap from the hub, same as before, and no longer in place under a row.
 - **Tests**: `AreaPages.test.tsx` («Pantalla y mejoras»: the cards in order, the software row, the links, the pairing link of the empty card, «Qué agrega el instalador» for a moderator only, diagnostics folded and absent when none), `App.miVigo.test.tsx` (the route, the current tab, the login detour keeps `/mi-vigo/pantalla`), `AreaPage.test.tsx` (the button's target), `MyVigoHub.test.tsx` (the row is a link; none of the page's cards is on the hub). The two hub tests about «Qué agrega el instalador» moved to the page test.
 - **Measured** `[measured]` (audit harness, fictional data, 390x844, owner with a connected screen, build of the W3b branch, same machine): hub first 3 s **11** requests (W3a: 11), **4 per 30 s** (`car_devices` 2, `car_status` 2; unchanged, the hub mounts the same cards). The new page: first 3 s **8** (notifications, profiles, `my_car_role`, `my_car_beta`, `car_devices`, `car_status`, `car_diagnostics`, `car_update_status`) and **0 per 30 s** (no card on it is a live consumer of the car link). Height at 390 px: **1,820 px = 2.2 screens** (`scrollHeight`, with the padding under the bottom bar; the 800 px of §3.2 was an estimate and is low: the Mejoras paragraph and the cards are as long as they were); the hub is 1,654 px, as in W3a. The idle-page measurement caveat of §9.2 applies (a 1 s timer was kept running in the page for the 30 s window).
-- **Not done**: line icons (emoji for now, W6); the sub-page chrome of `preparar`, `configuracion`, `diagnosticos` (W7); touch targets of the page were not measured (the cards and their classes are unchanged).
+- **Not done**: line icons (emoji for now, W6); the sub-page chrome of `preparar`, `configuracion`, `diagnosticos` (W7, done: §12); touch targets of the page were not measured (the cards and their classes are unchanged).
 ## 11. W3d as built (issue #52)
 
 «Cuenta» got its page. `[code]` on the W3d branch unless marked.
@@ -413,3 +413,30 @@ What shipped, so W3c-d know where the pieces are. `[code]` on the W3b branch unl
 - **Tests**: `CuentaPage.test.tsx` (order, e-mail once, sign-out, the name notice, nothing of the Bóveda), `LoginPasskeysCard.test.tsx` (list, hidden cases, confirmation text, cancel, refusal), `PasskeyCard.test.tsx` (new name, «Ahora no»), `AreaPage.test.tsx`, `MyVigoHub.test.tsx`, `HubTodo.test.tsx`, `hubSummary.test.ts`, `App.miVigo.test.tsx` (the route, its login detour).
 - **Measured** `[measured]` (audit harness, fictional data, 390x844, owner with a connected screen): hub first 3 s **11** requests, **4 per 30 s** (as in §9.2); Cuenta, reached from the row: no request of its own beyond the hub's (the profile is already loaded), height 1,372 px = 1.6 screens, no control below 44 px (the harness counts `/rest/v1/` calls only, so the passkey list above is not in these numbers).
 - **Every §1.2 item stays reachable** (rows 19-21 of §9.1 now read: suspended notice on the hub; default name: a «Para hacer» item and the same notice at the top of «Cuenta»; Mi perfil, Entrar sin código and Sesión iniciada: «Cuenta», 1 tap).
+
+## 12. W7 as built (issue #55)
+
+One header for every Mi Vigo page under the hub (F-10). `[code]` on the W7 branch unless marked.
+
+- **Component** (`src/components/AreaHeader.tsx`): a `<header>` with a «‹ parent» link, the title and an optional subtitle. It is the code `AreaPage` used to carry (back link, area buttons, title styles, now in `AreaHeader.module.css`), so there is **one** component: `AreaPage` is `AreaHeader as="h2" areas` plus its `HeadingLevel 3` children. Props: `title`, `subtitle`, `backTo` (default `/mi-vigo`), `backLabel` (default «Mi Vigo»), `as` (`h1` default, `h2` under the Mi Vigo title of `MyVigoLayout`), `areas` (the row of area buttons from 900 px, which replaces the back link there; area pages only).
+- **Headings**: the pages outside `MyVigoLayout` keep **one `h1`**, their title (a leading emoji is hidden from screen readers, as `PageHeader` does; emoji stay until W6); the area pages keep Mi Vigo as `h1` and the area as `h2`. The title is 20 px / 500 like the area titles (it was 22 px with a divider in `PageHeader`).
+- **Links are plain `Link`s (push)**, so the browser's Back button returns to where the owner came from, as on the areas. The back link is 44 px tall (the touch helper) on every width on a page without area buttons.
+- **Where each page goes back to**:
+
+| Page | Route (unchanged) | Back link |
+|---|---|---|
+| Conectar la pantalla | `/mi-vigo/vincular` (the car's `?c=` link) | ‹ Pantalla y mejoras |
+| Configuración del auto | `/mi-vigo/configuracion` | ‹ Pantalla y mejoras |
+| Preparar mi Vigo | `/mi-vigo/preparar` | ‹ Pantalla y mejoras |
+| Archivos de Google | `/mi-vigo/preparar/archivos-google` | ‹ Preparar mi Vigo |
+| Qué agrega el instalador (public) | `/mi-vigo/preparar/que-agrega` | ‹ Pantalla y mejoras |
+| Borradores del auto | `/mi-vigo/borradores` | ‹ Datos |
+| Diagnósticos del auto | `/mi-vigo/diagnosticos` | ‹ Pantalla y mejoras |
+| Bóveda | `/mi-vigo/boveda` | ‹ Mi Vigo |
+| Tu Vigo (it had its own back link) | `/mi-vigo/vehiculo` | ‹ Mi Vigo |
+
+  The parents are the areas that link to each page (§9.1 and §10); the hub is the parent of the Bóveda and Tu Vigo, whose area *is* the page. The old «← Mi Vigo» of Borradores, Diagnósticos and Tu Vigo and the «Volver a Mi Vigo» of the Bóveda are replaced.
+- **Not touched**: routes, `RequireAuth` (the car's QR path and query still survive the login detour), the vault page's flows, texts, RPCs, WebAuthn code and `src/lib/vault/` (only the header block changed; its footnote still ends with «Volver a Mi Vigo»). The «Volver a Preparar mi Vigo» sentence at the end of «Archivos de Google» stays too. A second back link at the foot of a long page is a convenience, not chrome.
+- **Tests**: `AreaHeader.test.tsx` (default and given parent, h1/h2, emoji hidden, area buttons, the 900 px rule), `AreaPage.test.tsx`, and a header test in each page's test file (back link name and target, exactly one `h1`): `LinkCarPage`, `VehicleConfigPage` (new file), `PrepareCarPage`, `GoogleFilesPage`, `InstallerFeaturesPage`, `CarDraftsPage`, `CarDiagnosticsPage`, `VaultPage`, `VehiclePage`. `touchTargets.test.ts` now reads `AreaHeader.module.css` (the class moved) and drops the two `.back` classes that were deleted.
+- **Measured** `[measured]` (audit harness, fictional data, 390x844, owner with a connected screen, build of the W7 branch): every page above has exactly one `h1`, a back link 44 px tall at the same position (top 81 px), and no horizontal scroll. At 1280 px an area page hides the link and shows the area buttons as before; a page of its own keeps the link. Page heights are the pages' own (the header is one line taller or shorter than before by a few px).
+- **Not done**: line icons (W6); the vault's wording (W4, #53).
