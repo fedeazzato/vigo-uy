@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { PageHeader, Card, Alert } from '../components/UI'
 import { TurnstileWidget, TURNSTILE_ENABLED } from '../components/TurnstileWidget'
 import { useAuth } from '../context/AuthContext'
+import { errorCode } from '../lib/errorCode'
 import { toFriendlyError } from '../lib/errors'
 import { LOGIN_PASSKEY } from '../lib/credentials'
 import styles from './LoginPage.module.css'
@@ -92,7 +93,11 @@ export default function LoginPage() {
     setPasskeyPending(false)
     // On success, the auth state listener flips `status` to 'signedIn' and
     // the redirect effect above takes over — nothing else to do here.
-    if (error) setError('No se pudo entrar sin código. Probá con el código por email.')
+    if (error) {
+      console.error('[passkey] signInWithPasskey failed', error)
+      // The short code tells the causes apart without the console (issue #43; same code as the card in Cuenta).
+      setError(`No se pudo entrar sin código. Probá con el código por email. (Código: ${errorCode(error)})`)
+    }
   }
 
   async function handleResend() {
@@ -134,8 +139,8 @@ export default function LoginPage() {
               {passkeyPending ? 'Verificando…' : `${LOGIN_PASSKEY.emoji} ${LOGIN_PASSKEY.name}`}
             </button>
             <p className={styles.loginHint}>
-              <GlossaryLink term="entrar-sin-codigo">{LOGIN_PASSKEY.name}</GlossaryLink> usa tu huella, tu cara o el
-              PIN del teléfono, si ya lo activaste en Mi Vigo › Cuenta.
+              <GlossaryLink term="entrar-sin-codigo">{LOGIN_PASSKEY.name}</GlossaryLink> usa tu huella, tu
+              cara o el PIN del teléfono, si ya lo activaste en Mi Vigo › Cuenta.
             </p>
             <p className={styles.divider}>o con tu email</p>
           </>
