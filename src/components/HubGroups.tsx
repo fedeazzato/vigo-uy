@@ -23,12 +23,12 @@ export default function HubAreas({ states }: HubAreasProps) {
       <h2 id="hub-areas" className={styles.hidden}>
         Áreas de Mi Vigo
       </h2>
-      <AreaRow icon="🎛️" title="Controles" state={states.controls} to={CONTROLS_PATH} />
-      <AreaRow icon="📊" title="Datos" state={states.data} to={DATA_PATH} />
-      <AreaRow icon="🧩" title="Pantalla y mejoras" state={states.screen} to={SCREEN_PATH} />
-      <AreaRow icon="👨‍👩‍👧" title="Familia" state={states.family} to={FAMILY_PATH} />
-      <AreaRow icon="🔐" title="Bóveda" state={states.vault} to={VAULT_PATH} />
-      <AreaRow icon="👤" title="Cuenta" state={states.account} to={ACCOUNT_PATH} />
+      <AreaRow icon="sliders" title="Controles" state={states.controls} to={CONTROLS_PATH} />
+      <AreaRow icon="chart" title="Datos" state={states.data} to={DATA_PATH} />
+      <AreaRow icon="screen" title="Pantalla y mejoras" state={states.screen} to={SCREEN_PATH} />
+      <AreaRow icon="community" title="Familia" state={states.family} to={FAMILY_PATH} />
+      <AreaRow icon="lock" title="Bóveda" state={states.vault} to={VAULT_PATH} />
+      <AreaRow icon="user" title="Cuenta" state={states.account} to={ACCOUNT_PATH} />
     </section>
   )
 }

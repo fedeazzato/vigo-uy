@@ -42,7 +42,7 @@ function FeatureCard({ feature }: { feature: InstallerFeature }) {
   )
 }
 
-const TITLE = '🧩 Qué agrega el instalador a tu Vigo'
+const TITLE = 'Qué agrega el instalador a tu Vigo'
 
 export default function InstallerFeaturesPage() {
   const access = useInstallerFeaturesAccess()
@@ -51,7 +51,7 @@ export default function InstallerFeaturesPage() {
   if (access === 'loading') {
     return (
       <div>
-        <AreaHeader backTo={SCREEN_PATH} backLabel="Pantalla y mejoras" title={TITLE} />
+        <AreaHeader backTo={SCREEN_PATH} backLabel="Pantalla y mejoras" icon="plus" title={TITLE} />
         <Skeleton lines={4} />
       </div>
     )
@@ -60,9 +60,9 @@ export default function InstallerFeaturesPage() {
   if (access === 'denied') {
     return (
       <div>
-        <AreaHeader backTo={SCREEN_PATH} backLabel="Pantalla y mejoras" title={TITLE} />
+        <AreaHeader backTo={SCREEN_PATH} backLabel="Pantalla y mejoras" icon="plus" title={TITLE} />
         <Card>
-          <CardTitle icon="⏳">Muy pronto</CardTitle>
+          <CardTitle icon="clock">Muy pronto</CardTitle>
           <p className={styles.benefit}>
             Estamos preparando el instalador de las mejoras de la comunidad. Cuando esté listo, acá vas a ver
             todo lo que le suma a tu Vigo. Las novedades salen en <Link to="/novedades">Novedades</Link>.
@@ -77,6 +77,8 @@ export default function InstallerFeaturesPage() {
       <AreaHeader
         backTo={SCREEN_PATH}
         backLabel="Pantalla y mejoras"
+        icon="plus"
+
         title={TITLE}
         subtitle="Lo que vas a tener en la pantalla después de instalar las mejoras de la comunidad, y dónde encontrarlo en el auto."
       />
@@ -100,7 +102,7 @@ export default function InstallerFeaturesPage() {
         </section>
       ))}
 
-      <SectionDivider label="↩️ Qué no cambia y qué podés deshacer" />
+      <SectionDivider icon="undo" label="Qué no cambia y qué podés deshacer" />
       <Card>
         <ul className={styles.list}>
           <li>
@@ -125,7 +127,7 @@ export default function InstallerFeaturesPage() {
         </ul>
       </Card>
 
-      <SectionDivider label="🧰 Qué necesitás" />
+      <SectionDivider icon="accessories" label="Qué necesitás" />
       <Card>
         <ul className={styles.list}>
           <li>Una computadora con Windows.</li>

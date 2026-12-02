@@ -64,6 +64,12 @@
   color: var(--text-secondary);
 }
 
+/* A line glyph before a field's label (Mi Vigo, #54). */
+.labelGlyph {
+  vertical-align: -3px;
+  margin-right: 6px;
+}
+
 .hint {
   font-size: 12px;
   color: var(--text-secondary);

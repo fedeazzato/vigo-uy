@@ -293,7 +293,7 @@ Order matters where noted. Every item follows the methodology (issue with type a
 
 **W4 [Task, High] Security wording and icons across Cuenta and Bóveda** (F-3): the two credentials get different names, icons and a «no es lo mismo que…» line; vault page layout and flows unchanged; back link consistent. *Acceptance:* no screen uses one icon or one name for both. **Vault care: high.** Copy and icons only, but `VaultPage.test.tsx`, `VaultChecklist.test.tsx` and `LinkCarPage.test.tsx` query these texts, and `specs/secret-vault.md` / `vault-onboarding.md` quote them: update in the same PR; no change to `src/lib/vault/`; re-run the whole vault suite. *Decision:* the new names (§7 (2)).
 
-**W6 [Task, Medium] Line icons instead of emoji in Mi Vigo** (F-11), after the lead's OK on `stock-head-unit-look.md` open question 5. Add glyphs to `Icon.tsx`: `lock`, `key`, `screen`, `sliders`, `chart`, `pin`, `chevron`, `pencil` (drawn in the mock-ups; `check` and `back` optional). `CardTitle` accepts an `IconName`. One concept, one icon. *Risk:* low; update `designTokens`' contrast pairs if a tile background is new.
+**W6 [Task, Medium] Line icons instead of emoji in Mi Vigo** (F-11), after the lead's OK on `stock-head-unit-look.md` open question 5. Add glyphs to `Icon.tsx`: `lock`, `key`, `screen`, `sliders`, `chart`, `pin`, `chevron`, `pencil` (drawn in the mock-ups; `check` and `back` optional). `CardTitle` accepts an `IconName`. One concept, one icon. *Risk:* low; update `designTokens`' contrast pairs if a tile background is new. **Done: §15.**
 
 **W7 [Task, Low] Sub-page chrome**: one `AreaHeader` (back link, title) on `vincular`, `configuracion`, `preparar`, `archivos-google`, `que-agrega`, `borradores`, `diagnosticos`, `boveda` (F-10). Can run with W3a.
 
@@ -435,7 +435,7 @@ The two credentials stopped sharing a name and an icon (F-3). Copy and icons onl
 |---|---|---|
 | What it is | Signs in to the WikiVigo account with the device's fingerprint, face or PIN (Supabase Auth passkey) | Opens the Bóveda with its own fingerprint / face / screen-lock check (WebAuthn PRF key derivation; not a login) |
 | Name | **Entrar sin código**; its list: **Aparatos que entran sin código**; a device without a name shows «Aparato N» | **Llave de la Bóveda**; its card: **Llaves de la Bóveda**; checklist step «1. Llave de la Bóveda» |
-| Icon | 👆 | 🗝️ (the Bóveda itself stays 🔐) |
+| Icon | 👆 (now the `fingerprint` glyph, §15) | 🗝️ (now the `key` glyph; the Bóveda itself was 🔐, now `lock`) |
 | Where | Mi Vigo › Cuenta (two cards), the login page button and hint | Mi Vigo › Bóveda (first card), the checklist after pairing a car |
 | «No es lo mismo que…» | «No es lo mismo que la llave de la Bóveda: esta solo sirve para entrar a tu cuenta y no abre tus secretos.» (the card) | «No es lo mismo que «Entrar sin código» (Mi Vigo › Cuenta): esa solo sirve para entrar a tu cuenta; esta solo abre la Bóveda. Tener una no activa la otra.» (the card and checklist step 1) |
 
@@ -473,3 +473,33 @@ One header for every Mi Vigo page under the hub (F-10). `[code]` on the W7 branc
 - **Measured** `[measured]` (audit harness, fictional data, 390x844, owner with a connected screen, build of the W7 branch): every page above has exactly one `h1`, a back link 44 px tall at the same position (top 81 px), and no horizontal scroll. At 1280 px an area page hides the link and shows the area buttons as before; a page of its own keeps the link. Page heights are the pages' own (the header is one line taller or shorter than before by a few px).
 - **After the merge of W4 (#53) and W3c (#51)**: `AreaHeader`'s area buttons point «Familia» at `/mi-vigo/familia` (no more in-place group); the vault page ends with exactly one header (the `AreaHeader`), and W4's own test of the back link passes against it. The `.back` class W4 added to `VaultPage.module.css` is removed.
 - **Not done**: line icons (W6). (The vault's own messages were done in #66, see §13.)
+
+## 15. W6 as built (issue #54)
+
+Line glyphs instead of emoji in Mi Vigo. **Decision (lead, 2026-12-02, «make all the WikiVigo improvements»):** yes to line icons in Mi Vigo only; this is the OK that `specs/stock-head-unit-look.md` open question 5 asked for (recorded there). The rest of the site (Inicio, Rutas, Costos, Comunidad, the login page, the notifications list...) keeps its emoji: the title components accept both. Every glyph is our own drawing in `Icon.tsx`'s style (24 grid, 2 px round strokes, `currentColor`); nothing is copied from the head unit. No vault flow, RPC, RLS, migration, Edge Function or WebAuthn code changed. `[code]` on the W6 branch.
+
+- **API.** `src/components/iconGlyphs.tsx` holds the registry (`GLYPHS`, `IconName`, `isIconName`); `Icon.tsx` is the component (decorative: `aria-hidden`; with a `label` it becomes `role="img"`; every svg carries `data-icon="<name>"` so tests can say which glyph). `CardTitle icon` takes an `IconName` (any other string is still printed as an emoji, for the pages outside Mi Vigo) and `step={n}` draws a step number in a ring; `PageHeader`, `AreaHeader` and `SectionDivider` take `icon`; `AreaRow` takes an `IconName` and draws a `chevron`; the «‹» of the back link is the `back` glyph. Colour is `--text-secondary` (the car's grey icons); no tile or background was added, so `designTokens.test.ts` has no new pair (text-secondary on surface, surface-secondary and fill-secondary is already checked). Touch targets are unchanged (`AreaRow` 56 px, the back link 44 px).
+- **Glyphs added (26):** `lock key fingerprint screen sliders chart pin chevron back pencil check battery flask guest exit palette plate video download upload save link pulse clock undo refresh`. The eight of the audit's mock-ups are the first eight of the list (`fingerprint` is new: the login passkey needed a glyph that is not the key).
+- **One concept, one glyph:**
+
+| Concept | Glyph | Where |
+|---|---|---|
+| Mi Vigo, the vehicle itself | `car` | page title; «Mi vehículo»; «Modelo»; the owner line in the moderators' diagnostics |
+| The live state of the car | `battery` | «Tu auto ahora» (hub and Controles) |
+| Controles / Datos / Familia / Cuenta | `sliders` / `chart` / `community` / `user` | hub rows; «Datos del auto» also `chart`, «Mi perfil» also `user` |
+| The car's screen | `screen` | «Pantalla y mejoras» row; «Pantalla del auto conectada» |
+| The Bóveda | `lock` | hub row, page title, the checklist's title |
+| The Bóveda key (WebAuthn PRF) | `key` | `VAULT_KEY.icon` |
+| The login passkey | `fingerprint` | `LOGIN_PASSKEY.icon` (the login page keeps `LOGIN_PASSKEY.emoji`) |
+| Privacidad | `shield` | «Privacidad» (it is not the Bóveda) |
+| Where the car is / sending it a destination | `pin` / `route` | one concept each (they shared 📍, with «Ciudad», which is `home`) |
+| Service | `maintenance` | «Próximo service», «¿Vas al service?» |
+| Drafts the car sent | `activity` | «Borradores del auto» (title and card) |
+| Diagnostics, beta, guest mode | `pulse`, `flask`, `guest` | their cards and pages |
+| Steps of «Preparar mi Vigo» and «Archivos de Google» | a number in a ring | `CardTitle step` |
+| Rank of «Tus viajes más largos» | the rank in a ring | replaces 🥇🥈🥉 |
+| An order's state (control remoto) | `clock` `refresh` `info` `success` `warning` `danger` `close` | queued, received, no answer, done, failed, expired, cancelled |
+
+  `credentials.test.ts` keeps the two credentials and the Bóveda on three different glyphs and checks that no source hard-codes the credential glyphs. The two credentials stay different concepts: the key never appears on a login screen, the fingerprint never on the Bóveda.
+- **Left on purpose** `[code]`: (1) the login page's «👆 Entrar sin código» button (outside Mi Vigo; it reads `LOGIN_PASSKEY.emoji`). (2) The notifications list, `FirmwareCard` (Novedades), `TripCard`, `ServiceEntryCard`, `SendToCarButton`, `CommunityCarData` and the rest of the shared components keep their emoji: pages outside Mi Vigo show them. (3) «★» (ratings) and «↗» (external link) on «Mis registros», and the «→» and «✓» of texts: typography, not icons. (3b) The record cards of «Mis registros» (`TripCard`, `ServiceEntryCard`, `ContentReactions`, `FollowButton`) are shared with the community pages and keep their small in-text emoji (the 👍 is a reaction, content); the measured scan of the rendered Mi Vigo pages found only those, plus the © of the map attribution. (4) The 🟠 of the charge popup on the drafts map became a CSS dot in the marker's accent colour.
+- **Tests.** `Icon.test.tsx` (every new glyph renders as a decorative 24-grid line glyph in `currentColor`, the size rule, the `label` case, no two names share a drawing), `UI.test.tsx` (the glyph, step and emoji cases of `CardTitle`, `PageHeader`, `SectionDivider`, `AreaRow`), `miVigoIcons.test.ts` (scans the Mi Vigo sources for any emoji, with the justified allow-list above, and checks that every glyph name they use exists), `credentials.test.ts`, and the page tests that queried the emoji or the «‹» (they query the glyph by `data-icon` and the link by its text).

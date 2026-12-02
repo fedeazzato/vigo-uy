@@ -38,12 +38,12 @@ export default function BestTrips() {
   if (topTrips.length === 0) return null
   return (
     <Card>
-      <CardTitle icon="🏁">Tus viajes más largos</CardTitle>
+      <CardTitle icon="route">Tus viajes más largos</CardTitle>
       <ol className={styles.topTrips}>
         {topTrips.map((trip, i) => (
           <li key={trip.id} className={styles.topTripRow}>
             <span className={styles.topTripMedal} aria-hidden="true">
-              {['🥇', '🥈', '🥉'][i]}
+              {i + 1}
             </span>
             <span className={styles.topTripInfo}>
               <span className={styles.topTripTitle}>{trip.title}</span>

@@ -51,8 +51,38 @@
 }
 
 .cardIcon {
+  display: inline-flex;
   font-size: 18px;
   flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+/* A step number in a ring (CardTitle `step`): the same box as a glyph. */
+.stepNumber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border: 2px solid var(--text-secondary);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-secondary);
+}
+
+/* A line glyph before a page title or a section label (Mi Vigo): the grey of the car's icons. */
+.titleGlyph,
+.dividerGlyph {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+.titleGlyph {
+  vertical-align: -4px;
+  margin-right: 8px;
 }
 
 /* Tips */
@@ -643,10 +673,12 @@
   outline-offset: 2px;
 }
 .areaIcon {
-  font-size: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
   width: 28px;
-  text-align: center;
+  color: var(--text-secondary);
 }
 .areaText {
   display: flex;
@@ -666,7 +698,7 @@
   overflow-wrap: anywhere;
 }
 .areaChevron {
+  display: inline-flex;
   flex-shrink: 0;
-  font-size: 20px;
   color: var(--text-secondary);
 }

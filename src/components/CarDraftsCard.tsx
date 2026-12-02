@@ -27,7 +27,7 @@ export default function CarDraftsCard() {
   if (count === 0 && charges === 0) return null
   return (
     <Card>
-      <CardTitle icon="🚗">Borradores del auto</CardTitle>
+      <CardTitle icon="activity">Borradores del auto</CardTitle>
       <p className={styles.text}>
         {count > 0 &&
           (count === 1

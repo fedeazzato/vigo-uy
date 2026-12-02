@@ -16,7 +16,7 @@ const view = (path = '/mi-vigo/datos') =>
 describe('AreaPage', () => {
   it('has the back link to the hub, the area title and a subtitle', () => {
     view()
-    expect(screen.getByRole('link', { name: '‹ Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
+    expect(screen.getByRole('link', { name: 'Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
     expect(screen.getByRole('heading', { level: 2, name: 'Datos' })).toBeTruthy()
     expect(screen.getByText('Lo que tu auto juntó.')).toBeTruthy()
   })

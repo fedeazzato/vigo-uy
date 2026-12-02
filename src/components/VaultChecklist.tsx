@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Alert } from './UI'
+import { Icon } from './Icon'
 import RecoveryWordsForm from './RecoveryWordsForm'
 import { useAuth } from '../context/AuthContext'
 import { fetchVault, type VaultSnapshot } from '../lib/vault/vaultApi'
@@ -149,7 +150,10 @@ export default function VaultChecklist() {
 
   return (
     <section className={styles.checklist} aria-label="Bóveda: próximos pasos">
-      <h3 className={styles.title}>🔐 Guardá los secretos del auto en tu Bóveda</h3>
+      <h3 className={styles.title}>
+        <Icon name="lock" size={18} className={styles.titleGlyph} />
+        Guardá los secretos del auto en tu Bóveda
+      </h3>
       <p className={styles.hint}>
         Tres pasos opcionales, cifrados de punta a punta: solo se abren con la huella, el rostro o el bloqueo de
         pantalla de tus dispositivos.

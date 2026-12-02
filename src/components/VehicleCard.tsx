@@ -158,7 +158,7 @@ export default function VehicleCard() {
 
   const card = (
     <Card>
-      <CardTitle icon="🚗">Mi vehículo</CardTitle>
+      <CardTitle icon="car">Mi vehículo</CardTitle>
       {error && <Alert type="danger">{error}</Alert>}
       {message && <Alert type="info">{message}</Alert>}
       {!vehicle ? (
@@ -284,7 +284,7 @@ export default function VehicleCard() {
       {card}
       {canLeave && (
         <Card>
-          <CardTitle icon="🚪">Dejar este vehículo</CardTitle>
+          <CardTitle icon="exit">Dejar este vehículo</CardTitle>
           <p className={styles.blockText}>
             Si lo dejás, tus próximos viajes pasan a un vehículo propio y dejás de ver el estado del auto compartido.
             Podés volver a sumarte si quien lo creó te pasa otro código.

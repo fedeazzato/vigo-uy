@@ -9,7 +9,7 @@ const view = (ui: React.ReactElement, path = '/mi-vigo/datos') => render(<Memory
 describe('AreaHeader (specs/my-vigo-ia.md W7)', () => {
   it('is a back link to the hub and an h1 by default, with the subtitle', () => {
     view(<AreaHeader title="Una página" subtitle="Lo que hace." />)
-    expect(screen.getByRole('link', { name: '‹ Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
+    expect(screen.getByRole('link', { name: 'Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
     expect(screen.getByRole('heading', { level: 1, name: 'Una página' })).toBeTruthy()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getByText('Lo que hace.')).toBeTruthy()
@@ -17,14 +17,16 @@ describe('AreaHeader (specs/my-vigo-ia.md W7)', () => {
 
   it('takes the parent the page belongs to', () => {
     view(<AreaHeader title="Una página" backTo="/mi-vigo/pantalla" backLabel="Pantalla y mejoras" />)
-    const link = screen.getByRole('link', { name: '‹ Pantalla y mejoras' })
+    const link = screen.getByRole('link', { name: 'Pantalla y mejoras' })
     expect(link.getAttribute('href')).toBe('/mi-vigo/pantalla')
   })
 
-  it('hides a leading emoji from screen readers, as PageHeader does', () => {
-    view(<AreaHeader title="🔗 Conectar la pantalla" />)
+  it('shows its line glyph before the title, hidden from screen readers, and the back glyph in the link', () => {
+    view(<AreaHeader title="Conectar la pantalla" icon="link" />)
     expect(screen.getByRole('heading', { level: 1, name: 'Conectar la pantalla' })).toBeTruthy()
-    expect(document.querySelector('h1 [aria-hidden="true"]')?.textContent).toContain('🔗')
+    const glyph = document.querySelector('h1 [data-icon="link"]')
+    expect(glyph?.getAttribute('aria-hidden')).toBe('true')
+    expect(document.querySelector('a [data-icon="back"]')?.getAttribute('aria-hidden')).toBe('true')
   })
 
   it('is an h2 under the Mi Vigo title when asked, and has no area buttons unless asked', () => {
@@ -37,11 +39,11 @@ describe('AreaHeader (specs/my-vigo-ia.md W7)', () => {
     view(<AreaHeader title="Datos" as="h2" areas />)
     const nav = screen.getByRole('navigation', { name: 'Áreas de Mi Vigo' })
     expect(nav.querySelector('[aria-current="page"]')?.textContent).toBe('Datos')
-    const back = screen.getByRole('link', { name: '‹ Mi Vigo' })
+    const back = screen.getByRole('link', { name: 'Mi Vigo' })
     expect(back.className).toContain('backHiddenWide')
     // a page without the buttons keeps its back link on every width
     view(<AreaHeader title="Otra" />)
-    expect(screen.getAllByRole('link', { name: '‹ Mi Vigo' })[1].className).not.toContain('backHiddenWide')
+    expect(screen.getAllByRole('link', { name: 'Mi Vigo' })[1].className).not.toContain('backHiddenWide')
   })
 
   // jsdom has no layout: this reads the style sheet. The back link is composed from the touch helper, whose own display rule beats a

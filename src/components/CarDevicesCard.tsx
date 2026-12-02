@@ -46,7 +46,7 @@ export default function CarDevicesCard() {
 
   return (
     <Card>
-      <CardTitle icon="📲">Pantalla del auto conectada</CardTitle>
+      <CardTitle icon="screen">Pantalla del auto conectada</CardTitle>
       {error && <Alert type="danger">{error}</Alert>}
       {message && <Alert type="info">{message}</Alert>}
       {devices === null ? (

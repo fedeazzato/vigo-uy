@@ -33,7 +33,7 @@ export default function CuentaPage() {
       <PasskeyCard />
       <LoginPasskeysCard />
       <Card>
-        <CardTitle icon="🔔">Notificaciones</CardTitle>
+        <CardTitle icon="bell">Notificaciones</CardTitle>
         <p className={styles.text}>Los avisos de tu auto y de lo que seguís en la comunidad.</p>
         <Link to="/notificaciones" className={styles.link}>
           Ver mis notificaciones

@@ -100,13 +100,15 @@ export default function VehicleConfigPage() {
       <AreaHeader
         backTo={SCREEN_PATH}
         backLabel="Pantalla y mejoras"
-        title="🧬 Configuración del auto"
+        icon="spec"
+
+        title="Configuración del auto"
         subtitle="Los ajustes de fábrica de tu auto, para comparar antes y después del taller. Solo los ves vos."
       />
       {error && <Alert type="danger">{error}</Alert>}
       {message && <Alert type="info">{message}</Alert>}
       <Card>
-        <CardTitle icon="📄">Subir el archivo del instalador</CardTitle>
+        <CardTitle icon="upload">Subir el archivo del instalador</CardTitle>
         <p className={formStyles.hint}>
           El instalador guarda «configuracion_del_auto.txt» en Documentos › VigoInstaller, en la carpeta de
           cada vez que lo usás (Instalar, Antes del service, Después del service).
@@ -122,7 +124,7 @@ export default function VehicleConfigPage() {
       {rows === null && <Alert type="info">Esto todavía no está disponible. Probá más tarde.</Alert>}
       {rows && rows.length > 0 && (
         <Card>
-          <CardTitle icon="🗂️">Copias guardadas</CardTitle>
+          <CardTitle icon="save">Copias guardadas</CardTitle>
           <ul>
             {rows.map((r) => (
               <li key={r.id}>
@@ -138,7 +140,7 @@ export default function VehicleConfigPage() {
       )}
       {rows && rows.length >= 2 && (
         <Card>
-          <CardTitle icon="🔍">Comparar</CardTitle>
+          <CardTitle icon="search">Comparar</CardTitle>
           <div className={formStyles.form}>
             <SnapshotSelect label="Antes" value={a} rows={rows} onChange={setA} />
             <SnapshotSelect label="Después" value={b} rows={rows} onChange={setB} />

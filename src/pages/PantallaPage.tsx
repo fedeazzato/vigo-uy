@@ -20,7 +20,7 @@ export default function PantallaPage() {
       <CarDevicesCard />
       <OwnFirmwareLine />
       <Card>
-        <CardTitle icon="🛠️">Mejoras de la comunidad</CardTitle>
+        <CardTitle icon="community">Mejoras de la comunidad</CardTitle>
         <p className={styles.text}>
           Sumale a tu Vigo las aplicaciones de la comunidad: el modo invitado para el lavadero o el estacionamiento, Waze
           en la pantalla, Android Auto sin cable, un copiloto que te entiende en español, un Centro de Energía inteligente
@@ -44,7 +44,7 @@ export default function PantallaPage() {
       {/* "Probar versiones beta" (specs/car-updates.md "Pedir beta"): creator / control with a connected screen only. */}
       <CarBetaCard />
       <Card>
-        <CardTitle icon="🧰">¿Vas al service?</CardTitle>
+        <CardTitle icon="maintenance">¿Vas al service?</CardTitle>
         <ol className={styles.steps}>
           <li>Antes de ir: en el instalador tocá «Antes del service».</li>
           <li>Al volver: tocá «Después del service» y vuelven las mejoras y tus ajustes.</li>

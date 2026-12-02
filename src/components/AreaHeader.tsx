@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
-import { LEADING_EMOJI } from './UI'
+import { Icon } from './Icon'
+import type { IconName } from './Icon'
 import { ACCOUNT_PATH, CONTROLS_PATH, DATA_PATH, FAMILY_PATH, SCREEN_PATH, VAULT_PATH } from '../lib/hubSummary'
 import styles from './AreaHeader.module.css'
 
@@ -24,6 +25,8 @@ const AREAS: AreaLink[] = [
 
 interface AreaHeaderProps {
   title: string
+  /** The page's one line glyph, before the title (W6, #54). */
+  icon?: IconName
   subtitle?: ReactNode
   /** Where the back link goes (the hub unless the page belongs to an area) and how it reads after the «‹». */
   backTo?: string
@@ -40,6 +43,7 @@ interface AreaHeaderProps {
 // push navigation (never `PageTabs`, which replaces), so the browser's Back button returns to where the owner came from.
 export default function AreaHeader({
   title,
+  icon,
   subtitle,
   backTo = HUB_PATH,
   backLabel = 'Mi Vigo',
@@ -47,12 +51,11 @@ export default function AreaHeader({
   areas = false,
 }: AreaHeaderProps) {
   const { pathname } = useLocation()
-  // A decorative leading emoji ("🔗 Conectar la pantalla") is hidden from screen readers, like PageHeader does.
-  const match = LEADING_EMOJI.exec(title)
   return (
     <header className={styles.header}>
       <Link to={backTo} className={`${styles.back} ${areas ? styles.backHiddenWide : ''}`}>
-        ‹ {backLabel}
+        <Icon name="back" size={16} className={styles.backGlyph} />
+        {backLabel}
       </Link>
       {areas && (
         <nav aria-label="Áreas de Mi Vigo" className={styles.areas}>
@@ -73,14 +76,8 @@ export default function AreaHeader({
         </nav>
       )}
       <Heading className={styles.title}>
-        {match ? (
-          <>
-            <span aria-hidden="true">{match[1]} </span>
-            {title.slice(match[0].length)}
-          </>
-        ) : (
-          title
-        )}
+        {icon && <Icon name={icon} size={20} className={styles.titleGlyph} />}
+        {title}
       </Heading>
       {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
     </header>

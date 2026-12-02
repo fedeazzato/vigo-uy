@@ -44,7 +44,7 @@ export default function CarBetaCard() {
 
   return (
     <Card>
-      <CardTitle icon="🧪">Probar versiones beta</CardTitle>
+      <CardTitle icon="flask">Probar versiones beta</CardTitle>
       <p className={styles.text}>{BETA_EXPLAINER}</p>
       {error && <Alert type="danger">{error}</Alert>}
       {mode === 'beta' && (

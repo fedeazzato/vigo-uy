@@ -26,7 +26,7 @@ export default function CarNowSummary() {
 
   return (
     <Card>
-      <CardTitle icon="🔋">Tu auto ahora</CardTitle>
+      <CardTitle icon="battery">Tu auto ahora</CardTitle>
       <p className={styles.connection}>
         <span className={`${styles.dot} ${online ? styles.dotOn : ''}`} aria-hidden="true" />
         {connectionLabel(lastSeenAt, now)} <SourceChip source="car" />

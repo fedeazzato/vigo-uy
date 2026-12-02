@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import AreaHeader from '../components/AreaHeader'
+import { Icon } from '../components/Icon'
 import { SCREEN_PATH } from '../lib/hubSummary'
 import { Card, CardTitle, Alert, Badge, Skeleton } from '../components/UI'
 import {
@@ -132,7 +133,9 @@ export default function CarDiagnosticsPage() {
       <AreaHeader
         backTo={SCREEN_PATH}
         backLabel="Pantalla y mejoras"
-        title="🩺 Diagnósticos del auto"
+        icon="pulse"
+
+        title="Diagnósticos del auto"
         subtitle="Lo que mandaste desde el auto para que te ayudemos con un problema. Lo ven tu familia y los moderadores."
       />
       {error && <Alert type="danger">{error}</Alert>}
@@ -171,10 +174,15 @@ export default function CarDiagnosticsPage() {
         const crashes = apps.reduce((n, a) => n + a.crashes, 0)
         return (
           <Card key={row.id}>
-            <CardTitle icon="🩺">
+            <CardTitle icon="pulse">
               {when(row.created_at)} · código {reportCode(row.id)}
             </CardTitle>
-            {showOwner && <p className={styles.owner}>🚗 {ownerOf(row)}</p>}
+            {showOwner && (
+              <p className={styles.owner}>
+                <Icon name="car" size={14} className={styles.ownerGlyph} />
+                {ownerOf(row)}
+              </p>
+            )}
             <div className={styles.badges}>
               {!row.complete && (
                 <Badge color="gray">

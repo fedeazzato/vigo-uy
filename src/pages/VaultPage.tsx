@@ -361,7 +361,7 @@ function DashcamCard({ shared }: { shared: Shared }) {
 
   return (
     <Card>
-      <CardTitle icon="📹">Claves de la dashcam</CardTitle>
+      <CardTitle icon="video">Claves de la dashcam</CardTitle>
       <p className={styles.text}>
         Cada clave abre las grabaciones hechas con ella, y guardar otra no borra las anteriores. Una clave son 24
         palabras: guardala, porque si el auto vuelve a fábrica hace falta para abrir las grabaciones anteriores. Por
@@ -547,7 +547,7 @@ function InboxCard({ shared }: { shared: Shared }) {
 
   return (
     <Card>
-      <CardTitle icon="📥">Recibir la frase desde el auto</CardTitle>
+      <CardTitle icon="download">Recibir la frase desde el auto</CardTitle>
       <p className={styles.text}>
         Así el auto envía la frase de la dashcam directo a tu bóveda, sin escribir nada. Viaja cifrada: WikiVigo
         no puede leerla. Lo que llega se guarda junto a las claves que ya tenés: ninguna se reemplaza.
@@ -710,7 +710,7 @@ function PassphraseCard({ shared }: { shared: Shared }) {
 
   return (
     <Card>
-      <CardTitle icon="💾">Clave de respaldo de ajustes</CardTitle>
+      <CardTitle icon="save">Clave de respaldo de ajustes</CardTitle>
       <p className={styles.text}>
         La clave que pide <code>backup_car.ps1</code> en la notebook para cifrar la parte secreta del respaldo
         de ajustes del auto (y para abrirla con <code>-Diff</code> o <code>-Restore</code>). Anotala también
@@ -882,7 +882,9 @@ export default function VaultPage() {
   return (
     <div>
       <AreaHeader
-        title="🔐 Bóveda"
+        icon="lock"
+
+        title="Bóveda"
         subtitle="Secretos del auto cifrados de punta a punta: solo se abren con la huella, el rostro o el bloqueo de pantalla de tus dispositivos. WikiVigo guarda únicamente datos cifrados."
       />
 

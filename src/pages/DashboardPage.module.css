@@ -127,3 +127,8 @@
     grid-template-columns: 1fr;
   }
 }
+
+.addLinkGlyph {
+  vertical-align: -3px;
+  margin-right: 4px;
+}

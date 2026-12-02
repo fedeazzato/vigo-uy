@@ -36,7 +36,7 @@ beforeEach(() => {
 describe('CuentaPage', () => {
   it('is an area page: «‹ Mi Vigo», the title «Cuenta» (current in the area buttons) and the cards under it', () => {
     view()
-    expect(screen.getByRole('link', { name: '‹ Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
+    expect(screen.getByRole('link', { name: 'Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
     expect(screen.getByRole('heading', { level: 2, name: 'Cuenta' })).toBeTruthy()
     const nav = screen.getByRole('navigation', { name: 'Áreas de Mi Vigo' })
     expect(within(nav).getByRole('link', { name: 'Cuenta' }).getAttribute('aria-current')).toBe('page')

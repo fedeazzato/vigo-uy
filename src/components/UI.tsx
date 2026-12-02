@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router'
 import styles from './UI.module.css'
 import { HeadingLevelContext, useCardHeading, type HeadingNumber } from './headingLevel'
 import { Icon } from './Icon'
+import { isIconName } from './iconGlyphs'
 import type { IconName } from './Icon'
 import type { TipItem, StatItem, BadgeColor } from '../types'
 
@@ -11,6 +12,8 @@ interface PageHeaderProps {
   subtitle?: ReactNode
   /** h2 when the page sits under a parent page title (tabbed pages). */
   as?: 'h1' | 'h2'
+  /** A line glyph before the title (Mi Vigo, #54); the other pages still start their title with an emoji. */
+  icon?: IconName
 }
 
 // Page titles start with a decorative emoji ("🚗 Mi Vigo"). Split it out so
@@ -18,12 +21,17 @@ interface PageHeaderProps {
 // VS16 (️) and ZWJ (‍) keep multi-codepoint emoji sequences together.
 export const LEADING_EMOJI = /^(\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*)\s+/u
 
-export function PageHeader({ title, subtitle, as: Heading = 'h1' }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, as: Heading = 'h1', icon }: PageHeaderProps) {
   const match = LEADING_EMOJI.exec(title)
   return (
     <div className={styles.pageHeader}>
       <Heading className={styles.pageTitle}>
-        {match ? (
+        {icon ? (
+          <>
+            <Icon name={icon} size={22} className={styles.titleGlyph} />
+            {title}
+          </>
+        ) : match ? (
           <>
             <span aria-hidden="true">{match[1]} </span>
             {title.slice(match[0].length)}
@@ -52,18 +60,27 @@ export function HeadingLevel({ level, children }: { level: HeadingNumber; childr
 }
 
 interface CardTitleProps {
-  icon?: string
+  /** A line glyph of `Icon.tsx`. Any other string is an emoji, which only the pages outside Mi Vigo still pass (#54). */
+  icon?: IconName | (string & {})
+  /** A step number shown in a small ring instead of a glyph; the title text is unchanged. */
+  step?: number
   children: ReactNode
 }
 
-export function CardTitle({ icon, children }: CardTitleProps) {
+export function CardTitle({ icon, step, children }: CardTitleProps) {
   const Tag = useCardHeading()
   return (
     <Tag className={styles.cardTitle}>
-      {icon && (
-        <span className={styles.cardIcon} aria-hidden="true">
-          {icon}
+      {step != null ? (
+        <span className={styles.stepNumber} aria-hidden="true">
+          {step}
         </span>
+      ) : (
+        icon && (
+          <span className={styles.cardIcon} aria-hidden="true">
+            {isIconName(icon) ? <Icon name={icon} size={20} /> : icon}
+          </span>
+        )
       )}
       <span>{children}</span>
     </Tag>
@@ -393,12 +410,15 @@ export function Segmented<T extends string>({
 
 interface SectionDividerProps {
   label: string
+  /** A line glyph before the label (Mi Vigo, #54). */
+  icon?: IconName
 }
 
 // A page section header: an h2 (the page title is the h1). Cards under it use <HeadingLevel level={3}>.
-export function SectionDivider({ label }: SectionDividerProps) {
+export function SectionDivider({ label, icon }: SectionDividerProps) {
   return (
     <h2 className={styles.divider}>
+      {icon && <Icon name={icon} size={18} className={styles.dividerGlyph} />}
       <span>{label}</span>
     </h2>
   )
@@ -485,8 +505,8 @@ export function PageTabs({ label, tabs }: PageTabsProps) {
 }
 
 interface AreaRowProps {
-  /** The area's one icon (an emoji for now; line icons are a later item). */
-  icon: string
+  /** The area's one line glyph. */
+  icon: IconName
   title: string
   /** One line that says how things are in the area. */
   state: string
@@ -500,14 +520,14 @@ export function AreaRow({ icon, title, state, to }: AreaRowProps) {
   return (
     <Link to={to} className={styles.areaRow}>
       <span className={styles.areaIcon} aria-hidden="true">
-        {icon}
+        <Icon name={icon} size={22} />
       </span>
       <span className={styles.areaText}>
         <span className={styles.areaTitle}>{title}</span>
         <span className={styles.areaState}>{state}</span>
       </span>
       <span className={styles.areaChevron} aria-hidden="true">
-        ›
+        <Icon name="chevron" size={20} />
       </span>
     </Link>
   )

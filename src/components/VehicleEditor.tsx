@@ -34,7 +34,7 @@ export default function VehicleEditor({ carModel = null, hasCar = false, signedI
     <>
       <div className={styles.pickersRow}>
         <Card>
-          <CardTitle icon="⚙️">Modelo</CardTitle>
+          <CardTitle icon="car">Modelo</CardTitle>
           <p className={styles.source}>
             <SourceChip source={modelSource} />
             {cmp.kind === 'agree' && <span>Coincide con lo que cargaste.</span>}
@@ -69,7 +69,7 @@ export default function VehicleEditor({ carModel = null, hasCar = false, signedI
 
         <Card>
           <CarPreview color={color} />
-          <CardTitle icon="🎨">Color</CardTitle>
+          <CardTitle icon="palette">Color</CardTitle>
           <p className={styles.source}>
             <SourceChip source="user" />
           </p>
