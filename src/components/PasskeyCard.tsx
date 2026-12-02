@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Card, CardTitle } from './UI'
 import { useAuth } from '../context/AuthContext'
-import { errorCode } from '../lib/errorCode'
+import { errorCode, isAlreadyRegistered } from '../lib/errorCode'
 import styles from './accountCards.module.css'
 
 // "Acceso rápido" (passkey), moved from Mis registros to Mi Vigo › Tu cuenta (owner decision 2026-11-24, proposal 10). Once the
@@ -38,6 +38,11 @@ export default function PasskeyCard() {
     const { error } = await registerPasskey()
     setRegistering(false)
     if (error) console.error('[passkey] registerPasskey failed', error)
+    if (error && isAlreadyRegistered(error)) {
+      setMessage('Este dispositivo ya tiene una llave de acceso para tu cuenta. La próxima vez entrá con ella, sin código.')
+      writeDismissed()
+      return
+    }
     setMessage(
       error
         ? `No pudimos crear la llave de acceso. Probá de nuevo; mientras tanto, entrás con el código por email. (Código: ${errorCode(error)})`
