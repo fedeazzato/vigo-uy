@@ -1,21 +1,22 @@
-// The two area pages of W3a (specs/my-vigo-ia.md): Controles and Datos hold the cards that moved from «Mi auto».
+// The area pages of W3a and W3b (specs/my-vigo-ia.md): Controles, Datos and Pantalla y mejoras hold the cards that moved from «Mi auto».
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import ControlesPage from './ControlesPage'
 import DatosPage from './DatosPage'
+import PantallaPage from './PantallaPage'
 import { CarLinkProvider } from '../context/CarLinkContext'
 import * as carData from '../lib/carData'
 
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({
     user: { id: 'u1', email: 'ana@example.com' },
-    profile: { id: 'u1', display_name: 'Ana', city: null, is_moderator: false, banned_at: null },
+    profile: { id: 'u1', display_name: 'Ana', city: null, is_moderator: car.moderator, banned_at: null },
     status: 'signedIn',
   }),
 }))
 
-const car = vi.hoisted(() => ({ hasCar: true, withData: false }))
+const car = vi.hoisted(() => ({ hasCar: true, withData: false, moderator: false, diagnostics: 0 }))
 vi.mock('../lib/carLink', async (importOriginal) => {
   const fixtures = await import('../test/carLinkFixtures')
   return {
@@ -50,6 +51,10 @@ vi.mock('../lib/serviceReminder', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/serviceReminder')>()),
   fetchServiceEntries: () => Promise.resolve([]),
 }))
+vi.mock('../lib/carDiagnostics', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/carDiagnostics')>()),
+  fetchDiagnostics: () => Promise.resolve(Array.from({ length: car.diagnostics }, (_, i) => ({ id: `d${i}` }))),
+}))
 vi.mock('../lib/carData', async (orig) => ({
   ...(await orig<typeof import('../lib/carData')>()),
   fetchMyCarData: vi.fn(),
@@ -60,6 +65,8 @@ const empty = { sharing: null, odometer: [], battery: [], drives: [], faults: []
 
 beforeEach(() => {
   car.hasCar = true
+  car.moderator = false
+  car.diagnostics = 0
   vi.mocked(carData.fetchMyCarData).mockResolvedValue(empty)
 })
 
@@ -120,5 +127,56 @@ describe('Datos', () => {
     view(<DatosPage />)
     expect(await screen.findByText(/Cuando conectes la pantalla de tu auto/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Volver a Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
+  })
+})
+
+describe('Pantalla y mejoras (W3b)', () => {
+  it('has what «Configuración y service» held, in the same order, under the area title', async () => {
+    view(<PantallaPage />)
+    expect(screen.getByRole('heading', { level: 2, name: 'Pantalla y mejoras' })).toBeTruthy()
+    const names = [/Pantalla del auto conectada/, /Mejoras de la comunidad/, /¿Vas al service?/]
+    const headings = await Promise.all(names.map((n) => screen.findByRole('heading', { level: 3, name: n })))
+    headings.slice(1).forEach((h, i) => expect(headings[i].compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy())
+    // the software row, once the car reported its version
+    expect(await screen.findByText('Software de tu auto')).toBeTruthy()
+    expect(screen.getByText(/Pantalla DFRD_TEST/)).toBeTruthy()
+    // the links of the cards are the same as before
+    expect(screen.getByRole('link', { name: 'Preparar mi Vigo' }).getAttribute('href')).toBe('/mi-vigo/preparar')
+    expect(screen.getByRole('link', { name: 'Novedades de las mejoras' }).getAttribute('href')).toBe('/novedades')
+    expect(screen.getByRole('link', { name: 'Ver qué cambió en el auto' }).getAttribute('href')).toBe('/mi-vigo/configuracion')
+  })
+
+  it('the connected screen card still links the pairing route as it was (the car prints its QR)', async () => {
+    car.hasCar = false
+    view(<PantallaPage />)
+    expect(await screen.findByRole('heading', { name: /Pantalla del auto conectada/ })).toBeTruthy()
+    expect(await screen.findByText(/Todavía no conectaste la pantalla de tu Vigo/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Conectar/ }).getAttribute('href')).toBe('/mi-vigo/vincular')
+  })
+
+  it('hides «Qué agrega el instalador» from anyone who is not a moderator or a beta tester, and shows it to a moderator', async () => {
+    const { unmount } = view(<PantallaPage />)
+    await screen.findByRole('heading', { name: /Mejoras de la comunidad/ })
+    expect(screen.queryByRole('link', { name: 'Qué agrega el instalador' })).toBeNull()
+    unmount()
+    car.moderator = true
+    view(<PantallaPage />)
+    expect((await screen.findByRole('link', { name: 'Qué agrega el instalador' })).getAttribute('href')).toBe(
+      '/mi-vigo/preparar/que-agrega'
+    )
+  })
+
+  it('folds the diagnostics under «Más detalles (para curiosos)», and shows nothing while there are none', async () => {
+    const { container, unmount } = view(<PantallaPage />)
+    await screen.findByRole('heading', { name: /¿Vas al service?/ })
+    expect(container.textContent).not.toMatch(/Más detalles/)
+    unmount()
+    car.diagnostics = 2
+    const second = view(<PantallaPage />)
+    const summary = await second.findByText('Más detalles (para curiosos)')
+    const details = summary.closest('details')!
+    expect(details.open).toBe(false)
+    expect(details.textContent).toMatch(/Hay 2 diagnósticos enviados/)
+    expect(screen.getByRole('link', { name: 'Ver diagnósticos', hidden: true }).getAttribute('href')).toBe('/mi-vigo/diagnosticos')
   })
 })

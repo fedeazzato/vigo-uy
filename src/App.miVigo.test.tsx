@@ -61,6 +61,17 @@ describe('Mi Vigo routes', () => {
     expect(screen.getByRole('link', { name: 'Mi auto' }).getAttribute('aria-current')).toBe('page')
   })
 
+  it('/mi-vigo/pantalla is an area page of its own, and needs a session like the others', async () => {
+    const { unmount } = render(at('/mi-vigo/pantalla'))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Pantalla y mejoras' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: '‹ Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
+    expect(screen.getByRole('link', { name: 'Mi auto' }).getAttribute('aria-current')).toBe('page')
+    unmount()
+    auth.current = { user: null, profile: null, status: 'signedOut' }
+    render(at('/mi-vigo/pantalla'))
+    expect(await screen.findByText(/login desde "\/mi-vigo\/pantalla"/)).toBeTruthy()
+  })
+
   it('/mi-vigo/controles and /mi-vigo/datos are area pages; «Mi auto» stays the current tab', async () => {
     const { unmount } = render(at('/mi-vigo/controles'))
     expect(await screen.findByRole('heading', { level: 2, name: 'Controles' })).toBeTruthy()
