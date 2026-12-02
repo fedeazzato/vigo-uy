@@ -17,6 +17,8 @@ export const LOGIN_PASSKEY = {
 export const VAULT_KEY = {
   /** The name of one credential, as a step or in a sentence. */
   name: 'Llave de la Bóveda',
+  /** The same name inside a sentence («una …», «la …»), for the vault's own messages. */
+  nameInSentence: 'llave de la Bóveda',
   /** The card of the Bóveda page that lists them. */
   listTitle: 'Llaves de la Bóveda',
   icon: '🗝️',

@@ -26,11 +26,11 @@ describe('credentials', () => {
     expect(VAULT_KEY.notTheSame).toContain(`«${LOGIN_PASSKEY.name}»`)
   })
 
-  it('the old shared name «llave de acceso» is on no card, button or page text of the login or the Bóveda', () => {
+  it('the old shared name «llave de acceso» is on no card, button, page text or Bóveda message of the login or the Bóveda', () => {
     expect(FILES.length).toBeGreaterThan(100) // the glob found the sources
-    // Left on purpose: src/lib/vault/ (error messages of the Bóveda, outside the copy-only scope of W4: only its screens' own
-    // copy changed, specs/my-vigo-ia.md «W4 as built») and the Google/Waze step of «Preparar el auto» (Google's own passkey).
-    const left = (path: string) => path.includes('/vault/') || path.endsWith('/PrepareCarPage.tsx')
+    // Left on purpose: the Google/Waze step of «Preparar el auto» (Google's own passkey, a third credential). The Bóveda's own
+    // error messages (src/lib/vault/) are covered too (#66).
+    const left = (path: string) => path.endsWith('/PrepareCarPage.tsx')
     const offenders = FILES.filter(([path]) => !left(path))
       .filter(([, text]) => /llaves? de acceso|Acceso rápido/i.test(text))
       .map(([path]) => path)
