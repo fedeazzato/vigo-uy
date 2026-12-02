@@ -11,6 +11,7 @@ export const DRAFTS_PATH = '/mi-vigo/borradores'
 export const CONTROLS_PATH = '/mi-vigo/controles'
 export const DATA_PATH = '/mi-vigo/datos'
 export const SCREEN_PATH = '/mi-vigo/pantalla'
+export const FAMILY_PATH = '/mi-vigo/familia'
 export const ACCOUNT_PATH = '/mi-vigo/cuenta'
 
 // Default display names assigned by handle_new_user (migration 0018) look like «Miembro 1234».
@@ -18,9 +19,6 @@ const PLACEHOLDER_NAME = /^Miembro \d{4}$/
 export function isPlaceholderName(displayName: string | null | undefined): boolean {
   return displayName != null && PLACEHOLDER_NAME.test(displayName)
 }
-
-/** The areas of Mi Vigo that have no page yet (W3c): until then the hub opens them in place. */
-export type HubGroupId = 'family'
 
 type CountResult = PromiseLike<{ count: number | null; error: unknown }>
 
@@ -44,6 +42,11 @@ export async function fetchPendingDraftCount(): Promise<number | null> {
   return (trips ?? 0) + (charges ?? 0)
 }
 
+/** How many people share the caller's vehicle (RLS returns exactly its member rows); null when unknown. Only the number. */
+export async function fetchMemberCount(): Promise<number | null> {
+  return count(() => supabase!.from('vehicle_members').select('user_id', { count: 'exact', head: true }))
+}
+
 /**
  * How many passkeys unlock the account's vault (0 = not activated); null when unknown. Only the number: no column of the
  * vault is read (the ciphertext, the salts and the wrapped keys stay on the Bóveda page).
@@ -55,9 +58,8 @@ export async function fetchVaultKeyCount(): Promise<number | null> {
 export interface HubTodoItem {
   id: string
   text: string
-  /** A route, or the area of the hub to open in place. */
-  to?: string
-  open?: HubGroupId
+  /** The route where it is done. */
+  to: string
 }
 
 export interface HubTodoInput {
@@ -108,7 +110,17 @@ export function screenState(hasCar: boolean | null, software: string | null): st
   return software ?? 'Pantalla, mejoras y service'
 }
 
-export function familyState(role: CarRole | null): string {
+const FAMILY_ROLE_WORDS: Record<CarRole, string> = {
+  owner: 'creador',
+  control: 'con control',
+  view: 'solo ver',
+}
+
+/** «2 integrantes · vos: creador»; without the count (not read yet, or the read failed) only what the role allows. */
+export function familyState(role: CarRole | null, members: number | null = null): string {
+  if (members != null && members > 0 && role) {
+    return `${members} ${members === 1 ? 'integrante' : 'integrantes'} · vos: ${FAMILY_ROLE_WORDS[role]}`
+  }
   switch (role) {
     case 'owner':
       return 'Vos creaste este grupo'

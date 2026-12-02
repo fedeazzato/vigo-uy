@@ -24,11 +24,13 @@ const reads = vi.hoisted(() => ({ devices: 0, status: 0, role: 0, beta: 0 }))
 interface Counts {
   drafts: number | null
   vaultKeys: number | null
+  members: number | null
   drafted: number
   vaulted: number
+  membered: number
   entries: number
 }
-const counts = vi.hoisted((): Counts => ({ drafts: 0, vaultKeys: 2, drafted: 0, vaulted: 0, entries: 0 }))
+const counts = vi.hoisted((): Counts => ({ drafts: 0, vaultKeys: 2, members: 2, drafted: 0, vaulted: 0, membered: 0, entries: 0 }))
 vi.mock('../lib/carLink', async (importOriginal) => {
   const fixtures = await import('../test/carLinkFixtures')
   return {
@@ -88,6 +90,10 @@ vi.mock('../lib/hubSummary', async (importOriginal) => ({
     counts.vaulted++
     return Promise.resolve(counts.vaultKeys)
   },
+  fetchMemberCount: () => {
+    counts.membered++
+    return Promise.resolve(counts.members)
+  },
 }))
 vi.mock('../lib/serviceReminder', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/serviceReminder')>()),
@@ -119,7 +125,8 @@ beforeEach(() => {
   car.role = 'owner'
   counts.drafts = 0
   counts.vaultKeys = 2
-  counts.drafted = counts.vaulted = counts.entries = 0
+  counts.members = 2
+  counts.drafted = counts.vaulted = counts.membered = counts.entries = 0
   reads.devices = reads.status = reads.role = reads.beta = 0
   signOut.mockReset()
   localStorage.clear()
@@ -157,16 +164,15 @@ function renderSignedIn(displayName: string, over: Partial<Profile> = {}, entry?
   return render(page(entry))
 }
 
-// A row of the areas list (the compact status also links to Controles, so the class tells them apart).
+// A row of the areas list (the compact status also links to Controles, so the class tells them apart). Every row is a link.
 const row = (name: string) => {
-  const role = ['Bóveda', 'Controles', 'Datos', 'Pantalla y mejoras', 'Cuenta'].includes(name) ? 'link' : 'button'
-  const found = screen.getAllByRole(role, { name: new RegExp(`^${name}`) }).filter((el) => el.className.includes('areaRow'))
+  const found = screen.getAllByRole('link', { name: new RegExp(`^${name}`) }).filter((el) => el.className.includes('areaRow'))
   expect(found).toHaveLength(1)
   return found[0]
 }
 
 describe('MyVigoHub rows (specs/my-vigo-ia.md W3a)', () => {
-  it('has the six areas, in order, each with a one-line state; Controles, Datos, Pantalla y mejoras, Bóveda and Cuenta go to their pages', async () => {
+  it('has the six areas, in order, each with a one-line state; every row is a link to its page', async () => {
     car.hasCar = true
     car.withStatus = true
     const { container } = renderSignedIn('Ana', { city: 'Salto' })
@@ -178,13 +184,14 @@ describe('MyVigoHub rows (specs/my-vigo-ia.md W3a)', () => {
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)
     expect(row('Controles').getAttribute('href')).toBe('/mi-vigo/controles')
     expect(row('Datos').getAttribute('href')).toBe('/mi-vigo/datos')
+    expect(row('Familia').getAttribute('href')).toBe('/mi-vigo/familia')
     expect(row('Pantalla y mejoras').getAttribute('href')).toBe('/mi-vigo/pantalla')
     expect(row('Bóveda').getAttribute('href')).toBe('/mi-vigo/boveda')
     expect(row('Cuenta').getAttribute('href')).toBe('/mi-vigo/cuenta')
     // the states: from what the page already knows
     await waitFor(() => expect(row('Bóveda').textContent).toMatch(/Activada · 2 llaves/))
     expect(row('Cuenta').textContent).toMatch(/Ana · Salto/)
-    expect(row('Familia').textContent).toMatch(/Vos creaste este grupo/)
+    await waitFor(() => expect(row('Familia').textContent).toMatch(/2 integrantes · vos: creador/))
     await waitFor(() => expect(row('Pantalla y mejoras').textContent).toMatch(/Pantalla DFRD_TEST/))
   })
 
@@ -209,22 +216,29 @@ describe('MyVigoHub rows (specs/my-vigo-ia.md W3a)', () => {
   })
 })
 
-describe('MyVigoHub areas that still open in place (W3c moves it)', () => {
+describe('MyVigoHub rows that are pages of their own (W3b, W3c, W3d)', () => {
   it('«Pantalla y mejoras» is a page of its own (W3b): the row links to it and none of its cards is on the hub', async () => {
     car.hasCar = true
     const { container } = renderSignedIn('Ana')
     expect(row('Pantalla y mejoras').getAttribute('href')).toBe('/mi-vigo/pantalla')
-    expect(row('Pantalla y mejoras').getAttribute('aria-expanded')).toBeNull()
     await waitFor(() => expect(row('Pantalla y mejoras').textContent).not.toMatch(/Sin pantalla/))
     for (const gone of [/Mejoras de la comunidad/, /¿Vas al service?/, /Probar versiones beta/, /Preparar mi Vigo/]) {
       expect(container.textContent).not.toMatch(gone)
     }
   })
 
-  it('«Familia» opens the members card', async () => {
+  it('«Familia» is a page of its own: no member card on the hub, and the row says the people and the role', async () => {
+    counts.members = 1
     renderSignedIn('Ana')
-    fireEvent.click(row('Familia'))
-    expect(await screen.findByRole('heading', { name: /Mi vehículo/ })).toBeTruthy()
+    await waitFor(() => expect(row('Familia').textContent).toMatch(/1 integrante · vos: creador/))
+    expect(screen.queryByRole('heading', { name: /Mi vehículo/ })).toBeNull()
+  })
+
+  it('«Familia» keeps the role-only line when the members cannot be counted', async () => {
+    counts.members = null
+    renderSignedIn('Ana')
+    await waitFor(() => expect(counts.membered).toBe(1))
+    expect(row('Familia').textContent).toMatch(/Vos creaste este grupo/)
   })
 
   it('«Cuenta» is a page now: its row is a link and the hub holds neither the profile nor the sign-out', async () => {
@@ -234,11 +248,6 @@ describe('MyVigoHub areas that still open in place (W3c moves it)', () => {
     expect(screen.queryByRole('heading', { name: /Mi perfil/ })).toBeNull()
   })
 
-  it('opens the group the navigation asks for (the desktop area buttons)', async () => {
-    renderSignedIn('Ana', {}, { pathname: '/mi-vigo', state: { open: 'family' } })
-    expect(row('Familia').getAttribute('aria-expanded')).toBe('true')
-    expect(await screen.findByRole('heading', { name: /Mi vehículo/ })).toBeTruthy()
-  })
 })
 
 describe('MyVigoHub «Para hacer» (what the data supports)', () => {
@@ -338,7 +347,7 @@ describe('MyVigoHub «Tu auto ahora» and the screen card', () => {
     car.role = 'view'
     renderSignedIn('Ana')
     await waitFor(() => expect(row('Controles').textContent).toMatch(/Solo podés mirar/))
-    expect(row('Familia').textContent).toMatch(/Solo podés ver el auto/)
+    await waitFor(() => expect(row('Familia').textContent).toMatch(/2 integrantes · vos: solo ver/))
   })
 
   it('shows a suspended account at the top', () => {
@@ -348,13 +357,11 @@ describe('MyVigoHub «Tu auto ahora» and the screen card', () => {
 })
 
 describe('MyVigoHub headings (UX audit F-12)', () => {
-  it('the cards of the hub are h2; the areas have a heading for assistive technology; cards that open under a row are h3', async () => {
+  it('the cards of the hub are h2; the areas have a heading for assistive technology', async () => {
     renderSignedIn('Ana')
     expect(await screen.findByRole('heading', { level: 2, name: 'Tu Vigo' })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 2, name: 'Para hacer' })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 2, name: 'Áreas de Mi Vigo' })).toBeTruthy()
-    fireEvent.click(row('Familia'))
-    expect(await screen.findByRole('heading', { level: 3, name: /Mi vehículo/ })).toBeTruthy()
   })
 })
 
@@ -382,15 +389,16 @@ describe('MyVigoHub signed out (UX audit F-7)', () => {
 })
 
 describe('MyVigoHub requests (issue #48, specs/my-vigo-ia.md F-13)', () => {
-  it('reads the devices, the status, the role and the beta state once, and one count each for drafts and vault', async () => {
+  it('reads the devices, the status and the role once, one count each for drafts, vault and members, and no beta state', async () => {
     car.hasCar = true
     car.withStatus = true
     renderSignedIn('Ana')
     expect(await screen.findByText('Tu auto ahora')).toBeTruthy()
     await waitFor(() => expect(row('Pantalla y mejoras').textContent).toMatch(/DFRD_TEST/))
     await screen.findByText(/Te toca el próximo service/)
-    expect(reads).toEqual({ devices: 1, status: 1, role: 1, beta: 1 })
-    expect(counts).toMatchObject({ drafted: 1, vaulted: 1, entries: 1 })
+    // the beta state is read only when a card that shows it is on the page (Pantalla y mejoras): the hub saves that request for the members count
+    expect(reads).toEqual({ devices: 1, status: 1, role: 1, beta: 0 })
+    expect(counts).toMatchObject({ drafted: 1, vaulted: 1, membered: 1, entries: 1 })
   })
 })
 

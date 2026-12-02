@@ -39,6 +39,8 @@ export interface CarLinkStore {
   refresh: () => Promise<void>
   /** Re-reads the beta state now (after the owner asked, left or cancelled). */
   refreshBeta: () => Promise<void>
+  /** Reads the beta state the first time somebody needs it (the hub and most areas never do, so they never ask for it). */
+  ensureBeta: () => void
 }
 
 const EMPTY: CarLinkSnapshot = {
@@ -90,6 +92,14 @@ export function createCarLinkStore({ pollMs = CAR_LINK_POLL_MS, now = Date.now }
     if (beta || !snap.betaLoaded) set({ beta, betaLoaded: true })
   }
 
+  // The beta state is read only when a consumer asks for it (the beta card, the installer-features gate): the hub shows neither.
+  let betaRequested = false
+  function ensureBeta() {
+    if (betaRequested) return
+    betaRequested = true
+    void refreshBeta()
+  }
+
   // Read once per store: role and beta do not change while the page is open, except by the owner's own action (refreshBeta).
   function firstRead() {
     started = true
@@ -97,7 +107,6 @@ export function createCarLinkStore({ pollMs = CAR_LINK_POLL_MS, now = Date.now }
     void fetchMyCarRole()
       .catch(() => null)
       .then((role) => set({ role, roleLoaded: true }))
-    void refreshBeta()
   }
 
   const visible = () => typeof document === 'undefined' || document.visibilityState === 'visible'
@@ -156,5 +165,6 @@ export function createCarLinkStore({ pollMs = CAR_LINK_POLL_MS, now = Date.now }
     acquire,
     refresh,
     refreshBeta,
+    ensureBeta,
   }
 }

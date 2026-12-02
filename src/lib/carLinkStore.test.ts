@@ -63,6 +63,8 @@ describe('createCarLinkStore', () => {
   it('reads everything once for many consumers, whatever their kind', async () => {
     const store = createCarLinkStore()
     const releases = [store.acquire(true), store.acquire(true), store.acquire(false), store.acquire(false)]
+    store.ensureBeta()
+    store.ensureBeta()
     await flush()
     expect(mocks.fetchCarDevices).toHaveBeenCalledTimes(1)
     expect(mocks.fetchCarStatus).toHaveBeenCalledTimes(1)
@@ -78,6 +80,20 @@ describe('createCarLinkStore', () => {
     releases.forEach((r) => r())
   })
 
+  it('does not read the beta state until a consumer asks for it (the hub and most areas never do)', async () => {
+    const store = createCarLinkStore()
+    const release = store.acquire(true)
+    await flush()
+    expect(mocks.fetchMyCarRole).toHaveBeenCalledTimes(1)
+    expect(mocks.fetchCarBeta).not.toHaveBeenCalled()
+    expect(store.getSnapshot().betaLoaded).toBe(false)
+    store.ensureBeta()
+    await flush()
+    expect(mocks.fetchCarBeta).toHaveBeenCalledTimes(1)
+    expect(store.getSnapshot().betaLoaded).toBe(true)
+    release()
+  })
+
   it('has nothing before the first consumer and reads nothing until then', async () => {
     const store = createCarLinkStore()
     await vi.advanceTimersByTimeAsync(CAR_LINK_POLL_MS * 3)
@@ -88,6 +104,7 @@ describe('createCarLinkStore', () => {
   it('polls devices and status (only those) while a live consumer is mounted', async () => {
     const store = createCarLinkStore()
     const release = store.acquire(true)
+    store.ensureBeta()
     await flush()
     await vi.advanceTimersByTimeAsync(CAR_LINK_POLL_MS * 2)
     expect(mocks.fetchCarDevices).toHaveBeenCalledTimes(3)

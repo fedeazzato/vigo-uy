@@ -1,32 +1,34 @@
 import { useEffect, useState } from 'react'
 import { useCarLink } from '../context/CarLinkContext'
 import { fetchServiceEntries, nextService, type ReminderState } from './serviceReminder'
-import { fetchPendingDraftCount, fetchVaultKeyCount } from './hubSummary'
+import { fetchMemberCount, fetchPendingDraftCount, fetchVaultKeyCount } from './hubSummary'
 
 export interface HubSummary {
   /** Every read ended (an answer or «unknown»): the to-do list can say «nothing pending» without it being a guess. */
   loaded: boolean
   drafts: number | null
   vaultKeys: number | null
+  /** People who share the vehicle (the number on the «Familia» row); null while unknown. */
+  members: number | null
   service: ReminderState | null
 }
 
 /**
- * The few counts the hub needs besides the shared car link (specs/my-vigo-ia.md W3a): pending drafts, the vault's keys and the
- * state of the next service. Each is one request, read once when the hub opens (the hub is read-only and polls nothing of its own).
+ * The few counts the hub needs besides the shared car link (specs/my-vigo-ia.md W3a): pending drafts, the vault's keys, the
+ * vehicle's members (the number on the «Familia» row) and the state of the next service. Each is one request, read once when the hub opens (the hub is read-only and polls nothing of its own).
  */
 export function useHubSummary(enabled: boolean): HubSummary {
   const { status, hasCar } = useCarLink({ enabled })
   const vehicleId = status?.vehicle_id ?? null
   const odometerKm = status?.odometer_km ?? null
-  const [counts, setCounts] = useState<{ drafts: number | null; vaultKeys: number | null } | null>(null)
+  const [counts, setCounts] = useState<{ drafts: number | null; vaultKeys: number | null; members: number | null } | null>(null)
   const [service, setService] = useState<{ vehicleId: string; state: ReminderState } | null>(null)
 
   useEffect(() => {
     if (!enabled) return
     let alive = true
-    void Promise.all([fetchPendingDraftCount(), fetchVaultKeyCount()]).then(([drafts, vaultKeys]) => {
-      if (alive) setCounts({ drafts, vaultKeys })
+    void Promise.all([fetchPendingDraftCount(), fetchVaultKeyCount(), fetchMemberCount()]).then(([drafts, vaultKeys, members]) => {
+      if (alive) setCounts({ drafts, vaultKeys, members })
     })
     return () => {
       alive = false
@@ -53,6 +55,7 @@ export function useHubSummary(enabled: boolean): HubSummary {
     loaded: counts !== null && hasCar !== null && serviceKnown,
     drafts: counts?.drafts ?? null,
     vaultKeys: counts?.vaultKeys ?? null,
+    members: counts?.members ?? null,
     service: service?.vehicleId === vehicleId ? (service?.state ?? null) : null,
   }
 }

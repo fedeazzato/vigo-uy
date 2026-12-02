@@ -15,7 +15,7 @@ import styles from './CarBetaCard.module.css'
 // Moderación; leaving (or cancelling a pending request) is immediate.
 export default function CarBetaCard() {
   // The beta state and whether a screen is connected come from the shared car link (read once for the whole page).
-  const { beta: state, hasCar, refreshBeta } = useCarLink()
+  const { beta: state, hasCar, refreshBeta } = useCarLink({ beta: true })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
