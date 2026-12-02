@@ -4,8 +4,9 @@ import { useAuth } from '../context/AuthContext'
 import { errorCode, isAlreadyRegistered } from '../lib/errorCode'
 import styles from './accountCards.module.css'
 
-// "Acceso rápido" (passkey), moved from Mis registros to Mi Vigo › Tu cuenta (owner decision 2026-11-24, proposal 10). Once the
-// user registers a passkey (or says "Ahora no"), it stops showing on every visit; the key is the one the old prompt used.
+// "Entrar sin código" (the login passkey; «Acceso rápido» until W3d, specs/my-vigo-ia.md §7), moved from Mis registros to Mi Vigo ›
+// Cuenta (owner decision 2026-11-24, proposal 10). LOGIN only: the Bóveda's passkeys are a separate credential. Once the user
+// registers a passkey (or says "Ahora no"), it stops showing on every visit; the key is the one the old prompt used.
 const PASSKEY_PROMPT_KEY = 'vigo-passkey-prompt-dismissed'
 
 function readDismissed(): boolean {
@@ -58,10 +59,13 @@ export default function PasskeyCard() {
 
   return (
     <Card>
-      <CardTitle icon="🔑">Acceso rápido</CardTitle>
+      <CardTitle icon="🔑">Entrar sin código</CardTitle>
       <p className={styles.blockText} role={message ? 'status' : undefined}>
         {message ?? 'Entrá sin esperar el código por email: usá la huella, la cara o el PIN de este dispositivo.'}
       </p>
+      {!message && (
+        <p className={styles.blockText}>Es solo para entrar a tu cuenta; la bóveda tiene sus propias llaves.</p>
+      )}
       <div className={styles.buttonRow}>
         <button type="button" className={styles.secondaryBtn} onClick={() => void register()} disabled={registering}>
           {registering ? 'Registrando…' : 'Entrar con tu huella o tu cara'}

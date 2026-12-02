@@ -1,10 +1,7 @@
 import type { ReactNode } from 'react'
-import { AreaRow, Card, CardTitle, Alert, HeadingLevel } from './UI'
-import ProfileCard from './ProfileCard'
+import { AreaRow, HeadingLevel } from './UI'
 import VehicleCard from './VehicleCard'
-import PasskeyCard from './PasskeyCard'
-import { useAuth } from '../context/AuthContext'
-import { CONTROLS_PATH, DATA_PATH, SCREEN_PATH, VAULT_PATH, type HubGroupId } from '../lib/hubSummary'
+import { ACCOUNT_PATH, CONTROLS_PATH, DATA_PATH, SCREEN_PATH, VAULT_PATH, type HubGroupId } from '../lib/hubSummary'
 import styles from './HubGroups.module.css'
 
 export interface HubAreaStates {
@@ -21,15 +18,13 @@ interface HubAreasProps {
   /** The areas open under their rows. */
   open: ReadonlySet<HubGroupId>
   onToggle: (group: HubGroupId) => void
-  showNamePrompt: boolean
-  onDismissNamePrompt: () => void
 }
 
-// The six areas of Mi Vigo as rows (specs/my-vigo-ia.md 3.2, W3a). Controles, Datos, Pantalla y mejoras (W3b) and Bóveda are pages
-// of their own. Familia and Cuenta have no page yet (W3c-d): until then their cards stay exactly as they were, in the same order,
+// The six areas of Mi Vigo as rows (specs/my-vigo-ia.md 3.2, W3a). Controles, Datos, Pantalla y mejoras (W3b), Bóveda and Cuenta
+// (W3d) are pages of their own. Familia has no page yet (W3c): until then its cards stay exactly as they were, in the same order,
 // and open in place under their row, so nothing is out of reach and no row leads nowhere. Their cards mount only while open, so
 // the closed hub reads and polls nothing for them. Each group goes when its page lands.
-export default function HubAreas({ states, open, onToggle, showNamePrompt, onDismissNamePrompt }: HubAreasProps) {
+export default function HubAreas({ states, open, onToggle }: HubAreasProps) {
   return (
     <section aria-labelledby="hub-areas" className={styles.areas}>
       <h2 id="hub-areas" className={styles.hidden}>
@@ -42,9 +37,7 @@ export default function HubAreas({ states, open, onToggle, showNamePrompt, onDis
         <VehicleCard />
       </Row>
       <Row icon="🔐" title="Bóveda" state={states.vault} to={VAULT_PATH} />
-      <Row icon="👤" title="Cuenta" state={states.account} group="account" open={open} onToggle={onToggle}>
-        <AccountGroup showNamePrompt={showNamePrompt} onDismissNamePrompt={onDismissNamePrompt} />
-      </Row>
+      <Row icon="👤" title="Cuenta" state={states.account} to={ACCOUNT_PATH} />
     </section>
   )
 }
@@ -80,43 +73,5 @@ function Row({ icon, title, state, to, group, open, onToggle, children }: RowPro
         </div>
       )}
     </div>
-  )
-}
-
-// «Cuenta»: what «Tu cuenta» held, unchanged. The suspended-account notice is at the top of the hub, where it cannot be missed.
-function AccountGroup({
-  showNamePrompt,
-  onDismissNamePrompt,
-}: {
-  showNamePrompt: boolean
-  onDismissNamePrompt: () => void
-}) {
-  const { profile, user, signOut } = useAuth()
-  return (
-    <>
-      {showNamePrompt && profile && (
-        <Alert type="info">
-          Elegí cómo querés aparecer en la comunidad — ahora te mostramos como <strong>{profile.display_name}</strong>.
-          Podés cambiar tu nombre acá abajo.{' '}
-          <button className={styles.dismissBtn} onClick={onDismissNamePrompt}>
-            Ocultar
-          </button>
-        </Alert>
-      )}
-      <ProfileCard />
-      <PasskeyCard />
-      {/* The only sign-out on a phone: the sidebar's is hidden at 700 px and below (UX audit F-4). */}
-      <Card>
-        <CardTitle>Sesión iniciada</CardTitle>
-        {user?.email && (
-          <p className={styles.vaultText}>
-            Entraste como <strong className={styles.email}>{user.email}</strong>.
-          </p>
-        )}
-        <button type="button" className={styles.signOutBtn} onClick={() => void signOut()}>
-          Cerrar sesión
-        </button>
-      </Card>
-    </>
   )
 }

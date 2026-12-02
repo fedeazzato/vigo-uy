@@ -2,7 +2,7 @@
 // (specs/my-vigo-ia.md F-12, W1). jsdom has no layout, so this reads the style sheets as text: each listed class must either
 // set min-height >= 44px itself or compose a class that does (the car's buttons, or the touch helpers).
 import { describe, it, expect } from 'vitest'
-import hubGroups from './components/HubGroups.module.css?raw'
+import cuentaPage from './pages/CuentaPage.module.css?raw'
 import pantalla from './pages/PantallaPage.module.css?raw'
 import hubTodo from './components/HubTodo.module.css?raw'
 import areaPage from './components/AreaPage.module.css?raw'
@@ -48,7 +48,7 @@ function height(css: string, name: string): number {
 }
 
 const CASES: [string, string, string[]][] = [
-  ['HubGroups.module.css', hubGroups, ['signOutBtn']],
+  ['CuentaPage.module.css', cuentaPage, ['link', 'signOutBtn']],
   ['PantallaPage.module.css', pantalla, ['link']],
   ['HubTodo.module.css', hubTodo, ['action', 'all']],
   ['AreaPage.module.css', areaPage, ['back', 'area']],

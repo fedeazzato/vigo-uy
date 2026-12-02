@@ -11,9 +11,16 @@ export const DRAFTS_PATH = '/mi-vigo/borradores'
 export const CONTROLS_PATH = '/mi-vigo/controles'
 export const DATA_PATH = '/mi-vigo/datos'
 export const SCREEN_PATH = '/mi-vigo/pantalla'
+export const ACCOUNT_PATH = '/mi-vigo/cuenta'
 
-/** The areas of Mi Vigo. W3c-d give `family` and `account` their own pages; until then the hub opens them in place. */
-export type HubGroupId = 'family' | 'account'
+// Default display names assigned by handle_new_user (migration 0018) look like «Miembro 1234».
+const PLACEHOLDER_NAME = /^Miembro \d{4}$/
+export function isPlaceholderName(displayName: string | null | undefined): boolean {
+  return displayName != null && PLACEHOLDER_NAME.test(displayName)
+}
+
+/** The areas of Mi Vigo that have no page yet (W3c): until then the hub opens them in place. */
+export type HubGroupId = 'family'
 
 type CountResult = PromiseLike<{ count: number | null; error: unknown }>
 
@@ -73,7 +80,7 @@ export function buildTodo({ drafts, service, vaultKeys, placeholderName }: HubTo
   if (service === 'due') items.push({ id: 'service', text: 'Te toca el próximo service.', to: DATA_PATH })
   else if (service === 'soon') items.push({ id: 'service', text: 'Se acerca el próximo service.', to: DATA_PATH })
   if (placeholderName)
-    items.push({ id: 'name', text: 'Elegí cómo querés aparecer en la comunidad.', open: 'account' })
+    items.push({ id: 'name', text: 'Elegí cómo querés aparecer en la comunidad.', to: ACCOUNT_PATH })
   if (vaultKeys === 0) items.push({ id: 'vault', text: 'Activá la bóveda para guardar tus claves.', to: VAULT_PATH })
   else if (vaultKeys === 1)
     items.push({ id: 'vault-one', text: 'Tenés una sola llave en la bóveda: sumá otra por si perdés este aparato.', to: VAULT_PATH })
@@ -122,5 +129,5 @@ export function vaultState(keys: number | null): string {
 
 export function accountState(displayName: string | null | undefined, city: string | null | undefined): string {
   const parts = [displayName, city].filter((p): p is string => Boolean(p))
-  return parts.length > 0 ? parts.join(' · ') : 'Perfil, acceso y sesión'
+  return parts.length > 0 ? parts.join(' · ') : 'Perfil, entrar sin código y sesión'
 }

@@ -66,7 +66,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     id: 'llave-de-acceso',
     word: 'Llave de acceso (passkey)',
     definition:
-      'Entrar con tu huella, tu cara o el PIN del teléfono, sin esperar el código por email. Se crea en Mi Vigo › Tu cuenta.',
+      'Entrar con tu huella, tu cara o el PIN del teléfono, sin esperar el código por email. Se crea en Mi Vigo › Cuenta › Entrar sin código.',
   },
   {
     id: 'oficial',

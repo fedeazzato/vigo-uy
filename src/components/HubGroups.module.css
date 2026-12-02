@@ -1,32 +1,4 @@
-/* The areas that still open in place on the hub (specs/my-vigo-ia.md W3a): the styles of the cards that moved here unchanged. */
-.dismissBtn {
-  font-size: 12px;
-  color: var(--text-secondary);
-  text-decoration: underline;
-  cursor: pointer;
-  padding: 0;
-}
-.dismissBtn:hover {
-  color: var(--text-secondary);
-}
-
-/* Bóveda entry card (specs/secret-vault.md). */
-.vaultText {
-  margin: 0 0 10px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--text-secondary);
-}
-
-/* «Cerrar sesión»: the car's secondary button. The e-mail may be long, so it wraps instead of widening the card. */
-.signOutBtn {
-  composes: secondary from '../styles/buttons.module.css';
-}
-
-.email {
-  overflow-wrap: anywhere;
-}
-
+/* The rows of the areas of Mi Vigo on the hub (specs/my-vigo-ia.md W3a). Familia still opens in place under its row until W3c. */
 .areas {
   display: flex;
   flex-direction: column;

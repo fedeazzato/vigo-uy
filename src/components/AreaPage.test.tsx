@@ -44,6 +44,7 @@ describe('AreaPage', () => {
     expect(link('Controles').getAttribute('href')).toBe('/mi-vigo/controles')
     expect(link('Bóveda').getAttribute('href')).toBe('/mi-vigo/boveda')
     expect(link('Pantalla y mejoras').getAttribute('href')).toBe('/mi-vigo/pantalla')
+    expect(link('Cuenta').getAttribute('href')).toBe('/mi-vigo/cuenta')
     expect(link('Datos').getAttribute('aria-current')).toBe('page')
     expect(link('Controles').getAttribute('aria-current')).toBeNull()
     // the areas without a page yet go to the hub, which opens them
