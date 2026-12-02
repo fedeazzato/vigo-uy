@@ -12,7 +12,6 @@ import {
   SourceChip,
   FactRow,
   FactList,
-  SOURCE_LABEL,
 } from './UI'
 
 describe('Switch', () => {
@@ -202,11 +201,6 @@ describe('SectionGroup', () => {
 
 describe('SourceChip (specs/my-vigo-ia.md 3.1)', () => {
   it('says the source in words, so colour and shape are never the only cue', () => {
-    expect(SOURCE_LABEL).toEqual({
-      user: 'Lo cargaste vos',
-      car: 'Lo informa tu auto',
-      estimate: 'Estimado',
-    })
     const { container } = render(
       <>
         <SourceChip source="user" />

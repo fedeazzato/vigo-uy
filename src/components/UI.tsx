@@ -130,7 +130,7 @@ export function Alert({ children, type = 'warning' }: AlertProps) {
 /** Where a fact comes from: typed or chosen by the owner, read from the connected screen, or computed by the site. */
 export type FactSource = 'user' | 'car' | 'estimate'
 
-export const SOURCE_LABEL: Record<FactSource, string> = {
+const SOURCE_LABEL: Record<FactSource, string> = {
   user: 'Lo cargaste vos',
   car: 'Lo informa tu auto',
   estimate: 'Estimado',
