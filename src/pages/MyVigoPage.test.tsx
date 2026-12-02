@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { UserPrefsProvider } from '../context/UserPrefsContext'
 import type { Profile } from '../types'
 import MyVigoPage from './MyVigoPage'
+import { CarLinkProvider } from '../context/CarLinkContext'
 
 // Mutable holder so each test can vary the signed-in profile. supabase is
 // null in tests, so the page's vehicle/top-trips fetches are skipped.
@@ -17,14 +18,58 @@ vi.mock('../context/AuthContext', () => ({
 
 // The page asks the shared car link (one read of the devices) whether the vehicle has a connected screen; a card with data is
 // stood in for by a flag.
-const car = vi.hoisted(() => ({ hasCar: false, showData: false }))
+const car = vi.hoisted(() => ({ hasCar: false, showData: false, withStatus: false }))
+// How many times the page asked for each of the four car-link reads (issue #48: once, however many cards use them).
+const reads = vi.hoisted(() => ({ devices: 0, status: 0, role: 0, beta: 0 }))
 vi.mock('../lib/carLink', async (importOriginal) => {
   const fixtures = await import('../test/carLinkFixtures')
   return {
     ...(await importOriginal<typeof import('../lib/carLink')>()),
-    fetchCarDevices: () => Promise.resolve(car.hasCar ? fixtures.oneCar() : fixtures.noCar()),
+    fetchCarDevices: () => {
+      reads.devices++
+      return Promise.resolve(car.hasCar ? fixtures.oneCar(new Date().toISOString()) : fixtures.noCar())
+    },
   }
 })
+vi.mock('../lib/carStatus', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/carStatus')>()),
+  fetchCarStatus: () => {
+    reads.status++
+    return Promise.resolve(
+      car.withStatus
+        ? {
+            vehicle_id: 'v1',
+            event: 'trip_end',
+            soc: 81,
+            range_km: 250,
+            charging: false,
+            plugged: false,
+            charge_end_reason: null,
+            remain_charge_min: null,
+            limit_pct: null,
+            observed_at: new Date().toISOString(),
+            received_at: new Date().toISOString(),
+            odometer_km: 9000,
+            fw_version: 'DFRD_TEST',
+          }
+        : null
+    )
+  },
+}))
+vi.mock('../lib/carRole', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/carRole')>()),
+  fetchMyCarRole: () => {
+    reads.role++
+    return Promise.resolve('owner')
+  },
+}))
+vi.mock('../lib/carBeta', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/carBeta')>()),
+  fetchCarBeta: () => {
+    reads.beta++
+    return Promise.resolve({ allowed: true, beta: false, request: null })
+  },
+}))
 vi.mock('../components/CarDataCard', () => ({
   default: () => (car.showData ? <p>Kilómetros verificados de ejemplo</p> : null),
 }))
@@ -47,6 +92,8 @@ const signOut = vi.fn()
 beforeEach(() => {
   car.hasCar = false
   car.showData = false
+  car.withStatus = false
+  reads.devices = reads.status = reads.role = reads.beta = 0
   signOut.mockReset()
 })
 
@@ -252,5 +299,34 @@ describe('MyVigoPage «Qué agrega el instalador» button (beta testers and mode
     expect(screen.getByRole('link', { name: 'Qué agrega el instalador' }).getAttribute('href')).toBe(
       '/mi-vigo/preparar/que-agrega'
     )
+  })
+})
+
+describe('MyVigoPage car-link reads (issue #48, specs/my-vigo-ia.md F-13)', () => {
+  it('reads the devices, the status, the role and the beta state once for all the cards that use them', async () => {
+    car.hasCar = true
+    car.withStatus = true
+    auth.current = {
+      user: { id: 'user-1', email: 'ana@example.com' },
+      profile: makeProfile('Ana'),
+      status: 'signedIn',
+      refreshProfile: vi.fn(),
+      signOut,
+    }
+    render(
+      <MemoryRouter>
+        <UserPrefsProvider>
+          <CarLinkProvider>
+            <MyVigoPage />
+          </CarLinkProvider>
+        </UserPrefsProvider>
+      </MemoryRouter>
+    )
+    // the status card, the service reminder and the firmware line all show what the one status read brought
+    expect(await screen.findByText('Tu auto ahora')).toBeTruthy()
+    expect(await screen.findByText(/DFRD_TEST/)).toBeTruthy()
+    expect(await screen.findByText('Próximo service')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: /Pantalla del auto conectada/ })).toBeTruthy()
+    expect(reads).toEqual({ devices: 1, status: 1, role: 1, beta: 1 })
   })
 })

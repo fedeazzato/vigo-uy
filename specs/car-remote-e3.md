@@ -127,7 +127,7 @@ ORDER_RESULT_BODY = {"v":1,"action":"order_result","device_id":"6f1c2b4e-8d3a-4c
 - Buttons (stock-look, large): **Ventilar**, **Abrir todas las ventanas**, **Cerrar todas las ventanas**, **Detener la carga** (only when
   charging), **Límite de carga** (stepper 60-100 by 5, "Aplicar"). "Abrir"/"Ventilar" ask for one confirmation ("¿Abrir las 4 ventanas?").
 - Order list (last 10): kind in words, who sent it, state with an icon (en cola → recibida → hecha / falló: reason in words from R3 /
-  vencida), "Cancelar" while queued. The page polls the orders every 3 s while visible (no Realtime), stops when hidden.
+  vencida), "Cancelar" while queued. The page re-reads the orders (and the shared status) every 3 s while an order is queued or taken, every 30 s otherwise, only while visible (no Realtime; issue #48).
 - Needs `npm run gen:types` after the migration.
 
 ## Non-goals

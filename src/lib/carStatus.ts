@@ -21,8 +21,6 @@ export type CarLinkStatus = CarStatus & {
 
 /** A live snapshot older than this (server receive time) is not shown as live (specs/car-remote-e3.md R2). */
 export const LIVE_FRESH_MS = 2 * 60_000
-/** The card re-reads the row this often while the page is visible (the car sends a live row every 10 s while on). */
-export const STATUS_POLL_MS = 10_000
 
 /**
  * The caller's vehicle status row (RLS: members of that vehicle only). Any error -- including the table not existing yet
