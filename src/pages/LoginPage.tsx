@@ -52,7 +52,7 @@ export default function LoginPage() {
       return
     }
     if (TURNSTILE_ENABLED && !captchaToken) {
-      setError('Completá la verificación de seguridad (la casilla de abajo del email) y probá de nuevo.')
+      setError('Completá la verificación de seguridad (la casilla de verificación) y probá de nuevo.')
       return
     }
 
@@ -87,10 +87,18 @@ export default function LoginPage() {
   }
 
   async function handlePasskeySignIn() {
+    // The server checks the CAPTCHA on this call too (error «captcha_failed», issue #43): same gate as the e-mail code.
+    if (TURNSTILE_ENABLED && !captchaToken) {
+      setError('Completá la verificación de seguridad (la casilla de verificación) y probá de nuevo.')
+      return
+    }
     setPasskeyPending(true)
     setError(null)
-    const { error } = await signInWithPasskey()
+    const { error } = await signInWithPasskey(captchaToken)
     setPasskeyPending(false)
+    // Turnstile tokens are single-use: clear it and remount the widget for the next try.
+    setCaptchaToken(null)
+    setTurnstileKey((k) => k + 1)
     // On success, the auth state listener flips `status` to 'signedIn' and
     // the redirect effect above takes over — nothing else to do here.
     if (error) {
@@ -128,6 +136,10 @@ export default function LoginPage() {
         )}
         {error && <Alert type="danger">{error}</Alert>}
 
+        {step === 'email' && TURNSTILE_ENABLED && (
+          <TurnstileWidget key={turnstileKey} onToken={setCaptchaToken} />
+        )}
+
         {step === 'email' && passkeysSupported && (
           <>
             <button
@@ -163,7 +175,6 @@ export default function LoginPage() {
               autoFocus
               disabled={submitting}
             />
-            {TURNSTILE_ENABLED && <TurnstileWidget key={turnstileKey} onToken={setCaptchaToken} />}
             <button
               type="submit"
               className={`${formStyles.submitBtnCompact} ${styles.submitSpacing}`}

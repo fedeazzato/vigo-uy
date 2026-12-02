@@ -28,7 +28,7 @@ interface AuthContextValue {
   // primary, permanent login path regardless of whether these work.
   passkeysSupported: boolean
   registerPasskey: () => Promise<{ error: Error | null }>
-  signInWithPasskey: () => Promise<{ error: Error | null }>
+  signInWithPasskey: (captchaToken?: string | null) => Promise<{ error: Error | null }>
   // The account's own login passkeys (`auth.passkey.list/delete`, the same beta feature; the server answers only for the
   // session's own user). They are NOT the vault's passkeys, which live in `src/lib/vault/`.
   listPasskeys: () => Promise<{ data: LoginPasskey[] | null; error: Error | null }>
@@ -107,10 +107,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  async function signInWithPasskey() {
+  async function signInWithPasskey(captchaToken?: string | null) {
     if (!supabase) return { error: new Error('Supabase no configurado') }
     try {
-      const { error } = await supabase.auth.signInWithPasskey()
+      const { error } = await supabase.auth.signInWithPasskey({
+        options: { captchaToken: captchaToken ?? undefined },
+      })
       return { error }
     } catch (e) {
       return { error: e instanceof Error ? e : new Error('No se pudo entrar sin código') }
@@ -123,7 +125,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data, error } = await supabase.auth.passkey.list()
       return { data: error ? null : (data ?? []), error }
     } catch (e) {
-      return { data: null, error: e instanceof Error ? e : new Error('No se pudieron leer los aparatos que entran sin código') }
+      return {
+        data: null,
+        error: e instanceof Error ? e : new Error('No se pudieron leer los aparatos que entran sin código'),
+      }
     }
   }
 
