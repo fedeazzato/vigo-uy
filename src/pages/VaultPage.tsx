@@ -7,6 +7,7 @@ import RecoveryWordsGrid from '../components/RecoveryWordsGrid'
 import { useAuth } from '../context/AuthContext'
 import {
   deleteDashcamKey,
+  deleteInboxKey,
   deleteInboxRow,
   deleteVaultItem,
   fetchCarConfirms,
@@ -160,7 +161,9 @@ function KeysCard({ shared }: { shared: Shared }) {
     const last = keys.length === 1
     const question = last
       ? `¿Quitar «${key.label}», tu única llave? Sin llaves nadie puede abrir la bóveda, así que también se borra lo guardado (todas las claves de la dashcam y la clave de respaldo).${
-          VAULT_INBOX_ENABLED ? ' Lo que el auto envió y no guardaste tampoco se va a poder abrir.' : ''
+          VAULT_INBOX_ENABLED
+            ? ' Lo que el auto envió y no guardaste tampoco se va a poder abrir, y ningún auto podrá mandarte claves hasta que vuelvas a activar «Recibir la frase desde el auto».'
+            : ''
         } La clave que usa hoy la dashcam sigue en el auto; las anteriores, solo donde las hayas anotado.`
       : `¿Quitar «${key.label}»? Ese dispositivo ya no va a poder abrir la bóveda; tus otras llaves siguen funcionando.`
     if (!(await confirmDialog(question))) return
@@ -566,6 +569,19 @@ function InboxCard({ shared }: { shared: Shared }) {
     await load()
   }
 
+  /** A key left published with no passkey to open the vault (before #39, or removed from another tab): stop the car sending to it. */
+  const stranded = inbox?.key != null && shared.keys.length === 0
+
+  async function stopReceiving() {
+    fb.reset()
+    shared.setBusy(true)
+    const r = await deleteInboxKey()
+    shared.setBusy(false)
+    if (r.error) fb.setError(r.error)
+    else fb.setMessage('Listo: ningún auto puede enviar claves a tu bóveda hasta que vuelvas a activarlo.')
+    await load()
+  }
+
   async function importRow(row: VaultInboxRow) {
     if (!privateItem) {
       fb.setError(
@@ -623,6 +639,20 @@ function InboxCard({ shared }: { shared: Shared }) {
             ? `Activado el ${formatTimestampDate(inbox.key.created_at)}`
             : 'Sin activar.'}
       </p>
+      {stranded && (
+        <>
+          <Alert type="warning">
+            El envío desde el auto sigue activado, pero la bóveda ya no tiene ninguna llave que la abra: lo que el auto
+            mande no se podría leer. Dejá de recibir desde el auto; no se borra nada y lo podés volver a activar cuando
+            tengas una llave de la Bóveda.
+          </Alert>
+          <div className={styles.actions}>
+            <button type="button" className={styles.primaryBtn} onClick={() => void stopReceiving()} disabled={shared.busy}>
+              Dejar de recibir desde el auto
+            </button>
+          </div>
+        </>
+      )}
       {waiting >= MAX_WAITING_SENDINGS && (
         <Alert type="warning">
           Hay {waiting} envíos sin guardar, el máximo. El auto no puede enviar otro hasta que guardes o descartes

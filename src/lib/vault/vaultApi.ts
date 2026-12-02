@@ -202,9 +202,16 @@ export async function publishInboxKey(publicKey: string): Promise<{ keyId: strin
   return { keyId: data.key_id, error: null }
 }
 
+/**
+ * Withdraws the published inbox public key: from then on the car is told «no inbox» (0049: `car_vault_inbox_key` and
+ * `car_vault_inbox_put`) and sends nothing. Nothing published is not an error, and neither are tables the server does not
+ * have yet (nothing could have been published). Waiting sendings and saved keys are not touched
+ * (`specs/vault-withdraw-inbox.md`).
+ */
 export async function deleteInboxKey(): Promise<{ error: string | null }> {
   if (!supabase) return { error: UNAVAILABLE_MESSAGE }
   const { error } = await supabase.from('vault_inbox_keys').delete().not('key_id', 'is', null)
+  if (error?.code === '42P01' || error?.code === 'PGRST205') return { error: null }
   return { error: error ? toFriendlyError(error) : null }
 }
 

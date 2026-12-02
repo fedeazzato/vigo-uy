@@ -8,6 +8,9 @@ const db = vi.hoisted(() => ({
   items: [] as VaultItemRow[],
   sent: [] as unknown[],
   failInsert: null as string | null,
+  /** The inbox public key published for the account (migration 0049), or null; `failWithdraw` makes deleting it fail. */
+  inboxKey: null as string | null,
+  failWithdraw: null as string | null,
 }))
 
 vi.mock('./vaultApi', async () => ({
@@ -21,6 +24,12 @@ vi.mock('./vaultApi', async () => ({
   deleteVaultKey: vi.fn((id: string) => {
     db.sent.push({ delete: id })
     db.keys = db.keys.filter((k) => k.credential_id !== id)
+    return Promise.resolve({ error: null })
+  }),
+  deleteInboxKey: vi.fn(() => {
+    if (db.failWithdraw) return Promise.resolve({ error: db.failWithdraw })
+    db.sent.push({ delete: 'inbox_key' })
+    db.inboxKey = null
     return Promise.resolve({ error: null })
   }),
   saveVaultItem: vi.fn((item: Omit<VaultItemRow, 'updated_at' | 'ref'>) => {
@@ -68,6 +77,8 @@ beforeEach(() => {
   db.items = []
   db.sent = []
   db.failInsert = null
+  db.inboxKey = null
+  db.failWithdraw = null
   fake = new FakeAuthenticator('on-get').install()
 })
 
@@ -164,6 +175,50 @@ describe('vault flows end to end (fake authenticator, real WebCrypto)', () => {
     expect(db.items).toHaveLength(0)
     // one delete per kind
     expect(db.sent.filter((s) => JSON.stringify(s) === '{"delete":"dashcam_recovery"}')).toHaveLength(1)
+  })
+
+  // #39: the car must not keep sending to an inbox key nobody can open any more.
+  it('removing the last passkey withdraws the inbox key first, then deletes the items, then the passkey', async () => {
+    await enrolPasskey(ana, 'Teléfono', [])
+    await saveDashcamKey(ana, db.keys, WORDS, 'qr')
+    db.inboxKey = 'PUBLISHED'
+    db.sent = []
+    expect(await removePasskey(db.keys[0], [...db.keys], [...db.items])).toEqual({ error: null })
+    expect(db.inboxKey).toBeNull()
+    expect(db.sent[0]).toEqual({ delete: 'inbox_key' })
+    expect(db.sent.map((s) => JSON.stringify(s))).toEqual([
+      '{"delete":"inbox_key"}',
+      '{"delete":"dashcam_recovery"}',
+      expect.stringMatching(/^{"delete":"[A-Za-z0-9_-]+"}$/),
+    ])
+    expect(db.keys).toHaveLength(0)
+    expect(db.items).toHaveLength(0)
+  })
+
+  it('removing a passkey that is not the last one leaves the inbox key and the items alone', async () => {
+    await enrolPasskey(ana, 'Teléfono', [])
+    fake.excludeChecks = false // the same fake authenticator stands for the second device
+    await enrolPasskey(ana, 'Tablet', [...db.keys])
+    expect(db.keys).toHaveLength(2)
+    await saveDashcamKey(ana, db.keys, WORDS, 'qr')
+    db.inboxKey = 'PUBLISHED'
+    expect(await removePasskey(db.keys[0], [...db.keys], [...db.items])).toEqual({ error: null })
+    expect(db.inboxKey).toBe('PUBLISHED')
+    expect(db.items).toHaveLength(1)
+    expect(db.keys).toHaveLength(1)
+  })
+
+  it('when the inbox key cannot be withdrawn nothing is deleted: not the items, not the last passkey', async () => {
+    await enrolPasskey(ana, 'Teléfono', [])
+    await saveDashcamKey(ana, db.keys, WORDS, 'qr')
+    db.inboxKey = 'PUBLISHED'
+    db.failWithdraw = 'Sin conexión.'
+    db.sent = []
+    expect(await removePasskey(db.keys[0], [...db.keys], [...db.items])).toEqual({ error: 'Sin conexión.' })
+    expect(db.inboxKey).toBe('PUBLISHED')
+    expect(db.keys).toHaveLength(1)
+    expect(db.items).toHaveLength(1)
+    expect(db.sent).toEqual([])
   })
 
   it('a cancelled unlock creates no passkey', async () => {
