@@ -16,6 +16,7 @@ vi.mock('../context/UserPrefsContext', async (original) => ({
 vi.mock('../lib/notifications', () => ({ useUnreadNotifications: () => 0 }))
 vi.mock('./SiteSearch', () => ({ default: () => null }))
 vi.mock('./OfflineBanner', () => ({ default: () => null }))
+vi.mock('./UpdateCard', () => ({ default: () => null }))
 
 afterEach(cleanup)
 

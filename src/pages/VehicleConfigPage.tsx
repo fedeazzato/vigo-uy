@@ -2,6 +2,7 @@ import { ChangeEvent, useCallback, useEffect, useState } from 'react'
 import { Card, CardTitle, Alert, Skeleton } from '../components/UI'
 import AreaHeader from '../components/AreaHeader'
 import { SCREEN_PATH } from '../lib/hubSummary'
+import { trackBusy } from '../lib/pwaUpdate'
 import {
   LABEL_TEXT,
   deleteSnapshot,
@@ -78,7 +79,7 @@ export default function VehicleConfigPage() {
       )
       return
     }
-    const r = await saveSnapshot(s)
+    const r = await trackBusy(saveSnapshot(s))
     if (r.error) setError(r.error)
     else setMessage(`Guardada: ${LABEL_TEXT[s.label]}, ${when(s.taken_at)}.`)
     void load()

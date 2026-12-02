@@ -2,6 +2,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import ErrorBoundary from './ErrorBoundary'
 import OfflineBanner from './OfflineBanner'
+import UpdateCard from './UpdateCard'
 import SiteSearch from './SiteSearch'
 import { Segmented, Skeleton } from './UI'
 import { Icon } from './Icon'
@@ -388,6 +389,7 @@ export default function Layout() {
         <SiteSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
 
         <OfflineBanner />
+        <UpdateCard />
       </div>
     </RegisterSheetContext.Provider>
   )
