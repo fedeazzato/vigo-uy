@@ -43,7 +43,7 @@ export default function BestTrips() {
         {topTrips.map((trip, i) => (
           <li key={trip.id} className={styles.topTripRow}>
             <span className={styles.topTripMedal} aria-hidden="true">
-              {['🥇', '🥈', '🥉'][i]}
+              {i + 1}
             </span>
             <span className={styles.topTripInfo}>
               <span className={styles.topTripTitle}>{trip.title}</span>

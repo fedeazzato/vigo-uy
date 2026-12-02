@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { Card, CardTitle, Alert } from './UI'
+import { Icon } from './Icon'
 import { supabase } from '../lib/supabaseClient'
 import { toFriendlyError } from '../lib/errors'
 import { useAuth } from '../context/AuthContext'
@@ -58,7 +59,8 @@ export default function ProfileCard() {
       <form className={formStyles.form} onSubmit={saveProfile}>
         <div className={formStyles.field}>
           <label className={formStyles.label} htmlFor="profile-name">
-            ✏️ Nombre visible
+            <Icon name="pencil" size={16} className={formStyles.labelGlyph} />
+            Nombre visible
           </label>
           <input
             id="profile-name"
@@ -74,7 +76,8 @@ export default function ProfileCard() {
 
         <div className={formStyles.field}>
           <label className={formStyles.label} htmlFor="profile-city">
-            📍 Ciudad
+            <Icon name="home" size={16} className={formStyles.labelGlyph} />
+            Ciudad
           </label>
           <CityCombobox id="profile-city" value={city} onChange={setCity} placeholder="Montevideo" />
         </div>

@@ -7,6 +7,7 @@ import { toFriendlyError } from './errors'
 import { fetchAuthorNames } from './communityData'
 import { formatRelativeTime } from './format'
 import type { CarOrder } from '../types'
+import type { IconName } from '../components/Icon'
 
 export { formatRemain, isLiveFresh, LIVE_FRESH_MS } from './carStatus'
 
@@ -214,7 +215,8 @@ export function orderPhase(
 }
 
 export interface OrderStateView {
-  icon: string
+  /** A line glyph of `components/Icon.tsx` (W6, #54). */
+  icon: IconName
   label: string
   /** Muted explanation: the failure / expiry reason in words. */
   detail: string | null
@@ -225,19 +227,19 @@ export function orderStateView(o: CarOrder, now: Date = new Date()): OrderStateV
   const reason = o.result_code ? (RESULT_WORDS[o.result_code] ?? null) : null
   switch (phase) {
     case 'queued':
-      return { icon: '⏳', label: 'En cola', detail: 'Esperando que el auto la reciba' }
+      return { icon: 'clock', label: 'En cola', detail: 'Esperando que el auto la reciba' }
     case 'taken':
-      return { icon: '📶', label: 'Recibida', detail: 'El auto la está ejecutando' }
+      return { icon: 'refresh', label: 'Recibida', detail: 'El auto la está ejecutando' }
     case 'no_response':
-      return { icon: '❔', label: 'Sin respuesta del auto', detail: 'La recibió pero no avisó si la hizo' }
+      return { icon: 'info', label: 'Sin respuesta del auto', detail: 'La recibió pero no avisó si la hizo' }
     case 'done':
-      return { icon: '✅', label: 'Hecha', detail: null }
+      return { icon: 'success', label: 'Hecha', detail: null }
     case 'failed':
-      return { icon: '⚠️', label: 'Falló', detail: reason }
+      return { icon: 'warning', label: 'Falló', detail: reason }
     case 'expired':
-      return { icon: '⌛', label: 'Vencida', detail: reason ?? RESULT_WORDS.not_picked_up }
+      return { icon: 'danger', label: 'Vencida', detail: reason ?? RESULT_WORDS.not_picked_up }
     case 'cancelled':
-      return { icon: '✖️', label: 'Cancelada', detail: null }
+      return { icon: 'close', label: 'Cancelada', detail: null }
   }
 }
 

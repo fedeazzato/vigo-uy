@@ -109,10 +109,11 @@
 }
 
 .icon {
-  font-size: 18px;
+  display: inline-flex;
+  justify-content: center;
   flex-shrink: 0;
   width: 24px;
-  text-align: center;
+  color: var(--text-secondary);
 }
 
 .info {

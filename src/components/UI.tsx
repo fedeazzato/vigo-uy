@@ -2,7 +2,8 @@ import { CSSProperties, KeyboardEvent, ReactNode, useEffect, useLayoutEffect, us
 import { Link, NavLink, useLocation } from 'react-router'
 import styles from './UI.module.css'
 import { HeadingLevelContext, useCardHeading, type HeadingNumber } from './headingLevel'
-import { Icon, isIconName } from './Icon'
+import { Icon } from './Icon'
+import { isIconName } from './iconGlyphs'
 import type { IconName } from './Icon'
 import type { TipItem, StatItem, BadgeColor } from '../types'
 

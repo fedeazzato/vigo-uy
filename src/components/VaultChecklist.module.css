@@ -15,6 +15,12 @@
   color: var(--text-primary);
 }
 
+.titleGlyph {
+  vertical-align: -3px;
+  margin-right: 8px;
+  color: var(--text-secondary);
+}
+
 .hint {
   margin: 0;
   font-size: 13px;

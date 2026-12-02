@@ -27,3 +27,13 @@
 .routeLine {
   stroke: var(--text-secondary);
 }
+
+/* The accent dot of a charge in the map popup (the marker's colour), instead of an orange-circle emoji. */
+.popupDot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}

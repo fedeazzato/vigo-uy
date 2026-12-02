@@ -65,7 +65,8 @@ function DraftMap({
           return (
             <Marker key={i} position={[c.lat as number, c.lon as number]} icon={dotIcon('var(--accent)')}>
               <Popup>
-                🟠 {station?.name ?? 'Carga'}
+                <span className={styles.popupDot} aria-hidden="true" />
+                {station?.name ?? 'Carga'}
                 <div>{chargeNote(c)}</div>
               </Popup>
             </Marker>

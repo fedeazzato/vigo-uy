@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert } from './UI'
+import { Icon } from './Icon'
 import {
   cancelCarOrder,
   clampLimit,
@@ -227,7 +228,7 @@ export default function CarRemoteCard() {
               return (
                 <li key={o.id} className={styles.row}>
                   <span className={styles.icon} aria-hidden="true">
-                    {view.icon}
+                    <Icon name={view.icon} size={18} />
                   </span>
                   <span className={styles.info}>
                     <span className={styles.kind}>{orderKindLabel(o)}</span>

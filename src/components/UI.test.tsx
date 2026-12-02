@@ -284,7 +284,7 @@ describe('AreaRow (Mi Vigo hub)', () => {
   it('is a link to the area with its name and its state in one line', () => {
     render(
       <MemoryRouter>
-        <AreaRow icon="📊" title="Datos" state="Kilómetros y batería" to="/mi-vigo/datos" />
+        <AreaRow icon="chart" title="Datos" state="Kilómetros y batería" to="/mi-vigo/datos" />
       </MemoryRouter>
     )
     const link = screen.getByRole('link', { name: /Datos/ })

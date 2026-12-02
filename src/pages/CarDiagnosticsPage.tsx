@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import AreaHeader from '../components/AreaHeader'
+import { Icon } from '../components/Icon'
 import { SCREEN_PATH } from '../lib/hubSummary'
 import { Card, CardTitle, Alert, Badge, Skeleton } from '../components/UI'
 import {
@@ -176,7 +177,12 @@ export default function CarDiagnosticsPage() {
             <CardTitle icon="pulse">
               {when(row.created_at)} · código {reportCode(row.id)}
             </CardTitle>
-            {showOwner && <p className={styles.owner}>🚗 {ownerOf(row)}</p>}
+            {showOwner && (
+              <p className={styles.owner}>
+                <Icon name="car" size={14} className={styles.ownerGlyph} />
+                {ownerOf(row)}
+              </p>
+            )}
             <div className={styles.badges}>
               {!row.complete && (
                 <Badge color="gray">
