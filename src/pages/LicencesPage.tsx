@@ -4,8 +4,10 @@ import rawData from '../data/licences.json'
 import { PageHeader, Card, CardTitle, Alert, Badge } from '../components/UI'
 import styles from './LicencesPage.module.css'
 import type { LicenceComponent, LicencesData } from '../types'
+import { formatBuildTime } from '../lib/buildInfo'
 
 const data = rawData as LicencesData
+const BUILD_LABEL = formatBuildTime()
 
 const OPEN_RAIL_M_URL = 'https://huggingface.co/spaces/bigscience/license'
 
@@ -124,6 +126,7 @@ export default function LicencesPage() {
           El código de las apps para el auto y del instalador también tiene licencia MIT. Las partes de terceros que
           incluyen mantienen sus propias licencias (arriba).
         </p>
+        {BUILD_LABEL && <p className={styles.text}>Versión del sitio: {BUILD_LABEL}. Si algo falla, decinos cuál es.</p>}
       </Card>
     </div>
   )

@@ -1,0 +1,41 @@
+/* Same place and look as the offline banner (OfflineBanner.module.css): a car card with a 3 px bar, no shadow. */
+.region {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 250;
+  max-width: calc(100vw - 32px);
+  pointer-events: none;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 6px 6px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  pointer-events: auto;
+}
+
+.text {
+  min-width: 0;
+}
+
+.button {
+  composes: primary from '../styles/buttons.module.css';
+  flex: none;
+}
+
+/* On a phone the bottom tab bar takes the bottom edge: float above it. */
+@media (max-width: 700px) {
+  .region {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
