@@ -15,12 +15,16 @@ vi.mock('../context/AuthContext', () => ({
   useAuth: () => auth.current,
 }))
 
-// The page asks once whether the vehicle has a connected screen; a card with data is stood in for by a flag.
+// The page asks the shared car link (one read of the devices) whether the vehicle has a connected screen; a card with data is
+// stood in for by a flag.
 const car = vi.hoisted(() => ({ hasCar: false, showData: false }))
-vi.mock('../lib/carNavigate', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../lib/carNavigate')>()),
-  fetchCarLink: () => Promise.resolve({ hasCar: car.hasCar, remoteOn: null }),
-}))
+vi.mock('../lib/carLink', async (importOriginal) => {
+  const fixtures = await import('../test/carLinkFixtures')
+  return {
+    ...(await importOriginal<typeof import('../lib/carLink')>()),
+    fetchCarDevices: () => Promise.resolve(car.hasCar ? fixtures.oneCar() : fixtures.noCar()),
+  }
+})
 vi.mock('../components/CarDataCard', () => ({
   default: () => (car.showData ? <p>Kilómetros verificados de ejemplo</p> : null),
 }))

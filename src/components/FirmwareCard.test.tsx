@@ -6,7 +6,8 @@ import { MemoryRouter } from 'react-router'
 const mocks = vi.hoisted(() => ({
   fetchFirmwareVersions: vi.fn(),
   fetchOwnFirmware: vi.fn(),
-  fetchServiceReminderData: vi.fn(),
+  fetchServiceEntries: vi.fn(),
+  fetchCarStatus: vi.fn(),
   auth: { status: 'signedIn' },
 }))
 
@@ -18,7 +19,12 @@ vi.mock('../lib/carFirmware', async (importOriginal) => ({
 }))
 vi.mock('../lib/serviceReminder', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/serviceReminder')>()),
-  fetchServiceReminderData: mocks.fetchServiceReminderData,
+  fetchServiceEntries: mocks.fetchServiceEntries,
+}))
+// The odometer comes with the shared car link's status row.
+vi.mock('../lib/carStatus', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/carStatus')>()),
+  fetchCarStatus: mocks.fetchCarStatus,
 }))
 
 import FirmwareCard from './FirmwareCard'
@@ -35,7 +41,25 @@ beforeEach(() => {
   mocks.auth.status = 'signedIn'
   mocks.fetchFirmwareVersions.mockReset()
   mocks.fetchOwnFirmware.mockReset()
-  mocks.fetchServiceReminderData.mockReset()
+  mocks.fetchServiceEntries.mockReset()
+  mocks.fetchServiceEntries.mockResolvedValue([])
+  mocks.fetchCarStatus.mockReset()
+})
+
+// A status row as the shared car link reads it; only the odometer matters here.
+const statusRow = (odometer_km: number | null) => ({
+  vehicle_id: 'v1',
+  event: 'trip_end',
+  soc: 80,
+  range_km: 250,
+  charging: false,
+  plugged: false,
+  charge_end_reason: null,
+  remain_charge_min: null,
+  limit_pct: null,
+  observed_at: new Date().toISOString(),
+  received_at: new Date().toISOString(),
+  odometer_km,
 })
 
 describe('FirmwareCard', () => {
@@ -81,18 +105,17 @@ describe('ServiceReminderCard', () => {
     )
 
   it('hidden without an odometer', async () => {
-    mocks.fetchServiceReminderData.mockResolvedValue(null)
+    mocks.fetchCarStatus.mockResolvedValue(statusRow(null))
     const { container } = renderIt()
     await new Promise((r) => setTimeout(r, 0))
     expect(container.innerHTML).toBe('')
   })
 
   it('soon: the next service, km left and the prefilled draft link', async () => {
-    mocks.fetchServiceReminderData.mockResolvedValue({
-      odometerKm: 14180,
-      observedAt: new Date().toISOString(),
-      entries: [{ odometer_km: 5000, service_date: new Date().toISOString().slice(0, 10) }],
-    })
+    mocks.fetchCarStatus.mockResolvedValue(statusRow(14180))
+    mocks.fetchServiceEntries.mockResolvedValue([
+      { odometer_km: 5000, service_date: new Date().toISOString().slice(0, 10) },
+    ])
     renderIt()
     expect(await screen.findByText('Service de 15.000 km')).toBeTruthy()
     expect(screen.getByText('Faltan 820 km.')).toBeTruthy()
@@ -102,11 +125,7 @@ describe('ServiceReminderCard', () => {
   })
 
   it('ok: no draft link', async () => {
-    mocks.fetchServiceReminderData.mockResolvedValue({
-      odometerKm: 1200,
-      observedAt: new Date().toISOString(),
-      entries: [],
-    })
+    mocks.fetchCarStatus.mockResolvedValue(statusRow(1200))
     renderIt()
     expect(await screen.findByText('Primer service (5.000 km)')).toBeTruthy()
     expect(screen.queryByRole('link')).toBeNull()
