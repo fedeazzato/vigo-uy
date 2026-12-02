@@ -109,7 +109,7 @@ function SendToCar({ destination }: { destination: CarDestination }) {
       {phase === 'sent' && (
         <div className={styles.panel} role="status">
           <p className={styles.note}>
-            Destino enviado. Seguí si el auto lo recibió en <Link to="/mi-vigo">Mi Vigo › Tu auto ahora</Link>
+            Destino enviado. Seguí si el auto lo recibió en <Link to="/mi-vigo/controles">Mi Vigo › Controles</Link>
             .
           </p>
         </div>

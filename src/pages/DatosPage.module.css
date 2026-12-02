@@ -1,0 +1,10 @@
+.text {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.link {
+  composes: secondary from '../styles/buttons.module.css';
+}

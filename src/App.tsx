@@ -17,7 +17,9 @@ const CostsPage = lazy(() => import('./pages/CostsPage'))
 const AccessoriesPage = lazy(() => import('./pages/AccessoriesPage'))
 const TechPage = lazy(() => import('./pages/TechPage'))
 const FaqPage = lazy(() => import('./pages/FaqPage'))
-const MyVigoPage = lazy(() => import('./pages/MyVigoPage'))
+const MyVigoHub = lazy(() => import('./pages/MyVigoHub'))
+const ControlesPage = lazy(() => import('./pages/ControlesPage'))
+const DatosPage = lazy(() => import('./pages/DatosPage'))
 const MyVigoLayout = lazy(() => import('./pages/MyVigoLayout'))
 const VehiclePage = lazy(() => import('./pages/VehiclePage'))
 const CarePage = lazy(() => import('./pages/CarePage'))
@@ -59,9 +61,13 @@ export default function App() {
           <Route path="guia" element={<Navigate to="/aprender" replace />} />
           {/* Mi Vigo tabs: Mi auto / Mis registros (owner decision 2026-11-24 #1). */}
           <Route path="mi-vigo" element={<MyVigoLayout />}>
-            <Route index element={<MyVigoPage />} />
+            {/* The hub (specs/my-vigo-ia.md W3a): public like Mi auto always was (identity card and sign-in invitation). */}
+            <Route index element={<MyVigoHub />} />
             <Route element={<RequireAuth />}>
               <Route path="registros" element={<DashboardPage />} />
+              {/* Areas of the hub (W3a); the others (pantalla, familia, cuenta) follow in W3b-d. */}
+              <Route path="controles" element={<ControlesPage />} />
+              <Route path="datos" element={<DatosPage />} />
             </Route>
           </Route>
           <Route path="ficha-tecnica" element={<FichaTecnicaPage />} />

@@ -65,8 +65,9 @@ export function notificationLink(
       return '/moderacion?tab=versiones'
     case 'car_charge_draft':
       return '/mi-vigo/borradores'
-    case 'car_beta':
     case 'car_guest_mode':
+      return '/mi-vigo/controles'
+    case 'car_beta':
       return '/mi-vigo'
     default:
       if (n.part_purchase_id) return '/cuidar/repuestos'

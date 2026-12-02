@@ -5,7 +5,8 @@ import { CarLinkProvider } from '../context/CarLinkContext'
 // Mi Vigo with two tabs (owner decision 2026-11-24 #1): "Mi auto" (the car, account and upgrades) and "Mis registros" (the old
 // "Mi actividad": trips, services, parts, insurance). /mi-actividad redirects to /mi-vigo/registros.
 const TABS = [
-  { to: '/mi-vigo', label: 'Mi auto', end: true },
+  // «Mi auto» is the hub and the areas under it (controles, datos...); only the records are the other tab.
+  { to: '/mi-vigo', label: 'Mi auto', end: true, active: (path: string) => !path.startsWith('/mi-vigo/registros') },
   { to: '/mi-vigo/registros', label: 'Mis registros' },
 ]
 

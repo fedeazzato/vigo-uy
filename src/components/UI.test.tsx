@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import {
   Segmented,
   Switch,
@@ -12,6 +13,8 @@ import {
   SourceChip,
   FactRow,
   FactList,
+  AreaRow,
+  PageTabs,
 } from './UI'
 
 describe('Switch', () => {
@@ -274,5 +277,56 @@ describe('FactRow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Usar el del auto' }))
     expect(onClick).toHaveBeenCalledTimes(1)
     expect(document.querySelector('[class*="factNote"]')).toBeNull()
+  })
+})
+
+describe('AreaRow (Mi Vigo hub)', () => {
+  it('is a link to the area with its name and its state in one line', () => {
+    render(
+      <MemoryRouter>
+        <AreaRow icon="📊" title="Datos" state="Kilómetros y batería" to="/mi-vigo/datos" />
+      </MemoryRouter>
+    )
+    const link = screen.getByRole('link', { name: /Datos/ })
+    expect(link.getAttribute('href')).toBe('/mi-vigo/datos')
+    expect(link.textContent).toMatch(/Kilómetros y batería/)
+  })
+
+  it('without a page is a button that says whether it is open and which region it controls', () => {
+    const onToggle = vi.fn()
+    const { rerender } = render(
+      <AreaRow icon="👤" title="Cuenta" state="Ana" expanded={false} onToggle={onToggle} controls="region" />
+    )
+    const button = screen.getByRole('button', { name: /Cuenta/ })
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+    expect(button.getAttribute('aria-controls')).toBe('region')
+    fireEvent.click(button)
+    expect(onToggle).toHaveBeenCalledTimes(1)
+    rerender(<AreaRow icon="👤" title="Cuenta" state="Ana" expanded onToggle={onToggle} controls="region" />)
+    expect(screen.getByRole('button', { name: /Cuenta/ }).getAttribute('aria-expanded')).toBe('true')
+  })
+})
+
+describe('PageTabs with its own match', () => {
+  it('marks the tab that decides for itself current on the pages below it, and the other one not', () => {
+    const tabs = [
+      { to: '/mi-vigo', label: 'Mi auto', end: true, active: (p: string) => !p.startsWith('/mi-vigo/registros') },
+      { to: '/mi-vigo/registros', label: 'Mis registros' },
+    ]
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/mi-vigo/controles']}>
+        <PageTabs label="Secciones" tabs={tabs} />
+      </MemoryRouter>
+    )
+    expect(screen.getByRole('link', { name: 'Mi auto' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'Mis registros' }).getAttribute('aria-current')).toBeNull()
+    unmount()
+    render(
+      <MemoryRouter initialEntries={['/mi-vigo/registros']}>
+        <PageTabs label="Secciones" tabs={tabs} />
+      </MemoryRouter>
+    )
+    expect(screen.getByRole('link', { name: 'Mi auto' }).getAttribute('aria-current')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Mis registros' }).getAttribute('aria-current')).toBe('page')
   })
 })

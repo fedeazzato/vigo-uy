@@ -22,6 +22,12 @@
   color: var(--text-secondary);
 }
 
+/* «Tu auto ahora» on the hub: the way to the buttons (Controles), on its own line at the 44 px touch size. */
+.controlsLink {
+  composes: link from '../styles/touch.module.css';
+  font-size: 14px;
+}
+
 /* Online / offline line (moved from Control remoto, owner decision 2026-11-24 #2). */
 .connection {
   display: flex;
