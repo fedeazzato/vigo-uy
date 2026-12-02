@@ -7,6 +7,7 @@ import {
   familyState,
   fetchPendingDraftCount,
   fetchVaultKeyCount,
+  fetchMemberCount,
   screenState,
   vaultState,
 } from './hubSummary'
@@ -58,6 +59,12 @@ describe('the one-line states', () => {
     expect(familyState('control')).toMatch(/controlar/)
     expect(familyState('view')).toMatch(/Solo podés ver/)
     expect(familyState(null)).toMatch(/Integrantes/)
+    expect(familyState('owner', 2)).toBe('2 integrantes · vos: creador')
+    expect(familyState('control', 3)).toBe('3 integrantes · vos: con control')
+    expect(familyState('view', 1)).toBe('1 integrante · vos: solo ver')
+    // Without a count, or without a role, the wording stays the old one.
+    expect(familyState('owner', null)).toMatch(/creaste/)
+    expect(familyState(null, 2)).toMatch(/Integrantes/)
     expect(vaultState(0)).toBe('Sin activar')
     expect(vaultState(1)).toBe('Activada · 1 llave')
     expect(vaultState(3)).toBe('Activada · 3 llaves')
@@ -72,5 +79,6 @@ describe('the counts without a backend', () => {
   it('are unknown, never zero', async () => {
     expect(await fetchPendingDraftCount()).toBeNull()
     expect(await fetchVaultKeyCount()).toBeNull()
+    expect(await fetchMemberCount()).toBeNull()
   })
 })

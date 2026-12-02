@@ -490,20 +490,15 @@ interface AreaRowProps {
   title: string
   /** One line that says how things are in the area. */
   state: string
-  /** A link to the area's page... */
-  to?: string
-  /** ...or a row that opens its content in place (areas that have no page of their own yet). */
-  expanded?: boolean
-  onToggle?: () => void
-  /** The id of the region the row opens (aria-controls). */
-  controls?: string
+  /** The area's page. */
+  to: string
 }
 
 // A row of the Mi Vigo hub (specs/my-vigo-ia.md 3.2): the area's name, one line of state and a chevron, as in the car's own
-// Settings list. A link to the area, or (until the area has a page) a button that opens its content under the row.
-export function AreaRow({ icon, title, state, to, expanded, onToggle, controls }: AreaRowProps) {
-  const body = (
-    <>
+// Settings list. It is a link to the area's page.
+export function AreaRow({ icon, title, state, to }: AreaRowProps) {
+  return (
+    <Link to={to} className={styles.areaRow}>
       <span className={styles.areaIcon} aria-hidden="true">
         {icon}
       </span>
@@ -512,19 +507,8 @@ export function AreaRow({ icon, title, state, to, expanded, onToggle, controls }
         <span className={styles.areaState}>{state}</span>
       </span>
       <span className={styles.areaChevron} aria-hidden="true">
-        {to ? '›' : expanded ? '⌃' : '⌄'}
+        ›
       </span>
-    </>
-  )
-  if (to)
-    return (
-      <Link to={to} className={styles.areaRow}>
-        {body}
-      </Link>
-    )
-  return (
-    <button type="button" className={styles.areaRow} aria-expanded={expanded} aria-controls={controls} onClick={onToggle}>
-      {body}
-    </button>
+    </Link>
   )
 }
