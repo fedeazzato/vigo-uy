@@ -12,7 +12,7 @@ import {
   type CarLocationState,
 } from '../lib/carLocation'
 import { formatRelativeTime } from '../lib/format'
-import { fetchCarLastSeen } from '../lib/carRemote'
+import { useCarLink } from '../context/CarLinkContext'
 import styles from './CarLocationCard.module.css'
 
 const CarLocationMap = lazy(() => import('./CarLocationMap'))
@@ -23,7 +23,7 @@ const CarLocationMap = lazy(() => import('./CarLocationMap'))
 // LOCATION_POLL_MS while the page is visible. Gated by VITE_CAR_LOCATION at the call site (MyVigoPage).
 export default function CarLocationCard() {
   const [state, setState] = useState<CarLocationState | null>(null)
-  const [linked, setLinked] = useState(false)
+  const { hasCar: linked } = useCarLink()
   const [now, setNow] = useState(() => new Date())
   const [selected, setSelected] = useState<string | null>(null)
   const mapBox = useRef<HTMLDivElement>(null)
@@ -32,10 +32,9 @@ export default function CarLocationCard() {
     let cancelled = false
     let timer: ReturnType<typeof setInterval> | null = null
     const load = () =>
-      void Promise.all([fetchCarLocation(), fetchCarLastSeen()]).then(([s, l]) => {
+      void fetchCarLocation().then((s) => {
         if (cancelled) return
         setState(s)
-        setLinked(l !== null)
         setNow(new Date())
       })
     const stop = () => {

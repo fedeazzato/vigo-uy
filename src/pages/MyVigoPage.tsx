@@ -28,7 +28,7 @@ import CarLocationCard from '../components/CarLocationCard'
 import CarBetaCard from '../components/CarBetaCard'
 import CarGuestCard from '../components/CarGuestCard'
 import { useAuth } from '../context/AuthContext'
-import { fetchCarLink } from '../lib/carNavigate'
+import { useCarLink } from '../context/CarLinkContext'
 import { supabase } from '../lib/supabaseClient'
 import { formatDate } from '../lib/format'
 import { INSTALLER_FEATURES_PATH } from '../lib/installerFeatures'
@@ -60,17 +60,11 @@ export default function MyVigoPage() {
 
   // Whether the vehicle has a connected screen; null until known. Without one, "connect the screen" is the first thing to do,
   // so its card goes to the top instead of the middle of the settings (UX audit F-6, specs/my-vigo-ia.md W1).
+  // It is the first answer of the shared car link, kept: a screen connected or disconnected while the page is open does not move the
+  // card from one place to the other (it would lose its state).
+  const { hasCar: linked } = useCarLink({ enabled: status === 'signedIn' })
   const [hasCar, setHasCar] = useState<boolean | null>(null)
-  useEffect(() => {
-    if (status !== 'signedIn') return
-    let alive = true
-    void fetchCarLink().then((l) => {
-      if (alive) setHasCar(l.hasCar)
-    })
-    return () => {
-      alive = false
-    }
-  }, [status])
+  if (hasCar === null && linked !== null) setHasCar(linked)
 
   useEffect(() => {
     const client = supabase

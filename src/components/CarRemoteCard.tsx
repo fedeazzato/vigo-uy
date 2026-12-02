@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert } from './UI'
 import {
   cancelCarOrder,
   clampLimit,
   createCarOrder,
-  fetchCarRemote,
+  fetchCarOrders,
+  IDLE_POLL_MS,
   LIMIT_MAX,
   LIMIT_MIN,
   LIMIT_STEP,
@@ -14,9 +15,10 @@ import {
   orderStateView,
   POLL_MS,
   type CarOrderKind,
-  type CarRemoteData,
+  type CarOrdersData,
 } from '../lib/carRemote'
-import { canControl, fetchMyCarRole, VIEW_ONLY_NOTICE, type CarRole } from '../lib/carRole'
+import { canControl, VIEW_ONLY_NOTICE } from '../lib/carRole'
+import { useCarLink } from '../context/CarLinkContext'
 import styles from './CarRemoteCard.module.css'
 import { confirmDialog } from '../lib/confirmDialog'
 
@@ -25,8 +27,10 @@ import { confirmDialog } from '../lib/confirmDialog'
 // card (CarStatusCard), with no card or title of its own. The car's status (battery, range, cable, time to full,
 // limit) and whether it is online are shown only by "Tu auto ahora" (owner decision 2026-11-24 #2); this card reads it just to offer "Detener la carga" and to start the limit
 // stepper at the car's limit (owner at the car 2026-11-22: no repeated status). Mounted only with
-// VITE_CAR_REMOTE=1 (after migration 0052); hidden when the fetch fails or the vehicle has no linked car. Polls every 3 s
-// while the page is visible (no Realtime) and stops when it is hidden.
+// VITE_CAR_REMOTE=1 (after migration 0052); hidden when the fetch fails or the vehicle has no linked car. The car, its status and
+// the caller's role come from the shared car link (CarLinkContext); this card reads only the orders. It re-reads them every 3 s
+// (and the shared status with them) while an order is on its way to the car or waiting for its result, every 30 s otherwise,
+// only while the page is visible (no Realtime).
 const CONFIRM: Partial<Record<CarOrderKind, string>> = {
   windows_open_all: '¿Abrir las 4 ventanas?',
   ventilate: '¿Abrir las 4 ventanas para ventilar el auto?',
@@ -39,49 +43,62 @@ const CONFIRM: Partial<Record<CarOrderKind, string>> = {
 export const VENTILATE_ON_WEB = false
 
 export default function CarRemoteCard() {
-  const [data, setData] = useState<CarRemoteData | null>(null)
+  const { hasCar, status, role, refresh } = useCarLink({ live: true })
+  const [data, setData] = useState<CarOrdersData | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [limit, setLimit] = useState<number | null>(null)
   const [now, setNow] = useState(() => new Date())
-  const [role, setRole] = useState<CarRole | null>(null)
   // "Últimas órdenes" is folded (owner decision 2026-11-24 #6); it opens by itself after sending, to follow the result.
   const [ordersOpen, setOrdersOpen] = useState(false)
 
-  useEffect(() => {
-    void fetchMyCarRole().then(setRole)
-  }, [])
+  const restart = useRef<() => void>(() => undefined)
 
   const load = useCallback(async () => {
-    const result = await fetchCarRemote()
+    const result = await fetchCarOrders()
     setData(result)
     setNow(new Date())
+    return result
   }, [])
 
   useEffect(() => {
-    let timer: ReturnType<typeof setInterval> | null = null
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+    let chain = 0 // a restart or a visibility change starts a new chain; a load still in flight from the old one does not reschedule
     const stop = () => {
-      if (timer) clearInterval(timer)
+      chain++
+      if (timer) clearTimeout(timer)
       timer = null
     }
-    const start = () => {
-      stop()
-      void load()
-      timer = setInterval(() => void load(), POLL_MS)
+    const tick = () => {
+      const mine = chain
+      void load().then((result) => {
+        if (cancelled || mine !== chain || document.visibilityState !== 'visible') return
+        const onItsWay = (result?.orders ?? []).some((o) => {
+          const phase = orderPhase(o)
+          return phase === 'queued' || phase === 'taken'
+        })
+        // While an order is on its way the status follows it at the old 3 s pace (the stop-charging button, the online dot).
+        if (onItsWay) void refresh()
+        timer = setTimeout(tick, onItsWay ? POLL_MS : IDLE_POLL_MS)
+      })
     }
-    const onVisibility = () => (document.visibilityState === 'visible' ? start() : stop())
-    if (document.visibilityState === 'visible') start()
-    else void load()
-    document.addEventListener('visibilitychange', onVisibility)
+    const restartChain = () => {
+      stop()
+      if (document.visibilityState === 'visible') tick()
+    }
+    restart.current = restartChain
+    tick()
+    document.addEventListener('visibilitychange', restartChain)
     return () => {
+      cancelled = true
       stop()
-      document.removeEventListener('visibilitychange', onVisibility)
+      document.removeEventListener('visibilitychange', restartChain)
     }
-  }, [load])
+  }, [load, refresh])
 
-  if (!data || !data.hasCar) return null
+  if (!data || !hasCar) return null
 
-  const status = data.status
   const charging = status?.charging === true
   const shownLimit = limit ?? clampLimit(status?.limit_pct ?? 80)
 
@@ -94,7 +111,7 @@ export default function CarRemoteCard() {
     setBusy(null)
     if (result.error) setError(result.error)
     else setOrdersOpen(true)
-    void load()
+    restart.current()
   }
 
   async function cancel(id: string) {
@@ -103,7 +120,7 @@ export default function CarRemoteCard() {
     const result = await cancelCarOrder(id)
     setBusy(null)
     if (result.error) setError(result.error)
-    void load()
+    restart.current()
   }
 
   // E2: a member with the view role sees the car and its orders but gets no buttons (the server refuses them too, 0070).

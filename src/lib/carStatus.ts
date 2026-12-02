@@ -7,6 +7,17 @@ import type { CarStatus } from '../types'
 
 const CAR_STATUS_COLUMNS =
   'vehicle_id, event, soc, range_km, charging, plugged, charge_end_reason, remain_charge_min, limit_pct, observed_at, received_at'
+// Columns of migration 0054 that other Mi Vigo cards read from the same row (service reminder, own firmware line, "Enviar al
+// auto"). They come in the same request; before 0054 is applied the read falls back to the base columns.
+const CAR_STATUS_EXTRA_COLUMNS = `${CAR_STATUS_COLUMNS}, odometer_km, remote_on, fw_version`
+const UNDEFINED_COLUMN = '42703'
+
+/** The status row plus the 0054 columns when the database has them (absent before that migration). */
+export type CarLinkStatus = CarStatus & {
+  odometer_km?: number | null
+  remote_on?: boolean | null
+  fw_version?: string | null
+}
 
 /** A live snapshot older than this (server receive time) is not shown as live (specs/car-remote-e3.md R2). */
 export const LIVE_FRESH_MS = 2 * 60_000
@@ -17,15 +28,34 @@ export const STATUS_POLL_MS = 10_000
  * The caller's vehicle status row (RLS: members of that vehicle only). Any error -- including the table not existing yet
  * because migration 0048 is not applied -- yields `null`: the card simply stays hidden, the page never breaks.
  */
-export async function fetchCarStatus(): Promise<CarStatus | null> {
-  if (!supabase) return null
-  try {
-    const { data, error } = await supabase.from('car_status').select(CAR_STATUS_COLUMNS).maybeSingle()
-    if (error || !data) return null
-    return data
-  } catch {
-    return null
+export async function fetchCarStatus(): Promise<CarLinkStatus | null> {
+  const client = supabase
+  if (!client) return null
+  const read = async (columns: string) => {
+    try {
+      const { data, error } = await client.from('car_status').select(columns).maybeSingle()
+      if (error) return { row: null, failed: true, code: (error as { code?: string }).code }
+      return { row: (data as unknown as CarLinkStatus | null) ?? null, failed: false, code: undefined }
+    } catch {
+      return { row: null, failed: true, code: undefined }
+    }
   }
+  if (extraColumnsWork) {
+    const full = await read(CAR_STATUS_EXTRA_COLUMNS)
+    if (!full.failed) return full.row
+    // Any other failure (network, a timeout) keeps asking for the columns: only a missing column means 0054 is not applied.
+    const base = await read(CAR_STATUS_COLUMNS)
+    if (!base.failed && full.code === UNDEFINED_COLUMN) extraColumnsWork = false
+    return base.row
+  }
+  return (await read(CAR_STATUS_COLUMNS)).row
+}
+
+let extraColumnsWork = true
+
+/** Test hook: ask for the 0054 columns again. */
+export function resetCarStatusColumns(): void {
+  extraColumnsWork = true
 }
 
 /** True for a live snapshot the server received recently (server clock: the car's clock may be off). */

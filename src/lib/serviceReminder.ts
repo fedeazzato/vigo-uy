@@ -92,37 +92,22 @@ export function draftLink(r: ServiceReminder, odometerKm: number): string {
   return `/costos/nuevo?${p.toString()}`
 }
 
-export interface ServiceReminderData {
-  odometerKm: number
-  observedAt: string
-  entries: ServiceEntryLite[]
-}
-
 /**
- * The car's odometer and the vehicle's service entries (RLS: members read their vehicle's status; service entries are read by
- * vehicle_id, own or public). null when there is no odometer yet (no car, old car apps, or 0054 not applied).
+ * The vehicle's service entries, newest odometer first (service entries are read by vehicle_id, own or public). The odometer
+ * itself comes with the car's status row, which the shared car link (context/CarLinkContext) already reads. [] on any error.
  */
-export async function fetchServiceReminderData(): Promise<ServiceReminderData | null> {
+export async function fetchServiceEntries(vehicleId: string): Promise<ServiceEntryLite[]> {
   const client = supabase
-  if (!client) return null
+  if (!client) return []
   try {
-    const status = await client
-      .from('car_status')
-      .select('vehicle_id, odometer_km, observed_at')
-      .maybeSingle()
-    if (status.error || !status.data || status.data.odometer_km == null) return null
     const entries = await client
       .from('service_entries')
       .select('service_date, odometer_km')
-      .eq('vehicle_id', status.data.vehicle_id)
+      .eq('vehicle_id', vehicleId)
       .order('odometer_km', { ascending: false })
       .limit(20)
-    return {
-      odometerKm: status.data.odometer_km,
-      observedAt: status.data.observed_at,
-      entries: entries.error ? [] : (entries.data ?? []),
-    }
+    return entries.error ? [] : (entries.data ?? [])
   } catch {
-    return null
+    return []
   }
 }
