@@ -1,5 +1,7 @@
 import { Link } from 'react-router'
-import { PageHeader, Card, CardTitle, Badge, SectionDivider, Skeleton } from '../components/UI'
+import AreaHeader from '../components/AreaHeader'
+import { SCREEN_PATH } from '../lib/hubSummary'
+import { Card, CardTitle, Badge, SectionDivider, Skeleton } from '../components/UI'
 import PhotoPlaceholder from '../components/PhotoPlaceholder'
 import ShotViewer from '../components/ShotViewer'
 import { STATUS_BADGE, installerFeatures } from '../lib/installerFeatures'
@@ -49,7 +51,7 @@ export default function InstallerFeaturesPage() {
   if (access === 'loading') {
     return (
       <div>
-        <PageHeader title={TITLE} />
+        <AreaHeader backTo={SCREEN_PATH} backLabel="Pantalla y mejoras" title={TITLE} />
         <Skeleton lines={4} />
       </div>
     )
@@ -58,7 +60,7 @@ export default function InstallerFeaturesPage() {
   if (access === 'denied') {
     return (
       <div>
-        <PageHeader title={TITLE} />
+        <AreaHeader backTo={SCREEN_PATH} backLabel="Pantalla y mejoras" title={TITLE} />
         <Card>
           <CardTitle icon="⏳">Muy pronto</CardTitle>
           <p className={styles.benefit}>
@@ -72,7 +74,9 @@ export default function InstallerFeaturesPage() {
 
   return (
     <div>
-      <PageHeader
+      <AreaHeader
+        backTo={SCREEN_PATH}
+        backLabel="Pantalla y mejoras"
         title={TITLE}
         subtitle="Lo que vas a tener en la pantalla después de instalar las mejoras de la comunidad, y dónde encontrarlo en el auto."
       />

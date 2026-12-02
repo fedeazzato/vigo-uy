@@ -45,6 +45,14 @@ describe('PrepareCarPage (specs/prepare-my-vigo.md)', () => {
     fetchSpy.mockReset()
   })
 
+  it('has the shared header: «‹ Pantalla y mejoras», one h1 «Preparar mi Vigo»', () => {
+    renderPage()
+    const back = screen.getByRole('link', { name: '‹ Pantalla y mejoras' })
+    expect(back.getAttribute('href')).toBe('/mi-vigo/pantalla')
+    expect(screen.getByRole('heading', { level: 1, name: 'Preparar mi Vigo' })).toBeTruthy()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+
   it('hides the steps and codes until the disclaimer is accepted', () => {
     renderPage()
     expect(screen.getByText('Antes de empezar: leé esto')).toBeTruthy()

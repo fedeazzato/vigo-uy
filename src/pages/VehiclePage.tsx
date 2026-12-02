@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { PageHeader, Card, CardTitle, FactList, FactRow } from '../components/UI'
+import AreaHeader from '../components/AreaHeader'
+import { Card, CardTitle, FactList, FactRow } from '../components/UI'
 import VehicleEditor from '../components/VehicleEditor'
 import PlateField from '../components/PlateField'
 import { useAuth } from '../context/AuthContext'
@@ -47,13 +48,10 @@ export default function VehiclePage() {
 
   return (
     <div>
-      <PageHeader
+      <AreaHeader
         title="Tu Vigo"
         subtitle="Lo que elegiste y lo que tu auto informa, cada dato una sola vez y con su fuente."
       />
-      <Link to="/mi-vigo" className={styles.back}>
-        ← Mi Vigo
-      </Link>
 
       {status === 'signedOut' && (
         <Card>

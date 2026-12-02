@@ -1,5 +1,7 @@
 import { ChangeEvent, useCallback, useEffect, useState } from 'react'
-import { PageHeader, Card, CardTitle, Alert, Skeleton } from '../components/UI'
+import { Card, CardTitle, Alert, Skeleton } from '../components/UI'
+import AreaHeader from '../components/AreaHeader'
+import { SCREEN_PATH } from '../lib/hubSummary'
 import {
   LABEL_TEXT,
   deleteSnapshot,
@@ -95,7 +97,9 @@ export default function VehicleConfigPage() {
 
   return (
     <div>
-      <PageHeader
+      <AreaHeader
+        backTo={SCREEN_PATH}
+        backLabel="Pantalla y mejoras"
         title="🧬 Configuración del auto"
         subtitle="Los ajustes de fábrica de tu auto, para comparar antes y después del taller. Solo los ves vos."
       />
