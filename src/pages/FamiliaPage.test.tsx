@@ -137,9 +137,9 @@ describe('Familia page', () => {
       const members = screen.getByRole('heading', { level: 3, name: /Mi vehículo/ })
       expect(members.compareDocumentPosition(danger) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       // the button is inside the section that the heading titles, not in the members card
-      const section = danger.parentElement!.parentElement!
+      const section = danger.parentElement!
       const leave = within(section).getByRole('button', { name: 'Volver a mi propio vehículo' })
-      expect(within(members.parentElement!.parentElement!).queryByRole('button', { name: 'Volver a mi propio vehículo' })).toBeNull()
+      expect(within(members.parentElement!).queryByRole('button', { name: 'Volver a mi propio vehículo' })).toBeNull()
 
       h.confirm.mockResolvedValueOnce(false)
       fireEvent.click(leave)

@@ -72,10 +72,29 @@ describe('Mi Vigo routes', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Datos' })).toBeTruthy()
   })
 
+  it('/mi-vigo/familia is the Familia area, with «Mi auto» as the current tab and the hub row pointing to it', async () => {
+    const { unmount } = render(at('/mi-vigo/familia'))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Familia' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: '‹ Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
+    expect(screen.getByRole('link', { name: 'Mi auto' }).getAttribute('aria-current')).toBe('page')
+    const own = screen.getAllByRole('link', { name: 'Familia' }).find((a) => a.getAttribute('aria-current') === 'page')
+    expect(own?.getAttribute('href')).toBe('/mi-vigo/familia')
+    unmount()
+    render(at('/mi-vigo'))
+    const row = (await screen.findAllByRole('link', { name: /^Familia/ })).find((el) => el.className.includes('areaRow'))!
+    expect(row.getAttribute('href')).toBe('/mi-vigo/familia')
+  })
+
   it('the areas need a session: signed out they go to the login and come back (RequireAuth, unchanged)', async () => {
     auth.current = { user: null, profile: null, status: 'signedOut' }
     render(at('/mi-vigo/datos'))
     expect(await screen.findByText(/login desde "\/mi-vigo\/datos"/)).toBeTruthy()
+  })
+
+  it('Familia needs a session too: signed out it goes to the login and comes back', async () => {
+    auth.current = { user: null, profile: null, status: 'signedOut' }
+    render(at('/mi-vigo/familia'))
+    expect(await screen.findByText(/login desde "\/mi-vigo\/familia"/)).toBeTruthy()
   })
 
   it('the car QR route keeps its path and its query through the login detour', async () => {

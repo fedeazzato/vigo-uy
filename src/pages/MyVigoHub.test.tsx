@@ -166,7 +166,7 @@ function renderSignedIn(displayName: string, over: Partial<Profile> = {}, entry?
 
 // A row of the areas list (the compact status also links to Controles, so the class tells them apart).
 const row = (name: string) => {
-  const role = name === 'Bóveda' || name === 'Controles' || name === 'Datos' ? 'link' : 'button'
+  const role = name === 'Bóveda' || name === 'Controles' || name === 'Datos' || name === 'Familia' ? 'link' : 'button'
   const found = screen.getAllByRole(role, { name: new RegExp(`^${name}`) }).filter((el) => el.className.includes('areaRow'))
   expect(found).toHaveLength(1)
   return found[0]
