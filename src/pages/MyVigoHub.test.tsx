@@ -159,14 +159,14 @@ function renderSignedIn(displayName: string, over: Partial<Profile> = {}, entry?
 
 // A row of the areas list (the compact status also links to Controles, so the class tells them apart).
 const row = (name: string) => {
-  const role = name === 'Bóveda' || name === 'Controles' || name === 'Datos' || name === 'Cuenta' ? 'link' : 'button'
+  const role = ['Bóveda', 'Controles', 'Datos', 'Pantalla y mejoras', 'Cuenta'].includes(name) ? 'link' : 'button'
   const found = screen.getAllByRole(role, { name: new RegExp(`^${name}`) }).filter((el) => el.className.includes('areaRow'))
   expect(found).toHaveLength(1)
   return found[0]
 }
 
 describe('MyVigoHub rows (specs/my-vigo-ia.md W3a)', () => {
-  it('has the six areas, in order, each with a one-line state; Controles, Datos, Bóveda and Cuenta go to their pages', async () => {
+  it('has the six areas, in order, each with a one-line state; Controles, Datos, Pantalla y mejoras, Bóveda and Cuenta go to their pages', async () => {
     car.hasCar = true
     car.withStatus = true
     const { container } = renderSignedIn('Ana', { city: 'Salto' })
@@ -178,6 +178,7 @@ describe('MyVigoHub rows (specs/my-vigo-ia.md W3a)', () => {
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)
     expect(row('Controles').getAttribute('href')).toBe('/mi-vigo/controles')
     expect(row('Datos').getAttribute('href')).toBe('/mi-vigo/datos')
+    expect(row('Pantalla y mejoras').getAttribute('href')).toBe('/mi-vigo/pantalla')
     expect(row('Bóveda').getAttribute('href')).toBe('/mi-vigo/boveda')
     expect(row('Cuenta').getAttribute('href')).toBe('/mi-vigo/cuenta')
     // the states: from what the page already knows
@@ -208,24 +209,16 @@ describe('MyVigoHub rows (specs/my-vigo-ia.md W3a)', () => {
   })
 })
 
-describe('MyVigoHub areas that still open in place (W3b-c move them)', () => {
-  it('«Pantalla y mejoras» opens its cards under the row and closes again; «Preparar mi Vigo» is reachable', async () => {
+describe('MyVigoHub areas that still open in place (W3c moves it)', () => {
+  it('«Pantalla y mejoras» is a page of its own (W3b): the row links to it and none of its cards is on the hub', async () => {
     car.hasCar = true
-    renderSignedIn('Ana')
-    const screenRow = row('Pantalla y mejoras')
-    expect(screenRow.getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByRole('link', { name: 'Preparar mi Vigo' })).toBeNull()
-    fireEvent.click(screenRow)
-    expect(screenRow.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByRole('link', { name: 'Preparar mi Vigo' }).getAttribute('href')).toBe('/mi-vigo/preparar')
-    expect(screen.getByRole('link', { name: 'Ver qué cambió en el auto' }).getAttribute('href')).toBe('/mi-vigo/configuracion')
-    expect(await screen.findByRole('heading', { name: /Pantalla del auto conectada/ })).toBeTruthy()
-    // every card of the old «Configuración y service» group is under this row (the Bóveda card is its own row now)
-    expect(screen.getByRole('heading', { name: /Mejoras de la comunidad/ })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: /¿Vas al service?/ })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Novedades de las mejoras' }).getAttribute('href')).toBe('/novedades')
-    fireEvent.click(screenRow)
-    expect(screen.queryByRole('link', { name: 'Preparar mi Vigo' })).toBeNull()
+    const { container } = renderSignedIn('Ana')
+    expect(row('Pantalla y mejoras').getAttribute('href')).toBe('/mi-vigo/pantalla')
+    expect(row('Pantalla y mejoras').getAttribute('aria-expanded')).toBeNull()
+    await waitFor(() => expect(row('Pantalla y mejoras').textContent).not.toMatch(/Sin pantalla/))
+    for (const gone of [/Mejoras de la comunidad/, /¿Vas al service?/, /Probar versiones beta/, /Preparar mi Vigo/]) {
+      expect(container.textContent).not.toMatch(gone)
+    }
   })
 
   it('«Familia» opens the members card', async () => {
@@ -245,20 +238,6 @@ describe('MyVigoHub areas that still open in place (W3b-c move them)', () => {
     renderSignedIn('Ana', {}, { pathname: '/mi-vigo', state: { open: 'family' } })
     expect(row('Familia').getAttribute('aria-expanded')).toBe('true')
     expect(await screen.findByRole('heading', { name: /Mi vehículo/ })).toBeTruthy()
-  })
-
-  it('does not show «Qué agrega el instalador» to anyone else', async () => {
-    renderSignedIn('Ana')
-    fireEvent.click(row('Pantalla y mejoras'))
-    expect(screen.queryByRole('link', { name: 'Qué agrega el instalador' })).toBeNull()
-  })
-
-  it('shows «Qué agrega el instalador» to a moderator', async () => {
-    renderSignedIn('Ana', { is_moderator: true })
-    fireEvent.click(row('Pantalla y mejoras'))
-    expect(screen.getByRole('link', { name: 'Qué agrega el instalador' }).getAttribute('href')).toBe(
-      '/mi-vigo/preparar/que-agrega'
-    )
   })
 })
 
@@ -344,18 +323,14 @@ describe('MyVigoHub «Tu auto ahora» and the screen card', () => {
     expect(connect).toBeTruthy()
     expect(screen.queryByText('Tu auto ahora')).toBeNull()
     expect(identity.compareDocumentPosition(connect) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    // opening «Pantalla y mejoras» does not repeat it
-    fireEvent.click(row('Pantalla y mejoras'))
     expect(screen.getAllByRole('heading', { name: /Pantalla del auto conectada/ })).toHaveLength(1)
   })
 
-  it('with a car the screen card is under «Pantalla y mejoras», not on the hub', async () => {
+  it('with a car the screen card is on the page of «Pantalla y mejoras», not on the hub', async () => {
     car.hasCar = true
     renderSignedIn('Ana')
     await waitFor(() => expect(row('Pantalla y mejoras').textContent).not.toMatch(/Sin pantalla/))
     expect(screen.queryByRole('heading', { name: /Pantalla del auto conectada/ })).toBeNull()
-    fireEvent.click(row('Pantalla y mejoras'))
-    expect(await screen.findAllByRole('heading', { name: /Pantalla del auto conectada/ })).toHaveLength(1)
   })
 
   it('a view-only member is told what they can do', async () => {

@@ -1,39 +1,4 @@
-/* The areas that still open in place on the hub (specs/my-vigo-ia.md W3a): the styles of the cards that moved here unchanged. */
-/* Bóveda entry card (specs/secret-vault.md). */
-.vaultText {
-  margin: 0 0 10px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--text-secondary);
-}
-
-.vaultLink {
-  composes: secondary from '../styles/buttons.module.css';
-}
-
-.steps {
-  margin: 0 0 12px;
-  padding-left: 20px;
-  line-height: 1.5;
-}
-
-.more {
-  margin-top: 16px;
-}
-
-.more > summary {
-  cursor: pointer;
-  font-weight: 600;
-  padding: 9px 0;
-  min-height: 44px; /* the site's touch rule (index.css) */
-  box-sizing: border-box;
-}
-
-.more > summary:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
-
+/* The rows of the areas of Mi Vigo on the hub (specs/my-vigo-ia.md W3a). Familia still opens in place under its row until W3c. */
 .areas {
   display: flex;
   flex-direction: column;

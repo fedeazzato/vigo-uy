@@ -10,6 +10,7 @@ export const VAULT_PATH = '/mi-vigo/boveda'
 export const DRAFTS_PATH = '/mi-vigo/borradores'
 export const CONTROLS_PATH = '/mi-vigo/controles'
 export const DATA_PATH = '/mi-vigo/datos'
+export const SCREEN_PATH = '/mi-vigo/pantalla'
 export const ACCOUNT_PATH = '/mi-vigo/cuenta'
 
 // Default display names assigned by handle_new_user (migration 0018) look like «Miembro 1234».
@@ -18,8 +19,8 @@ export function isPlaceholderName(displayName: string | null | undefined): boole
   return displayName != null && PLACEHOLDER_NAME.test(displayName)
 }
 
-/** The areas of Mi Vigo that have no page yet (W3b-c): until then the hub opens them in place. */
-export type HubGroupId = 'screen' | 'family'
+/** The areas of Mi Vigo that have no page yet (W3c): until then the hub opens them in place. */
+export type HubGroupId = 'family'
 
 type CountResult = PromiseLike<{ count: number | null; error: unknown }>
 
