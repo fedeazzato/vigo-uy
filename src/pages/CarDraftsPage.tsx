@@ -127,7 +127,9 @@ export default function CarDraftsPage() {
       <AreaHeader
         backTo={DATA_PATH}
         backLabel="Datos"
-        title="🚗 Borradores del auto"
+        icon="activity"
+
+        title="Borradores del auto"
         subtitle="Viajes y cargas que el auto envió. Solo los ves vos; nada se publica hasta que lo confirmes."
       />
       {error && <Alert type="danger">{error}</Alert>}
@@ -146,7 +148,7 @@ export default function CarDraftsPage() {
         const charges = draftCharges(row)
         return (
           <Card key={row.id}>
-            <CardTitle icon="🛣️">{summary.title}</CardTitle>
+            <CardTitle icon="route">{summary.title}</CardTitle>
             <StatGrid stats={summary.stats} />
             {charges.length > 0 && (
               <ul className={styles.charges}>

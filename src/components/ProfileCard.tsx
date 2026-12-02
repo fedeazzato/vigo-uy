@@ -52,7 +52,7 @@ export default function ProfileCard() {
 
   return (
     <Card>
-      <CardTitle icon="👤">Mi perfil</CardTitle>
+      <CardTitle icon="user">Mi perfil</CardTitle>
       {error && <Alert type="danger">{error}</Alert>}
       {message && <Alert type="info">{message}</Alert>}
       <form className={formStyles.form} onSubmit={saveProfile}>

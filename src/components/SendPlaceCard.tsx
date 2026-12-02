@@ -29,7 +29,7 @@ export default function SendPlaceCard() {
 
   return (
     <Card>
-      <CardTitle icon="📍">Enviar un destino al auto</CardTitle>
+      <CardTitle icon="route">Enviar un destino al auto</CardTitle>
       <p className={styles.note}>
         Buscá un lugar o una dirección y mandalo a Waze en el auto. También podés enviar estaciones de carga
         desde su mapa y paradas desde el mapa de un viaje.

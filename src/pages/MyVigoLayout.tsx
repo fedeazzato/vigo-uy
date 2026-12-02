@@ -13,7 +13,7 @@ const TABS = [
 export default function MyVigoLayout() {
   return (
     <div>
-      <PageHeader title="🚗 Mi Vigo" subtitle="Tu auto, tu cuenta y lo que registraste, todo en un lugar." />
+      <PageHeader icon="car" title="Mi Vigo" subtitle="Tu auto, tu cuenta y lo que registraste, todo en un lugar." />
       <PageTabs label="Secciones de Mi Vigo" tabs={TABS} />
       {/* One read of the car's devices, status, role and beta state for every card under Mi Vigo (issue #48). */}
       <CarLinkProvider>

@@ -131,7 +131,7 @@ export default function LoginPage() {
               onClick={handlePasskeySignIn}
               disabled={passkeyPending}
             >
-              {passkeyPending ? 'Verificando…' : `${LOGIN_PASSKEY.icon} ${LOGIN_PASSKEY.name}`}
+              {passkeyPending ? 'Verificando…' : `${LOGIN_PASSKEY.emoji} ${LOGIN_PASSKEY.name}`}
             </button>
             <p className={styles.loginHint}>
               <GlossaryLink term="entrar-sin-codigo">{LOGIN_PASSKEY.name}</GlossaryLink> usa tu huella, tu cara o el

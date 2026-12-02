@@ -156,18 +156,144 @@ const GLYPHS = {
       <path d="m8 12.2 2.8 2.8L16 9.5" />
     </>
   ),
+  // Mi Vigo glyphs (W6, #54): one concept, one glyph; each is drawn here, none is copied from the car or an icon font.
+  // The Bóveda's lock; its key (the vault passkey) is `key`, the login passkey is `fingerprint`: never swap them (credentials.ts).
+  lock: (
+    <>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </>
+  ),
+  key: (
+    <>
+      <circle cx="8" cy="15" r="4" />
+      <path d="m11 12 8-8M16 7l2.5 2.5M13.5 9.5 15.5 11.5" />
+    </>
+  ),
+  fingerprint: (
+    <>
+      <path d="M5.5 10a6.5 6.5 0 0 1 13 0v1.5" />
+      <path d="M8.5 20c-.7-1.6-1-3.3-1-5v-4.5a4.5 4.5 0 0 1 9 0V14c0 1.9.4 3.5 1 5" />
+      <path d="M12 9.5V14c0 2.2.5 4.2 1.5 6" />
+    </>
+  ),
+  screen: (
+    <>
+      <rect x="2.5" y="6" width="19" height="12" rx="2" />
+      <path d="M6.5 10h5M6.5 14h3" />
+      <circle cx="17" cy="12" r="2" />
+    </>
+  ),
+  sliders: (
+    <>
+      <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+      <circle cx="15" cy="7" r="2" />
+      <circle cx="9" cy="17" r="2" />
+    </>
+  ),
+  chart: <path d="M4 20h16M7 17v-5M12 17V6M17 17v-8" />,
+  pin: (
+    <>
+      <path d="M12 21s6-5.6 6-11a6 6 0 0 0-12 0c0 5.4 6 11 6 11z" />
+      <circle cx="12" cy="10" r="2.2" />
+    </>
+  ),
+  chevron: <path d="m9 5 7 7-7 7" />,
+  back: <path d="m15 5-7 7 7 7" />,
+  pencil: (
+    <>
+      <path d="M4 20l1.2-4.2L16.5 4.5a2 2 0 0 1 2.8 2.8L8 18.8z" />
+      <path d="m14.5 6.5 3 3" />
+    </>
+  ),
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  battery: (
+    <>
+      <rect x="2.5" y="7.5" width="17" height="9" rx="2" />
+      <path d="M21.5 10.5v3M6 12h5" />
+    </>
+  ),
+  flask: (
+    <>
+      <path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3" />
+      <path d="M7.5 14h9" />
+    </>
+  ),
+  guest: (
+    <>
+      <circle cx="7.5" cy="14.5" r="3" />
+      <circle cx="16.5" cy="14.5" r="3" />
+      <path d="M10.5 14.5h3M4.5 14.5 6 8h2.5M19.5 14.5 18 8h-2.5" />
+    </>
+  ),
+  exit: (
+    <>
+      <path d="M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4" />
+      <path d="m14 8 4 4-4 4M18 12H9" />
+    </>
+  ),
+  palette: (
+    <>
+      <path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-.6-.4-1-.7-1.5-.4-.5-.1-1.3.7-1.3H16a5 5 0 0 0 5-5c0-4.2-4-8.5-9-8.5z" />
+      <path d="M7.5 12v.01M10 7.5v.01M15 7.5v.01" />
+    </>
+  ),
+  plate: (
+    <>
+      <rect x="2.5" y="7" width="19" height="10" rx="2" />
+      <path d="M7 12h3M14 12h3" />
+    </>
+  ),
+  video: (
+    <>
+      <rect x="3" y="6" width="13" height="12" rx="2" />
+      <path d="m16 10 5-3v10l-5-3" />
+    </>
+  ),
+  download: <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14" />,
+  upload: <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 20h14" />,
+  save: (
+    <>
+      <path d="M5 4h11l3 3v13H5z" />
+      <path d="M8 4v5h7V4M8 20v-6h8v6" />
+    </>
+  ),
+  link: (
+    <>
+      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+      <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+    </>
+  ),
+  pulse: <path d="M3 12h4l2.5-6 4 12 2.5-6H21" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+  undo: <path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />,
+  refresh: <path d="M20 11a8 8 0 0 0-14-4.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.5L20 15M20 20v-5h-5" />,
 } satisfies Record<string, ReactNode>
 
 export type IconName = keyof typeof GLYPHS
+
+export const ICON_NAMES = Object.keys(GLYPHS) as IconName[]
+
+/** True when the string names a drawn glyph (title components also accept a plain emoji outside Mi Vigo, #54). */
+export function isIconName(value: string): value is IconName {
+  return Object.prototype.hasOwnProperty.call(GLYPHS, value)
+}
 
 interface IconProps {
   name: IconName
   size?: number
   className?: string
+  /** Only when the glyph alone carries a meaning: it then becomes an image with this name. Decorative by default. */
+  label?: string
 }
 
-// Always decorative: the control or text next to it carries the meaning.
-export function Icon({ name, size = 20, className }: IconProps) {
+// Decorative unless a label is given: the control or text next to it carries the meaning.
+export function Icon({ name, size = 20, className, label }: IconProps) {
   return (
     <svg
       className={className}
@@ -179,7 +305,8 @@ export function Icon({ name, size = 20, className }: IconProps) {
       strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
-      aria-hidden="true"
+      data-icon={name}
+      {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
       focusable="false"
     >
       {GLYPHS[name]}

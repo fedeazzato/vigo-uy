@@ -34,7 +34,7 @@ export default function CarDataCard({ state }: { state: MyCarDataState }) {
 
   return (
     <Card>
-      <CardTitle icon="📊">Datos del auto</CardTitle>
+      <CardTitle icon="chart">Datos del auto</CardTitle>
       <p className={styles.lead}>
         Lo que tu auto fue juntando: kilómetros, batería y consumo. Qué compartir lo elegís en «Privacidad», al final de esta página.
       </p>
@@ -153,7 +153,7 @@ export function CarDataPrivacy({ state }: { state: MyCarDataState }) {
 
   return (
     <Card>
-      <CardTitle icon="🔒">Privacidad</CardTitle>
+      <CardTitle icon="shield">Privacidad</CardTitle>
       <p className={styles.lead}>
         Lo que tu auto manda es privado: lo ven solo quienes comparten tu Vigo, y nada se publica sin que lo confirmes. Acá elegís
         qué compartís con la comunidad y cómo borrar lo que tu auto juntó.

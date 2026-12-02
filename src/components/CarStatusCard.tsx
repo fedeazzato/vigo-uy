@@ -36,7 +36,7 @@ export default function CarStatusCard() {
   if (!status)
     return (
       <Card>
-        <CardTitle icon="🔋">Tu auto ahora</CardTitle>
+        <CardTitle icon="battery">Tu auto ahora</CardTitle>
         {connection}
         {remote}
         <CarUpdateInfo {...updateInfo} />
@@ -51,7 +51,7 @@ export default function CarStatusCard() {
 
   return (
     <Card>
-      <CardTitle icon="🔋">Tu auto ahora</CardTitle>
+      <CardTitle icon="battery">Tu auto ahora</CardTitle>
       {connection}
       {stats.length > 0 && <StatGrid stats={stats} />}
       {(v.remain || v.limit) && (

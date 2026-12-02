@@ -41,7 +41,7 @@ export default function ServiceReminderCard() {
 
   return (
     <Card>
-      <CardTitle icon="🛠️">Próximo service</CardTitle>
+      <CardTitle icon="maintenance">Próximo service</CardTitle>
       <p className={styles.big}>{r.label}</p>
       {r.state === 'due' ? <Alert type="warning">{text}</Alert> : <p className={styles.own}>{text}</p>}
       <p className={styles.note}>

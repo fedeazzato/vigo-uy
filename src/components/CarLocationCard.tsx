@@ -59,7 +59,7 @@ export default function CarLocationCard() {
 
   if (!state || !state.allowed || !linked) return null
 
-  const title = <CardTitle icon="📍">Dónde está tu auto</CardTitle>
+  const title = <CardTitle icon="pin">Dónde está tu auto</CardTitle>
   if (!state.mode)
     return (
       <Card>

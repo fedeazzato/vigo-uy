@@ -63,7 +63,9 @@ export default function LinkCarPage() {
       <AreaHeader
         backTo={SCREEN_PATH}
         backLabel="Pantalla y mejoras"
-        title="🔗 Conectar la pantalla"
+        icon="link"
+
+        title="Conectar la pantalla"
         subtitle="Conectá la pantalla de tu Vigo con tu vehículo en WikiVigo, sin escribir tu email en el auto."
       />
 

@@ -70,7 +70,7 @@ export default function CarChargeDrafts({ onCount }: { onCount?: (n: number) => 
         const value = choice[d.id] ?? (d.result as CheckinStatus)
         return (
           <Card key={d.id}>
-            <CardTitle icon="🔌">{title}</CardTitle>
+            <CardTitle icon="charge">{title}</CardTitle>
             <p className={styles.empty}>{detail}</p>
             <div className={formStyles.row}>
               <div className={formStyles.field}>

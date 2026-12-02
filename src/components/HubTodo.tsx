@@ -21,7 +21,7 @@ export default function HubTodo({ items, loaded }: HubTodoProps) {
 
   return (
     <Card>
-      <CardTitle icon="📝">Para hacer</CardTitle>
+      <CardTitle icon="check">Para hacer</CardTitle>
       {!loaded ? (
         <Skeleton lines={2} />
       ) : items.length === 0 ? (

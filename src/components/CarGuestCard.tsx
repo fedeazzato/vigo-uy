@@ -70,7 +70,7 @@ export default function CarGuestCard() {
   if (state.car.state === 'unsupported') {
     return (
       <Card>
-        <CardTitle icon="🕶️">Modo invitado</CardTitle>
+        <CardTitle icon="guest">Modo invitado</CardTitle>
         <p className={styles.text}>{GUEST_UNSUPPORTED_TEXT}</p>
       </Card>
     )
@@ -90,7 +90,7 @@ export default function CarGuestCard() {
 
   return (
     <Card>
-      <CardTitle icon="🕶️">Modo invitado</CardTitle>
+      <CardTitle icon="guest">Modo invitado</CardTitle>
       <p className={styles.text}>{GUEST_EXPLAINER}</p>
       <p className={styles.state} aria-live="polite">
         {view.title}

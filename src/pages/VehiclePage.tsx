@@ -136,7 +136,7 @@ export default function VehiclePage() {
           </Card>
 
           <Card>
-            <CardTitle icon="🚘">Matrícula</CardTitle>
+            <CardTitle icon="plate">Matrícula</CardTitle>
             <PlateField />
           </Card>
         </>
