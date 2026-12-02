@@ -139,10 +139,14 @@ export default function InstallerFeaturesPage() {
           <li>El auto encendido y en P (no hace falta andar).</li>
           <li>Unos 20 minutos.</li>
           <li>
-            Los <strong>3 archivos de Google</strong> para Waze, bajados por vos de APKMirror (y, si querés
-            YouTube y Chrome, también esos): <Link to="/mi-vigo/preparar/archivos-google">cuáles bajar</Link>.
+            Los <strong>3 archivos de Google</strong> (la Play Store, los servicios de Google Play y Google
+            Services Framework), bajados por vos de APKMirror (y, si querés YouTube y Chrome, también esos):{' '}
+            <Link to="/mi-vigo/preparar/archivos-google">cuáles bajar</Link>.
           </li>
-          <li>Tu cuenta de Google, para iniciar sesión en Waze desde la pantalla.</li>
+          <li>
+            Tu cuenta de Google e internet en la pantalla, para instalar Waze desde la Play Store del auto e
+            iniciar sesión.
+          </li>
         </ul>
         <Link to="/mi-vigo/preparar" className={styles.cta}>
           Preparar mi Vigo

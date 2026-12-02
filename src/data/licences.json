@@ -165,11 +165,11 @@
         },
         {
           "name": "Waze",
-          "version": "La que elijas (por ejemplo el .apkm de APKMirror)",
+          "version": "La que baja la Play Store del auto, después de instalar",
           "licence": "Software privativo de Google (términos de Waze)",
           "licenceUrl": "https://www.waze.com/legal/tos",
           "sourceUrl": "https://www.waze.com/",
-          "changes": "Ninguno. El instalador solo verifica que los archivos estén firmados por Waze."
+          "changes": "Ninguno. El instalador no lo trae ni lo copia: lo bajás vos en el auto, desde la Play Store."
         },
         {
           "name": "Servicios de Google Play",

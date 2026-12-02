@@ -111,6 +111,17 @@ describe('PrepareCarPage (specs/prepare-my-vigo.md)', () => {
     expect(screen.getByText(/Ocultar también las apps/)).toBeTruthy()
     expect(screen.getAllByText(/Después del service/).length).toBeGreaterThan(0)
   })
+
+  it('asks for the Play Store, Google Play services and the Services Framework, and says Waze is installed on the car (#36)', () => {
+    const { container } = renderPage()
+    accept()
+    const text = container.textContent ?? ''
+    expect(text).toMatch(/la Play Store, los servicios de Google Play y Google\s*Services Framework/)
+    expect(text).not.toMatch(/\(Waze, servicios de Google Play/)
+    expect(screen.getByRole('heading', { name: /Instalá Waze e iniciá sesión/ })).toBeTruthy()
+    expect(screen.getByText(/Mi Vigo › Versiones › «Apps de Google» › «Waze» › «Instalar»/)).toBeTruthy()
+    expect(screen.getAllByText(/Waze no se elige: lo instalás en el auto/).length).toBe(1)
+  })
 })
 
 describe('PrepareCarPage › Qué agrega el instalador', () => {

@@ -123,8 +123,9 @@ export default function PrepareCarPage() {
           <h3>Waze y la cuenta de Google</h3>
           <ul>
             <li>
-              Waze y los servicios de Google Play son de Google y no vienen en el instalador: los bajás vos de
-              APKMirror y el instalador solo verifica que estén firmados por Waze y por Google.
+              La Play Store y los servicios de Google Play son de Google y no vienen en el instalador: los bajás
+              vos de APKMirror y el instalador solo verifica que estén firmados por Google. Waze tampoco viene:
+              lo instalás en el auto, desde esa Play Store.
             </li>
             <li>
               La pantalla de la Vigo no está certificada por Google. Iniciar sesión con tu cuenta de Google en
@@ -190,11 +191,14 @@ export default function PrepareCarPage() {
                 sirve para esto). Un cable USB-C a USB-C no sirve: con ese, la computadora no encuentra el auto.
               </li>
               <li>
-                Los <strong>3 archivos de Google</strong> (Waze, servicios de Google Play y Google Services
-                Framework), bajados de APKMirror:{' '}
+                Los <strong>3 archivos de Google</strong> (la Play Store, los servicios de Google Play y Google
+                Services Framework), bajados de APKMirror:{' '}
                 <Link to="/mi-vigo/preparar/archivos-google">cuáles bajar</Link>.
               </li>
-              <li>Tu cuenta de Google (para iniciar sesión en Waze desde la pantalla).</li>
+              <li>
+                Tu cuenta de Google e internet en la pantalla (para instalar Waze desde la Play Store del auto e
+                iniciar sesión).
+              </li>
               <li>Unos 20 minutos.</li>
             </ul>
           </Card>
@@ -316,18 +320,21 @@ export default function PrepareCarPage() {
               la va a mostrar.
             </p>
             <p className={styles.text}>
-              <strong>Waze y Google no vienen en el instalador</strong> (son de Google): los elegís vos. El
-              instalador revisa que sean los originales y rechaza un archivo equivocado. Si Waze no se puede
-              poner, te dice por qué y el resto se instala igual.
+              <strong>La Play Store y los servicios de Google no vienen en el instalador</strong> (son de
+              Google): los elegís vos. El instalador revisa que sean los originales y rechaza un archivo
+              equivocado. Waze no se elige: lo instalás en el auto, desde la Play Store, después del reinicio. Si
+              Waze no se puede preparar, el instalador te dice por qué y el resto se instala igual.
             </p>
           </Card>
 
           <Card>
-            <CardTitle step={5}>Iniciá sesión en Waze</CardTitle>
+            <CardTitle step={5}>Instalá Waze e iniciá sesión</CardTitle>
             <p className={styles.text}>
-              Después del reinicio, abrí Waze en la pantalla del auto e iniciá sesión con tu cuenta de Google,
-              directamente en la pantalla. Si Google te pide una llave de acceso («passkey»), tocá{' '}
-              <strong>«Probar otra manera»</strong> y elegí la contraseña u otro método.
+              Después del reinicio, con la pantalla conectada a internet por Wi-Fi y el auto en P, instalá Waze
+              desde la Play Store de la pantalla (Mi Vigo › Versiones › «Apps de Google» › «Waze» › «Instalar»).
+              La primera vez, iniciá sesión con tu cuenta de Google, directamente en la pantalla. Si Google te
+              pide una llave de acceso («passkey»), tocá <strong>«Probar otra manera»</strong> y elegí la
+              contraseña u otro método.
             </p>
           </Card>
 

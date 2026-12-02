@@ -27,6 +27,7 @@ shown to the owner. This page guides the owner through the menu and computes the
 | D7 | Google files (2026-11-23) | Waze + Google Play services are a mandatory part of the install (vigo-hack `installer/README.md` "Waze y Google Play services"). New page `#/mi-vigo/preparar/archivos-google` ("Archivos de Google para el instalador", `GoogleFilesPage`) tells the owner which APKMirror variants to pick, mirroring the installer checks: Waze 5.28.x `.apkm`, arm64-v8a, minSdk <= Android 10, xxhdpi density split; Google Play services >= 26.45 `.apkm`, "arm64-v8a + arm-v7a", "Android 10+", a dpi range that includes the mdpi split; Google Services Framework, the Android 10 `.apk`. Links are APKMirror search pages only (no file URLs, no exact version numbers we cannot confirm). It says the installer verifies Waze/Google signatures, so a wrong file is refused. |
 | D9 | What the installer adds (2026-11-26) | Public page `#/mi-vigo/preparar/que-agrega`, linked before the disclaimer and at step 4: `specs/installer-features-page.md`. `PhotoPlaceholder` moved to `src/components/`. |
 | D8 | Current flow on Preparar mi Vigo (2026-11-23) | "Qué necesitás" lists the 3 Google files (link to D7) and the Google account; step 4 says the installer asks for the files; disclaimer gains the installer text "Waze y la cuenta de Google"; step 5 = Google sign-in on the car screen ("Probar otra manera" if asked for a passkey); a card explains "Quitar todo", "Antes del service" (with "¿Ocultar también las apps?" = Sí removing everything incl. Waze and Google) and "Después del service". |
+| D10 | Waze comes from the Play Store (2026-12-02, #36) | Supersedes the Waze file of D7/D8 (vigo-hack #321, installer `main` since 2026-11-30: `installer/README.md` "Waze from the Play Store"). The 3 Google files are now **the Play Store** (`com.android.vending`: phone build, not the `[9]` Google-built-in-cars one, arm64-v8a, "Android 10+"), **Google Play services** and **Google Services Framework** (both rules of D7 unchanged). No Waze file: the installer leaves one out with a note. The pages say Waze is installed on the car, from its Play Store, after the restart (Wi-Fi, a Google account), and the sign-in step 5 gains the install gesture (Mi Vigo › Versiones › «Apps de Google» › «Waze» › «Instalar»). Signature wording is «firma oficial de Google» (Waze's own certificate is no longer checked). Texts only: `GoogleFilesPage`, `PrepareCarPage`, `InstallerFeaturesPage`, `installerFeatures.json` (Waze card), `licences.json` (Waze entry). Left as before: the YouTube/Chrome files clause (the classic installer window still offers them). |
 
 ## Security note
 
@@ -85,3 +86,10 @@ and keeps that code out of every screen and log.
   back link are shown.
 - `PrepareCarPage.test.tsx` (now in a `MemoryRouter`): both links to the Google files page; "Probar otra manera", "Ocultar también las
   apps" and "Después del service" are shown after accepting.
+
+### D10 additions (2026-12-02, #36)
+
+- `GoogleFilesPage.test.tsx`: still four external APKMirror links (one home, three searches); the signature text is now «firma oficial de
+  Google»; new cases: the Play Store is step 1 with the `[0]`/`[9]` rule, there is no Waze search link and the page says Waze is not a file.
+- `PrepareCarPage.test.tsx`: «Qué necesitás» names the Play Store and no Waze file; step 5 says how Waze is installed on the car.
+- `InstallerFeaturesPage.test.tsx`: the Waze card says it is installed on the car from the Play Store and no longer asks for APKMirror files.
