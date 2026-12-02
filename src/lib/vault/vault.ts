@@ -310,7 +310,15 @@ export async function removePasskey(
   return result
 }
 
+/**
+ * Deletes everything the vault holds (the last passkey went, or the owner is emptying an orphaned vault). The inbox public key
+ * is withdrawn FIRST: its private half is one of these items, and a key left published with nothing able to open it would
+ * have the car send keys nobody can read (#39). If the withdrawal fails nothing else is deleted. Publishing a new one again
+ * stays the owner's step («Permitir que el auto envíe la frase»).
+ */
 export async function deleteStoredItems(items: VaultItemRow[]): Promise<{ error: string | null }> {
+  const withdrawn = await deleteInboxKey()
+  if (withdrawn.error) return withdrawn
   for (const kind of new Set(items.map((i) => i.kind))) {
     const result = await deleteVaultItem(kind)
     if (result.error) return result

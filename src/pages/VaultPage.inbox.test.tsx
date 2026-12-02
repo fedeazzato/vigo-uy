@@ -35,7 +35,10 @@ vi.mock('../lib/vault/vaultApi', async () => ({
     db.keys.push({ ...row, created_at: '2026-11-21T15:00:00Z' })
     return Promise.resolve({ error: null })
   }),
-  deleteVaultKey: vi.fn(() => Promise.resolve({ error: null })),
+  deleteVaultKey: vi.fn((id: string) => {
+    db.keys = db.keys.filter((k) => k.credential_id !== id)
+    return Promise.resolve({ error: null })
+  }),
   saveVaultItem: vi.fn((item: Omit<VaultItemRow, 'updated_at' | 'ref'>) => {
     db.items = [
       ...db.items.filter((i) => i.kind !== item.kind),
@@ -43,7 +46,10 @@ vi.mock('../lib/vault/vaultApi', async () => ({
     ]
     return Promise.resolve({ error: null })
   }),
-  deleteVaultItem: vi.fn(() => Promise.resolve({ error: null })),
+  deleteVaultItem: vi.fn((kind: string) => {
+    db.items = db.items.filter((i) => i.kind !== kind)
+    return Promise.resolve({ error: null })
+  }),
   fetchInbox: vi.fn(() => {
     db.inboxFetches++
     return Promise.resolve({ key: db.inboxKey, rows: [...db.inbox], error: null })
@@ -52,7 +58,10 @@ vi.mock('../lib/vault/vaultApi', async () => ({
     db.inboxKey = { key_id: '0b9d6a7e-1c2f-4e3d-8a5b-000000000001', public_key: publicKey, created_at: '2026-11-21T15:00:00Z' }
     return Promise.resolve({ keyId: db.inboxKey.key_id, error: null })
   }),
-  deleteInboxKey: vi.fn(() => Promise.resolve({ error: null })),
+  deleteInboxKey: vi.fn(() => {
+    db.inboxKey = null
+    return Promise.resolve({ error: null })
+  }),
   deleteInboxRow: vi.fn((id: string) => {
     db.inbox = db.inbox.filter((r) => r.id !== id)
     return Promise.resolve({ error: null })
@@ -67,7 +76,7 @@ vi.mock('../lib/vault/vaultApi', async () => ({
 
 import VaultPage from './VaultPage'
 import { encryptForInbox } from '../lib/vault/inbox'
-import { publishInboxKey } from '../lib/vault/vaultApi'
+import { deleteInboxKey, publishInboxKey } from '../lib/vault/vaultApi'
 import { saveDashcamKey } from '../lib/vault/vault'
 
 // The site's confirm dialog (lib/confirmDialog) is answered through the window.confirm spy below.
@@ -288,5 +297,94 @@ describe('VaultPage inbox card', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Generar una llave nueva' }))
     await waitFor(() => expect(confirmSpy).toHaveBeenCalled())
     expect(String(confirmSpy.mock.calls[0][0])).toMatch(/^Ya está activado\./)
+  })
+})
+
+// #39: the last passkey takes the inbox key with it, so a car is told «no inbox» instead of sending keys nobody can open.
+describe('VaultPage: the inbox key leaves with the last passkey (#39)', () => {
+  it('removing the only passkey says what happens, withdraws the inbox key and re-enabling publishes a new one', async () => {
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Activar con huella o rostro' }))
+    await screen.findByText('¡Listo! La bóveda quedó activada con esta llave.')
+    fireEvent.click(await screen.findByRole('button', { name: 'Permitir que el auto envíe la frase' }))
+    await screen.findByText(/el auto ya puede enviar la frase/)
+    expect(db.inboxKey).not.toBeNull()
+    const firstPublicKey = db.inboxKey!.public_key
+
+    fireEvent.click(screen.getByRole('button', { name: /^Quitar / }))
+    await screen.findByText(/se quitó de la bóveda\./)
+    const question = String(confirmSpy.mock.calls[confirmSpy.mock.calls.length - 1][0])
+    expect(question).toMatch(/también se borra lo guardado/)
+    expect(question).toMatch(/ningún auto podrá mandarte claves hasta que vuelvas a activar «Recibir la frase desde el auto»/)
+    expect(db.inboxKey).toBeNull()
+    expect(db.keys).toHaveLength(0)
+    expect(db.items).toHaveLength(0)
+    expect(await screen.findByText('Sin activar.')).toBeTruthy()
+
+    // a new passkey and the owner's own step publish a fresh key (nothing republishes by itself)
+    fireEvent.click(await screen.findByRole('button', { name: 'Activar con huella o rostro' }))
+    await screen.findByText('¡Listo! La bóveda quedó activada con esta llave.')
+    expect(db.inboxKey).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: 'Permitir que el auto envíe la frase' }))
+    await screen.findByText(/el auto ya puede enviar la frase/)
+    expect(db.inboxKey).not.toBeNull()
+    expect(db.inboxKey!.public_key).not.toBe(firstPublicKey) // a new pair: the old private half is gone
+  })
+
+  it('removing one of two passkeys leaves the inbox key published and the question does not mention the car', async () => {
+    vi.mocked(deleteInboxKey).mockClear()
+    withInbox(0)
+    db.keys.push({ credential_id: 'b', prf_salt: 's', wrapped_dk: 'w', label: 'Tablet', created_at: '2026-11-21T00:00:00Z' })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Quitar Tablet' }))
+    await screen.findByText('«Tablet» se quitó de la bóveda.')
+    expect(String(confirmSpy.mock.calls[confirmSpy.mock.calls.length - 1][0])).not.toMatch(/ningún auto/)
+    expect(db.inboxKey).not.toBeNull()
+    expect(deleteInboxKey).not.toHaveBeenCalled()
+  })
+
+  it('when the inbox key cannot be withdrawn, the passkey and what is stored stay', async () => {
+    withInbox(0)
+    db.items = [
+      { kind: 'dashcam_recovery', ref: '', version: 1, iv: 'AAAAAAAAAAAAAAAA', ciphertext: 'AAAA', updated_at: '2026-11-20T15:00:00Z' },
+    ]
+    vi.mocked(deleteInboxKey).mockResolvedValueOnce({ error: 'Sin conexión. Revisá tu internet y probá de nuevo.' })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Quitar Pixel' }))
+    await screen.findByText('Sin conexión. Revisá tu internet y probá de nuevo.')
+    expect(db.keys).toHaveLength(1)
+    expect(db.items).toHaveLength(1)
+    expect(db.inboxKey).not.toBeNull()
+  })
+
+  it('emptying an orphaned vault withdraws the inbox key too', async () => {
+    db.items = [
+      { kind: 'dashcam_recovery', ref: '', version: 1, iv: 'AAAAAAAAAAAAAAAA', ciphertext: 'AAAA', updated_at: '2026-11-20T15:00:00Z' },
+    ]
+    db.inboxKey = { key_id: '0b9d6a7e-1c2f-4e3d-8a5b-000000000001', public_key: 'k', created_at: '2026-11-20T00:00:00Z' }
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar lo guardado' }))
+    await screen.findByText(/Ya podés activar la bóveda de nuevo/)
+    expect(db.inboxKey).toBeNull()
+    expect(db.items).toHaveLength(0)
+  })
+
+  it('a key left published with no passkey (from before) is offered to be stopped, deleting nothing else', async () => {
+    db.inboxKey = { key_id: '0b9d6a7e-1c2f-4e3d-8a5b-000000000001', public_key: 'k', created_at: '2026-11-20T00:00:00Z' }
+    db.inbox = [sending('r1', db.inboxKey.key_id)]
+    renderPage()
+    await screen.findByText(/sigue activado, pero la bóveda ya no tiene ninguna llave/)
+    fireEvent.click(screen.getByRole('button', { name: 'Dejar de recibir desde el auto' }))
+    await screen.findByText(/ningún auto puede enviar claves a tu bóveda hasta que vuelvas a activarlo/)
+    expect(db.inboxKey).toBeNull()
+    expect(db.inbox).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Dejar de recibir desde el auto' })).toBeNull()
+  })
+
+  it('with a passkey the stop button is not offered', async () => {
+    withInbox(0)
+    renderPage()
+    await screen.findByText(/Activado el /)
+    expect(screen.queryByRole('button', { name: 'Dejar de recibir desde el auto' })).toBeNull()
   })
 })
