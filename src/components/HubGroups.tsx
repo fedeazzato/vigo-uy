@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { AreaRow, Card, CardTitle, Alert, HeadingLevel } from './UI'
 import ProfileCard from './ProfileCard'
-import VehicleCard from './VehicleCard'
 import CarDevicesCard from './CarDevicesCard'
 import CarDiagnosticsCard from './CarDiagnosticsCard'
 import OwnFirmwareLine from './OwnFirmwareLine'
@@ -11,7 +10,7 @@ import CarBetaCard from './CarBetaCard'
 import { useAuth } from '../context/AuthContext'
 import { INSTALLER_FEATURES_PATH } from '../lib/installerFeatures'
 import { useInstallerFeaturesAccess } from '../lib/installerFeaturesAccess'
-import { CONTROLS_PATH, DATA_PATH, VAULT_PATH, type HubGroupId } from '../lib/hubSummary'
+import { CONTROLS_PATH, DATA_PATH, FAMILY_PATH, VAULT_PATH, type HubGroupId } from '../lib/hubSummary'
 import styles from './HubGroups.module.css'
 
 export interface HubAreaStates {
@@ -34,8 +33,8 @@ interface HubAreasProps {
   onDismissNamePrompt: () => void
 }
 
-// The six areas of Mi Vigo as rows (specs/my-vigo-ia.md 3.2, W3a). Controles, Datos and Bóveda are pages of their own. Pantalla y
-// mejoras, Familia and Cuenta have no page yet (W3b-d): until then their cards stay exactly as they were, in the same order, and
+// The six areas of Mi Vigo as rows (specs/my-vigo-ia.md 3.2, W3a). Controles, Datos, Familia and Bóveda are pages of their own.
+// Pantalla y mejoras and Cuenta have no page yet (W3b, W3d): until then their cards stay exactly as they were, in the same order, and
 // open in place under their row, so nothing is out of reach and no row leads nowhere. Their cards mount only while open, so the
 // closed hub reads and polls nothing for them. Each group goes when its page lands.
 export default function HubAreas({ states, open, onToggle, hasCar, showNamePrompt, onDismissNamePrompt }: HubAreasProps) {
@@ -49,9 +48,7 @@ export default function HubAreas({ states, open, onToggle, hasCar, showNamePromp
       <Row icon="🧩" title="Pantalla y mejoras" state={states.screen} group="screen" open={open} onToggle={onToggle}>
         <ScreenGroup hasCar={hasCar} />
       </Row>
-      <Row icon="👨‍👩‍👧" title="Familia" state={states.family} group="family" open={open} onToggle={onToggle}>
-        <VehicleCard />
-      </Row>
+      <Row icon="👨‍👩‍👧" title="Familia" state={states.family} to={FAMILY_PATH} />
       <Row icon="🔐" title="Bóveda" state={states.vault} to={VAULT_PATH} />
       <Row icon="👤" title="Cuenta" state={states.account} group="account" open={open} onToggle={onToggle}>
         <AccountGroup showNamePrompt={showNamePrompt} onDismissNamePrompt={onDismissNamePrompt} />

@@ -45,9 +45,10 @@ describe('AreaPage', () => {
     expect(link('Bóveda').getAttribute('href')).toBe('/mi-vigo/boveda')
     expect(link('Datos').getAttribute('aria-current')).toBe('page')
     expect(link('Controles').getAttribute('aria-current')).toBeNull()
-    // the areas without a page yet go to the hub, which opens them
-    expect(link('Familia').getAttribute('href')).toBe('/mi-vigo')
+    expect(link('Familia').getAttribute('href')).toBe('/mi-vigo/familia')
     expect(link('Familia').getAttribute('aria-current')).toBeNull()
+    // the areas without a page yet go to the hub, which opens them
+    expect(link('Cuenta').getAttribute('href')).toBe('/mi-vigo')
   })
 
   // jsdom has no layout: this reads the style sheet. The back link is composed from the touch helper, whose own display rule beats a

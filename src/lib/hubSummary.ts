@@ -10,9 +10,10 @@ export const VAULT_PATH = '/mi-vigo/boveda'
 export const DRAFTS_PATH = '/mi-vigo/borradores'
 export const CONTROLS_PATH = '/mi-vigo/controles'
 export const DATA_PATH = '/mi-vigo/datos'
+export const FAMILY_PATH = '/mi-vigo/familia'
 
-/** The areas of Mi Vigo. W3b-d give `screen`, `family` and `account` their own pages; until then the hub opens them in place. */
-export type HubGroupId = 'screen' | 'family' | 'account'
+/** The areas of Mi Vigo. W3b and W3d give `screen` and `account` their own pages; until then the hub opens them in place. */
+export type HubGroupId = 'screen' | 'account'
 
 type CountResult = PromiseLike<{ count: number | null; error: unknown }>
 
@@ -34,6 +35,11 @@ export async function fetchPendingDraftCount(): Promise<number | null> {
   ])
   if (trips == null && charges == null) return null
   return (trips ?? 0) + (charges ?? 0)
+}
+
+/** How many people share the caller's vehicle (RLS returns exactly its member rows); null when unknown. Only the number. */
+export async function fetchMemberCount(): Promise<number | null> {
+  return count(() => supabase!.from('vehicle_members').select('user_id', { count: 'exact', head: true }))
 }
 
 /**
@@ -100,7 +106,17 @@ export function screenState(hasCar: boolean | null, software: string | null): st
   return software ?? 'Pantalla, mejoras y service'
 }
 
-export function familyState(role: CarRole | null): string {
+const FAMILY_ROLE_WORDS: Record<CarRole, string> = {
+  owner: 'creador',
+  control: 'con control',
+  view: 'solo ver',
+}
+
+/** «2 integrantes · vos: creador»; without the count (not read yet, or the read failed) only what the role allows. */
+export function familyState(role: CarRole | null, members: number | null = null): string {
+  if (members != null && members > 0 && role) {
+    return `${members} ${members === 1 ? 'integrante' : 'integrantes'} · vos: ${FAMILY_ROLE_WORDS[role]}`
+  }
   switch (role) {
     case 'owner':
       return 'Vos creaste este grupo'

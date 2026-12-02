@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { HeadingLevel } from './UI'
 import type { HubGroupId } from '../lib/hubSummary'
-import { CONTROLS_PATH, DATA_PATH, VAULT_PATH } from '../lib/hubSummary'
+import { CONTROLS_PATH, DATA_PATH, FAMILY_PATH, VAULT_PATH } from '../lib/hubSummary'
 import styles from './AreaPage.module.css'
 
 export const HUB_PATH = '/mi-vigo'
@@ -20,7 +20,7 @@ const AREAS: AreaLink[] = [
   { label: 'Controles', to: CONTROLS_PATH },
   { label: 'Datos', to: DATA_PATH },
   { label: 'Pantalla y mejoras', to: HUB_PATH, open: 'screen' },
-  { label: 'Familia', to: HUB_PATH, open: 'family' },
+  { label: 'Familia', to: FAMILY_PATH },
   { label: 'Bóveda', to: VAULT_PATH },
   { label: 'Cuenta', to: HUB_PATH, open: 'account' },
 ]

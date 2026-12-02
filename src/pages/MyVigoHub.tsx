@@ -100,7 +100,7 @@ export default function MyVigoHub() {
               controls: controlsState({ hasCar: link.hasCar, role: link.role, remoteOn: link.remoteOn }),
               data: 'Kilómetros, batería y consumo',
               screen: screenState(link.hasCar, facts ? softwareSummary(facts) : null),
-              family: familyState(link.role),
+              family: familyState(link.role, summary.members),
               vault: vaultState(summary.vaultKeys),
               account: accountState(profile?.display_name, profile?.city),
             }}
