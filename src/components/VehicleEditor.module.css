@@ -1,0 +1,175 @@
+/* ── Model selection ── */
+
+.modelGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+/* Selectable cards: secondary fill; the selected one gets the accent
+   outline (the car marks selection with its accent line). */
+.modelCard {
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  padding: 16px;
+  text-align: left;
+  background: var(--fill-secondary);
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.modelCard:hover {
+  border-color: var(--border-strong);
+}
+.modelCard.selected {
+  border-color: var(--accent);
+}
+
+.modelName {
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--text-title);
+  margin-bottom: 4px;
+}
+
+.modelExtra {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+/* ── Color selection ── */
+
+/* Always one row: the six colours share the width (owner 2026-11-27, phones). */
+.colorGrid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  max-width: 480px;
+  margin-top: 12px;
+}
+
+.swatchBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  min-width: 0;
+  padding: 8px 0;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+.swatchBtn:hover {
+  background: var(--fill-hover);
+}
+.swatchBtn.selected {
+  border-color: var(--accent);
+}
+
+.swatch {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: block;
+  border: 2px solid transparent;
+  transition: transform 0.12s;
+}
+.swatchBtn.selected .swatch {
+  transform: scale(1.12);
+}
+
+.colorLabel {
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+@media (max-width: 400px) {
+  .modelGrid {
+    grid-template-columns: 1fr;
+  }
+  .colorLabel {
+    font-size: 10px;
+  }
+}
+
+/* The chip and what it says, under a card's title. */
+.source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+/* «Cargaste E2. Tu auto dice E2+. Usar el del auto» */
+.carSays {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--fill-secondary);
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.useCar {
+  composes: secondary from '../styles/buttons.module.css';
+}
+
+.clearBtn {
+  composes: textButton from '../styles/touch.module.css';
+  font-size: 13px;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.clearBtn:hover {
+  color: var(--danger-text);
+}
+
+/* Desktop: a narrow model column (the two models stacked, filling its height) beside the colour card, whose car picture
+   takes most of the width (owner 2026-11-27). */
+@media (min-width: 900px) {
+  .pickersRow {
+    display: grid;
+    grid-template-columns: minmax(200px, 1fr) minmax(0, 2.4fr);
+    gap: 12px;
+    margin-bottom: 12px; /* replaces the cards' own margins removed below */
+  }
+  .pickersRow > * {
+    margin-bottom: 0;
+  }
+  .pickersRow > :first-child {
+    display: flex;
+    flex-direction: column;
+  }
+  .pickersRow .modelGrid {
+    flex: 1;
+    grid-template-columns: 1fr;
+    grid-auto-rows: 1fr;
+  }
+  .pickersRow .modelCard {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+}
