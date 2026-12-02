@@ -133,6 +133,22 @@
   font-family: monospace;
 }
 
+/* «‹ Mi Vigo», the same back link as the area pages (AreaPage), shown on every width: this page has no area buttons. */
+.back {
+  composes: link from '../styles/touch.module.css';
+  margin: 0 0 4px;
+  font-size: 15px;
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+.hint {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
 .footnote {
   margin: 16px 0 0;
   font-size: 13px;

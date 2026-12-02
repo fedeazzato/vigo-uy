@@ -44,7 +44,7 @@ describe('LoginPasskeysCard', () => {
     render(<LoginPasskeysCard />)
     expect(await screen.findByRole('heading', { name: /Aparatos que entran sin código/ })).toBeTruthy()
     expect(screen.getByText(/Teléfono de Ana/)).toBeTruthy()
-    expect(screen.getByText(/Llave 2/)).toBeTruthy()
+    expect(screen.getByText(/Aparato 2/)).toBeTruthy()
     expect(screen.getByText(/última vez el 1 dic/)).toBeTruthy()
     expect(screen.getAllByRole('button', { name: 'Quitar' })).toHaveLength(2)
   })
@@ -76,7 +76,7 @@ describe('LoginPasskeysCard', () => {
     const question = String(confirm.ask.mock.calls[0][0])
     expect(question).toMatch(/¿Quitar «Teléfono de Ana»\?/)
     expect(question).toMatch(/código por email/)
-    expect(question).toMatch(/bóveda no cambia/)
+    expect(question).toMatch(/Bóveda y sus llaves no cambian/)
     await waitFor(() => expect(auth.deletePasskey).toHaveBeenCalledWith('k1'))
     expect((await screen.findByRole('status')).textContent).toMatch(/«Teléfono de Ana» ya no entra sin código/)
     expect(screen.getAllByRole('button', { name: 'Quitar' })).toHaveLength(1)
@@ -95,14 +95,14 @@ describe('LoginPasskeysCard', () => {
     auth.deletePasskey.mockResolvedValue({ error: new Error('nope') })
     render(<LoginPasskeysCard />)
     fireEvent.click((await screen.findAllByRole('button', { name: 'Quitar' }))[1])
-    expect((await screen.findByRole('alert')).textContent).toMatch(/No pudimos quitar la llave de acceso/)
+    expect((await screen.findByRole('alert')).textContent).toMatch(/No pudimos quitar ese dispositivo/)
     expect(screen.getAllByRole('button', { name: 'Quitar' })).toHaveLength(2)
   })
 })
 
 describe('passkeyLabel', () => {
-  it('uses the name the device gave, or «Llave N»', () => {
+  it('uses the name the device gave, or «Aparato N»', () => {
     expect(passkeyLabel({ id: 'a', friendly_name: '  Tablet ', created_at: '' }, 0)).toBe('Tablet')
-    expect(passkeyLabel({ id: 'a', friendly_name: '', created_at: '' }, 2)).toBe('Llave 3')
+    expect(passkeyLabel({ id: 'a', friendly_name: '', created_at: '' }, 2)).toBe('Aparato 3')
   })
 })

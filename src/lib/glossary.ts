@@ -63,10 +63,16 @@ export const GLOSSARY: GlossaryTerm[] = [
     definition: 'Cuánta energía gasta el auto cada 100 km. Es el «consumo»: cuanto más bajo, mejor.',
   },
   {
-    id: 'llave-de-acceso',
-    word: 'Llave de acceso (passkey)',
+    id: 'entrar-sin-codigo',
+    word: 'Entrar sin código (passkey de la cuenta)',
     definition:
-      'Entrar con tu huella, tu cara o el PIN del teléfono, sin esperar el código por email. Se crea en Mi Vigo › Cuenta › Entrar sin código.',
+      'Entrar a tu cuenta con tu huella, tu cara o el PIN del teléfono, sin esperar el código por email. Se activa en Mi Vigo › Cuenta › Entrar sin código. No es lo mismo que la llave de la Bóveda.',
+  },
+  {
+    id: 'llave-de-la-boveda',
+    word: 'Llave de la Bóveda',
+    definition:
+      'La huella, la cara o el bloqueo de pantalla de un dispositivo que abre tu Bóveda. Se crea en Mi Vigo › Bóveda › Llaves de la Bóveda. No sirve para entrar a tu cuenta: no es lo mismo que «Entrar sin código».',
   },
   {
     id: 'oficial',

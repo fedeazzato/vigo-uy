@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import PasskeyCard from './PasskeyCard'
+import { LOGIN_PASSKEY, VAULT_KEY } from '../lib/credentials'
 
 const auth = vi.hoisted(() => ({ registerPasskey: vi.fn() }))
 
@@ -10,12 +11,15 @@ vi.mock('../context/AuthContext', () => ({
 
 
 describe('PasskeyCard', () => {
-  it('is called «Entrar sin código», says it is only for signing in, and keeps the «Ahora no» that hides it on this device', () => {
+  it('is called «Entrar sin código» with its own icon, says it is not the Bóveda key, and keeps the «Ahora no» that hides it on this device', () => {
     localStorage.clear()
     render(<PasskeyCard />)
     expect(screen.getByRole('heading', { name: /Entrar sin código/ })).toBeTruthy()
     expect(screen.queryByText(/Acceso rápido/)).toBeNull()
-    expect(screen.getByText(/solo para entrar a tu cuenta; la bóveda tiene sus propias llaves/)).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /Entrar sin código/ }).textContent).toContain(LOGIN_PASSKEY.icon)
+    expect(screen.getByRole('heading', { name: /Entrar sin código/ }).textContent).not.toContain(VAULT_KEY.icon)
+    expect(screen.getByText(/No es lo mismo que la llave de la Bóveda/)).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/llave de acceso/i)
     fireEvent.click(screen.getByRole('button', { name: 'Ahora no' }))
     expect(screen.queryByRole('heading', { name: /Entrar sin código/ })).toBeNull()
     expect(localStorage.getItem('vigo-passkey-prompt-dismissed')).toBe('1')
@@ -36,7 +40,7 @@ describe('PasskeyCard', () => {
     })
     render(<PasskeyCard />)
     fireEvent.click(screen.getByRole('button', { name: /huella o tu cara/i }))
-    await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/ya tiene una llave de acceso/))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/ya puede entrar sin código/))
     expect(localStorage.getItem('vigo-passkey-prompt-dismissed')).toBe('1')
   })
 })
