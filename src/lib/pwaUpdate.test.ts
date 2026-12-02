@@ -6,6 +6,7 @@ import {
   applyUpdate,
   attachUpdateChecks,
   busyCount,
+  type RegisterOptions,
   createUpdateScheduler,
   isSafeToReload,
   isUpdatePending,
@@ -367,16 +368,17 @@ describe('startPwaUpdates', () => {
   })
 
   it('registers immediately, hands the reload decision to the site and attaches the checks once registered', () => {
-    const register = vi.fn()
-    startPwaUpdates(register)
-    expect(register).toHaveBeenCalledTimes(1)
-    const options = register.mock.calls[0][0]
+    const seen: RegisterOptions[] = []
+    startPwaUpdates((o) => seen.push(o))
+    const options = seen[0]
     expect(options.immediate).toBe(true)
     expect(typeof options.onNeedReload).toBe('function')
+    const onRegistered = options.onRegisteredSW
+    if (!onRegistered) throw new Error('onRegisteredSW missing')
     // no registration (registration failed): nothing to attach, no error
-    expect(() => options.onRegisteredSW('/sw.js', undefined)).not.toThrow()
+    expect(() => onRegistered('/sw.js', undefined)).not.toThrow()
     const update = vi.fn(() => Promise.resolve())
-    options.onRegisteredSW('/sw.js', { update })
+    onRegistered('/sw.js', { update })
     window.dispatchEvent(new Event('focus'))
     expect(update).toHaveBeenCalledTimes(1)
   })

@@ -5,7 +5,8 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: 250;
-  max-width: calc(100vw - 32px);
+  width: max-content;
+  max-width: calc(100 * var(--vw) - 32px);
   pointer-events: none;
 }
 

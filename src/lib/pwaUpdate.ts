@@ -79,7 +79,7 @@ export function createUpdateScheduler(env: SchedulerEnv): UpdateScheduler {
 
 /** Wires the scheduler to the browser's events. Returns the function that removes them. */
 export function attachUpdateChecks(
-  registration: Pick<ServiceWorkerRegistration, 'update'>,
+  registration: { update: () => Promise<unknown> | void },
   win: Window = window,
   doc: Document = document,
   nav: Pick<Navigator, 'onLine'> = navigator,
@@ -246,13 +246,13 @@ export function resetUpdateState(): void {
  * Registers the service worker and starts the checks. `register` is `registerSW` of `virtual:pwa-register` (passed in so this file
  * stays testable). The plugin's own reload on a new worker is replaced by `onNewVersion`.
  */
-export function startPwaUpdates(
-  register: (options: {
-    immediate?: boolean
-    onNeedReload?: () => void
-    onRegisteredSW?: (url: string, registration: ServiceWorkerRegistration | undefined) => void
-  }) => unknown,
-): void {
+export interface RegisterOptions {
+  immediate?: boolean
+  onNeedReload?: () => void
+  onRegisteredSW?: (url: string, registration: { update: () => Promise<unknown> | void } | undefined) => void
+}
+
+export function startPwaUpdates(register: (options: RegisterOptions) => unknown): void {
   trackTypedFields()
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') applyPendingIfSafe()
