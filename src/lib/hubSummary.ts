@@ -10,9 +10,10 @@ export const VAULT_PATH = '/mi-vigo/boveda'
 export const DRAFTS_PATH = '/mi-vigo/borradores'
 export const CONTROLS_PATH = '/mi-vigo/controles'
 export const DATA_PATH = '/mi-vigo/datos'
+export const SCREEN_PATH = '/mi-vigo/pantalla'
 
-/** The areas of Mi Vigo. W3b-d give `screen`, `family` and `account` their own pages; until then the hub opens them in place. */
-export type HubGroupId = 'screen' | 'family' | 'account'
+/** The areas of Mi Vigo. W3c-d give `family` and `account` their own pages; until then the hub opens them in place. */
+export type HubGroupId = 'family' | 'account'
 
 type CountResult = PromiseLike<{ count: number | null; error: unknown }>
 

@@ -28,8 +28,8 @@ const PLACEHOLDER_NAME = /^Miembro \d{4}$/
 
 // «Mi auto», the hub of Mi Vigo (specs/my-vigo-ia.md 3.2, W3a, decision 2026-12-02): which Vigo this is, how the car is now, what is
 // waiting («Para hacer») and one row per area with its state in one line. It is read-only (no remote buttons) and cheap: the car's
-// data comes from the shared car link, the rest are a few counts (useHubSummary). A row opens an area page (Controles, Datos, Bóveda)
-// or, until W3b-d give their pages to Pantalla y mejoras, Familia and Cuenta, opens that group in place.
+// data comes from the shared car link, the rest are a few counts (useHubSummary). A row opens an area page (Controles, Datos, Pantalla y
+// mejoras, Bóveda) or, until W3c-d give their pages to Familia and Cuenta, opens that group in place.
 export default function MyVigoHub() {
   const { status, profile } = useAuth()
   const signedIn = status === 'signedIn'
@@ -106,7 +106,6 @@ export default function MyVigoHub() {
             }}
             open={open}
             onToggle={toggle}
-            hasCar={hasCar}
             showNamePrompt={showNamePrompt}
             onDismissNamePrompt={() => setNamePromptDismissed(true)}
           />
