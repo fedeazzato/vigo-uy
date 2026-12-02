@@ -5,21 +5,23 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 
 const mocks = vi.hoisted(() => ({
-  fetchCarLink: vi.fn(),
-  fetchMyCarRoleCached: vi.fn(),
+  fetchCarDevices: vi.fn(),
+  fetchMyCarRole: vi.fn(),
 }))
 
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ status: 'signedIn' }) }))
-vi.mock('../lib/carNavigate', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../lib/carNavigate')>()),
-  fetchCarLink: mocks.fetchCarLink,
+// The connected screen and the role come from the shared car link (CarLinkContext), whose store reads these.
+vi.mock('../lib/carLink', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/carLink')>()),
+  fetchCarDevices: mocks.fetchCarDevices,
 }))
 vi.mock('../lib/carRole', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/carRole')>()),
-  fetchMyCarRoleCached: mocks.fetchMyCarRoleCached,
+  fetchMyCarRole: mocks.fetchMyCarRole,
 }))
 
 import SendPlaceCard from './SendPlaceCard'
+import { noCar, oneCar } from '../test/carLinkFixtures'
 
 const renderCard = () =>
   render(
@@ -29,32 +31,32 @@ const renderCard = () =>
   )
 
 beforeEach(() => {
-  mocks.fetchCarLink.mockReset()
-  mocks.fetchMyCarRoleCached.mockReset()
-  mocks.fetchCarLink.mockResolvedValue({ hasCar: true, remoteOn: true })
+  mocks.fetchCarDevices.mockReset()
+  mocks.fetchMyCarRole.mockReset()
+  mocks.fetchCarDevices.mockResolvedValue(oneCar())
 })
 
 describe('SendPlaceCard', () => {
   it.each(['owner', 'control', null] as const)('shows the destination form to the %s role', async (role) => {
-    mocks.fetchMyCarRoleCached.mockResolvedValue(role)
+    mocks.fetchMyCarRole.mockResolvedValue(role)
     renderCard()
     expect(await screen.findByLabelText('Lugar o dirección')).toBeTruthy()
     expect(screen.getByRole('heading', { name: /Enviar un destino al auto/ })).toBeTruthy()
   })
 
   it('shows nothing to a view-only member', async () => {
-    mocks.fetchMyCarRoleCached.mockResolvedValue('view')
+    mocks.fetchMyCarRole.mockResolvedValue('view')
     const { container } = renderCard()
-    await waitFor(() => expect(mocks.fetchMyCarRoleCached).toHaveBeenCalled())
+    await waitFor(() => expect(mocks.fetchMyCarRole).toHaveBeenCalled())
     await new Promise((r) => setTimeout(r, 0))
     expect(container.innerHTML).toBe('')
   })
 
   it('shows nothing without a connected car', async () => {
-    mocks.fetchCarLink.mockResolvedValue({ hasCar: false, remoteOn: null })
-    mocks.fetchMyCarRoleCached.mockResolvedValue('owner')
+    mocks.fetchCarDevices.mockResolvedValue(noCar())
+    mocks.fetchMyCarRole.mockResolvedValue('owner')
     const { container } = renderCard()
-    await waitFor(() => expect(mocks.fetchCarLink).toHaveBeenCalled())
+    await waitFor(() => expect(mocks.fetchCarDevices).toHaveBeenCalled())
     await new Promise((r) => setTimeout(r, 0))
     expect(container.innerHTML).toBe('')
   })

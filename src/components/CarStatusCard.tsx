@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react'
 import { Card, CardTitle, StatGrid, SourceChip } from './UI'
-import { describeCarStatus, fetchCarStatus, STATUS_POLL_MS } from '../lib/carStatus'
-import { connectionLabel, fetchCarLastSeen, isOnline } from '../lib/carRemote'
-import type { CarStatus } from '../types'
+import { describeCarStatus } from '../lib/carStatus'
+import { connectionLabel, isOnline } from '../lib/carRemote'
+import { useCarLink } from '../context/CarLinkContext'
 import CarUpdateInfo from './CarUpdateInfo'
 import CarRemoteCard from './CarRemoteCard'
 import { CAR_REMOTE_ENABLED } from '../lib/carRemoteFlag'
@@ -13,45 +12,14 @@ import styles from './CarStatusCard.module.css'
 // the only place the site shows the linked car's status (owner at the car
 // 2026-11-22: "Control remoto" no longer repeats it). The newest snapshot the car sent (trip end, charge end, or a live row
 // while it is on); for a fresh live row also the time to full (while charging) and the charge limit. Shown only when a row
-// exists for the member's vehicle (RLS); hidden otherwise, including before migration 0048 is applied. Re-read every
-// STATUS_POLL_MS while the page is visible so a live row stays current. Never a location. Below it, the car updater's
+// exists for the member's vehicle (RLS); hidden otherwise, including before migration 0048 is applied. The row and the devices
+// come from the shared car link (CarLinkContext), which re-reads them while this card is mounted and the page is visible. Never a location. Below it, the car updater's
 // status and the Google software notices (specs/car-updates.md R8, owner O6; hidden before migration 0059).
 export default function CarStatusCard() {
-  const [status, setStatus] = useState<CarStatus | null>(null)
+  const { status, hasCar, lastSeenAt, now } = useCarLink({ live: true })
   // null = no linked car (or not loaded yet). Control remoto is only its buttons, rendered below the status.
-  const [link, setLink] = useState<{ lastSeenAt: string | null } | null>(null)
-  const [now, setNow] = useState(() => new Date())
+  const link = hasCar ? { lastSeenAt } : null
   const updateInfo = useCarUpdateInfo()
-
-  useEffect(() => {
-    let cancelled = false
-    let timer: ReturnType<typeof setInterval> | null = null
-    const load = () =>
-      void Promise.all([fetchCarStatus(), fetchCarLastSeen()]).then(([s, l]) => {
-        if (cancelled) return
-        setStatus(s)
-        setLink(l)
-        setNow(new Date())
-      })
-    const stop = () => {
-      if (timer) clearInterval(timer)
-      timer = null
-    }
-    const start = () => {
-      stop()
-      load()
-      timer = setInterval(load, STATUS_POLL_MS)
-    }
-    const onVisibility = () => (document.visibilityState === 'visible' ? start() : stop())
-    if (document.visibilityState === 'visible') start()
-    else load()
-    document.addEventListener('visibilitychange', onVisibility)
-    return () => {
-      cancelled = true
-      stop()
-      document.removeEventListener('visibilitychange', onVisibility)
-    }
-  }, [])
 
   const online = link ? isOnline(link.lastSeenAt, now) : false
   const connection = link && (

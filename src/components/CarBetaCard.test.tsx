@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   fetchCarBeta: vi.fn(),
   requestCarBeta: vi.fn(),
   leaveCarBeta: vi.fn(),
-  fetchCarLastSeen: vi.fn(),
+  fetchCarDevices: vi.fn(),
 }))
 
 vi.mock('../lib/carBeta', async (importOriginal) => ({
@@ -17,19 +17,20 @@ vi.mock('../lib/carBeta', async (importOriginal) => ({
   requestCarBeta: mocks.requestCarBeta,
   leaveCarBeta: mocks.leaveCarBeta,
 }))
-vi.mock('../lib/carRemote', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../lib/carRemote')>()),
-  fetchCarLastSeen: mocks.fetchCarLastSeen,
+// Whether a screen is connected comes from the shared car link, which reads the devices.
+vi.mock('../lib/carLink', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/carLink')>()),
+  fetchCarDevices: mocks.fetchCarDevices,
 }))
 
 import CarBetaCard from './CarBetaCard'
+import { noCar, oneCar } from '../test/carLinkFixtures'
 
 const AT = '2026-11-25T12:00:00Z'
-const LINKED = { lastSeenAt: AT }
 
-function given(state: CarBetaState | null, linked: unknown = LINKED) {
+function given(state: CarBetaState | null, linked = true) {
   mocks.fetchCarBeta.mockResolvedValue(state)
-  mocks.fetchCarLastSeen.mockResolvedValue(linked)
+  mocks.fetchCarDevices.mockResolvedValue(linked ? oneCar(AT) : noCar())
 }
 
 describe('CarBetaCard', () => {
@@ -44,9 +45,9 @@ describe('CarBetaCard', () => {
     expect(a.container.innerHTML).toBe('')
     a.unmount()
 
-    given({ allowed: true, beta: false, request: null }, null)
+    given({ allowed: true, beta: false, request: null }, false)
     const b = render(<CarBetaCard />)
-    await waitFor(() => expect(mocks.fetchCarLastSeen).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(mocks.fetchCarDevices).toHaveBeenCalledTimes(2))
     expect(b.container.innerHTML).toBe('')
     b.unmount()
 

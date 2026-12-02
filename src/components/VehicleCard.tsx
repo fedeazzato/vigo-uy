@@ -5,7 +5,8 @@ import { toFriendlyError } from '../lib/errors'
 import { useAuth } from '../context/AuthContext'
 import { fetchAuthorNames } from '../lib/communityData'
 import type { Vehicle } from '../types'
-import { canControl, fetchMyCarRole, ROLE_LABELS, setMemberCarRole, type CarRole, type MemberCarRole } from '../lib/carRole'
+import { canControl, ROLE_LABELS, setMemberCarRole, type MemberCarRole } from '../lib/carRole'
+import { useCarLink } from '../context/CarLinkContext'
 import { createFamilyInvite, formatInviteCode, INVITE_TTL_HOURS, inviteShareText, type FamilyInvite } from '../lib/familyInvite'
 import styles from './accountCards.module.css'
 import formStyles from '../styles/formControls.module.css'
@@ -44,11 +45,7 @@ export default function VehicleCard() {
   const [copied, setCopied] = useState(false)
   // One-time invite (0082): never shown by default; each tap on "Sumar a tu familia" makes a new one.
   const [invite, setInvite] = useState<FamilyInvite | null>(null)
-  const [myRole, setMyRole] = useState<CarRole | null>(null)
-
-  useEffect(() => {
-    void fetchMyCarRole().then(setMyRole)
-  }, [])
+  const { role: myRole } = useCarLink()
 
   const loadVehicle = useCallback(async () => {
     if (!supabase || !user) return

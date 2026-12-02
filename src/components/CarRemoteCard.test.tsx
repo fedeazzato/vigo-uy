@@ -1,10 +1,13 @@
 // specs/car-remote-e3.md R6: the "Control remoto" buttons (inside "Tu auto ahora" since owner decision 2026-11-24 #2).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
-import type { CarRemoteData } from '../lib/carRemote'
+import type { CarOrder, CarStatus } from '../types'
+import { noCar, oneCar } from '../test/carLinkFixtures'
 
 const mocks = vi.hoisted(() => ({
-  fetchCarRemote: vi.fn(),
+  fetchCarOrders: vi.fn(),
+  fetchCarDevices: vi.fn(),
+  fetchCarStatus: vi.fn(),
   createCarOrder: vi.fn(),
   cancelCarOrder: vi.fn(),
   fetchMyCarRole: vi.fn(),
@@ -12,9 +15,19 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../lib/carRemote', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/carRemote')>()),
-  fetchCarRemote: mocks.fetchCarRemote,
+  fetchCarOrders: mocks.fetchCarOrders,
   createCarOrder: mocks.createCarOrder,
   cancelCarOrder: mocks.cancelCarOrder,
+}))
+
+// The car, its status and the caller's role come from the shared car link (CarLinkContext), whose store reads these.
+vi.mock('../lib/carLink', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/carLink')>()),
+  fetchCarDevices: mocks.fetchCarDevices,
+}))
+vi.mock('../lib/carStatus', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/carStatus')>()),
+  fetchCarStatus: mocks.fetchCarStatus,
 }))
 
 vi.mock('../lib/carRole', async (importOriginal) => ({
@@ -29,7 +42,15 @@ vi.mock('../lib/confirmDialog', () => ({ confirmDialog: (m: string) => Promise.r
 
 const iso = (msAgo: number) => new Date(Date.now() - msAgo).toISOString()
 
-function data(over: Partial<CarRemoteData> = {}): CarRemoteData {
+interface Fixture {
+  hasCar: boolean
+  lastSeenAt: string | null
+  status: CarStatus | null
+  orders: CarOrder[]
+  names: Record<string, string>
+}
+
+function data(over: Partial<Fixture> = {}): Fixture {
   return {
     hasCar: true,
     lastSeenAt: iso(5_000),
@@ -40,6 +61,7 @@ function data(over: Partial<CarRemoteData> = {}): CarRemoteData {
       range_km: 212,
       charging: true,
       plugged: true,
+      charge_end_reason: null,
       remain_charge_min: 95,
       limit_pct: 90,
       observed_at: iso(6_000),
@@ -78,9 +100,18 @@ function data(over: Partial<CarRemoteData> = {}): CarRemoteData {
   }
 }
 
+// Answers of the three reads behind the card: orders (its own), devices and status (the shared car link). null = every read fails.
+function given(d: Fixture | null) {
+  mocks.fetchCarOrders.mockResolvedValue(d && { orders: d.orders, names: d.names })
+  mocks.fetchCarDevices.mockResolvedValue(d?.hasCar ? oneCar(d.lastSeenAt) : noCar())
+  mocks.fetchCarStatus.mockResolvedValue(d?.status ?? null)
+}
+
 describe('CarRemoteCard', () => {
   beforeEach(() => {
-    mocks.fetchCarRemote.mockReset()
+    mocks.fetchCarOrders.mockReset()
+    mocks.fetchCarDevices.mockReset()
+    mocks.fetchCarStatus.mockReset()
     mocks.createCarOrder.mockReset().mockResolvedValue({ error: null })
     mocks.cancelCarOrder.mockReset().mockResolvedValue({ error: null })
     mocks.fetchMyCarRole.mockReset().mockResolvedValue(null)
@@ -91,19 +122,19 @@ describe('CarRemoteCard', () => {
   })
 
   it('renders nothing when the fetch fails (migration not applied) or there is no linked car', async () => {
-    mocks.fetchCarRemote.mockResolvedValue(null)
+    given(null)
     const { container, unmount } = render(<CarRemoteCard />)
-    await waitFor(() => expect(mocks.fetchCarRemote).toHaveBeenCalled())
+    await waitFor(() => expect(mocks.fetchCarOrders).toHaveBeenCalled())
     expect(container.innerHTML).toBe('')
     unmount()
-    mocks.fetchCarRemote.mockResolvedValue(data({ hasCar: false }))
+    given(data({ hasCar: false }))
     const second = render(<CarRemoteCard />)
-    await waitFor(() => expect(mocks.fetchCarRemote).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(mocks.fetchCarOrders).toHaveBeenCalledTimes(2))
     expect(second.container.innerHTML).toBe('')
   })
 
   it('shows the buttons and the orders, but not the status or connection ("Tu auto ahora" shows them)', async () => {
-    mocks.fetchCarRemote.mockResolvedValue(data())
+    given(data())
     render(<CarRemoteCard />)
     expect(await screen.findByRole('region', { name: 'Control remoto' })).toBeTruthy()
     // buttons only: no card title of its own, it lives inside "Tu auto ahora" (owner decision 2026-11-24 #2)
@@ -132,7 +163,7 @@ describe('CarRemoteCard', () => {
   it('a taken order shows "Recibida", then "Sin respuesta del auto" after 60 s; never cancellable', async () => {
     const taken = { ...data().orders[0], id: 'o3', state: 'taken', taken_at: iso(10_000) }
     const stale = { ...taken, id: 'o4', kind: 'windows_open_all', taken_at: iso(61_000) }
-    mocks.fetchCarRemote.mockResolvedValue(data({ orders: [taken, stale] }))
+    given(data({ orders: [taken, stale] }))
     render(<CarRemoteCard />)
     expect(await screen.findByText(/^Recibida/)).toBeTruthy()
     expect(screen.getByText(/^Sin respuesta del auto: La recibió pero no avisó si la hizo/)).toBeTruthy()
@@ -140,7 +171,7 @@ describe('CarRemoteCard', () => {
   })
 
   it('offline: no connection line here, no stop button when not charging', async () => {
-    mocks.fetchCarRemote.mockResolvedValue(
+    given(
       data({
         lastSeenAt: iso(2 * 3600_000),
         status: { ...data().status!, event: 'charge_end', charging: false, received_at: iso(2 * 3600_000) },
@@ -156,14 +187,14 @@ describe('CarRemoteCard', () => {
   })
 
   it('"Ventilar" is hidden while ventilar is off on the car (owner option B)', async () => {
-    mocks.fetchCarRemote.mockResolvedValue(data())
+    given(data())
     render(<CarRemoteCard />)
     await screen.findByRole('button', { name: 'Abrir todas las ventanas' })
     expect(screen.queryByRole('button', { name: 'Ventilar' })).toBeNull()
   })
 
   it('"Abrir" asks for one confirmation; "Cerrar" does not', async () => {
-    mocks.fetchCarRemote.mockResolvedValue(data())
+    given(data())
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
     render(<CarRemoteCard />)
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir todas las ventanas' }))
@@ -179,7 +210,7 @@ describe('CarRemoteCard', () => {
   })
 
   it('charge limit stepper starts at the car limit, moves by 5 within 60-100, and applies', async () => {
-    mocks.fetchCarRemote.mockResolvedValue(data())
+    given(data())
     render(<CarRemoteCard />)
     expect(await screen.findByText('90 %', { selector: 'span' })).toBeTruthy()
     const up = screen.getByRole('button', { name: 'Subir el límite' })
@@ -196,7 +227,7 @@ describe('CarRemoteCard', () => {
   })
 
   it('shows a refusal and cancels a queued order', async () => {
-    mocks.fetchCarRemote.mockResolvedValue(data())
+    given(data())
     mocks.createCarOrder.mockResolvedValue({ error: 'Mandaste muchas órdenes seguidas.' })
     render(<CarRemoteCard />)
     fireEvent.click(await screen.findByRole('button', { name: 'Cerrar todas las ventanas' }))
@@ -205,20 +236,24 @@ describe('CarRemoteCard', () => {
     await waitFor(() => expect(mocks.cancelCarOrder).toHaveBeenCalledWith('o1'))
   })
 
-  it('polls every 3 s while visible and stops when the page is hidden', async () => {
+  // Issue #48: the orders are re-read every 3 s (with the shared status) only while one is on its way to the car; every 30 s otherwise.
+  it('polls every 3 s while an order is on its way, and stops when the page is hidden', async () => {
     vi.useFakeTimers()
-    mocks.fetchCarRemote.mockResolvedValue(data())
+    given(data()) // o1 is queued
     let visibility: DocumentVisibilityState = 'visible'
     vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility)
     const { unmount } = render(<CarRemoteCard />)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0)
     })
-    expect(mocks.fetchCarRemote).toHaveBeenCalledTimes(1)
+    expect(mocks.fetchCarOrders).toHaveBeenCalledTimes(1)
+    const statusReadsAtStart = mocks.fetchCarStatus.mock.calls.length
     await act(async () => {
       await vi.advanceTimersByTimeAsync(6000)
     })
-    expect(mocks.fetchCarRemote).toHaveBeenCalledTimes(3)
+    expect(mocks.fetchCarOrders).toHaveBeenCalledTimes(3)
+    // the shared status follows the order at the same pace (the stop-charging button, the online dot)
+    expect(mocks.fetchCarStatus.mock.calls.length).toBeGreaterThanOrEqual(statusReadsAtStart + 2)
     visibility = 'hidden'
     act(() => {
       document.dispatchEvent(new Event('visibilitychange'))
@@ -226,23 +261,65 @@ describe('CarRemoteCard', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(9000)
     })
-    expect(mocks.fetchCarRemote).toHaveBeenCalledTimes(3)
+    expect(mocks.fetchCarOrders).toHaveBeenCalledTimes(3)
     visibility = 'visible'
     await act(async () => {
       document.dispatchEvent(new Event('visibilitychange'))
       await vi.advanceTimersByTimeAsync(0)
     })
-    expect(mocks.fetchCarRemote).toHaveBeenCalledTimes(4)
+    expect(mocks.fetchCarOrders).toHaveBeenCalledTimes(4)
     unmount()
     await act(async () => {
       await vi.advanceTimersByTimeAsync(9000)
     })
-    expect(mocks.fetchCarRemote).toHaveBeenCalledTimes(4)
+    expect(mocks.fetchCarOrders).toHaveBeenCalledTimes(4)
+  })
+
+  it('with no order on its way it re-reads the orders only every 30 s', async () => {
+    vi.useFakeTimers()
+    const done = { ...data().orders[0], state: 'done', finished_at: iso(1000) }
+    given(data({ orders: [done] }))
+    const { unmount } = render(<CarRemoteCard />)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(mocks.fetchCarOrders).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(29_000)
+    })
+    expect(mocks.fetchCarOrders).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000)
+    })
+    expect(mocks.fetchCarOrders).toHaveBeenCalledTimes(2)
+    unmount()
+  })
+
+  it('sending an order goes back to the 3 s pace at once (no waiting for the 30 s tick)', async () => {
+    vi.useFakeTimers()
+    const done = { ...data().orders[0], state: 'done', finished_at: iso(1000) }
+    given(data({ orders: [done] }))
+    render(<CarRemoteCard />)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(mocks.fetchCarOrders).toHaveBeenCalledTimes(1)
+    mocks.createCarOrder.mockResolvedValue({ error: null })
+    given(data()) // the new order is queued
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Cerrar todas las ventanas' }))
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(mocks.fetchCarOrders).toHaveBeenCalledTimes(2)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3_000)
+    })
+    expect(mocks.fetchCarOrders).toHaveBeenCalledTimes(3)
   })
 
   it('E2: a view-only member sees the orders but no buttons and no cancel', async () => {
     mocks.fetchMyCarRole.mockResolvedValue('view')
-    mocks.fetchCarRemote.mockResolvedValue(data())
+    given(data())
     render(<CarRemoteCard />)
     expect(await screen.findByText(/Tu permiso en este vehículo es solo ver/)).toBeTruthy()
     expect(screen.queryByText('Abrir todas las ventanas')).toBeNull()
@@ -254,7 +331,7 @@ describe('CarRemoteCard', () => {
 
   it('E2: control and owner keep the buttons', async () => {
     mocks.fetchMyCarRole.mockResolvedValue('control')
-    mocks.fetchCarRemote.mockResolvedValue(data())
+    given(data())
     render(<CarRemoteCard />)
     expect(await screen.findByText('Abrir todas las ventanas')).toBeTruthy()
     expect(screen.queryByText(/solo ver/)).toBeNull()

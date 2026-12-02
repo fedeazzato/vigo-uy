@@ -6,29 +6,37 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import {
   draftLink,
-  fetchServiceReminderData,
+  fetchServiceEntries,
   nextService,
   reminderText,
-  type ServiceReminderData,
+  type ServiceEntryLite,
 } from '../lib/serviceReminder'
+import { useCarLink } from '../context/CarLinkContext'
 import { Alert, Card, CardTitle } from './UI'
 import styles from './FirmwareCard.module.css'
 
 export default function ServiceReminderCard() {
-  const [data, setData] = useState<ServiceReminderData | null>(null)
+  // The odometer comes with the status row of the shared car link; the service entries are read once per vehicle.
+  const { status } = useCarLink()
+  const vehicleId = status?.vehicle_id ?? null
+  const odometerKm = status?.odometer_km ?? null
+  const hasOdometer = odometerKm != null
+  const [entries, setEntries] = useState<{ vehicleId: string; list: ServiceEntryLite[] } | null>(null)
 
   useEffect(() => {
+    if (!vehicleId || !hasOdometer) return
     let alive = true
-    void fetchServiceReminderData().then((d) => {
-      if (alive) setData(d)
+    void fetchServiceEntries(vehicleId).then((list) => {
+      if (alive) setEntries({ vehicleId, list })
     })
     return () => {
       alive = false
     }
-  }, [])
+    // Once per vehicle: an odometer that moves while the page is open does not re-read the entries.
+  }, [vehicleId, hasOdometer])
 
-  if (!data) return null
-  const r = nextService(data.odometerKm, data.entries)
+  if (!status || odometerKm == null || entries?.vehicleId !== vehicleId) return null
+  const r = nextService(odometerKm, entries.list)
   const text = reminderText(r)
 
   return (
@@ -44,7 +52,7 @@ export default function ServiceReminderCard() {
         Service cada 15.000 km o 12 meses; el primero a los 5.000 km.
       </p>
       {r.state !== 'ok' && (
-        <Link to={draftLink(r, data.odometerKm)} className={styles.link}>
+        <Link to={draftLink(r, odometerKm)} className={styles.link}>
           Registrar service
         </Link>
       )}

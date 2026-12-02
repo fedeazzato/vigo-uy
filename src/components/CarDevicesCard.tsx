@@ -1,43 +1,25 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { Card, CardTitle, Alert } from './UI'
-import { canControl, fetchMyCarRole, type CarRole } from '../lib/carRole'
-import { fetchCarDevices, formatTimestampDate, lastSeenLabel, revokeCarDevice } from '../lib/carLink'
+import { canControl } from '../lib/carRole'
+import { formatTimestampDate, lastSeenLabel, revokeCarDevice } from '../lib/carLink'
 import type { CarDevice } from '../types'
+import { useCarLink } from '../context/CarLinkContext'
 import styles from './CarDevicesCard.module.css'
 import formStyles from '../styles/formControls.module.css'
 import { confirmDialog } from '../lib/confirmDialog'
 
 // "Dispositivos vinculados" (specs/car-link-phase0.md R4): the car head
 // units linked to the member's vehicle. RLS returns only this vehicle's
-// devices; revoking takes effect on the device's next call.
+// devices; revoking takes effect on the device's next call. The devices and the caller's role come from the shared car link
+// (CarLinkContext), read once for the whole page.
 export default function CarDevicesCard() {
-  const [devices, setDevices] = useState<CarDevice[] | null>(null)
-  // null = unknown: the button stays, as before roles existed (specs/family-car-roles.md).
-  const [role, setRole] = useState<CarRole | null>(null)
+  // role null = unknown: the button stays, as before roles existed (specs/family-car-roles.md).
+  const { devices, devicesError, role, refresh } = useCarLink()
   const [busyId, setBusyId] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
-
-  const load = useCallback(async () => {
-    const result = await fetchCarDevices()
-    setDevices(result.devices)
-    if (result.error) setError(result.error)
-  }, [])
-
-  useEffect(() => {
-    void load()
-  }, [load])
-
-  useEffect(() => {
-    let alive = true
-    void fetchMyCarRole().then((r) => {
-      if (alive) setRole(r)
-    })
-    return () => {
-      alive = false
-    }
-  }, [])
+  const error = actionError ?? devicesError
 
   async function revoke(device: CarDevice) {
     if (
@@ -47,16 +29,16 @@ export default function CarDevicesCard() {
     )
       return
     setBusyId(device.id)
-    setError(null)
+    setActionError(null)
     setMessage(null)
     const result = await revokeCarDevice(device.id)
     setBusyId(null)
     if (result.error) {
-      setError(result.error)
+      setActionError(result.error)
       return
     }
     setMessage(`«${device.name}» quedó desconectado.`)
-    void load()
+    void refresh()
   }
 
   const now = new Date()

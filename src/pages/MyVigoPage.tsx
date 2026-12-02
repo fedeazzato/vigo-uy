@@ -17,10 +17,11 @@ import PasskeyCard from '../components/PasskeyCard'
 import { CAR_REMOTE_ENABLED } from '../lib/carRemoteFlag'
 import { CAR_LOCATION_ENABLED } from '../lib/carLocationFlag'
 import CarLocationCard from '../components/CarLocationCard'
+import DeferUntilNear from '../components/DeferUntilNear'
 import CarBetaCard from '../components/CarBetaCard'
 import CarGuestCard from '../components/CarGuestCard'
 import { useAuth } from '../context/AuthContext'
-import { fetchCarLink } from '../lib/carNavigate'
+import { useCarLink } from '../context/CarLinkContext'
 import { supabase } from '../lib/supabaseClient'
 import { formatDate } from '../lib/format'
 import { INSTALLER_FEATURES_PATH } from '../lib/installerFeatures'
@@ -38,49 +39,13 @@ export default function MyVigoPage() {
   const showNamePrompt =
     !namePromptDismissed && profile != null && PLACEHOLDER_NAME.test(profile.display_name)
 
-  // Personal touch instead of the community-wide leaderboard (that lives on
-  // /comunidad): the three longest trips logged for the user's own vehicle.
-  // RLS returns exactly the caller's vehicle; vehicle-mates' trips show up
-  // only if public and not hidden.
-  const [topTrips, setTopTrips] = useState<TripLog[]>([])
-
   // Whether the vehicle has a connected screen; null until known. Without one, "connect the screen" is the first thing to do,
   // so its card goes to the top instead of the middle of the settings (UX audit F-6, specs/my-vigo-ia.md W1).
+  // It is the first answer of the shared car link, kept: a screen connected or disconnected while the page is open does not move the
+  // card from one place to the other (it would lose its state).
+  const { hasCar: linked } = useCarLink({ enabled: status === 'signedIn' })
   const [hasCar, setHasCar] = useState<boolean | null>(null)
-  useEffect(() => {
-    if (status !== 'signedIn') return
-    let alive = true
-    void fetchCarLink().then((l) => {
-      if (alive) setHasCar(l.hasCar)
-    })
-    return () => {
-      alive = false
-    }
-  }, [status])
-
-  useEffect(() => {
-    const client = supabase
-    if (!client || status !== 'signedIn') return
-    let cancelled = false
-
-    async function load() {
-      const { data: vehicle } = await client!.from('vehicles').select('id').maybeSingle()
-      if (!vehicle || cancelled) return
-      const { data: trips } = await client!
-        .from('trip_logs')
-        .select('*')
-        .eq('vehicle_id', vehicle.id)
-        .not('distance_km', 'is', null)
-        .order('distance_km', { ascending: false })
-        .limit(3)
-      if (!cancelled) setTopTrips((trips ?? []) as TripLog[])
-    }
-
-    void load()
-    return () => {
-      cancelled = true
-    }
-  }, [status])
+  if (hasCar === null && linked !== null) setHasCar(linked)
 
   return (
     <div>
@@ -118,12 +83,16 @@ export default function MyVigoPage() {
             {CAR_LOCATION_ENABLED && <CarLocationCard />}
             {CAR_REMOTE_ENABLED && <SendPlaceCard />}
             <ServiceReminderCard />
-            <CarDraftsCard />
+            <DeferUntilNear>
+              <CarDraftsCard />
+            </DeferUntilNear>
           </SectionGroup>
 
-          <SectionGroup label="📊 Datos y estadísticas">
-            <CarDataCard />
-          </SectionGroup>
+          <DeferUntilNear>
+            <SectionGroup label="📊 Datos y estadísticas">
+              <CarDataCard />
+            </SectionGroup>
+          </DeferUntilNear>
 
           <SectionGroup label="🔧 Configuración y service">
             {/* Without a connected screen this card is at the top of the page instead. */}
@@ -191,7 +160,9 @@ export default function MyVigoPage() {
             )}
             <ProfileCard />
             <PasskeyCard />
-            <VehicleCard />
+            <DeferUntilNear>
+              <VehicleCard />
+            </DeferUntilNear>
             {/* The only sign-out on a phone: the sidebar's is hidden at 700 px and below (UX audit F-4). */}
             <Card>
               <CardTitle>Sesión iniciada</CardTitle>
@@ -206,33 +177,73 @@ export default function MyVigoPage() {
             </Card>
           </SectionGroup>
 
-          <CarDiagnosticsCard collapsible="Más detalles (para curiosos)" className={styles.more} />
+          <DeferUntilNear>
+            <CarDiagnosticsCard collapsible="Más detalles (para curiosos)" className={styles.more} />
+          </DeferUntilNear>
         </>
       )}
 
-      {topTrips.length > 0 && (
-        <SectionGroup label="🏁 Tus mejores viajes">
-          <Card>
-            <CardTitle icon="🏁">Los viajes más largos de tu vehículo</CardTitle>
-            <ol className={styles.topTrips}>
-              {topTrips.map((trip, i) => (
-                <li key={trip.id} className={styles.topTripRow}>
-                  <span className={styles.topTripMedal} aria-hidden="true">
-                    {['🥇', '🥈', '🥉'][i]}
-                  </span>
-                  <span className={styles.topTripInfo}>
-                    <span className={styles.topTripTitle}>{trip.title}</span>
-                    <span className={styles.topTripMeta}>
-                      {trip.origin} → {trip.destination} · {formatDate(trip.trip_date)}
-                    </span>
-                  </span>
-                  <span className={styles.topTripKm}>{trip.distance_km!.toLocaleString('es-UY')} km</span>
-                </li>
-              ))}
-            </ol>
-          </Card>
-        </SectionGroup>
+      {status === 'signedIn' && (
+        <DeferUntilNear>
+          <BestTrips />
+        </DeferUntilNear>
       )}
     </div>
+  )
+}
+
+// Personal touch instead of the community-wide leaderboard (that lives on /comunidad): the three longest trips logged for the
+// user's own vehicle. RLS returns exactly the caller's vehicle; vehicle-mates' trips show up only if public and not hidden.
+// Its own component so it fetches only when the end of the page is near (DeferUntilNear).
+function BestTrips() {
+  const [topTrips, setTopTrips] = useState<TripLog[]>([])
+
+  useEffect(() => {
+    const client = supabase
+    if (!client) return
+    let cancelled = false
+
+    async function load() {
+      const { data: vehicle } = await client!.from('vehicles').select('id').maybeSingle()
+      if (!vehicle || cancelled) return
+      const { data: trips } = await client!
+        .from('trip_logs')
+        .select('*')
+        .eq('vehicle_id', vehicle.id)
+        .not('distance_km', 'is', null)
+        .order('distance_km', { ascending: false })
+        .limit(3)
+      if (!cancelled) setTopTrips((trips ?? []) as TripLog[])
+    }
+
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  if (topTrips.length === 0) return null
+  return (
+    <SectionGroup label="🏁 Tus mejores viajes">
+      <Card>
+        <CardTitle icon="🏁">Los viajes más largos de tu vehículo</CardTitle>
+        <ol className={styles.topTrips}>
+          {topTrips.map((trip, i) => (
+            <li key={trip.id} className={styles.topTripRow}>
+              <span className={styles.topTripMedal} aria-hidden="true">
+                {['🥇', '🥈', '🥉'][i]}
+              </span>
+              <span className={styles.topTripInfo}>
+                <span className={styles.topTripTitle}>{trip.title}</span>
+                <span className={styles.topTripMeta}>
+                  {trip.origin} → {trip.destination} · {formatDate(trip.trip_date)}
+                </span>
+              </span>
+              <span className={styles.topTripKm}>{trip.distance_km!.toLocaleString('es-UY')} km</span>
+            </li>
+          ))}
+        </ol>
+      </Card>
+    </SectionGroup>
   )
 }

@@ -4,11 +4,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, act } from '@testing-library/react'
 import type { CarStatus } from '../types'
 
-const mocks = vi.hoisted(() => ({ fetchCarStatus: vi.fn(), fetchCarLastSeen: vi.fn() }))
+const mocks = vi.hoisted(() => ({ fetchCarStatus: vi.fn(), fetchCarDevices: vi.fn() }))
 
-vi.mock('../lib/carRemote', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../lib/carRemote')>()),
-  fetchCarLastSeen: mocks.fetchCarLastSeen,
+// The card reads the shared car link (CarLinkContext), whose store reads these two.
+vi.mock('../lib/carLink', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/carLink')>()),
+  fetchCarDevices: mocks.fetchCarDevices,
 }))
 
 vi.mock('../lib/carStatus', async (importOriginal) => ({
@@ -26,6 +27,7 @@ vi.mock('../lib/carRemoteFlag', () => ({
 vi.mock('./CarRemoteCard', () => ({ default: () => <div data-testid="remote-buttons" /> }))
 
 import CarStatusCard from './CarStatusCard'
+import { noCar, oneCar } from '../test/carLinkFixtures'
 
 const iso = (msAgo: number) => new Date(Date.now() - msAgo).toISOString()
 
@@ -59,8 +61,8 @@ const LIVE: CarStatus = {
 describe('CarStatusCard', () => {
   beforeEach(() => {
     mocks.fetchCarStatus.mockReset()
-    mocks.fetchCarLastSeen.mockReset()
-    mocks.fetchCarLastSeen.mockResolvedValue(null)
+    mocks.fetchCarDevices.mockReset()
+    mocks.fetchCarDevices.mockResolvedValue(noCar())
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -109,7 +111,7 @@ describe('CarStatusCard', () => {
     expect(screen.getByText(/no es en vivo/)).toBeTruthy()
   })
 
-  it('re-reads every 10 s while visible and stops when the page is hidden', async () => {
+  it('re-reads every 15 s while visible and stops when the page is hidden', async () => {
     vi.useFakeTimers()
     mocks.fetchCarStatus.mockResolvedValue(LIVE)
     let visibility: DocumentVisibilityState = 'visible'
@@ -120,7 +122,7 @@ describe('CarStatusCard', () => {
     })
     expect(mocks.fetchCarStatus).toHaveBeenCalledTimes(1)
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(20_000)
+      await vi.advanceTimersByTimeAsync(30_000)
     })
     expect(mocks.fetchCarStatus).toHaveBeenCalledTimes(3)
     visibility = 'hidden'
@@ -137,18 +139,18 @@ describe('CarStatusCard', () => {
   // owner decision 2026-11-24 #2: one card with status + online/offline (moved from Control remoto)
   it('shows "En línea" with a car seen 34 s ago and "Sin conexión" after that', async () => {
     mocks.fetchCarStatus.mockResolvedValue(LIVE)
-    mocks.fetchCarLastSeen.mockResolvedValue({ lastSeenAt: iso(34_000) })
+    mocks.fetchCarDevices.mockResolvedValue(oneCar(iso(34_000)))
     const first = render(<CarStatusCard />)
     expect(await screen.findByText('En línea')).toBeTruthy()
     first.unmount()
-    mocks.fetchCarLastSeen.mockResolvedValue({ lastSeenAt: iso(2 * 3600_000) })
+    mocks.fetchCarDevices.mockResolvedValue(oneCar(iso(2 * 3600_000)))
     render(<CarStatusCard />)
     expect(await screen.findByText('Sin conexión — visto hace 2 h')).toBeTruthy()
   })
 
   it('a linked car with no status yet still shows the card with its connection', async () => {
     mocks.fetchCarStatus.mockResolvedValue(null)
-    mocks.fetchCarLastSeen.mockResolvedValue({ lastSeenAt: null })
+    mocks.fetchCarDevices.mockResolvedValue(oneCar(null))
     render(<CarStatusCard />)
     expect(await screen.findByText('Tu auto ahora')).toBeTruthy()
     expect(screen.getByText('Sin conexión — todavía no se conectó')).toBeTruthy()
@@ -157,7 +159,7 @@ describe('CarStatusCard', () => {
   // owner decision 2026-11-24 #2: Control remoto is only buttons inside this card, still behind VITE_CAR_REMOTE.
   it('renders the Control remoto buttons inside the card only when VITE_CAR_REMOTE is on', async () => {
     mocks.fetchCarStatus.mockResolvedValue(LIVE)
-    mocks.fetchCarLastSeen.mockResolvedValue({ lastSeenAt: iso(5_000) })
+    mocks.fetchCarDevices.mockResolvedValue(oneCar(iso(5_000)))
     flag.on = false
     const off = render(<CarStatusCard />)
     expect(await screen.findByText('Tu auto ahora')).toBeTruthy()

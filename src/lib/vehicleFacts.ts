@@ -1,14 +1,16 @@
 // The facts a Vigo owner sees about the car, each with its source (specs/my-vigo-ia.md 3.1, issue #47): what the connected
 // screen reported (odometer, software, online), what the owner chose (model, colour, plate) and what the site works out
-// from the car's data (battery capacity). The fetches below are the per-card reads that existed before, grouped behind one
-// function so a shared car-link provider (#48) can replace them: callers only use `fetchVehicleFacts` / `useVehicleFacts`.
+// from the car's data (battery capacity). Inside Mi Vigo the facts are worked out from the shared car link (CarLinkContext, #48):
+// `factsFromLink` plus the two reads that do not come with it (`fetchFactsExtras`). `fetchVehicleFacts` is the same read for a
+// page outside the provider. Callers only use `useVehicleFacts`.
 import { supabase } from './supabaseClient'
 import { CAR_DEVICE_COLUMNS } from './carLink'
+import type { CarLinkSnapshot } from './carLinkStore'
 import { fetchMyCarUpdate } from './carReleases'
 import { capacityEstimate, capacityPoints, fetchMyCarData, fmt } from './carData'
 import { formatRelativeTime } from './format'
 import { isOnline } from './carRemote'
-import type { Model } from '../types'
+import type { CarDevice, Model } from '../types'
 
 /** What each model is (the nominal battery is a fact about the model, not about the owner's car). */
 export const MODEL_INFO: Record<Model, { nominalKwh: number; extra: string }> = {
@@ -90,6 +92,79 @@ async function loadVehicleFacts(): Promise<VehicleFacts> {
     }
   } catch {
     return NONE
+  }
+}
+
+export interface FactsExtras {
+  /** The updater's installed serial (car_update_status). */
+  updateSerial: number | null
+  /** The newest daily odometer reading, read only when the status row has none. */
+  odometerLog: number | null
+}
+
+const EXTRAS_CACHE_MS = 5_000
+let extrasCache: { at: number; needLog: boolean; value: Promise<FactsExtras> } | null = null
+
+/** Test hook: forget the cached extras. */
+export function resetFactsExtrasCache(): void {
+  extrasCache = null
+}
+
+async function readOdometerLog(): Promise<number | null> {
+  const client = supabase
+  if (!client) return null
+  try {
+    const log = await client
+      .from('car_odometer_log')
+      .select('day, odometer_km')
+      .order('day', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    return log.error || !log.data ? null : log.data.odometer_km
+  } catch {
+    return null
+  }
+}
+
+async function loadFactsExtras(needLog: boolean): Promise<FactsExtras> {
+  const [update, odometerLog] = await Promise.all([
+    fetchMyCarUpdate().catch(() => null),
+    needLog ? readOdometerLog() : Promise.resolve(null),
+  ])
+  return { updateSerial: update?.serial ?? null, odometerLog }
+}
+
+/**
+ * The two facts that do not come with the shared car link: the updater's version and, when the status row has no odometer, the
+ * newest daily reading. Cached for 5 s so cards mounted together share one read.
+ */
+export function fetchFactsExtras(needLog: boolean, now: number = Date.now()): Promise<FactsExtras> {
+  if (!extrasCache || extrasCache.needLog !== needLog || now - extrasCache.at > EXTRAS_CACHE_MS) {
+    extrasCache = { at: now, needLog, value: loadFactsExtras(needLog) }
+  }
+  return extrasCache.value
+}
+
+/** The facts from what the shared car link already read, plus the extras. Same result as `fetchVehicleFacts`. */
+export function factsFromLink(
+  link: Pick<CarLinkSnapshot, 'devices' | 'status'>,
+  extras: FactsExtras
+): VehicleFacts {
+  const active: CarDevice[] = (link.devices ?? [])
+    .filter((d) => !d.revoked_at)
+    .sort((a, b) => (b.last_seen_at ?? '').localeCompare(a.last_seen_at ?? ''))
+  const st = link.status
+  let odometer: VehicleFacts['odometer'] = null
+  if (st?.odometer_km != null) odometer = { km: st.odometer_km, at: st.observed_at }
+  else if (active.length > 0 && extras.odometerLog != null) odometer = { km: extras.odometerLog, at: null }
+  return {
+    hasCar: active.length > 0,
+    odometer,
+    lastSeenAt: active[0]?.last_seen_at ?? null,
+    firmware: st?.fw_version ?? null,
+    appVersion: active.find((d) => d.app_version)?.app_version ?? null,
+    updateSerial: extras.updateSerial,
+    reportedModel: null,
   }
 }
 
