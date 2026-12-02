@@ -25,9 +25,9 @@ Facts (`[code]` read in the repository, `[doc]` documentation, `[inferred]` reas
 | Thing | Can the site force it? |
 |---|---|
 | The page and its code | **Yes**, within the limits below: the page looks for a new `sw.js` promptly and reloads onto it. |
-| Android / Chrome installed app icon and name | **No.** Chrome re-reads the manifest on its own schedule (about daily, when the app is opened) and updates the installed app's icon when the manifest or icon bytes changed. `[doc]` [Chrome: WebAPK updates](https://developer.chrome.com/docs/android/trusted-web-activity/); `[unverified]` timing on the lead's phone. |
+| Android / Chrome installed app icon and name | **No.** Chrome re-reads the manifest on its own schedule and updates the installed app's icon when the manifest or the icon bytes changed. `[unverified]` the schedule and the result on the lead's phone (an Android with Chrome): not checked here. |
 | A home-screen **shortcut** (not installed from «Instalar app») | **No.** It keeps the icon it was made with. |
-| iOS / Safari Home Screen icon | **No.** iOS never refreshes it; the app must be removed and added again. `[doc]` |
+| iOS / Safari Home Screen icon | **No.** iOS does not refresh it; the app must be removed and added again. `[unverified]` not checked here (no iOS device). |
 
 One sentence for an owner (Spanish): «El ícono de la app instalada se actualiza solo cuando el teléfono quiere; para verlo ya, borrá la
 app de la pantalla de inicio y volvé a instalarla desde el sitio».
