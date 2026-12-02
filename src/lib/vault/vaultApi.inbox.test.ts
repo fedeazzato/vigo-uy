@@ -30,6 +30,7 @@ vi.mock('../supabaseClient', () => ({ supabase: { from: fromMock } }))
 import {
   INBOX_KEY_REFUSED_MESSAGE,
   INBOX_NOT_AVAILABLE_MESSAGE,
+  deleteInboxKey,
   inboxKeyErrorMessage,
   publishInboxKey,
 } from './vaultApi'
@@ -78,5 +79,28 @@ describe('publishInboxKey', () => {
     calls.deleteError = { code: '42501', message: 'new row violates row-level security policy' }
     await expect(publishInboxKey('PUB')).resolves.toEqual({ keyId: null, error: INBOX_KEY_REFUSED_MESSAGE })
     expect(calls.inserted).toEqual([])
+  })
+})
+
+// #39: the withdrawal that goes with the last passkey.
+describe('deleteInboxKey', () => {
+  it('deletes only the inbox key (never saved items or waiting sendings)', async () => {
+    fromMock.mockClear()
+    await expect(deleteInboxKey()).resolves.toEqual({ error: null })
+    expect(fromMock).toHaveBeenCalledTimes(1)
+    expect(fromMock).toHaveBeenCalledWith('vault_inbox_keys')
+  })
+
+  it('tables the server does not have yet mean nothing was published: not an error', async () => {
+    calls.deleteError = { code: '42P01', message: 'relation "vault_inbox_keys" does not exist' }
+    await expect(deleteInboxKey()).resolves.toEqual({ error: null })
+    calls.deleteError = { code: 'PGRST205', message: 'Could not find the table' }
+    await expect(deleteInboxKey()).resolves.toEqual({ error: null })
+  })
+
+  it('any other error is reported, so the caller deletes nothing else', async () => {
+    calls.deleteError = new TypeError('Failed to fetch')
+    const result = await deleteInboxKey()
+    expect(result.error).toMatch(/Sin conexión/)
   })
 })

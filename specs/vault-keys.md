@@ -72,8 +72,8 @@ recoveryCode,limits}.ts`, `src/pages/VaultPage.tsx` (and its CSS), `src/componen
   its own confirmation. It cannot overwrite one. This is why the site is deployed right after the merge.
 - Two ways to lose a key stay, both by hand and both announced: «Generar una llave nueva» with sendings waiting, and removing the
   last passkey.
-- Removing the last passkey leaves the inbox public key published, so a car can still send to a key nobody can open until the owner
-  activates the inbox again `[code]` (unchanged by this spec).
+- Removing the last passkey used to leave the inbox public key published, so a car could still send to a key nobody can open
+  `[code]`; fixed in #39 (`vault-withdraw-inbox.md`): the key is withdrawn first.
 - The server cannot check a `ref` against the encrypted words. For saved keys only the owner's browser writes it; a waiting
   sending's `ref` (0093, `vault-find-key.md`) is the car's claim.
 

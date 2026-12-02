@@ -136,8 +136,9 @@ A car release published before the three steps above would check and send nothin
 - A reference on a waiting sending is the car's claim. A wrong one only makes `key_status` call a key waiting; saving it on the
   web writes the true reference.
 - Sendings of cars installed today carry none, so `key_status` answers `unknown` for other keys while one waits.
-- Removing the last passkey still leaves the inbox public key published (`vault-keys.md`). A screen that confirmed it keeps
-  sending to it; a screen that has not cannot confirm it.
+- Removing the last passkey used to leave the inbox public key published (`vault-keys.md`); since #39 it withdraws it first
+  (`vault-withdraw-inbox.md`): `inbox_key` and `inbox_put` answer `no_inbox`. `key_status` itself does not say «no inbox» (it
+  answers `waiting: 0`); a screen finds out when it fetches the key.
 - A screen connected by another family member is answered for that member's account.
 
 ## Acceptance criteria
