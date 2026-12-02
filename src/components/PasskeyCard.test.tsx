@@ -10,6 +10,16 @@ vi.mock('../context/AuthContext', () => ({
 
 
 describe('PasskeyCard', () => {
+  it('is called «Entrar sin código», says it is only for signing in, and keeps the «Ahora no» that hides it on this device', () => {
+    localStorage.clear()
+    render(<PasskeyCard />)
+    expect(screen.getByRole('heading', { name: /Entrar sin código/ })).toBeTruthy()
+    expect(screen.queryByText(/Acceso rápido/)).toBeNull()
+    expect(screen.getByText(/solo para entrar a tu cuenta; la bóveda tiene sus propias llaves/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Ahora no' }))
+    expect(screen.queryByRole('heading', { name: /Entrar sin código/ })).toBeNull()
+    expect(localStorage.getItem('vigo-passkey-prompt-dismissed')).toBe('1')
+  })
   it('shows a short code when creating the passkey fails', async () => {
     localStorage.clear()
     vi.spyOn(console, 'error').mockImplementation(() => {})
