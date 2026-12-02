@@ -41,6 +41,7 @@ vi.mock('../lib/vault/vaultApi', async () => ({
     ]
     return Promise.resolve({ error: null })
   }),
+  deleteInboxKey: vi.fn(() => Promise.resolve({ error: null })),
   deleteVaultItem: vi.fn((kind: string) => {
     db.sent.push({ delete: kind })
     db.items = db.items.filter((i) => i.kind !== kind)

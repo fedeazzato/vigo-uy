@@ -540,9 +540,11 @@ function InboxCard({ shared }: { shared: Shared }) {
     setInbox({ key: r.key, rows: r.rows })
   }, [setError])
 
+  // Also when the passkeys change: removing the last one withdraws the key (#39), and the card must say so.
+  const passkeyCount = shared.keys.length
   useEffect(() => {
     void load()
-  }, [load])
+  }, [load, passkeyCount])
 
   async function enable() {
     if (inbox?.key) {
