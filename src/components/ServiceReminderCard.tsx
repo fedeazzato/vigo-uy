@@ -12,7 +12,6 @@ import {
   type ServiceEntryLite,
 } from '../lib/serviceReminder'
 import { useCarLink } from '../context/CarLinkContext'
-import { formatRelativeTime } from '../lib/format'
 import { Alert, Card, CardTitle } from './UI'
 import styles from './FirmwareCard.module.css'
 
@@ -37,8 +36,7 @@ export default function ServiceReminderCard() {
   }, [vehicleId, hasOdometer])
 
   if (!status || odometerKm == null || entries?.vehicleId !== vehicleId) return null
-  const data = { odometerKm, observedAt: status.observed_at, entries: entries.list }
-  const r = nextService(data.odometerKm, data.entries)
+  const r = nextService(odometerKm, entries.list)
   const text = reminderText(r)
 
   return (
@@ -47,15 +45,14 @@ export default function ServiceReminderCard() {
       <p className={styles.big}>{r.label}</p>
       {r.state === 'due' ? <Alert type="warning">{text}</Alert> : <p className={styles.own}>{text}</p>}
       <p className={styles.note}>
-        Odómetro del auto: {data.odometerKm.toLocaleString('es-UY')} km (
-        {formatRelativeTime(new Date(data.observedAt))}).{' '}
+        Calculado con el odómetro de tu auto.{' '}
         {r.lastService
           ? `Último service registrado: ${r.lastService.odometer_km.toLocaleString('es-UY')} km.`
           : 'Todavía no registraste ningún service.'}{' '}
         Service cada 15.000 km o 12 meses; el primero a los 5.000 km.
       </p>
       {r.state !== 'ok' && (
-        <Link to={draftLink(r, data.odometerKm)} className={styles.link}>
+        <Link to={draftLink(r, odometerKm)} className={styles.link}>
           Registrar service
         </Link>
       )}

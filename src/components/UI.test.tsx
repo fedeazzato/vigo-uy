@@ -1,7 +1,18 @@
 import { useState } from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
-import { Segmented, Switch, Badge, CardTitle, SectionDivider, SectionGroup, HeadingLevel } from './UI'
+import {
+  Segmented,
+  Switch,
+  Badge,
+  CardTitle,
+  SectionDivider,
+  SectionGroup,
+  HeadingLevel,
+  SourceChip,
+  FactRow,
+  FactList,
+} from './UI'
 
 describe('Switch', () => {
   it('is a native checkbox exposed as a switch, named by its label', () => {
@@ -185,5 +196,83 @@ describe('SectionGroup', () => {
     )
     await act(async () => {})
     expect(screen.queryByRole('heading')).toBeNull()
+  })
+})
+
+describe('SourceChip (specs/my-vigo-ia.md 3.1)', () => {
+  it('says the source in words, so colour and shape are never the only cue', () => {
+    const { container } = render(
+      <>
+        <SourceChip source="user" />
+        <SourceChip source="car" />
+        <SourceChip source="estimate" />
+      </>
+    )
+    expect(screen.getByText('Lo cargaste vos')).toBeTruthy()
+    expect(screen.getByText('Lo informa tu auto')).toBeTruthy()
+    expect(screen.getByText('Estimado')).toBeTruthy()
+    // the car glyph is decorative (the words carry the meaning) and only the car chip has it
+    const svgs = container.querySelectorAll('svg')
+    expect(svgs).toHaveLength(1)
+    expect(svgs[0].getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('adds when the car said it, for the car chip only', () => {
+    render(
+      <>
+        <SourceChip source="car" when="hace 5 min" />
+        <SourceChip source="user" when="hace 5 min" />
+      </>
+    )
+    expect(screen.getByText('Lo informa tu auto · hace 5 min')).toBeTruthy()
+    expect(screen.getByText('Lo cargaste vos')).toBeTruthy()
+  })
+})
+
+describe('FactRow', () => {
+  it('is a term and its description in a list, with the value, one chip and the note', () => {
+    render(
+      <FactList>
+        <FactRow
+          label="Odómetro"
+          value="18.420 km"
+          source="car"
+          when="hace 1 min"
+          note="Lo que marca el tablero."
+        />
+        <FactRow label="Batería útil" value="≈ 51,1 kWh" source="estimate" />
+      </FactList>
+    )
+    const terms = screen.getAllByRole('term')
+    expect(terms.map((t) => t.textContent)).toEqual(['Odómetro', 'Batería útil'])
+    const defs = screen.getAllByRole('definition')
+    expect(defs[0].textContent).toContain('18.420 km')
+    expect(defs[0].textContent).toContain('Lo informa tu auto · hace 1 min')
+    expect(defs[0].textContent).toContain('Lo que marca el tablero.')
+    expect(defs[1].textContent).toContain('Estimado')
+    // exactly one chip per fact
+    expect(defs[0].querySelectorAll('[class*="sourceChip"]')).toHaveLength(1)
+    expect(defs[1].querySelectorAll('[class*="sourceChip"]')).toHaveLength(1)
+  })
+
+  it('shows the control it is given (e.g. «Usar el del auto») and no note when there is none', () => {
+    const onClick = vi.fn()
+    render(
+      <FactList>
+        <FactRow
+          label="Modelo"
+          value="E2"
+          source="user"
+          action={
+            <button type="button" onClick={onClick}>
+              Usar el del auto
+            </button>
+          }
+        />
+      </FactList>
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Usar el del auto' }))
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('[class*="factNote"]')).toBeNull()
   })
 })

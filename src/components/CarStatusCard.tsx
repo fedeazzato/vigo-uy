@@ -1,4 +1,4 @@
-import { Card, CardTitle, StatGrid } from './UI'
+import { Card, CardTitle, StatGrid, SourceChip } from './UI'
 import { describeCarStatus } from '../lib/carStatus'
 import { connectionLabel, isOnline } from '../lib/carRemote'
 import { useCarLink } from '../context/CarLinkContext'
@@ -25,7 +25,7 @@ export default function CarStatusCard() {
   const connection = link && (
     <p className={styles.connection}>
       <span className={`${styles.dot} ${online ? styles.dotOn : ''}`} aria-hidden="true" />
-      {connectionLabel(link.lastSeenAt, now)}
+      {connectionLabel(link.lastSeenAt, now)} <SourceChip source="car" />
     </p>
   )
 

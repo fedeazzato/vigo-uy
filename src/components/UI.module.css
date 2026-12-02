@@ -157,6 +157,85 @@
   background: var(--danger);
 }
 
+/* Source chips of a car fact (SourceChip, UI.tsx): the words say the source, the shape backs them up.
+   user = outline, car = filled with the car glyph, estimate = dashed outline (like `external`). Never the amber outline. */
+.sourceChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  padding: 1px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+.source_user {
+  background: transparent;
+  border-color: var(--border-strong);
+  color: var(--text-secondary);
+}
+.source_car {
+  background: var(--fill-secondary);
+  color: var(--text-primary);
+}
+.source_estimate {
+  background: transparent;
+  border-color: var(--border-strong);
+  border-style: dashed;
+  color: var(--text-secondary);
+}
+.sourceIcon {
+  flex-shrink: 0;
+}
+
+/* A list of facts: label above, value and its chip below, one note under it. */
+.factList {
+  margin: 0;
+}
+.factRow {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.factRow:first-child {
+  padding-top: 0;
+}
+.factRow:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.factLabel {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin: 0 0 2px;
+}
+.factBody {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.factValueLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.factValue {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--text-title);
+  overflow-wrap: anywhere;
+}
+.factNote {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
 /* Alert / banner: card colour with a 3 px status bar on the left, no tinted
    background (car banners). */
 .alert {

@@ -74,7 +74,8 @@ describe('CarDataCard', () => {
       ],
     })
     render(<CarDataCard />)
-    expect((await screen.findAllByText(/1.100 km/)).length).toBeGreaterThan(0)
+    // the odometer itself is shown once, in «Tu Vigo»: this card says how far was verified (the 1.100 km left is a warning's)
+    expect((await screen.findAllByText(/100 km/)).length).toBeGreaterThan(0)
     expect(screen.getByText('Presión neumático delantero izquierdo')).toBeTruthy()
     expect(await screen.findByText(/otros 4 dueños/)).toBeTruthy()
     const switches = screen.getAllByRole('switch')

@@ -19,6 +19,7 @@ const TechPage = lazy(() => import('./pages/TechPage'))
 const FaqPage = lazy(() => import('./pages/FaqPage'))
 const MyVigoPage = lazy(() => import('./pages/MyVigoPage'))
 const MyVigoLayout = lazy(() => import('./pages/MyVigoLayout'))
+const VehiclePage = lazy(() => import('./pages/VehiclePage'))
 const CarePage = lazy(() => import('./pages/CarePage'))
 const GlossaryPage = lazy(() => import('./pages/GlossaryPage'))
 const NovedadesPage = lazy(() => import('./pages/NovedadesPage'))
@@ -84,6 +85,8 @@ export default function App() {
           <Route path="licencias" element={<LicencesPage />} />
           {/* Public on purpose: owners read it before deciding to install (specs/installer-features-page.md). */}
           <Route path="mi-vigo/preparar/que-agrega" element={<InstallerFeaturesPage />} />
+          {/* «Tu Vigo»: model and colour editor, plate and the car's facts, each once with its source (specs/my-vigo-ia.md W2). */}
+          <Route path="mi-vigo/vehiculo" element={<VehiclePage />} />
           <Route path="login" element={<LoginPage />} />
           {/* Publicly readable since Phase 6 (anon RLS policies); submitting still requires auth. */}
           <Route path="comunidad" element={<CommunityFeedPage />} />

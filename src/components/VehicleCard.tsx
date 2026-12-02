@@ -30,7 +30,7 @@ async function fetchMemberRows(): Promise<MemberRow[]> {
   return (plain.data ?? [])
 }
 
-// Shared-vehicle management: members, optional private plate, and the two
+// Shared-vehicle management: members and the two
 // code flows — sharing YOUR code (others join you) vs entering SOMEONE
 // ELSE'S code (you join them).
 export default function VehicleCard() {
@@ -38,7 +38,6 @@ export default function VehicleCard() {
 
   const [vehicle, setVehicle] = useState<Vehicle | null>(null)
   const [members, setMembers] = useState<Member[]>([])
-  const [plate, setPlate] = useState('')
   const [joinCode, setJoinCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -57,7 +56,6 @@ export default function VehicleCard() {
     ])
     const v = (vehicleRes.data as Vehicle | null) ?? null
     setVehicle(v)
-    setPlate(v?.plate ?? '')
     const ids = membersRes.map((m) => m.user_id)
     const names = await fetchAuthorNames(ids)
     setMembers(
@@ -87,18 +85,6 @@ export default function VehicleCard() {
     }
     setMessage(successMsg)
     void loadVehicle()
-  }
-
-  function savePlate() {
-    if (!vehicle) return
-    void run(
-      () =>
-        supabase!
-          .from('vehicles')
-          .update({ plate: plate.trim() || null })
-          .eq('id', vehicle.id),
-      'Matrícula guardada.'
-    )
   }
 
   async function newInvite() {
@@ -217,33 +203,6 @@ export default function VehicleCard() {
                 </li>
               ))}
             </ul>
-          </div>
-
-          <div className={formStyles.field}>
-            <label className={formStyles.label} htmlFor="vehicle-plate">
-              🚘 Matrícula
-            </label>
-            <div className={styles.inlineRow}>
-              <input
-                id="vehicle-plate"
-                type="text"
-                className={formStyles.input}
-                value={plate}
-                onChange={(e) => setPlate(e.target.value)}
-                placeholder="ABC 1234"
-              />
-              <button
-                type="button"
-                className={styles.secondaryBtn}
-                onClick={savePlate}
-                disabled={busy || plate.trim() === (vehicle.plate ?? '')}
-              >
-                Guardar
-              </button>
-            </div>
-            <span className={formStyles.hint}>
-              Solo la ven los integrantes de tu vehículo. Nunca se muestra en la comunidad.
-            </span>
           </div>
 
           <div className={styles.block}>
