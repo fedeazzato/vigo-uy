@@ -219,6 +219,10 @@ describe('MyVigoHub areas that still open in place (W3b-d move them)', () => {
     expect(screen.getByRole('link', { name: 'Preparar mi Vigo' }).getAttribute('href')).toBe('/mi-vigo/preparar')
     expect(screen.getByRole('link', { name: 'Ver qué cambió en el auto' }).getAttribute('href')).toBe('/mi-vigo/configuracion')
     expect(await screen.findByRole('heading', { name: /Pantalla del auto conectada/ })).toBeTruthy()
+    // every card of the old «Configuración y service» group is under this row (the Bóveda card is its own row now)
+    expect(screen.getByRole('heading', { name: /Mejoras de la comunidad/ })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /¿Vas al service?/ })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Novedades de las mejoras' }).getAttribute('href')).toBe('/novedades')
     fireEvent.click(screenRow)
     expect(screen.queryByRole('link', { name: 'Preparar mi Vigo' })).toBeNull()
   })
@@ -247,7 +251,7 @@ describe('MyVigoHub areas that still open in place (W3b-d move them)', () => {
     expect(await screen.findByRole('heading', { name: /Mi vehículo/ })).toBeTruthy()
   })
 
-  it('shows «Qué agrega el instalador» to a moderator only', async () => {
+  it('does not show «Qué agrega el instalador» to anyone else', async () => {
     renderSignedIn('Ana')
     fireEvent.click(row('Pantalla y mejoras'))
     expect(screen.queryByRole('link', { name: 'Qué agrega el instalador' })).toBeNull()

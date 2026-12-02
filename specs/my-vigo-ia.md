@@ -355,3 +355,33 @@ What shipped, so W3b-d know where the pieces are. `[code]` on the W3a branch unl
 - **Routes and links**: new `/mi-vigo/controles`, `/mi-vigo/datos`. No existing URL changed: `/mi-vigo/vincular?c=` and `RequireAuth` untouched (the route-table test checks the QR path and query survive the login detour), `/perfil` and `/mi-actividad` as before. Landing after sign-in (`LoginPage`) and the redirect of a non-moderator (`RequireModerator`) are the hub; saving a record still returns to `/mi-vigo/registros` (`useEntrySubmit`). Notices: `car_guest_mode` opens Controles; `SendToCarButton`'s «Seguí si el auto lo recibió» points to Controles.
 - **Vocabulary**: «vehículo» dropped only where this change touched the text («Tus viajes más largos»); «Mi vehículo» (Familia) and the other cards keep theirs until W3c.
 - **Not done in W3a**: the desktop tile grid of the hub (rows on every width), line icons (emoji for now, W6), «Pantalla y mejoras», «Familia» and «Cuenta» pages, the security renames (W4).
+
+### 9.1 Every card of §1.2 is still reachable (checked in the W3a review)
+
+Taps are counted from the hub; «hub» means it is on `/mi-vigo` itself. Tests: `MyVigoHub.test.tsx`, `AreaPages.test.tsx`, `App.miVigo.test.tsx`, the card tests.
+
+| §1.2 | Card | Now |
+|---|---|---|
+| 1, 2 | Strip, model and colour pickers | «Tu Vigo» card (hub) and its page `/mi-vigo/vehiculo` (W2); not a W3a change |
+| 3 | Privacy sentence «Lo que tu auto manda es privado…» | First lines of «Privacidad» (Datos); the hub no longer has the «Tu auto» section it headed |
+| 4 | Tu auto ahora | Hub (compact) and Controles (full, with the remote buttons and orders): 0 / 1 tap |
+| 5, 6, 7 | Modo invitado, Dónde está tu auto, Enviar un destino | Controles: 1 tap |
+| 8, 9 | Próximo service, Borradores del auto | Datos: 1 tap (and a «Para hacer» item when due or waiting) |
+| 11 | Datos del auto | Datos: 1 tap; its sharing switches and delete buttons: «Privacidad», last card of Datos |
+| 13 | Pantalla del auto conectada | Hub when there is no screen (first card, replaces «Tu auto ahora»); otherwise under «Pantalla y mejoras»: 1 tap |
+| 14, 15, 16, 17, 23 | Software line, Mejoras de la comunidad (+ Preparar mi Vigo, Novedades, Qué agrega el instalador), beta, ¿Vas al service?, Diagnósticos | Under «Pantalla y mejoras» (opens in place): 1 tap |
+| 18 | Bóveda | Row to `/mi-vigo/boveda`: 1 tap |
+| 19 | Suspended-account and default-name alerts | Suspended: top of the hub. Default name: a «Para hacer» item that opens «Cuenta», and the same notice at the top of «Cuenta» |
+| 20, 21 | Mi perfil, Acceso rápido | Under «Cuenta»: 1 tap |
+| 22 | Mi vehículo (members, invite, join, leave) | Under «Familia»: 1 tap |
+| 24 | Tus mejores viajes | Datos (`BestTrips`, now with its own test): 1 tap |
+| – | Sesión iniciada, «Cerrar sesión» | Under «Cuenta»: 1 tap |
+
+The old `MyVigoPage.test.tsx` (364 lines) is replaced, not dropped: its placeholder-name, Bóveda, Preparar, grouping, headings, sign-out, signed-out, «Qué agrega», car-link-reads and identity tests each have a counterpart in `MyVigoHub.test.tsx` (the «section order» test is replaced by the rows test: there are no sections any more).
+
+### 9.2 Measured `[measured]` (audit harness, fictional data, 390x844, owner with a connected screen, build of the W3a branch)
+
+- **Hub height**: 1,654 px = **1.96 screens** (the first build of the branch was 1,772 = 2.1: «Tu auto ahora» used the two-column stat grid, whose third figure went to a second row; `StatGrid` got a `compact` three-cell row, and the Datos row state lost a line). A new account (no screen): 1,381 px = 1.64; signed out: 905 = 1.07. The view-only role measures the same as the owner. Controles 2,785 px = 3.3 and Datos 3,046 = 3.6 (their cards are unchanged, so they are as long as the cards; the point of the areas is that none of it is on the hub). Height is `scrollHeight`, as in the audit, so it includes the padding under the bottom bar.
+- **Requests** (`hits.mjs`): first 3 s **11** (PR #59: 14); steady state **4 per 30 s** (`car_devices` 2, `car_status` 2; PR #59: 6) while the page's timers run. `carLinkStore.ts` is not touched by this change. With a completely idle page the harness browser sometimes measured 0 in 30 s (6 of 8 runs): the cause is not verified (the browser throttling an idle page is suspected; with any 1 s timer running in the page every run polled at the expected pace). The first-load list: notifications, profiles, `my_car_role`, `my_car_beta`, `car_devices`, `car_status`, `car_update_status`, drafts (2 head counts), `vault_keys` (1 head count), `service_entries`.
+- **Touch targets** on the hub: none below 44 px (the link to Controles under «Tu auto ahora» is on its own line at the touch size). Below 44 px on the areas: map attribution and zoom (Leaflet), the visually hidden switch inputs and the «kWh/100 km» unit label, all as before.
+- **Review fixes** (found by reading the branch against §1.2 and by screenshots): the privacy sentence had been lost; at 1280 px the «‹ Mi Vigo» link showed beside the area buttons (the composed touch class out-ranked the media rule: `a.back`).

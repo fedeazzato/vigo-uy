@@ -26,7 +26,8 @@
 }
 
 @media (min-width: 900px) {
-  .back {
+  /* a.back, not .back: the composed touch .link sets display, and a lone class would lose to it. */
+  a.back {
     display: none;
   }
   .areas {
