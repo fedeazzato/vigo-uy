@@ -154,7 +154,10 @@ export function CarDataPrivacy({ state }: { state: MyCarDataState }) {
   return (
     <Card>
       <CardTitle icon="🔒">Privacidad</CardTitle>
-      <p className={styles.lead}>Qué compartís con la comunidad y cómo borrar lo que tu auto juntó.</p>
+      <p className={styles.lead}>
+        Lo que tu auto manda es privado: lo ven solo quienes comparten tu Vigo, y nada se publica sin que lo confirmes. Acá elegís
+        qué compartís con la comunidad y cómo borrar lo que tu auto juntó.
+      </p>
       <section className={styles.section}>
         <Sub className={styles.h}>Compartir con la comunidad</Sub>
         {SHARING_KEYS.map((key) => (
