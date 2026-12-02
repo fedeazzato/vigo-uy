@@ -1,0 +1,1 @@
+function e(e){let t=e.code;return typeof t==`string`&&t?t.slice(0,60):e.name&&e.name!==`Error`?e.name.slice(0,60):`desconocido`}function t(t){let n=`${e(t)} ${t.name} ${t.message}`.toUpperCase();return n.includes(`PREVIOUSLY_REGISTERED`)||n.includes(`INVALIDSTATEERROR`)}export{t as n,e as t};
