@@ -30,7 +30,7 @@ describe('PlateField (moved from «Mi vehículo» to «Tu Vigo»)', () => {
 
   it("saves the typed plate on the caller's vehicle, and says it is the owner's own data", async () => {
     render(<PlateField />)
-    const input = await screen.findByLabelText(/Matrícula/)
+    const input = await screen.findByLabelText(/Número de matrícula/)
     expect(screen.getByText('Lo cargaste vos')).toBeTruthy()
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Guardar' }).disabled).toBe(true)
     fireEvent.change(input, { target: { value: ' ABC 1234 ' } })
@@ -52,7 +52,7 @@ describe('PlateField (moved from «Mi vehículo» to «Tu Vigo»)', () => {
   it('shows the error and not the success message when saving fails', async () => {
     db.eq.mockReturnValue({ error: { message: 'boom' } })
     render(<PlateField />)
-    fireEvent.change(await screen.findByLabelText(/Matrícula/), { target: { value: 'XYZ 1' } })
+    fireEvent.change(await screen.findByLabelText(/Número de matrícula/), { target: { value: 'XYZ 1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(await screen.findByRole('alert')).toBeTruthy()
     expect(screen.queryByText('Matrícula guardada.')).toBeNull()

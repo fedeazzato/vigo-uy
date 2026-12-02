@@ -52,7 +52,7 @@ export default function PlateField() {
   return (
     <div className={formStyles.field}>
       <label className={formStyles.label} htmlFor="vehicle-plate">
-        Matrícula <SourceChip source="user" />
+        Número de matrícula <SourceChip source="user" />
       </label>
       {error && <Alert type="danger">{error}</Alert>}
       {message && <Alert type="info">{message}</Alert>}
