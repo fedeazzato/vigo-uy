@@ -31,12 +31,12 @@ export default function CarNowSummary() {
         <span className={`${styles.dot} ${online ? styles.dotOn : ''}`} aria-hidden="true" />
         {connectionLabel(lastSeenAt, now)} <SourceChip source="car" />
       </p>
-      {stats.length > 0 && <StatGrid stats={stats} />}
+      {stats.length > 0 && <StatGrid stats={stats} compact />}
       {v?.remain && <p className={styles.liveLine}>{v.remain}</p>}
       {v && <p className={styles.when}>Último dato {v.when}</p>}
-      <p className={styles.note}>
-        Para abrir ventanas o cambiar el límite de carga, andá a <Link to={CONTROLS_PATH}>Controles</Link>.
-      </p>
+      <Link to={CONTROLS_PATH} className={styles.controlsLink}>
+        Ventanas y límite de carga: abrir Controles ›
+      </Link>
     </Card>
   )
 }

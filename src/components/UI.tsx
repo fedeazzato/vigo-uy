@@ -238,11 +238,13 @@ export function StarRating({ value, onChange }: StarRatingProps) {
 
 interface StatGridProps {
   stats: StatItem[]
+  /** Three small cells in one row at every width (the hub's «Tu auto ahora»: the hub must stay within two phone screens). */
+  compact?: boolean
 }
 
-export function StatGrid({ stats }: StatGridProps) {
+export function StatGrid({ stats, compact = false }: StatGridProps) {
   return (
-    <div className={styles.statGrid}>
+    <div className={`${styles.statGrid} ${compact ? styles.statGridCompact : ''}`}>
       {stats.map((s, i) => (
         <div key={i} className={styles.stat}>
           <div className={styles.statValue}>{s.value}</div>

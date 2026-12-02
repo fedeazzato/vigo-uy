@@ -98,7 +98,7 @@ export default function MyVigoHub() {
           <HubAreas
             states={{
               controls: controlsState({ hasCar: link.hasCar, role: link.role, remoteOn: link.remoteOn }),
-              data: 'Kilómetros, batería, consumo y avisos del tablero',
+              data: 'Kilómetros, batería y consumo',
               screen: screenState(link.hasCar, facts ? softwareSummary(facts) : null),
               family: familyState(link.role),
               vault: vaultState(summary.vaultKeys),

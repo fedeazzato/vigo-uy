@@ -337,7 +337,7 @@ describe('MyVigoHub «Tu auto ahora» and the screen card', () => {
     renderSignedIn('Ana')
     expect(await screen.findByText('Tu auto ahora')).toBeTruthy()
     expect(await screen.findByText('81 %')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Controles' }).getAttribute('href')).toBe('/mi-vigo/controles')
+    expect(screen.getByRole('link', { name: /abrir Controles/ }).getAttribute('href')).toBe('/mi-vigo/controles')
   })
 
   it('puts the connect-the-screen card first when there is no car, and only once', async () => {

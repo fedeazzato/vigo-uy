@@ -6,6 +6,7 @@ import hubGroups from './components/HubGroups.module.css?raw'
 import hubTodo from './components/HubTodo.module.css?raw'
 import areaPage from './components/AreaPage.module.css?raw'
 import ui from './components/UI.module.css?raw'
+import carStatus from './components/CarStatusCard.module.css?raw'
 import vehiclePage from './pages/VehiclePage.module.css?raw'
 import editor from './components/VehicleEditor.module.css?raw'
 import identity from './components/VehicleIdentityCard.module.css?raw'
@@ -50,6 +51,7 @@ const CASES: [string, string, string[]][] = [
   ['HubTodo.module.css', hubTodo, ['action', 'all']],
   ['AreaPage.module.css', areaPage, ['back', 'area']],
   ['UI.module.css', ui, ['areaRow']],
+  ['CarStatusCard.module.css', carStatus, ['controlsLink']],
   ['VehicleEditor.module.css', editor, ['clearBtn', 'useCar']],
   ['VehicleIdentityCard.module.css', identity, ['edit']],
   ['VehiclePage.module.css', vehiclePage, ['back', 'button']],

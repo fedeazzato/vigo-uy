@@ -333,12 +333,26 @@
 }
 
 @media (max-width: 500px) {
-  .statGrid {
+  .statGrid:not(.statGridCompact) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .statGrid .stat:last-child:nth-child(odd) {
+  .statGrid:not(.statGridCompact) .stat:last-child:nth-child(odd) {
     grid-column: span 2;
   }
+}
+
+/* The compact grid: three cells in one row, smaller, so the hub stays short (W3a). */
+.statGridCompact {
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.statGridCompact .stat {
+  padding: 10px 8px;
+  gap: 2px;
+}
+.statGridCompact .statValue {
+  font-size: 16px;
+  overflow-wrap: anywhere;
 }
 
 /* ── Skeleton ── (a flat pulse: the car has no gradients) */
