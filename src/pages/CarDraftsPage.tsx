@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
+import AreaHeader from '../components/AreaHeader'
+import { DATA_PATH } from '../lib/hubSummary'
 import { Marker, Popup, Polyline } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
-import { PageHeader, Card, CardTitle, Alert, StatGrid, Skeleton } from '../components/UI'
+import { Card, CardTitle, Alert, StatGrid, Skeleton } from '../components/UI'
 import MapModal from '../components/MapModal'
 import CarChargeDrafts from '../components/CarChargeDrafts'
 import FittedMapContainer from '../components/FittedMapContainer'
@@ -122,13 +124,12 @@ export default function CarDraftsPage() {
 
   return (
     <div>
-      <PageHeader
+      <AreaHeader
+        backTo={DATA_PATH}
+        backLabel="Datos"
         title="🚗 Borradores del auto"
         subtitle="Viajes y cargas que el auto envió. Solo los ves vos; nada se publica hasta que lo confirmes."
       />
-      <Link to="/mi-vigo" className={styles.back}>
-        ← Mi Vigo
-      </Link>
       {error && <Alert type="danger">{error}</Alert>}
       <CarChargeDrafts />
       {drafts === undefined && <Skeleton lines={4} />}

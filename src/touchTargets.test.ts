@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest'
 import cuentaPage from './pages/CuentaPage.module.css?raw'
 import pantalla from './pages/PantallaPage.module.css?raw'
 import hubTodo from './components/HubTodo.module.css?raw'
-import areaPage from './components/AreaPage.module.css?raw'
+import areaHeader from './components/AreaHeader.module.css?raw'
 import ui from './components/UI.module.css?raw'
 import carStatus from './components/CarStatusCard.module.css?raw'
 import vehiclePage from './pages/VehiclePage.module.css?raw'
@@ -51,12 +51,12 @@ const CASES: [string, string, string[]][] = [
   ['CuentaPage.module.css', cuentaPage, ['link', 'signOutBtn']],
   ['PantallaPage.module.css', pantalla, ['link']],
   ['HubTodo.module.css', hubTodo, ['action', 'all']],
-  ['AreaPage.module.css', areaPage, ['back', 'area']],
+  ['AreaHeader.module.css', areaHeader, ['back', 'area']],
   ['UI.module.css', ui, ['areaRow']],
   ['CarStatusCard.module.css', carStatus, ['controlsLink']],
   ['VehicleEditor.module.css', editor, ['clearBtn', 'useCar']],
   ['VehicleIdentityCard.module.css', identity, ['edit']],
-  ['VehiclePage.module.css', vehiclePage, ['back', 'button']],
+  ['VehiclePage.module.css', vehiclePage, ['button']],
   ['accountCards.module.css', account, ['removeLink', 'touchLink']],
   ['CarDataCard.module.css', carData, ['deleteBtn']],
   ['CarDraftsCard.module.css', drafts, ['link']],

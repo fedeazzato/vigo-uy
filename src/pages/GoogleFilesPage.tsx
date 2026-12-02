@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { PageHeader, Card, CardTitle, Alert } from '../components/UI'
+import { Card, CardTitle, Alert } from '../components/UI'
+import AreaHeader from '../components/AreaHeader'
 import styles from './PrepareCarPage.module.css'
 
 // "Archivos de Google para el instalador" (specs/prepare-my-vigo.md, D7): which APKMirror files the owner picks for the
@@ -25,7 +26,9 @@ function Ext({ href, children }: { href: string; children: ReactNode }) {
 export default function GoogleFilesPage() {
   return (
     <div>
-      <PageHeader
+      <AreaHeader
+        backTo="/mi-vigo/preparar"
+        backLabel="Preparar mi Vigo"
         title="📥 Archivos de Google para el instalador"
         subtitle="Qué bajar de APKMirror para que el instalador ponga Waze y los servicios de Google Play en tu Vigo."
       />

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
-import { PageHeader, Card, CardTitle, Alert, Badge, Skeleton } from '../components/UI'
+import { useSearchParams } from 'react-router'
+import AreaHeader from '../components/AreaHeader'
+import { SCREEN_PATH } from '../lib/hubSummary'
+import { Card, CardTitle, Alert, Badge, Skeleton } from '../components/UI'
 import {
   STATE_LABELS,
   appLabel,
@@ -127,13 +129,12 @@ export default function CarDiagnosticsPage() {
 
   return (
     <div>
-      <PageHeader
+      <AreaHeader
+        backTo={SCREEN_PATH}
+        backLabel="Pantalla y mejoras"
         title="🩺 Diagnósticos del auto"
         subtitle="Lo que mandaste desde el auto para que te ayudemos con un problema. Lo ven tu familia y los moderadores."
       />
-      <Link to="/mi-vigo" className={styles.back}>
-        ← Mi Vigo
-      </Link>
       {error && <Alert type="danger">{error}</Alert>}
       {rows === undefined && <Skeleton lines={4} />}
       {rows !== undefined && (rows === null || rows.length === 0) && (

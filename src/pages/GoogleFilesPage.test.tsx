@@ -31,3 +31,17 @@ describe('GoogleFilesPage (specs/prepare-my-vigo.md D7)', () => {
     expect(screen.getByRole('link', { name: 'Preparar mi Vigo' }).getAttribute('href')).toBe('/mi-vigo/preparar')
   })
 })
+
+describe('GoogleFilesPage header (specs/my-vigo-ia.md W7)', () => {
+  it('has the shared header: «‹ Preparar mi Vigo», one h1 «Archivos de Google para el instalador»', () => {
+    render(
+      <MemoryRouter>
+        <GoogleFilesPage />
+      </MemoryRouter>
+    )
+    const back = screen.getByRole('link', { name: '‹ Preparar mi Vigo' })
+    expect(back.getAttribute('href')).toBe('/mi-vigo/preparar')
+    expect(screen.getByRole('heading', { level: 1, name: 'Archivos de Google para el instalador' })).toBeTruthy()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+})

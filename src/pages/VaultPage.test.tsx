@@ -390,3 +390,13 @@ describe('VaultPage dashcam keys: every key is kept (specs/vault-keys.md)', () =
     expect(db.items).toHaveLength(6)
   })
 })
+
+describe('VaultPage header (specs/my-vigo-ia.md W7)', () => {
+  it('has the shared header: «‹ Mi Vigo» to the hub and one h1 «Bóveda»', async () => {
+    renderPage()
+    expect(screen.getByRole('link', { name: '‹ Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
+    expect(screen.getByRole('heading', { level: 1, name: 'Bóveda' })).toBeTruthy()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    await screen.findByLabelText('Nombre de este dispositivo')
+  })
+})

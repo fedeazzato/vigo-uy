@@ -1,11 +1,4 @@
 /* "Diagnósticos del auto" (specs/car-diagnostics.md R3). */
-.back {
-  display: inline-block;
-  margin: 0 0 12px;
-  font-size: 13px;
-  color: var(--accent);
-}
-
 .empty,
 .note,
 .meta {

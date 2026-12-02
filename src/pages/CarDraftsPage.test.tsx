@@ -109,3 +109,14 @@ describe('CarDraftsPage', () => {
     expect(mocks.markDraft).toHaveBeenCalledWith('d1', 'discarded')
   })
 })
+
+describe('CarDraftsPage header (specs/my-vigo-ia.md W7)', () => {
+  it('has the shared header: «‹ Datos», one h1 «Borradores del auto»', async () => {
+    mocks.fetchPendingDrafts.mockResolvedValue(null)
+    renderPage()
+    expect(screen.getByRole('link', { name: '‹ Datos' }).getAttribute('href')).toBe('/mi-vigo/datos')
+    expect(screen.getByRole('heading', { level: 1, name: 'Borradores del auto' })).toBeTruthy()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    await screen.findByText(/No hay borradores/)
+  })
+})

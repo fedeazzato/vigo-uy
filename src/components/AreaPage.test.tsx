@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import AreaPage from './AreaPage'
-import areaCss from './AreaPage.module.css?raw'
 import { CardTitle } from './UI'
 
 const view = (path = '/mi-vigo/datos') =>
@@ -51,10 +50,4 @@ describe('AreaPage', () => {
     expect(link('Familia').getAttribute('aria-current')).toBeNull()
   })
 
-  // jsdom has no layout: this reads the style sheet. The back link is composed from the touch helper, whose own display rule beats a
-  // lone class, so the desktop rule that hides it (the area buttons replace it from 900 px) must out-rank that class.
-  it('hides the back link from 900 px with a selector that beats the composed touch link', () => {
-    const wide = areaCss.slice(areaCss.indexOf('@media (min-width: 900px)'))
-    expect(wide).toMatch(/a\.back\s*\{[^}]*display:\s*none/)
-  })
 })

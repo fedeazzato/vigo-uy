@@ -16,7 +16,7 @@ interface PageHeaderProps {
 // Page titles start with a decorative emoji ("🚗 Mi Vigo"). Split it out so
 // screen readers don't announce "automobile Mi Vigo" on every page.
 // VS16 (️) and ZWJ (‍) keep multi-codepoint emoji sequences together.
-const LEADING_EMOJI = /^(\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*)\s+/u
+export const LEADING_EMOJI = /^(\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*)\s+/u
 
 export function PageHeader({ title, subtitle, as: Heading = 'h1' }: PageHeaderProps) {
   const match = LEADING_EMOJI.exec(title)

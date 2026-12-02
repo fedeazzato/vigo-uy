@@ -1,21 +1,26 @@
-/* The shell of an area page (specs/my-vigo-ia.md 3.2): on a phone a «‹ Mi Vigo» link, from 900 px a row of area buttons. */
+/* The header of every Mi Vigo page under the hub (specs/my-vigo-ia.md 3.2, W7): a «‹ parent» link and the title; on an area page,
+   from 900 px, a row of area buttons takes the place of the link. */
+.header {
+  margin: 0 0 16px;
+}
+
 .back {
   composes: link from '../styles/touch.module.css';
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 15px;
   color: var(--accent-text);
   text-decoration: none;
 }
 
 .title {
-  margin: 4px 0 4px;
+  margin: 4px 0 0;
   font-size: 20px;
   font-weight: 500;
   color: var(--text-title);
 }
 
 .subtitle {
-  margin: 0 0 16px;
+  margin: 4px 0 0;
   font-size: 14px;
   line-height: 1.5;
   color: var(--text-secondary);
@@ -26,8 +31,8 @@
 }
 
 @media (min-width: 900px) {
-  /* a.back, not .back: the composed touch .link sets display, and a lone class would lose to it. */
-  a.back {
+  /* a.backHiddenWide, not .backHiddenWide: the composed touch .link sets display, and a lone class would lose to it. */
+  a.backHiddenWide {
     display: none;
   }
   .areas {

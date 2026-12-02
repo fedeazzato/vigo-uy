@@ -1,11 +1,4 @@
 /* "Borradores del auto" (specs/car-trip-drafts.md R3). */
-.back {
-  display: inline-block;
-  margin: 0 0 12px;
-  font-size: 13px;
-  color: var(--accent);
-}
-
 .empty {
   margin: 0;
   font-size: 13px;

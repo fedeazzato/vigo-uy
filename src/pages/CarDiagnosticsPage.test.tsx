@@ -202,3 +202,14 @@ describe('CarDiagnosticsPage', () => {
     expect(screen.getByText('Ningún diagnóstico coincide con «zzzz».')).toBeTruthy()
   })
 })
+
+describe('CarDiagnosticsPage header (specs/my-vigo-ia.md W7)', () => {
+  it('has the shared header: «‹ Pantalla y mejoras», one h1 «Diagnósticos del auto»', async () => {
+    mocks.fetchDiagnostics.mockResolvedValue(null)
+    page()
+    expect(screen.getByRole('link', { name: '‹ Pantalla y mejoras' }).getAttribute('href')).toBe('/mi-vigo/pantalla')
+    expect(screen.getByRole('heading', { level: 1, name: 'Diagnósticos del auto' })).toBeTruthy()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    await screen.findByText(/No hay diagnósticos/)
+  })
+})
