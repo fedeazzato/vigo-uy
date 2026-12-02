@@ -5,7 +5,7 @@
   background: var(--surface);
   border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
-  padding: 12px 16px;
+  padding: 0 8px 0 16px; /* the 44 px «Limpiar» sets the strip's height */
   margin-bottom: 1rem;
   font-size: 14px;
   color: var(--text-secondary);
@@ -20,12 +20,12 @@
 }
 
 .clearBtn {
+  composes: textButton from '../styles/touch.module.css';
   margin-left: auto;
   font-size: 12px;
   color: var(--text-secondary);
   text-decoration: underline;
   cursor: pointer;
-  padding: 0;
 }
 .clearBtn:hover {
   color: var(--danger-text);
@@ -215,6 +215,15 @@
   composes: secondary from '../styles/buttons.module.css';
 }
 
+/* «Cerrar sesión»: the car's secondary button. The e-mail may be long, so it wraps instead of widening the card. */
+.signOutBtn {
+  composes: secondary from '../styles/buttons.module.css';
+}
+
+.email {
+  overflow-wrap: anywhere;
+}
+
 /* Desktop: a narrow model column (the two models stacked, filling its height) beside the colour card, whose car picture
    takes most of the width (owner 2026-11-27). */
 @media (min-width: 900px) {
@@ -262,7 +271,9 @@
 .more > summary {
   cursor: pointer;
   font-weight: 600;
-  padding: 8px 0;
+  padding: 9px 0;
+  min-height: 44px; /* the site's touch rule (index.css) */
+  box-sizing: border-box;
 }
 
 .more > summary:focus-visible {

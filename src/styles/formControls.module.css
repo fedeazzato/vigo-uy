@@ -9,6 +9,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 10px 12px;
+  min-height: 44px; /* the site's touch rule (index.css) */
   background: var(--fill-secondary);
   font-size: 14px;
   font-family: inherit;

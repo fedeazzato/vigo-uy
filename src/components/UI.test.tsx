@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
-import { Segmented, Switch, Badge } from './UI'
+import { render, screen, fireEvent, act } from '@testing-library/react'
+import { Segmented, Switch, Badge, CardTitle, SectionDivider, SectionGroup, HeadingLevel } from './UI'
 
 describe('Switch', () => {
   it('is a native checkbox exposed as a switch, named by its label', () => {
@@ -125,5 +125,65 @@ describe('Badge', () => {
       </>
     )
     expect(screen.getByText('Oficial').className).not.toBe(screen.getByText('Comunidad').className)
+  })
+})
+
+describe('headings (UX audit F-12)', () => {
+  it('a card title is an h2 by default and an h3 under a section header', () => {
+    render(
+      <>
+        <CardTitle icon="📍">Solo</CardTitle>
+        <HeadingLevel level={3}>
+          <CardTitle>Dentro</CardTitle>
+        </HeadingLevel>
+      </>
+    )
+    expect(screen.getByRole('heading', { level: 2, name: 'Solo' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 3, name: 'Dentro' })).toBeTruthy()
+  })
+
+  it('a section header is an h2', () => {
+    render(<SectionDivider label="Tu cuenta" />)
+    expect(screen.getByRole('heading', { level: 2, name: 'Tu cuenta' })).toBeTruthy()
+  })
+})
+
+describe('SectionGroup', () => {
+  function Late({ show }: { show: boolean }) {
+    return show ? <p>contenido</p> : null
+  }
+
+  it('keeps the header and the hint out while nothing is under it, and shows them when something arrives', async () => {
+    const { rerender } = render(
+      <SectionGroup label="Datos" hint="Una frase.">
+        <Late show={false} />
+      </SectionGroup>
+    )
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(screen.queryByText('Una frase.')).toBeNull()
+    rerender(
+      <SectionGroup label="Datos" hint="Una frase.">
+        <Late show />
+      </SectionGroup>
+    )
+    expect(await screen.findByRole('heading', { level: 2, name: 'Datos' })).toBeTruthy()
+    expect(screen.getByText('Una frase.')).toBeTruthy()
+  })
+
+  it('hides the header again when the content goes away, and puts the cards one level down', async () => {
+    const { rerender } = render(
+      <SectionGroup label="Datos">
+        <CardTitle>Tarjeta</CardTitle>
+      </SectionGroup>
+    )
+    expect(await screen.findByRole('heading', { level: 3, name: 'Tarjeta' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Datos' })).toBeTruthy()
+    rerender(
+      <SectionGroup label="Datos">
+        <Late show={false} />
+      </SectionGroup>
+    )
+    await act(async () => {})
+    expect(screen.queryByRole('heading')).toBeNull()
   })
 })

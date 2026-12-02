@@ -6,6 +6,7 @@
 }
 
 .link {
+  composes: link from '../styles/touch.module.css';
   font-size: 13px;
   font-weight: 600;
   color: var(--accent);

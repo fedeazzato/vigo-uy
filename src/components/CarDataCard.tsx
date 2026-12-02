@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Card, CardTitle, Switch, FormError } from './UI'
+import { useSubHeading } from './headingLevel'
 import {
   capacityEstimate,
   capacityPoints,
@@ -32,6 +33,8 @@ export default function CarDataCard() {
   const [counts, setCounts] = useState<FaultCountRow[]>([])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // Parts inside the card are one level below its title (h3 under an h2 title; h4 when the page nests the cards under a section).
+  const Sub = useSubHeading()
 
   const load = () => {
     void fetchMyCarData().then(setData)
@@ -71,7 +74,7 @@ export default function CarDataCard() {
 
       {km && (
         <section className={styles.section}>
-          <h3 className={styles.h}>Kilómetros verificados</h3>
+          <Sub className={styles.h}>Kilómetros verificados</Sub>
           <p className={styles.big}>{km.odometer.toLocaleString('es-UY')} km</p>
           <p className={styles.small}>
             Odómetro informado por el auto (firmado por el dispositivo).{' '}
@@ -89,7 +92,7 @@ export default function CarDataCard() {
 
       {battery.length > 0 && (
         <section className={styles.section}>
-          <h3 className={styles.h}>Salud de la batería</h3>
+          <Sub className={styles.h}>Salud de la batería</Sub>
           {estimate != null ? (
             <p className={styles.big}>≈ {fmt(estimate)} kWh útiles</p>
           ) : (
@@ -109,7 +112,7 @@ export default function CarDataCard() {
 
       {months.length > 0 && (
         <section className={styles.section}>
-          <h3 className={styles.h}>Consumo y frenadas</h3>
+          <Sub className={styles.h}>Consumo y frenadas</Sub>
           <table className={styles.table}>
             <thead>
               <tr>
@@ -138,7 +141,7 @@ export default function CarDataCard() {
 
       {faults.length > 0 && (
         <section className={styles.section}>
-          <h3 className={styles.h}>Avisos del tablero</h3>
+          <Sub className={styles.h}>Avisos del tablero</Sub>
           <ul className={styles.list}>
             {faults.slice(0, 20).map((f) => {
               const others = counts.find((c) => c.source === f.source && c.code === f.code)
@@ -165,7 +168,7 @@ export default function CarDataCard() {
       )}
 
       <section className={styles.section}>
-        <h3 className={styles.h}>Compartir con la comunidad</h3>
+        <Sub className={styles.h}>Compartir con la comunidad</Sub>
         {SHARING_KEYS.map((key) => (
           <Switch
             key={key}
@@ -181,18 +184,38 @@ export default function CarDataCard() {
       </section>
 
       <section className={styles.section}>
-        <h3 className={styles.h}>Eliminar mis datos</h3>
+        <Sub className={styles.h}>Eliminar mis datos</Sub>
         <div className={styles.buttons}>
-          <button disabled={busy} onClick={() => void remove('battery', 'las cargas registradas')}>
+          <button
+            type="button"
+            className={styles.deleteBtn}
+            disabled={busy}
+            onClick={() => void remove('battery', 'las cargas registradas')}
+          >
             Cargas
           </button>
-          <button disabled={busy} onClick={() => void remove('drive', 'los viajes registrados')}>
+          <button
+            type="button"
+            className={styles.deleteBtn}
+            disabled={busy}
+            onClick={() => void remove('drive', 'los viajes registrados')}
+          >
             Viajes
           </button>
-          <button disabled={busy} onClick={() => void remove('fault', 'los avisos del tablero')}>
+          <button
+            type="button"
+            className={styles.deleteBtn}
+            disabled={busy}
+            onClick={() => void remove('fault', 'los avisos del tablero')}
+          >
             Avisos
           </button>
-          <button disabled={busy} onClick={() => void remove('odometer', 'el historial del odómetro')}>
+          <button
+            type="button"
+            className={styles.deleteBtn}
+            disabled={busy}
+            onClick={() => void remove('odometer', 'el historial del odómetro')}
+          >
             Odómetro
           </button>
         </div>
