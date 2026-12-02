@@ -15,7 +15,7 @@ export default function CarUpdateInfo({ update, notices }: CarUpdateInfoState) {
     <div className={styles.live}>
       <p className={styles.liveLine}>
         Actualizaciones: {phaseLabel(update.phase)}
-        {update.serial != null && ` (versión ${update.serial})`}
+        {/* The version number is part of the one «Software de tu auto» fact. */}
         {when && ` · ${new Date(when).toLocaleDateString('es-UY')}`}
       </p>
       {rollback && (update.last_line ?? '').includes('FAILED') && (

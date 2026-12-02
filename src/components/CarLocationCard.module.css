@@ -30,6 +30,7 @@
 }
 
 .link {
+  composes: link from '../styles/touch.module.css';
   color: var(--accent-text);
   font-weight: 500;
 }
@@ -45,7 +46,8 @@
 }
 
 .spotsTitle {
-  padding: 8px 0;
+  padding: 11px 0;
+  min-height: 44px; /* a folding control: the site's touch rule (index.css) */
   font-size: 14px;
   font-weight: 500;
   color: var(--text-primary);

@@ -1,0 +1,20 @@
+/* The site's 44 px touch rule (index.css header comment) for controls that are links or text-style buttons, not the car's
+   buttons (buttons.module.css already has min-height 44). Page modules reuse these with
+   `composes: link from '../styles/touch.module.css'` and only add their own look. */
+
+/* A link on its own line (not inside a sentence). */
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* A text-style button (underlined, no fill) that sits in a row of other things: at least 44 px high and wide. */
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
+}

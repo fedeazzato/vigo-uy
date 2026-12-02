@@ -1,14 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Alert, Card, CardTitle } from './UI'
 import {
   BETA_EXPLAINER,
   betaCardMode,
-  fetchCarBeta,
   leaveCarBeta,
   requestCarBeta,
-  type CarBetaState,
 } from '../lib/carBeta'
-import { fetchCarLastSeen } from '../lib/carRemote'
+import { useCarLink } from '../context/CarLinkContext'
 import styles from './CarBetaCard.module.css'
 
 // "Probar versiones beta" (specs/car-updates.md "Pedir beta", migration 0084). Rendered only for the vehicle's creator and
@@ -16,32 +14,19 @@ import styles from './CarBetaCard.module.css'
 // when a screen is connected (beta is about the car's updater). Asking sends a request the release maintainer approves in
 // Moderación; leaving (or cancelling a pending request) is immediate.
 export default function CarBetaCard() {
-  const [state, setState] = useState<CarBetaState | null>(null)
-  const [linked, setLinked] = useState(false)
+  // The beta state and whether a screen is connected come from the shared car link (read once for the whole page).
+  const { beta: state, hasCar, refreshBeta } = useCarLink({ beta: true })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    let cancelled = false
-    void Promise.all([fetchCarBeta(), fetchCarLastSeen()]).then(([s, l]) => {
-      if (cancelled) return
-      setState(s)
-      setLinked(l !== null)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  if (!state || !state.allowed || !linked) return null
+  if (!state || !state.allowed || !hasCar) return null
 
   async function act(p: () => Promise<string | null>) {
     setBusy(true)
     setError(null)
     const err = await p()
     if (err) setError(err)
-    const next = await fetchCarBeta()
-    if (next) setState(next)
+    await refreshBeta()
     setBusy(false)
   }
 
@@ -59,7 +44,7 @@ export default function CarBetaCard() {
 
   return (
     <Card>
-      <CardTitle icon="🧪">Probar versiones beta</CardTitle>
+      <CardTitle icon="flask">Probar versiones beta</CardTitle>
       <p className={styles.text}>{BETA_EXPLAINER}</p>
       {error && <Alert type="danger">{error}</Alert>}
       {mode === 'beta' && (

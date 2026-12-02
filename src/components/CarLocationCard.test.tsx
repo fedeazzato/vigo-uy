@@ -4,15 +4,16 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { CarLocationState } from '../lib/carLocation'
 
-const mocks = vi.hoisted(() => ({ fetchCarLocation: vi.fn(), fetchCarLastSeen: vi.fn() }))
+const mocks = vi.hoisted(() => ({ fetchCarLocation: vi.fn(), fetchCarDevices: vi.fn() }))
 
 vi.mock('../lib/carLocation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/carLocation')>()),
   fetchCarLocation: mocks.fetchCarLocation,
 }))
-vi.mock('../lib/carRemote', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../lib/carRemote')>()),
-  fetchCarLastSeen: mocks.fetchCarLastSeen,
+// Whether a screen is connected comes from the shared car link, which reads the devices.
+vi.mock('../lib/carLink', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/carLink')>()),
+  fetchCarDevices: mocks.fetchCarDevices,
 }))
 vi.mock('./CarLocationMap', () => ({
   default: ({ spots, selected }: { spots: unknown[]; selected: string | null }) => (
@@ -21,19 +22,19 @@ vi.mock('./CarLocationMap', () => ({
 }))
 
 import CarLocationCard from './CarLocationCard'
+import { noCar, oneCar } from '../test/carLinkFixtures'
 
 const iso = (msAgo: number) => new Date(Date.now() - msAgo).toISOString()
-const LINKED = { lastSeenAt: iso(60_000) }
 
-function given(state: CarLocationState | null, linked: unknown = LINKED) {
+function given(state: CarLocationState | null, linked = true) {
   mocks.fetchCarLocation.mockResolvedValue(state)
-  mocks.fetchCarLastSeen.mockResolvedValue(linked)
+  mocks.fetchCarDevices.mockResolvedValue(linked ? oneCar(iso(60_000)) : noCar())
 }
 
 describe('CarLocationCard', () => {
   beforeEach(() => {
     mocks.fetchCarLocation.mockReset()
-    mocks.fetchCarLastSeen.mockReset()
+    mocks.fetchCarDevices.mockReset()
   })
 
   it('renders nothing for a view-only member (allowed:false)', async () => {
@@ -44,9 +45,9 @@ describe('CarLocationCard', () => {
   })
 
   it('renders nothing without a linked screen, or when the function is missing (null)', async () => {
-    given({ allowed: true, mode: null, last: null, spots: [] }, null)
+    given({ allowed: true, mode: null, last: null, spots: [] }, false)
     const { container, unmount } = render(<CarLocationCard />)
-    await waitFor(() => expect(mocks.fetchCarLastSeen).toHaveBeenCalled())
+    await waitFor(() => expect(mocks.fetchCarDevices).toHaveBeenCalled())
     expect(container.innerHTML).toBe('')
     unmount()
     given(null)

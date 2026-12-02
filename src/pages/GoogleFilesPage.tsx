@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { PageHeader, Card, CardTitle, Alert } from '../components/UI'
+import { Card, CardTitle, Alert } from '../components/UI'
+import AreaHeader from '../components/AreaHeader'
 import styles from './PrepareCarPage.module.css'
 
 // "Archivos de Google para el instalador" (specs/prepare-my-vigo.md, D7): which APKMirror files the owner picks for the
@@ -25,13 +26,17 @@ function Ext({ href, children }: { href: string; children: ReactNode }) {
 export default function GoogleFilesPage() {
   return (
     <div>
-      <PageHeader
-        title="📥 Archivos de Google para el instalador"
+      <AreaHeader
+        backTo="/mi-vigo/preparar"
+        backLabel="Preparar mi Vigo"
+        icon="download"
+
+        title="Archivos de Google para el instalador"
         subtitle="Qué bajar de APKMirror para que el instalador ponga Waze y los servicios de Google Play en tu Vigo."
       />
 
       <Card>
-        <CardTitle icon="ℹ️">Por qué los bajás vos</CardTitle>
+        <CardTitle icon="info">Por qué los bajás vos</CardTitle>
         <p className={styles.text}>
           Waze y los servicios de Google Play son de Google, y Google no permite que otros los repartan. Por
           eso <strong>no vienen dentro del instalador</strong>: los bajás vos de{' '}
@@ -50,7 +55,7 @@ export default function GoogleFilesPage() {
       </Card>
 
       <Card>
-        <CardTitle icon="🧭">Cómo se elige en APKMirror</CardTitle>
+        <CardTitle icon="planner">Cómo se elige en APKMirror</CardTitle>
         <ol className={styles.list}>
           <li>Abrí el enlace de búsqueda de cada app (abajo) y entrá a la versión que se indica.</li>
           <li>
@@ -74,7 +79,7 @@ export default function GoogleFilesPage() {
       </Card>
 
       <Card>
-        <CardTitle icon="1️⃣">Waze</CardTitle>
+        <CardTitle step={1}>Waze</CardTitle>
         <p className={styles.text}>
           <Ext href={APKMIRROR_WAZE}>Buscar Waze en APKMirror</Ext>
         </p>
@@ -97,7 +102,7 @@ export default function GoogleFilesPage() {
       </Card>
 
       <Card>
-        <CardTitle icon="2️⃣">Servicios de Google Play (Google Play services)</CardTitle>
+        <CardTitle step={2}>Servicios de Google Play (Google Play services)</CardTitle>
         <p className={styles.text}>
           <Ext href={APKMIRROR_GMS}>Buscar Google Play services en APKMirror</Ext>
         </p>
@@ -122,7 +127,7 @@ export default function GoogleFilesPage() {
       </Card>
 
       <Card>
-        <CardTitle icon="3️⃣">Google Services Framework</CardTitle>
+        <CardTitle step={3}>Google Services Framework</CardTitle>
         <p className={styles.text}>
           <Ext href={APKMIRROR_GSF}>Buscar Google Services Framework en APKMirror</Ext>
         </p>
@@ -139,7 +144,7 @@ export default function GoogleFilesPage() {
       </Card>
 
       <Card>
-        <CardTitle icon="✅">Antes de abrir el instalador</CardTitle>
+        <CardTitle icon="success">Antes de abrir el instalador</CardTitle>
         <ul className={styles.list}>
           <li>
             Guardá los 3 archivos en una misma carpeta: dos <span className={styles.mono}>.apkm</span> (Waze y

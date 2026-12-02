@@ -1,7 +1,9 @@
-import { CSSProperties, KeyboardEvent, ReactNode, useEffect, useRef } from 'react'
-import { NavLink } from 'react-router'
+import { CSSProperties, KeyboardEvent, ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router'
 import styles from './UI.module.css'
+import { HeadingLevelContext, useCardHeading, type HeadingNumber } from './headingLevel'
 import { Icon } from './Icon'
+import { isIconName } from './iconGlyphs'
 import type { IconName } from './Icon'
 import type { TipItem, StatItem, BadgeColor } from '../types'
 
@@ -10,19 +12,26 @@ interface PageHeaderProps {
   subtitle?: ReactNode
   /** h2 when the page sits under a parent page title (tabbed pages). */
   as?: 'h1' | 'h2'
+  /** A line glyph before the title (Mi Vigo, #54); the other pages still start their title with an emoji. */
+  icon?: IconName
 }
 
 // Page titles start with a decorative emoji ("🚗 Mi Vigo"). Split it out so
 // screen readers don't announce "automobile Mi Vigo" on every page.
 // VS16 (️) and ZWJ (‍) keep multi-codepoint emoji sequences together.
-const LEADING_EMOJI = /^(\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*)\s+/u
+export const LEADING_EMOJI = /^(\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*)\s+/u
 
-export function PageHeader({ title, subtitle, as: Heading = 'h1' }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, as: Heading = 'h1', icon }: PageHeaderProps) {
   const match = LEADING_EMOJI.exec(title)
   return (
     <div className={styles.pageHeader}>
       <Heading className={styles.pageTitle}>
-        {match ? (
+        {icon ? (
+          <>
+            <Icon name={icon} size={22} className={styles.titleGlyph} />
+            {title}
+          </>
+        ) : match ? (
           <>
             <span aria-hidden="true">{match[1]} </span>
             {title.slice(match[0].length)}
@@ -45,21 +54,36 @@ export function Card({ children, className = '' }: CardProps) {
   return <div className={`${styles.card} ${className}`}>{children}</div>
 }
 
+// Card titles below this are h<level> (see headingLevel.ts).
+export function HeadingLevel({ level, children }: { level: HeadingNumber; children: ReactNode }) {
+  return <HeadingLevelContext.Provider value={level}>{children}</HeadingLevelContext.Provider>
+}
+
 interface CardTitleProps {
-  icon?: string
+  /** A line glyph of `Icon.tsx`. Any other string is an emoji, which only the pages outside Mi Vigo still pass (#54). */
+  icon?: IconName | (string & {})
+  /** A step number shown in a small ring instead of a glyph; the title text is unchanged. */
+  step?: number
   children: ReactNode
 }
 
-export function CardTitle({ icon, children }: CardTitleProps) {
+export function CardTitle({ icon, step, children }: CardTitleProps) {
+  const Tag = useCardHeading()
   return (
-    <div className={styles.cardTitle}>
-      {icon && (
-        <span className={styles.cardIcon} aria-hidden="true">
-          {icon}
+    <Tag className={styles.cardTitle}>
+      {step != null ? (
+        <span className={styles.stepNumber} aria-hidden="true">
+          {step}
         </span>
+      ) : (
+        icon && (
+          <span className={styles.cardIcon} aria-hidden="true">
+            {isIconName(icon) ? <Icon name={icon} size={20} /> : icon}
+          </span>
+        )
       )}
       <span>{children}</span>
-    </div>
+    </Tag>
   )
 }
 
@@ -118,6 +142,67 @@ export function Alert({ children, type = 'warning' }: AlertProps) {
   )
 }
 
+// ---- A car fact shown once, with its source (specs/my-vigo-ia.md 3.1) ----
+
+/** Where a fact comes from: typed or chosen by the owner, read from the connected screen, or computed by the site. */
+export type FactSource = 'user' | 'car' | 'estimate'
+
+const SOURCE_LABEL: Record<FactSource, string> = {
+  user: 'Lo cargaste vos',
+  car: 'Lo informa tu auto',
+  estimate: 'Estimado',
+}
+
+interface SourceChipProps {
+  source: FactSource
+  /** When the car said it, already worded ("hace 5 min"): only for `car`. */
+  when?: string
+}
+
+// One chip per fact. The words always say where the value comes from (the shape only backs them up): `user` is an outline,
+// `car` a filled chip with the car glyph, `estimate` a dashed outline. Not the amber outline: that one is the community badge.
+export function SourceChip({ source, when }: SourceChipProps) {
+  return (
+    <span className={`${styles.sourceChip} ${styles[`source_${source}`]}`}>
+      {source === 'car' && <Icon name="car" size={12} className={styles.sourceIcon} />}
+      {SOURCE_LABEL[source]}
+      {source === 'car' && when ? ` · ${when}` : ''}
+    </span>
+  )
+}
+
+interface FactRowProps {
+  label: string
+  value: ReactNode
+  source: FactSource
+  when?: string
+  /** One line under the value: what the value is based on, or what the other source says. */
+  note?: ReactNode
+  /** A control for the fact (e.g. «Usar el del auto»). */
+  action?: ReactNode
+}
+
+// A label, its value, the one chip that says where it comes from and an optional note. Rows go inside a FactList.
+export function FactRow({ label, value, source, when, note, action }: FactRowProps) {
+  return (
+    <div className={styles.factRow}>
+      <dt className={styles.factLabel}>{label}</dt>
+      <dd className={styles.factBody}>
+        <span className={styles.factValueLine}>
+          <span className={styles.factValue}>{value}</span>
+          <SourceChip source={source} when={when} />
+        </span>
+        {note && <span className={styles.factNote}>{note}</span>}
+        {action}
+      </dd>
+    </div>
+  )
+}
+
+export function FactList({ children }: { children: ReactNode }) {
+  return <dl className={styles.factList}>{children}</dl>
+}
+
 interface FormErrorProps {
   children: ReactNode
 }
@@ -170,11 +255,13 @@ export function StarRating({ value, onChange }: StarRatingProps) {
 
 interface StatGridProps {
   stats: StatItem[]
+  /** Three small cells in one row at every width (the hub's «Tu auto ahora»: the hub must stay within two phone screens). */
+  compact?: boolean
 }
 
-export function StatGrid({ stats }: StatGridProps) {
+export function StatGrid({ stats, compact = false }: StatGridProps) {
   return (
-    <div className={styles.statGrid}>
+    <div className={`${styles.statGrid} ${compact ? styles.statGridCompact : ''}`}>
       {stats.map((s, i) => (
         <div key={i} className={styles.stat}>
           <div className={styles.statValue}>{s.value}</div>
@@ -323,37 +410,125 @@ export function Segmented<T extends string>({
 
 interface SectionDividerProps {
   label: string
+  /** A line glyph before the label (Mi Vigo, #54). */
+  icon?: IconName
 }
 
-export function SectionDivider({ label }: SectionDividerProps) {
+// A page section header: an h2 (the page title is the h1). Cards under it use <HeadingLevel level={3}>.
+export function SectionDivider({ label, icon }: SectionDividerProps) {
   return (
-    <div className={styles.divider}>
+    <h2 className={styles.divider}>
+      {icon && <Icon name={icon} size={18} className={styles.dividerGlyph} />}
       <span>{label}</span>
-    </div>
+    </h2>
+  )
+}
+
+interface SectionGroupProps {
+  label: string
+  /** A sentence under the header, shown with it. */
+  hint?: ReactNode
+  hintClassName?: string
+  children: ReactNode
+}
+
+// A SectionDivider plus the cards under it, whose titles go one level below the header. The cards load their own data and
+// render nothing when they have none (no car, no data, wrong role...), so the group looks at what actually reached the page:
+// with nothing under it the header and hint stay hidden instead of heading an empty stretch. The cards fetch and poll as
+// before; only the header depends on this.
+export function SectionGroup({ label, hint, hintClassName, children }: SectionGroupProps) {
+  const body = useRef<HTMLDivElement>(null)
+  // Hidden until the first card has content, so no empty header flashes while the cards load.
+  const [filled, setFilled] = useState(false)
+
+  useLayoutEffect(() => {
+    const el = body.current
+    if (!el) return
+    const check = () => setFilled(el.childElementCount > 0)
+    check()
+    const observer = new MutationObserver(check)
+    observer.observe(el, { childList: true })
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <HeadingLevel level={3}>
+      {filled && <SectionDivider label={label} />}
+      {filled && hint && <p className={hintClassName}>{hint}</p>}
+      <div ref={body}>{children}</div>
+    </HeadingLevel>
   )
 }
 
 interface PageTabsProps {
   label: string
-  tabs: { to: string; label: string; end?: boolean }[]
+  /** `active` overrides the link's own match: a tab that also covers the pages below it (Mi Vigo's «Mi auto» and its areas). */
+  tabs: { to: string; label: string; end?: boolean; active?: (pathname: string) => boolean }[]
 }
 
 // Route-backed tabs (Mi Vigo, Cuidar tu Vigo): plain links, so the browser's back button, deep links and screen readers
 // (aria-current="page") just work. The selected tab uses the car's amber "selected" underline.
 export function PageTabs({ label, tabs }: PageTabsProps) {
+  const { pathname } = useLocation()
   return (
     <nav aria-label={label} className={styles.pageTabs}>
-      {tabs.map((t) => (
-        <NavLink
-          key={t.to}
-          to={t.to}
-          end={t.end}
-          replace
-          className={({ isActive }) => `${styles.pageTab} ${isActive ? styles.pageTabActive : ''}`}
-        >
-          {t.label}
-        </NavLink>
-      ))}
+      {tabs.map((t) => {
+        // A tab that decides for itself (it also covers the pages below it) is a plain link with its own aria-current.
+        if (t.active) {
+          const current = t.active(pathname)
+          return (
+            <Link
+              key={t.to}
+              to={t.to}
+              replace
+              aria-current={current ? 'page' : undefined}
+              className={`${styles.pageTab} ${current ? styles.pageTabActive : ''}`}
+            >
+              {t.label}
+            </Link>
+          )
+        }
+        return (
+          <NavLink
+            key={t.to}
+            to={t.to}
+            end={t.end}
+            replace
+            className={({ isActive }) => `${styles.pageTab} ${isActive ? styles.pageTabActive : ''}`}
+          >
+            {t.label}
+          </NavLink>
+        )
+      })}
     </nav>
+  )
+}
+
+interface AreaRowProps {
+  /** The area's one line glyph. */
+  icon: IconName
+  title: string
+  /** One line that says how things are in the area. */
+  state: string
+  /** The area's page. */
+  to: string
+}
+
+// A row of the Mi Vigo hub (specs/my-vigo-ia.md 3.2): the area's name, one line of state and a chevron, as in the car's own
+// Settings list. It is a link to the area's page.
+export function AreaRow({ icon, title, state, to }: AreaRowProps) {
+  return (
+    <Link to={to} className={styles.areaRow}>
+      <span className={styles.areaIcon} aria-hidden="true">
+        <Icon name={icon} size={22} />
+      </span>
+      <span className={styles.areaText}>
+        <span className={styles.areaTitle}>{title}</span>
+        <span className={styles.areaState}>{state}</span>
+      </span>
+      <span className={styles.areaChevron} aria-hidden="true">
+        <Icon name="chevron" size={20} />
+      </span>
+    </Link>
   )
 }

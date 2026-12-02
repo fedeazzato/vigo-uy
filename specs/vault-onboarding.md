@@ -32,7 +32,7 @@ The project's end goal is to reach non-technical Vigo owners (`vigo-hack/wikivig
 ## Phase B (implemented): guided flow right after "Vinculado"
 
 After `claim_car_pairing` succeeds, `LinkCarPage` shows a short checklist instead of a dead end:
-1. **Llave de acceso** (if the user has none): "Activar con huella o rostro" inline (the Bóveda's enrolment), with the nudge to add a
+1. **Llave de la Bóveda** (was «Llave de acceso»; if the user has none): "Activar con huella o rostro" inline (the Bóveda's enrolment), with the nudge to add a
    second device later.
 2. **Clave de respaldo de ajustes**: "Generar una clave fuerte" inline (same component as the Bóveda card), saved with the passkey
    prompt already open in step 1 when possible (one UV prompt per operation stays: R1 "no caching").

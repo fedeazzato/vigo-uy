@@ -6,6 +6,12 @@ import type { CarDevice } from '../types'
 const mocks = vi.hoisted(() => ({
   fetchCarDevices: vi.fn(),
   revokeCarDevice: vi.fn(),
+  fetchMyCarRole: vi.fn(),
+}))
+
+vi.mock('../lib/carRole', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/carRole')>()),
+  fetchMyCarRole: mocks.fetchMyCarRole,
 }))
 
 vi.mock('../lib/carLink', async (importOriginal) => ({
@@ -44,6 +50,7 @@ function renderCard() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mocks.fetchMyCarRole.mockResolvedValue(null)
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-11-20T15:00:00Z'))
 })
@@ -66,11 +73,40 @@ describe('CarDevicesCard', () => {
     renderCard()
     await screen.findByText('Vigo de Ana')
     expect(screen.getByText('Última conexión: hace 5 min')).toBeTruthy()
-    expect(screen.getByText(/Mi Vigo 2\.0/)).toBeTruthy()
+    // the Mi Vigo version is part of the one «Software» fact, not repeated here
+    expect(screen.queryByText(/Mi Vigo 2\.0/)).toBeNull()
     expect(screen.getByText('Todavía no se conectó')).toBeTruthy()
     expect(screen.getByText('Desconectado el 15 nov')).toBeTruthy()
     // revoked rows have no action
     expect(screen.getAllByRole('button', { name: 'Desconectar' })).toHaveLength(2)
+  })
+
+  it('with one screen, leaves «visto hace…» to «Tu auto ahora» and the version to «Software» (each fact once)', async () => {
+    mocks.fetchCarDevices.mockResolvedValue({
+      devices: [device({ name: 'Vigo de Ana', app_version: '2.0', last_seen_at: '2026-11-20T14:55:00Z' })],
+      error: null,
+    })
+    renderCard()
+    await screen.findByText('Vigo de Ana')
+    expect(screen.getByText(/Conectado el/)).toBeTruthy()
+    expect(screen.queryByText(/Última conexión/)).toBeNull()
+    expect(screen.queryByText(/Mi Vigo 2.0/)).toBeNull()
+  })
+
+  it('gives a view-only member the list but no «Desconectar» (the server refuses it, 0070)', async () => {
+    mocks.fetchMyCarRole.mockResolvedValue('view')
+    mocks.fetchCarDevices.mockResolvedValue({ devices: [device({ name: 'Vigo de Ana' })], error: null })
+    renderCard()
+    await screen.findByText('Vigo de Ana')
+    await waitFor(() => expect(mocks.fetchMyCarRole).toHaveBeenCalled())
+    expect(screen.queryByRole('button', { name: 'Desconectar' })).toBeNull()
+  })
+
+  it.each(['owner', 'control'] as const)('keeps «Desconectar» for the %s role', async (role) => {
+    mocks.fetchMyCarRole.mockResolvedValue(role)
+    mocks.fetchCarDevices.mockResolvedValue({ devices: [device({ name: 'Vigo de Ana' })], error: null })
+    renderCard()
+    expect(await screen.findByRole('button', { name: 'Desconectar' })).toBeTruthy()
   })
 
   it('shows the empty state with a link to the pairing page', async () => {

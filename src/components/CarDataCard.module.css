@@ -60,6 +60,12 @@
   gap: 8px;
 }
 
+/* The four delete buttons: the car's destructive button (error colour on the secondary fill), 44 px high. */
+.deleteBtn {
+  composes: danger from '../styles/buttons.module.css';
+  padding: 0 16px;
+}
+
 .chart {
   width: 100%;
   max-width: 420px;

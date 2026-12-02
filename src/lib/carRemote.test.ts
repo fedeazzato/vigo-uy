@@ -33,7 +33,7 @@ import {
   clampLimit,
   connectionLabel,
   createCarOrder,
-  fetchCarRemote,
+  fetchCarOrders,
   formatRemain,
   isLiveFresh,
   orderKindLabel,
@@ -87,42 +87,29 @@ beforeEach(() => {
   invalidateCommunityCache()
 })
 
-describe('fetchCarRemote', () => {
-  it('combines devices, status and orders; names who sent each order', async () => {
-    answers.car_devices = {
-      data: [
-        { id: 'd1', last_seen_at: ago(60_000), revoked_at: null },
-        { id: 'd2', last_seen_at: ago(5_000), revoked_at: null },
-        { id: 'd3', last_seen_at: ago(1_000), revoked_at: ago(500) },
-      ],
-      error: null,
-    }
-    answers.car_status = { data: status({}), error: null }
+describe('fetchCarOrders', () => {
+  it('reads the last orders only (devices and status belong to the shared car link) and names who sent each', async () => {
     answers.car_orders = { data: [order({})], error: null }
     answers.public_profiles = { data: [{ id: 'u1', display_name: 'Ana' }], error: null }
-    const r = await fetchCarRemote()
-    expect(r?.hasCar).toBe(true)
-    expect(r?.lastSeenAt).toBe(ago(5_000)) // the revoked device does not count
+    const r = await fetchCarOrders()
     expect(r?.orders).toHaveLength(1)
     expect(r?.names).toEqual({ u1: 'Ana' })
-    expect(fromMock.mock.calls.map((c) => c[0])).toEqual(
-      expect.arrayContaining(['car_devices', 'car_status', 'car_orders'])
-    )
+    const tables = fromMock.mock.calls.map((c) => c[0])
+    expect(tables).toContain('car_orders')
+    expect(tables).not.toContain('car_devices')
+    expect(tables).not.toContain('car_status')
   })
 
-  it('no active device = no car', async () => {
-    answers.car_devices = { data: [{ id: 'd1', last_seen_at: null, revoked_at: ago(1) }], error: null }
-    answers.car_status = { data: null, error: null }
+  it('no orders: an empty list, no names read', async () => {
     answers.car_orders = { data: [], error: null }
-    const r = await fetchCarRemote()
-    expect(r).toMatchObject({ hasCar: false, lastSeenAt: null, status: null, orders: [], names: {} })
+    const r = await fetchCarOrders()
+    expect(r).toEqual({ orders: [], names: {} })
+    expect(fromMock.mock.calls.map((c) => c[0])).toEqual(['car_orders'])
   })
 
   it('any error (e.g. migration 0052 not applied) yields null', async () => {
-    answers.car_devices = { data: [], error: null }
-    answers.car_status = { data: null, error: { message: 'column car_status.limit_pct does not exist' } }
     answers.car_orders = { data: null, error: { message: 'relation "car_orders" does not exist' } }
-    expect(await fetchCarRemote()).toBeNull()
+    expect(await fetchCarOrders()).toBeNull()
   })
 })
 
@@ -194,7 +181,7 @@ describe('wording', () => {
     expect(orderPhase(order({}), NOW)).toBe('queued')
     expect(orderPhase(order({ expires_at: ago(1) }), NOW)).toBe('expired')
     expect(orderStateView(order({ expires_at: ago(1) }), NOW)).toEqual({
-      icon: '⌛',
+      icon: 'danger',
       label: 'Vencida',
       detail: 'el auto no la recibió en 2 minutos',
     })
@@ -205,7 +192,7 @@ describe('wording', () => {
     expect(orderPhase(order({ state: 'taken', taken_at: ago(60_001) }), NOW)).toBe('no_response')
     expect(orderPhase(order({ state: 'taken', taken_at: null }), NOW)).toBe('taken')
     expect(orderStateView(order({ state: 'taken', taken_at: ago(5 * 60_000) }), NOW)).toEqual({
-      icon: '❔',
+      icon: 'info',
       label: 'Sin respuesta del auto',
       detail: 'La recibió pero no avisó si la hizo',
     })
@@ -216,11 +203,11 @@ describe('wording', () => {
   it('states with their reason in words', () => {
     expect(orderStateView(order({ state: 'taken', taken_at: ago(5_000) }), NOW).label).toBe('Recibida')
     expect(orderStateView(order({ state: 'done', result_code: 'ok' }), NOW)).toMatchObject({
-      icon: '✅',
+      icon: 'success',
       detail: null,
     })
     expect(orderStateView(order({ state: 'failed', result_code: 'not_parked' }), NOW)).toEqual({
-      icon: '⚠️',
+      icon: 'warning',
       label: 'Falló',
       detail: 'el auto no estaba en P y detenido',
     })

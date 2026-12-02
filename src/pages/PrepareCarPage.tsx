@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { PageHeader, Card, CardTitle, Alert } from '../components/UI'
+import { Card, CardTitle, Alert } from '../components/UI'
+import AreaHeader from '../components/AreaHeader'
+import { SCREEN_PATH } from '../lib/hubSummary'
 import { MASTER_CODE, factoryCode, isValidPdsn, normalizePdsn } from '../lib/vigoPass'
 import styles from './PrepareCarPage.module.css'
 import formStyles from '../styles/formControls.module.css'
@@ -51,14 +53,18 @@ export default function PrepareCarPage() {
 
   return (
     <div>
-      <PageHeader
-        title="🛠️ Preparar mi Vigo"
+      <AreaHeader
+        backTo={SCREEN_PATH}
+        backLabel="Pantalla y mejoras"
+        icon="maintenance"
+
+        title="Preparar mi Vigo"
         subtitle="Paso a paso para sumarle las apps de la comunidad a tu pantalla, con una computadora con Windows. Primero se abre un menú oculto de la pantalla (el «modo de ingeniería»)."
       />
 
       {showFeatures && (
         <Card>
-          <CardTitle icon="👀">Antes de empezar, mirá qué vas a tener</CardTitle>
+          <CardTitle icon="search">Antes de empezar, mirá qué vas a tener</CardTitle>
           <p className={styles.text}>
             El Modo invitado, Waze, Android Auto sin cable, Copiloto en español, el Centro de Energía
             inteligente, la Dashcam, Mi Vigo, la Radio y la Galería mejoradas, todo en buen español y más: una tarjeta por cada cosa que suma el
@@ -71,7 +77,7 @@ export default function PrepareCarPage() {
       )}
 
       <Card>
-        <CardTitle icon="⚠️">Antes de empezar: leé esto</CardTitle>
+        <CardTitle icon="warning">Antes de empezar: leé esto</CardTitle>
         <div className={styles.disclaimer}>
           <p>
             Estas mejoras son <strong>software hecho por la comunidad de dueños de la Vigo</strong>, gratis y
@@ -174,7 +180,7 @@ export default function PrepareCarPage() {
       {accepted && (
         <>
           <Card>
-            <CardTitle icon="🧰">Qué necesitás</CardTitle>
+            <CardTitle icon="accessories">Qué necesitás</CardTitle>
             <ul className={styles.list}>
               <li>El auto encendido y en P (no hace falta andar).</li>
               <li>Una computadora con Windows.</li>
@@ -194,7 +200,7 @@ export default function PrepareCarPage() {
           </Card>
 
           <Card>
-            <CardTitle icon="1️⃣">Buscá el número de serie (PDSN)</CardTitle>
+            <CardTitle step={1}>Buscá el número de serie (PDSN)</CardTitle>
             <p className={styles.text}>
               En la pantalla del auto: <strong>Ajustes › Información del vehículo</strong>, pestaña{' '}
               <strong>«Información del sistema» › «Acerca del IVI»</strong>, línea{' '}
@@ -232,7 +238,7 @@ export default function PrepareCarPage() {
           </Card>
 
           <Card>
-            <CardTitle icon="2️⃣">Entrá al modo de ingeniería</CardTitle>
+            <CardTitle step={2}>Entrá al modo de ingeniería</CardTitle>
             <p className={styles.text}>
               En la misma ventana <strong>«Acerca del IVI»</strong> donde viste el número de serie, tocá unas{' '}
               <strong>7 veces seguidas</strong>, rápido, la línea <strong>«Versión del software»</strong>.
@@ -261,7 +267,7 @@ export default function PrepareCarPage() {
           </Card>
 
           <Card>
-            <CardTitle icon="3️⃣">Abrí la conexión del instalador</CardTitle>
+            <CardTitle step={3}>Abrí la conexión del instalador</CardTitle>
             <p className={styles.text}>
               Es la puerta por cable que usa el instalador (<GlossaryLink term="adb">qué es</GlossaryLink>).
               Se abre un menú en chino (工程调试模式). Buscá el interruptor{' '}
@@ -274,7 +280,7 @@ export default function PrepareCarPage() {
           </Card>
 
           <Card>
-            <CardTitle icon="4️⃣">Instalá las mejoras</CardTitle>
+            <CardTitle step={4}>Instalá las mejoras</CardTitle>
             {showFeatures && (
               <p className={styles.text}>
                 ¿Qué vas a tener después? Mirá{' '}
@@ -317,7 +323,7 @@ export default function PrepareCarPage() {
           </Card>
 
           <Card>
-            <CardTitle icon="5️⃣">Iniciá sesión en Waze</CardTitle>
+            <CardTitle step={5}>Iniciá sesión en Waze</CardTitle>
             <p className={styles.text}>
               Después del reinicio, abrí Waze en la pantalla del auto e iniciá sesión con tu cuenta de Google,
               directamente en la pantalla. Si Google te pide una llave de acceso («passkey»), tocá{' '}
@@ -326,7 +332,7 @@ export default function PrepareCarPage() {
           </Card>
 
           <Card>
-            <CardTitle icon="🔁">Los otros botones del instalador</CardTitle>
+            <CardTitle icon="refresh">Los otros botones del instalador</CardTitle>
             <ul className={styles.list}>
               <li>
                 <strong>«Quitar todo»</strong>: deja la pantalla como vino de fábrica. Saca todas las mejoras,

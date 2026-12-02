@@ -1,82 +1,54 @@
-import { useEffect, useState } from 'react'
-import { Card, CardTitle, Switch, FormError } from './UI'
+import { Card, CardTitle, Switch, FormError, SourceChip } from './UI'
+import { useSubHeading } from './headingLevel'
 import {
   capacityEstimate,
   capacityPoints,
-  deleteMyCarData,
   faultLabel,
-  fetchFaultCounts,
-  fetchMyCarData,
   fmt,
   monthLabel,
   monthlyDrives,
-  setSharing,
   verifiedSummary,
   SHARING_KEYS,
   SHARING_TEXT,
   type CapacityPoint,
-  type DataKind,
-  type FaultCountRow,
-  type MyCarData,
-  type SharingKey,
 } from '../lib/carData'
+import type { MyCarDataState } from '../lib/useMyCarData'
 import styles from './CarDataCard.module.css'
-import { confirmDialog } from '../lib/confirmDialog'
 import GlossaryLink from './GlossaryLink'
 
-// Mi Vigo "Datos del auto" (specs/car-data-a3-a9.md): the member's private view of what Carga sent (verified km, battery
-// health, monthly consumption and regeneration, dashboard warnings) plus the sharing switches (all off by default) and the
-// delete buttons. Hidden until the vehicle has some car data (and before migration 0061).
-export default function CarDataCard() {
-  const [data, setData] = useState<MyCarData | null>(null)
-  const [counts, setCounts] = useState<FaultCountRow[]>([])
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
+// Mi Vigo «Datos del auto» (specs/car-data-a3-a9.md): the member's private view of what Carga sent (verified km, battery health,
+// monthly consumption and regeneration, dashboard warnings). Hidden until the vehicle has some car data (and before migration 0061).
+// The sharing switches and the delete buttons are not here any more: they are «Privacidad» (CarDataPrivacy, below), the last section
+// of the Datos area (specs/my-vigo-ia.md W3a). The read is the page's (useMyCarData), shared by the two.
+export default function CarDataCard({ state }: { state: MyCarDataState }) {
+  const { data, counts, hasData } = state
+  // Parts inside the card are one level below its title (h3 under an h2 title; h4 when the page nests the cards under a section).
+  const Sub = useSubHeading()
 
-  const load = () => {
-    void fetchMyCarData().then(setData)
-    void fetchFaultCounts().then(setCounts)
-  }
-  useEffect(load, [])
-
-  if (!data) return null
-  const { sharing, odometer, battery, drives, faults } = data
-  if (odometer.length + battery.length + drives.length + faults.length === 0) return null
-
+  if (!data || !hasData) return null
+  const { battery, odometer, drives, faults } = data
   const km = verifiedSummary(odometer)
   const points = capacityPoints(battery)
   const estimate = capacityEstimate(points)
   const months = monthlyDrives(drives).slice(0, 6)
 
-  const toggle = async (key: SharingKey, on: boolean) => {
-    setBusy(true)
-    setError(await setSharing(key, on))
-    setBusy(false)
-    load()
-  }
-  const remove = async (kind: DataKind, what: string) => {
-    if (!(await confirmDialog(`¿Eliminar ${what}? No se puede deshacer.`))) return
-    setBusy(true)
-    if (!(await deleteMyCarData(kind))) setError('No se pudo eliminar. Probá de nuevo.')
-    setBusy(false)
-    load()
-  }
-
   return (
     <Card>
-      <CardTitle icon="📊">Datos del auto</CardTitle>
+      <CardTitle icon="chart">Datos del auto</CardTitle>
       <p className={styles.lead}>
-        Lo que tu auto fue juntando: kilómetros, batería y consumo. Abajo elegís qué compartir.
+        Lo que tu auto fue juntando: kilómetros, batería y consumo. Qué compartir lo elegís en «Privacidad», al final de esta página.
       </p>
 
       {km && (
         <section className={styles.section}>
-          <h3 className={styles.h}>Kilómetros verificados</h3>
-          <p className={styles.big}>{km.odometer.toLocaleString('es-UY')} km</p>
+          <Sub className={styles.h}>Kilómetros verificados</Sub>
+          <p className={styles.big}>
+            {km.kmVerified.toLocaleString('es-UY')} km <SourceChip source="car" />
+          </p>
+          {/* The odometer itself is shown once, in «Tu Vigo» at the top of the page. */}
           <p className={styles.small}>
-            Odómetro informado por el auto (firmado por el dispositivo).{' '}
-            {km.kmVerified.toLocaleString('es-UY')} km recorridos desde el{' '}
-            {new Date(km.since + 'T12:00:00').toLocaleDateString('es-UY')}.
+            Recorridos desde el {new Date(km.since + 'T12:00:00').toLocaleDateString('es-UY')}, según el odómetro
+            que informa el auto (firmado por el dispositivo).
           </p>
           {km.anomaly && (
             <p className={styles.warn}>
@@ -89,9 +61,11 @@ export default function CarDataCard() {
 
       {battery.length > 0 && (
         <section className={styles.section}>
-          <h3 className={styles.h}>Salud de la batería</h3>
+          <Sub className={styles.h}>Salud de la batería</Sub>
           {estimate != null ? (
-            <p className={styles.big}>≈ {fmt(estimate)} kWh útiles</p>
+            <p className={styles.big}>
+              ≈ {fmt(estimate)} kWh útiles <SourceChip source="estimate" />
+            </p>
           ) : (
             <p className={styles.small}>
               Hace falta una carga de al menos 20 puntos de batería para estimar la capacidad.
@@ -109,7 +83,7 @@ export default function CarDataCard() {
 
       {months.length > 0 && (
         <section className={styles.section}>
-          <h3 className={styles.h}>Consumo y frenadas</h3>
+          <Sub className={styles.h}>Consumo y frenadas</Sub>
           <table className={styles.table}>
             <thead>
               <tr>
@@ -138,7 +112,7 @@ export default function CarDataCard() {
 
       {faults.length > 0 && (
         <section className={styles.section}>
-          <h3 className={styles.h}>Avisos del tablero</h3>
+          <Sub className={styles.h}>Avisos del tablero</Sub>
           <ul className={styles.list}>
             {faults.slice(0, 20).map((f) => {
               const others = counts.find((c) => c.source === f.source && c.code === f.code)
@@ -164,8 +138,28 @@ export default function CarDataCard() {
         </section>
       )}
 
+    </Card>
+  )
+}
+
+// «Privacidad» (specs/my-vigo-ia.md W3a): what the owner shares with the community (five switches, all off by default) and the buttons
+// that delete what Carga sent, in a section of their own at the foot of the Datos area, not inside the statistics. Shown only where
+// «Datos del auto» is (the vehicle has car data).
+export function CarDataPrivacy({ state }: { state: MyCarDataState }) {
+  const { data, hasData, busy, error, toggle, remove } = state
+  const Sub = useSubHeading()
+  if (!data || !hasData) return null
+  const { sharing } = data
+
+  return (
+    <Card>
+      <CardTitle icon="shield">Privacidad</CardTitle>
+      <p className={styles.lead}>
+        Lo que tu auto manda es privado: lo ven solo quienes comparten tu Vigo, y nada se publica sin que lo confirmes. Acá elegís
+        qué compartís con la comunidad y cómo borrar lo que tu auto juntó.
+      </p>
       <section className={styles.section}>
-        <h3 className={styles.h}>Compartir con la comunidad</h3>
+        <Sub className={styles.h}>Compartir con la comunidad</Sub>
         {SHARING_KEYS.map((key) => (
           <Switch
             key={key}
@@ -181,18 +175,38 @@ export default function CarDataCard() {
       </section>
 
       <section className={styles.section}>
-        <h3 className={styles.h}>Eliminar mis datos</h3>
+        <Sub className={styles.h}>Eliminar mis datos</Sub>
         <div className={styles.buttons}>
-          <button disabled={busy} onClick={() => void remove('battery', 'las cargas registradas')}>
+          <button
+            type="button"
+            className={styles.deleteBtn}
+            disabled={busy}
+            onClick={() => void remove('battery', 'las cargas registradas')}
+          >
             Cargas
           </button>
-          <button disabled={busy} onClick={() => void remove('drive', 'los viajes registrados')}>
+          <button
+            type="button"
+            className={styles.deleteBtn}
+            disabled={busy}
+            onClick={() => void remove('drive', 'los viajes registrados')}
+          >
             Viajes
           </button>
-          <button disabled={busy} onClick={() => void remove('fault', 'los avisos del tablero')}>
+          <button
+            type="button"
+            className={styles.deleteBtn}
+            disabled={busy}
+            onClick={() => void remove('fault', 'los avisos del tablero')}
+          >
             Avisos
           </button>
-          <button disabled={busy} onClick={() => void remove('odometer', 'el historial del odómetro')}>
+          <button
+            type="button"
+            className={styles.deleteBtn}
+            disabled={busy}
+            onClick={() => void remove('odometer', 'el historial del odómetro')}
+          >
             Odómetro
           </button>
         </div>

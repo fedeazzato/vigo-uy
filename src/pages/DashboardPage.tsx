@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Card, Alert } from '../components/UI'
+import { Icon } from '../components/Icon'
 import TripCard, { TripSummaryButton } from '../components/TripCard'
 import { useAuth } from '../context/AuthContext'
 import { useRegisterSheet } from '../context/RegisterSheetContext'
@@ -351,7 +352,7 @@ export default function DashboardPage() {
       {nothingYet && (
         <Card className={styles.emptyState}>
           <div className={styles.emptyStateIcon} aria-hidden="true">
-            📭
+            <Icon name="activity" size={34} />
           </div>
           <div className={styles.emptyStateTitle}>Todavía no registraste nada</div>
           <p className={styles.emptyStateText}>
@@ -371,7 +372,8 @@ export default function DashboardPage() {
               <div className={styles.sectionActions}>
                 {entries.length > 0 && (
                   <button className={styles.addLink} onClick={exportEntriesCsv}>
-                    ⬇️ Descargar planilla
+                    <Icon name="download" size={16} className={styles.addLinkGlyph} />
+                    Descargar planilla
                   </button>
                 )}
                 <Link to="/costos/nuevo" className={styles.addLink}>
@@ -427,7 +429,8 @@ export default function DashboardPage() {
               <div className={styles.sectionActions}>
                 {purchases.length > 0 && (
                   <button className={styles.addLink} onClick={exportPurchasesCsv}>
-                    ⬇️ Descargar planilla
+                    <Icon name="download" size={16} className={styles.addLinkGlyph} />
+                    Descargar planilla
                   </button>
                 )}
                 <Link to="/repuestos/nuevo" className={styles.addLink}>
@@ -494,7 +497,8 @@ export default function DashboardPage() {
               <div className={styles.sectionActions}>
                 {trips.length > 0 && (
                   <button className={styles.addLink} onClick={exportTripsCsv}>
-                    ⬇️ Descargar planilla
+                    <Icon name="download" size={16} className={styles.addLinkGlyph} />
+                    Descargar planilla
                   </button>
                 )}
                 <Link to="/viajes/nuevo" className={styles.addLink}>
@@ -551,7 +555,8 @@ export default function DashboardPage() {
               <div className={styles.sectionActions}>
                 {insuranceQuotes.length > 0 && (
                   <button className={styles.addLink} onClick={exportInsuranceCsv}>
-                    ⬇️ Descargar planilla
+                    <Icon name="download" size={16} className={styles.addLinkGlyph} />
+                    Descargar planilla
                   </button>
                 )}
                 <Link to="/costos/seguro/nuevo" className={styles.addLink}>

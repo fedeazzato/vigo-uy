@@ -1,30 +1,23 @@
 // B2 "Enviar al auto" (specs/car-navigate-b2.md R5): any place or address. Mi Vigo card for members with a linked car: search
 // (OpenStreetMap Nominatim, as the trip map's geocoding), pick a result, send it with the shared SendToCarButton.
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { searchPlaces, type FoundPlace } from '../lib/nominatimGeocoding'
-import { fetchCarLink } from '../lib/carNavigate'
+import { canControl } from '../lib/carRole'
+import { useCarLink } from '../context/CarLinkContext'
 import { Card, CardTitle } from './UI'
 import SendToCarButton from './SendToCarButton'
 import styles from './SendToCarButton.module.css'
+import formStyles from '../styles/formControls.module.css'
 
 export default function SendPlaceCard() {
-  const [hasCar, setHasCar] = useState(false)
+  // A view-only member gets no destination form (the server refuses their orders, 0070); an unknown role keeps it.
+  const { hasCar: linked, role } = useCarLink()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<FoundPlace[] | null>(null)
   const [searching, setSearching] = useState(false)
   const [picked, setPicked] = useState<FoundPlace | null>(null)
 
-  useEffect(() => {
-    let alive = true
-    void fetchCarLink().then((l) => {
-      if (alive) setHasCar(l.hasCar)
-    })
-    return () => {
-      alive = false
-    }
-  }, [])
-
-  if (!hasCar) return null
+  if (!linked || !canControl(role)) return null
 
   const search = async (e: FormEvent) => {
     e.preventDefault()
@@ -36,7 +29,7 @@ export default function SendPlaceCard() {
 
   return (
     <Card>
-      <CardTitle icon="📍">Enviar un destino al auto</CardTitle>
+      <CardTitle icon="route">Enviar un destino al auto</CardTitle>
       <p className={styles.note}>
         Buscá un lugar o una dirección y mandalo a Waze en el auto. También podés enviar estaciones de carga
         desde su mapa y paradas desde el mapa de un viaje.
@@ -44,6 +37,7 @@ export default function SendPlaceCard() {
       <form onSubmit={search} className={styles.row} style={{ marginTop: 8 }}>
         <input
           type="search"
+          className={formStyles.input}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Ej.: Plaza Independencia, Montevideo"

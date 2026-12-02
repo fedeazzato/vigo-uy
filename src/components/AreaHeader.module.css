@@ -1,0 +1,82 @@
+/* The header of every Mi Vigo page under the hub (specs/my-vigo-ia.md 3.2, W7): a «‹ parent» link and the title; on an area page,
+   from 900 px, a row of area buttons takes the place of the link. */
+.header {
+  margin: 0 0 16px;
+}
+
+.back {
+  composes: link from '../styles/touch.module.css';
+  gap: 4px;
+  margin: 0;
+  font-size: 15px;
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+.backGlyph {
+  flex-shrink: 0;
+  margin-left: -4px;
+}
+
+.titleGlyph {
+  vertical-align: -3px;
+  margin-right: 8px;
+  color: var(--text-secondary);
+}
+
+.title {
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--text-title);
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.areas {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  /* a.backHiddenWide, not .backHiddenWide: the composed touch .link sets display, and a lone class would lose to it. */
+  a.backHiddenWide {
+    display: none;
+  }
+  .areas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 16px;
+  }
+}
+
+.area {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  text-decoration: none;
+  background: var(--fill-secondary);
+  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-md);
+}
+.area:hover {
+  background: var(--fill-selected);
+}
+.area:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.areaActive {
+  background: var(--fill-selected);
+  border-bottom-color: var(--accent);
+}

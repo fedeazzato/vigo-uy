@@ -126,7 +126,7 @@ describe('VaultPage inbox card', () => {
   it('flag off: no card and the inbox tables are never queried', async () => {
     flag.on = false
     renderPage()
-    await screen.findByText('Llaves de acceso')
+    await screen.findByText('Llaves de la Bóveda')
     expect(screen.queryByText('Recibir la frase desde el auto')).toBeNull()
     expect(db.inboxFetches).toBe(0)
   })
@@ -225,7 +225,7 @@ describe('VaultPage inbox card', () => {
 
   it('with nothing waiting there is no card for it', async () => {
     renderPage()
-    await screen.findByText('Llaves de acceso')
+    await screen.findByText('Llaves de la Bóveda')
     expect(screen.queryByText('Tu auto espera tu confirmación')).toBeNull()
   })
 

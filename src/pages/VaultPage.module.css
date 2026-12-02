@@ -142,6 +142,13 @@
   font-family: monospace;
 }
 
+.hint {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
 .footnote {
   margin: 16px 0 0;
   font-size: 13px;

@@ -39,9 +39,12 @@ import { decryptInbox, generateInboxKeyPair, packInboxPrivate, unpackInboxPrivat
 import { confirmAnswerTag, publicKeyFromPrivate } from './carConfirm'
 import { RecoveryCodeError, canonicalRecoveryCode, dashcamKeyRef, recoveryErrorMessage } from './recoveryCode'
 import { base64ToBytes, bytesToBase64 } from './encoding'
+import { VAULT_KEY } from '../credentials'
 import type { VaultInboxKeyRow, VaultInboxRow, VaultItemRow, VaultKeyRow } from '../../types'
 
 export const MAX_LABEL_LENGTH = 40
+
+const NEEDS_KEY_MESSAGE = `Primero activá la bóveda con una ${VAULT_KEY.nameInSentence}.`
 
 export interface VaultUser {
   /** Supabase user id (the WebAuthn user handle and part of every AAD). */
@@ -161,7 +164,7 @@ export async function saveSecret(
   source: VaultSource,
   now: Date = new Date()
 ): Promise<{ error: string | null }> {
-  if (keys.length === 0) return { error: 'Primero activá la bóveda con una llave de acceso.' }
+  if (keys.length === 0) return { error: NEEDS_KEY_MESSAGE }
   try {
     const dataKey = await unlockDataKey(user, keys, false)
     const encrypted = await encryptItem(dataKey, user.id, kind, {
@@ -277,7 +280,7 @@ export async function saveDashcamKey(
   source: VaultSource,
   now: Date = new Date()
 ): Promise<DashcamKeyResult> {
-  if (keys.length === 0) return keyFailure('Primero activá la bóveda con una llave de acceso.')
+  if (keys.length === 0) return keyFailure(NEEDS_KEY_MESSAGE)
   try {
     const canonical = await canonicalRecoveryCode(words)
     const dataKey = await unlockDataKey(user, keys, false)
@@ -328,7 +331,7 @@ export async function enableInbox(
   keys: VaultKeyRow[],
   now: Date = new Date()
 ): Promise<{ error: string | null }> {
-  if (keys.length === 0) return { error: 'Primero activá la bóveda con una llave de acceso.' }
+  if (keys.length === 0) return { error: NEEDS_KEY_MESSAGE }
   try {
     const dataKey = await unlockDataKey(user, keys, false)
     const pair = await generateInboxKeyPair()

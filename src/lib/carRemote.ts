@@ -6,7 +6,8 @@ import { supabase } from './supabaseClient'
 import { toFriendlyError } from './errors'
 import { fetchAuthorNames } from './communityData'
 import { formatRelativeTime } from './format'
-import type { CarOrder, CarRemoteStatus } from '../types'
+import type { CarOrder } from '../types'
+import type { IconName } from '../components/Icon'
 
 export { formatRemain, isLiveFresh, LIVE_FRESH_MS } from './carStatus'
 
@@ -20,15 +21,15 @@ export interface CarDestination {
   label: string
 }
 
-// Explicit columns only (as every car table): car_devices refuses `*` for clients (0045 column grants).
-const DEVICE_COLUMNS = 'id, last_seen_at, revoked_at'
-const STATUS_COLUMNS =
-  'vehicle_id, event, soc, range_km, charging, plugged, remain_charge_min, limit_pct, observed_at, received_at'
+// Explicit columns only (as every car table).
 const ORDER_COLUMNS =
   'id, kind, args, state, created_by, created_at, expires_at, taken_at, finished_at, result_code, result_text'
 
 export const ORDER_LIST_SIZE = 10
+/** Re-read of the orders (and of the shared status) while one is on its way to the car or waiting for its result. */
 export const POLL_MS = 3000
+/** Re-read of the order list when none is on its way: a family member may have sent one from another phone. */
+export const IDLE_POLL_MS = 30_000
 /**
  * "En línea" when the car called within this time. It polls every 10 s while on or charging; 35 s (30 s plus a margin)
  * tolerates one late poll without flipping to "Sin conexión".
@@ -43,70 +44,31 @@ export const LIMIT_MIN = 60
 export const LIMIT_MAX = 100
 export const LIMIT_STEP = 5
 
-export interface CarRemoteData {
-  /** At least one non-revoked linked device. */
-  hasCar: boolean
-  /** Newest last_seen_at among the active devices. */
-  lastSeenAt: string | null
-  status: CarRemoteStatus | null
+export interface CarOrdersData {
   orders: CarOrder[]
   /** created_by -> display name. */
   names: Record<string, string>
 }
 
 /**
- * Devices, status and the last orders of the caller's vehicle (RLS: members only). Any error -- including the table or the
- * new columns not existing yet because migration 0052 is not applied -- yields `null`: the card stays hidden.
+ * The last orders of the caller's vehicle and who sent them (RLS: members only). Devices and status come from the shared car link
+ * (context/CarLinkContext). Any error -- including the table not existing yet because migration 0052 is not applied -- yields
+ * `null`: the card stays hidden.
  */
-export async function fetchCarRemote(): Promise<CarRemoteData | null> {
+export async function fetchCarOrders(): Promise<CarOrdersData | null> {
   const client = supabase
   if (!client) return null
   try {
-    const [devices, status, orders] = await Promise.all([
-      client.from('car_devices').select(DEVICE_COLUMNS),
-      client.from('car_status').select(STATUS_COLUMNS).maybeSingle(),
-      client
-        .from('car_orders')
-        .select(ORDER_COLUMNS)
-        .order('created_at', { ascending: false })
-        .limit(ORDER_LIST_SIZE),
-    ])
-    if (devices.error || status.error || orders.error) return null
-    const active = (devices.data ?? []).filter((d) => !d.revoked_at)
-    const lastSeenAt =
-      active
-        .map((d) => d.last_seen_at)
-        .filter((t): t is string => Boolean(t))
-        .sort()
-        .pop() ?? null
+    const orders = await client
+      .from('car_orders')
+      .select(ORDER_COLUMNS)
+      .order('created_at', { ascending: false })
+      .limit(ORDER_LIST_SIZE)
+    if (orders.error) return null
     const list = orders.data ?? []
     const ids = [...new Set(list.map((o) => o.created_by).filter((id): id is string => Boolean(id)))]
     const names = ids.length > 0 ? await fetchAuthorNames(ids) : {}
-    return { hasCar: active.length > 0, lastSeenAt, status: status.data ?? null, orders: list, names }
-  } catch {
-    return null
-  }
-}
-
-/**
- * Whether the vehicle has a linked car and when it was last seen ("Tu auto ahora" online line). Null on any error or with no
- * active device.
- */
-export async function fetchCarLastSeen(): Promise<{ lastSeenAt: string | null } | null> {
-  const client = supabase
-  if (!client) return null
-  try {
-    const { data, error } = await client.from('car_devices').select(DEVICE_COLUMNS)
-    if (error) return null
-    const active = (data ?? []).filter((d) => !d.revoked_at)
-    if (active.length === 0) return null
-    const lastSeenAt =
-      active
-        .map((d) => d.last_seen_at)
-        .filter((t): t is string => Boolean(t))
-        .sort()
-        .pop() ?? null
-    return { lastSeenAt }
+    return { orders: list, names }
   } catch {
     return null
   }
@@ -253,7 +215,8 @@ export function orderPhase(
 }
 
 export interface OrderStateView {
-  icon: string
+  /** A line glyph of `components/Icon.tsx` (W6, #54). */
+  icon: IconName
   label: string
   /** Muted explanation: the failure / expiry reason in words. */
   detail: string | null
@@ -264,19 +227,19 @@ export function orderStateView(o: CarOrder, now: Date = new Date()): OrderStateV
   const reason = o.result_code ? (RESULT_WORDS[o.result_code] ?? null) : null
   switch (phase) {
     case 'queued':
-      return { icon: '⏳', label: 'En cola', detail: 'Esperando que el auto la reciba' }
+      return { icon: 'clock', label: 'En cola', detail: 'Esperando que el auto la reciba' }
     case 'taken':
-      return { icon: '📶', label: 'Recibida', detail: 'El auto la está ejecutando' }
+      return { icon: 'refresh', label: 'Recibida', detail: 'El auto la está ejecutando' }
     case 'no_response':
-      return { icon: '❔', label: 'Sin respuesta del auto', detail: 'La recibió pero no avisó si la hizo' }
+      return { icon: 'info', label: 'Sin respuesta del auto', detail: 'La recibió pero no avisó si la hizo' }
     case 'done':
-      return { icon: '✅', label: 'Hecha', detail: null }
+      return { icon: 'success', label: 'Hecha', detail: null }
     case 'failed':
-      return { icon: '⚠️', label: 'Falló', detail: reason }
+      return { icon: 'warning', label: 'Falló', detail: reason }
     case 'expired':
-      return { icon: '⌛', label: 'Vencida', detail: reason ?? RESULT_WORDS.not_picked_up }
+      return { icon: 'danger', label: 'Vencida', detail: reason ?? RESULT_WORDS.not_picked_up }
     case 'cancelled':
-      return { icon: '✖️', label: 'Cancelada', detail: null }
+      return { icon: 'close', label: 'Cancelada', detail: null }
   }
 }
 

@@ -12,7 +12,7 @@ import {
   type CarLocationState,
 } from '../lib/carLocation'
 import { formatRelativeTime } from '../lib/format'
-import { fetchCarLastSeen } from '../lib/carRemote'
+import { useCarLink } from '../context/CarLinkContext'
 import styles from './CarLocationCard.module.css'
 
 const CarLocationMap = lazy(() => import('./CarLocationMap'))
@@ -20,10 +20,10 @@ const CarLocationMap = lazy(() => import('./CarLocationMap'))
 // "Dónde está tu auto" (specs/car-location.md R5), right below "Tu auto ahora". Rendered only for the vehicle's creator and
 // members with control (get_car_location answers allowed:false to everybody else: the database decides, this only hides) and
 // only when a screen is linked. The owner turns it on in the car (Mi Vigo › Ajustes), never here. Re-read every
-// LOCATION_POLL_MS while the page is visible. Gated by VITE_CAR_LOCATION at the call site (MyVigoPage).
+// LOCATION_POLL_MS while the page is visible. Gated by VITE_CAR_LOCATION at the call site (ControlesPage).
 export default function CarLocationCard() {
   const [state, setState] = useState<CarLocationState | null>(null)
-  const [linked, setLinked] = useState(false)
+  const { hasCar: linked } = useCarLink()
   const [now, setNow] = useState(() => new Date())
   const [selected, setSelected] = useState<string | null>(null)
   const mapBox = useRef<HTMLDivElement>(null)
@@ -32,10 +32,9 @@ export default function CarLocationCard() {
     let cancelled = false
     let timer: ReturnType<typeof setInterval> | null = null
     const load = () =>
-      void Promise.all([fetchCarLocation(), fetchCarLastSeen()]).then(([s, l]) => {
+      void fetchCarLocation().then((s) => {
         if (cancelled) return
         setState(s)
-        setLinked(l !== null)
         setNow(new Date())
       })
     const stop = () => {
@@ -60,7 +59,7 @@ export default function CarLocationCard() {
 
   if (!state || !state.allowed || !linked) return null
 
-  const title = <CardTitle icon="📍">Dónde está tu auto</CardTitle>
+  const title = <CardTitle icon="pin">Dónde está tu auto</CardTitle>
   if (!state.mode)
     return (
       <Card>

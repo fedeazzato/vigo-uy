@@ -99,3 +99,13 @@ describe('LinkCarPage', () => {
     expect(codeInput()).toBeTruthy()
   })
 })
+
+describe('LinkCarPage header (specs/my-vigo-ia.md W7)', () => {
+  it('has the shared header: «‹ Pantalla y mejoras», one h1 «Conectar la pantalla»', () => {
+    renderAt('/mi-vigo/vincular?c=K7Q2M9')
+    const back = screen.getByRole('link', { name: 'Pantalla y mejoras' })
+    expect(back.getAttribute('href')).toBe('/mi-vigo/pantalla')
+    expect(screen.getByRole('heading', { level: 1, name: 'Conectar la pantalla' })).toBeTruthy()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+})

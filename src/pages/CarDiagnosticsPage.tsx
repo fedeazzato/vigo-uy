@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
-import { PageHeader, Card, CardTitle, Alert, Badge, Skeleton } from '../components/UI'
+import { useSearchParams } from 'react-router'
+import AreaHeader from '../components/AreaHeader'
+import { Icon } from '../components/Icon'
+import { SCREEN_PATH } from '../lib/hubSummary'
+import { Card, CardTitle, Alert, Badge, Skeleton } from '../components/UI'
 import {
   STATE_LABELS,
   appLabel,
@@ -127,13 +130,14 @@ export default function CarDiagnosticsPage() {
 
   return (
     <div>
-      <PageHeader
-        title="🩺 Diagnósticos del auto"
+      <AreaHeader
+        backTo={SCREEN_PATH}
+        backLabel="Pantalla y mejoras"
+        icon="pulse"
+
+        title="Diagnósticos del auto"
         subtitle="Lo que mandaste desde el auto para que te ayudemos con un problema. Lo ven tu familia y los moderadores."
       />
-      <Link to="/mi-vigo" className={styles.back}>
-        ← Mi Vigo
-      </Link>
       {error && <Alert type="danger">{error}</Alert>}
       {rows === undefined && <Skeleton lines={4} />}
       {rows !== undefined && (rows === null || rows.length === 0) && (
@@ -170,10 +174,15 @@ export default function CarDiagnosticsPage() {
         const crashes = apps.reduce((n, a) => n + a.crashes, 0)
         return (
           <Card key={row.id}>
-            <CardTitle icon="🩺">
+            <CardTitle icon="pulse">
               {when(row.created_at)} · código {reportCode(row.id)}
             </CardTitle>
-            {showOwner && <p className={styles.owner}>🚗 {ownerOf(row)}</p>}
+            {showOwner && (
+              <p className={styles.owner}>
+                <Icon name="car" size={14} className={styles.ownerGlyph} />
+                {ownerOf(row)}
+              </p>
+            )}
             <div className={styles.badges}>
               {!row.complete && (
                 <Badge color="gray">

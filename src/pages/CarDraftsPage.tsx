@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
+import AreaHeader from '../components/AreaHeader'
+import { DATA_PATH } from '../lib/hubSummary'
 import { Marker, Popup, Polyline } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
-import { PageHeader, Card, CardTitle, Alert, StatGrid, Skeleton } from '../components/UI'
+import { Card, CardTitle, Alert, StatGrid, Skeleton } from '../components/UI'
 import MapModal from '../components/MapModal'
 import CarChargeDrafts from '../components/CarChargeDrafts'
 import FittedMapContainer from '../components/FittedMapContainer'
@@ -63,7 +65,8 @@ function DraftMap({
           return (
             <Marker key={i} position={[c.lat as number, c.lon as number]} icon={dotIcon('var(--accent)')}>
               <Popup>
-                🟠 {station?.name ?? 'Carga'}
+                <span className={styles.popupDot} aria-hidden="true" />
+                {station?.name ?? 'Carga'}
                 <div>{chargeNote(c)}</div>
               </Popup>
             </Marker>
@@ -122,13 +125,14 @@ export default function CarDraftsPage() {
 
   return (
     <div>
-      <PageHeader
-        title="🚗 Borradores del auto"
+      <AreaHeader
+        backTo={DATA_PATH}
+        backLabel="Datos"
+        icon="activity"
+
+        title="Borradores del auto"
         subtitle="Viajes y cargas que el auto envió. Solo los ves vos; nada se publica hasta que lo confirmes."
       />
-      <Link to="/mi-vigo" className={styles.back}>
-        ← Mi Vigo
-      </Link>
       {error && <Alert type="danger">{error}</Alert>}
       <CarChargeDrafts />
       {drafts === undefined && <Skeleton lines={4} />}
@@ -145,7 +149,7 @@ export default function CarDraftsPage() {
         const charges = draftCharges(row)
         return (
           <Card key={row.id}>
-            <CardTitle icon="🛣️">{summary.title}</CardTitle>
+            <CardTitle icon="route">{summary.title}</CardTitle>
             <StatGrid stats={summary.stats} />
             {charges.length > 0 && (
               <ul className={styles.charges}>

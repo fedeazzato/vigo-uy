@@ -91,6 +91,14 @@ older than a day are deleted by the next request. These functions read no vault 
 - The Bóveda shows «Tu auto espera tu confirmación» first when a screen waits, with «Escribir el código» and «No fui yo»; the
   «Recibir la frase desde el auto» steps mention the code. Behind `VITE_VAULT_INBOX`, like the rest of the inbox.
 - Before `0093` is applied the Bóveda works as before (the card stays hidden); the confirmation page says it is not enabled.
+- **Fits the Mi Vigo redesign** (`specs/my-vigo-ia.md` W3/W6/W7; `main` merged into the branch on 2026-12-02, after the hub and
+  the area pages): `VaultPage` keeps its single `AreaHeader` (title «Bóveda», glyph `lock`); `CarRequestsCard` is the first card
+  under it and takes the `screen` glyph (the car's screen), not an emoji. `VaultCarPage` is a page of its own under the Bóveda:
+  one `AreaHeader` (`backTo` the Bóveda, «‹ Bóveda», glyph `lock`, title «Confirmar desde el auto») and a card with the `screen`
+  glyph; no `PageHeader`, no emoji (`miVigoIcons.test.ts` scans `VaultCarPage.tsx` too). The passkey is named from
+  `lib/credentials` (`VAULT_KEY`: «llave de la Bóveda»), never «llave de acceso» (`credentials.test.ts`). The inbox key («Generar
+  una llave nueva» on `VaultPage`) keeps its own wording and is not a «Llave de la Bóveda». The page needs nothing from
+  `CarLinkProvider`: the request list already names the screen.
 
 ## Threat model
 
@@ -156,7 +164,7 @@ A car release published before the three steps above would check and send nothin
 
 Steps 2 and 4 need the owner's explicit OK. Do them in one sitting, in this order.
 
-1. On the branch: merge `main` if it moved, check that no other migration took the number `0093`, run the checks.
+1. On the branch: merge `main` if it moved, check that no other migration took the number `0093`, run the checks. (Done on 2026-12-02 against `main` after the Mi Vigo redesign: `0092` is the latest on `main`, `0093` is free; check again if `main` moves.)
 2. Apply, from a checkout of the branch linked to the project: `npx supabase migration list` (only `0093` pending), then
    `npx supabase db push`.
 3. `npm run gen:types`. It should change nothing in `src/lib/database.types.ts` beyond formatting; commit any difference to the

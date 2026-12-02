@@ -3,6 +3,7 @@ import { FakeAuthenticator, uninstallFakeAuthenticator } from '../../test/fakeAu
 import {
   PRF_UNSUPPORTED_MESSAGE,
   VaultAuthError,
+  type VaultAuthErrorCode,
   createVaultCredential,
   detectPrfSupport,
   evaluatePrf,
@@ -10,6 +11,7 @@ import {
   vaultRpId,
 } from './webauthn'
 import { bytesToBase64Url, randomBytes } from './encoding'
+import { VAULT_KEY } from '../credentials'
 
 const USER_ID = '6f1c2b4e-8d3a-4c5b-9e7f-0a1b2c3d4e5f'
 
@@ -147,6 +149,23 @@ describe('createVaultCredential', () => {
       'already_registered'
     )
     expect(vaultAuthErrorMessage('cancelled')).toMatch(/Se canceló/)
+  })
+
+  it('every message names the Bóveda key by its credential name and none says «llave de acceso» (#66)', () => {
+    const codes: VaultAuthErrorCode[] = [
+      'prf_unsupported',
+      'webauthn_unavailable',
+      'cancelled',
+      'already_registered',
+      'insecure_context',
+      'no_prf_result',
+      'no_user_verification',
+      'unknown_credential',
+      'failed',
+    ]
+    for (const code of codes) expect(vaultAuthErrorMessage(code)).not.toMatch(/llaves? de acceso|passkey/i)
+    for (const code of ['prf_unsupported', 'webauthn_unavailable', 'cancelled', 'already_registered', 'failed'] as const)
+      expect(vaultAuthErrorMessage(code)).toContain(VAULT_KEY.nameInSentence)
   })
 
   it('without WebAuthn → webauthn_unavailable', async () => {

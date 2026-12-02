@@ -51,8 +51,38 @@
 }
 
 .cardIcon {
+  display: inline-flex;
   font-size: 18px;
   flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+/* A step number in a ring (CardTitle `step`): the same box as a glyph. */
+.stepNumber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border: 2px solid var(--text-secondary);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-secondary);
+}
+
+/* A line glyph before a page title or a section label (Mi Vigo): the grey of the car's icons. */
+.titleGlyph,
+.dividerGlyph {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+.titleGlyph {
+  vertical-align: -4px;
+  margin-right: 8px;
 }
 
 /* Tips */
@@ -157,6 +187,85 @@
   background: var(--danger);
 }
 
+/* Source chips of a car fact (SourceChip, UI.tsx): the words say the source, the shape backs them up.
+   user = outline, car = filled with the car glyph, estimate = dashed outline (like `external`). Never the amber outline. */
+.sourceChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  padding: 1px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+.source_user {
+  background: transparent;
+  border-color: var(--border-strong);
+  color: var(--text-secondary);
+}
+.source_car {
+  background: var(--fill-secondary);
+  color: var(--text-primary);
+}
+.source_estimate {
+  background: transparent;
+  border-color: var(--border-strong);
+  border-style: dashed;
+  color: var(--text-secondary);
+}
+.sourceIcon {
+  flex-shrink: 0;
+}
+
+/* A list of facts: label above, value and its chip below, one note under it. */
+.factList {
+  margin: 0;
+}
+.factRow {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.factRow:first-child {
+  padding-top: 0;
+}
+.factRow:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.factLabel {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin: 0 0 2px;
+}
+.factBody {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.factValueLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.factValue {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--text-title);
+  overflow-wrap: anywhere;
+}
+.factNote {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
 /* Alert / banner: card colour with a 3 px status bar on the left, no tinted
    background (car banners). */
 .alert {
@@ -254,12 +363,26 @@
 }
 
 @media (max-width: 500px) {
-  .statGrid {
+  .statGrid:not(.statGridCompact) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .statGrid .stat:last-child:nth-child(odd) {
+  .statGrid:not(.statGridCompact) .stat:last-child:nth-child(odd) {
     grid-column: span 2;
   }
+}
+
+/* The compact grid: three cells in one row, smaller, so the hub stays short (W3a). */
+.statGridCompact {
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.statGridCompact .stat {
+  padding: 10px 8px;
+  gap: 2px;
+}
+.statGridCompact .statValue {
+  font-size: 16px;
+  overflow-wrap: anywhere;
 }
 
 /* ── Skeleton ── (a flat pulse: the car has no gradients) */
@@ -522,4 +645,60 @@
 .pageTabActive {
   color: var(--text-primary);
   border-bottom-color: var(--accent);
+}
+
+/* ── Hub rows (AreaRow): the car's Settings list, one area per row ── */
+.areaRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: 8px 16px;
+  text-align: left;
+  color: var(--text-primary);
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  font: inherit;
+  cursor: pointer;
+}
+.areaRow:hover {
+  background: var(--fill-secondary);
+}
+.areaRow:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.areaIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  color: var(--text-secondary);
+}
+.areaText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.areaTitle {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-title);
+}
+.areaState {
+  font-size: 13px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.areaChevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--text-secondary);
 }

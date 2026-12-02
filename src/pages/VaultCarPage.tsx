@@ -1,6 +1,9 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { PageHeader, Card, CardTitle, Alert } from '../components/UI'
+import AreaHeader from '../components/AreaHeader'
+import { Card, CardTitle, Alert } from '../components/UI'
+import { VAULT_PATH } from '../lib/hubSummary'
+import { VAULT_KEY } from '../lib/credentials'
 import { useAuth } from '../context/AuthContext'
 import { fetchCarConfirms, fetchInbox, fetchVault, rejectCarConfirm } from '../lib/vault/vaultApi'
 import { VAULT_INBOX_ENABLED } from '../lib/vault/inboxFlag'
@@ -167,7 +170,7 @@ export default function VaultCarPage() {
         <>
           <p className={styles.text}>
             {loaded.keys.length === 0
-              ? 'Primero activá la bóveda con una llave de acceso y tocá «Permitir que el auto envíe la frase». Después pedí un código nuevo en el auto.'
+              ? `Primero activá la bóveda con una ${VAULT_KEY.nameInSentence} y tocá «Permitir que el auto envíe la frase». Después pedí un código nuevo en el auto.`
               : 'Primero tocá «Permitir que el auto envíe la frase» en la bóveda. Después pedí un código nuevo en el auto.'}
           </p>
           {bovedaLink}
@@ -241,13 +244,16 @@ export default function VaultCarPage() {
 
   return (
     <div>
-      <PageHeader
-        title="🔐 Confirmar desde el auto"
+      <AreaHeader
+        backTo={VAULT_PATH}
+        backLabel="Bóveda"
+        icon="lock"
+        title="Confirmar desde el auto"
         subtitle="La primera vez que la pantalla del auto envía una clave, confirmás desde el teléfono que va a tu bóveda."
       />
       {support === 'unsupported' && <Alert type="warning">{PRF_UNSUPPORTED_MESSAGE}</Alert>}
       <Card>
-        <CardTitle icon="📱">Pedido del auto</CardTitle>
+        <CardTitle icon="screen">Pedido del auto</CardTitle>
         {error && <Alert type="danger">{error}</Alert>}
         {body()}
       </Card>

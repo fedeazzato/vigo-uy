@@ -9,6 +9,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 10px 12px;
+  min-height: 44px; /* the site's touch rule (index.css) */
   background: var(--fill-secondary);
   font-size: 14px;
   font-family: inherit;
@@ -61,6 +62,12 @@
   font-size: 13px;
   font-weight: 500;
   color: var(--text-secondary);
+}
+
+/* A line glyph before a field's label (Mi Vigo, #54). */
+.labelGlyph {
+  vertical-align: -3px;
+  margin-right: 6px;
 }
 
 .hint {

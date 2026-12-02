@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { PageHeader, Card, CardTitle, Alert } from '../components/UI'
+import { Card, CardTitle, Alert } from '../components/UI'
+import AreaHeader from '../components/AreaHeader'
 import RecoveryWordsForm from '../components/RecoveryWordsForm'
 import RecoveryWordsGrid from '../components/RecoveryWordsGrid'
 import { useAuth } from '../context/AuthContext'
@@ -36,6 +37,7 @@ import { SECRET_INPUT_PROPS } from '../lib/vault/secretInput'
 import { generatePassphrase, passphraseError } from '../lib/vault/passphrase'
 import type { VaultPlaintext } from '../lib/vault/envelope'
 import { formatTimestampDate } from '../lib/carLink'
+import { VAULT_KEY } from '../lib/credentials'
 import type { VaultCarConfirmRow, VaultInboxRow, VaultItemKind, VaultItemRow, VaultKeyRow } from '../types'
 import styles from './VaultPage.module.css'
 import formStyles from '../styles/formControls.module.css'
@@ -128,7 +130,7 @@ function savedKeyMessage(result: DashcamKeyResult): string {
   return result.hasOthers ? 'Clave guardada. Las anteriores se conservaron.' : 'Clave guardada cifrada en la bóveda.'
 }
 
-// ── Llaves de acceso ─────────────────────────────────────────────────────────
+// ── Llaves de la Bóveda ─────────────────────────────────────────────────────────
 
 function KeysCard({ shared }: { shared: Shared }) {
   const { keys, items } = shared
@@ -191,7 +193,7 @@ function KeysCard({ shared }: { shared: Shared }) {
 
   return (
     <Card>
-      <CardTitle icon="🔑">Llaves de acceso</CardTitle>
+      <CardTitle icon={VAULT_KEY.icon}>{VAULT_KEY.listTitle}</CardTitle>
       <Feedback error={fb.error} message={fb.message} />
 
       {orphan ? (
@@ -211,11 +213,11 @@ function KeysCard({ shared }: { shared: Shared }) {
         </>
       ) : keys.length === 0 ? (
         <p className={styles.text}>
-          La bóveda se abre con una <strong>llave de acceso</strong> (passkey) de tu teléfono: tu huella, tu
-          rostro o el bloqueo de pantalla. No hay contraseña que recordar.
+          La Bóveda se abre con una <strong>llave de la Bóveda</strong>: la huella, el rostro o el bloqueo de
+          pantalla de tu teléfono. No hay contraseña que recordar.
         </p>
       ) : (
-        <ul className={styles.keyList} aria-label="Llaves de la bóveda">
+        <ul className={styles.keyList} aria-label={VAULT_KEY.listTitle}>
           {keys.map((k) => (
             <li key={k.credential_id} className={styles.keyRow}>
               <span className={styles.keyInfo}>
@@ -235,6 +237,8 @@ function KeysCard({ shared }: { shared: Shared }) {
           ))}
         </ul>
       )}
+
+      {!orphan && <p className={styles.hint}>{VAULT_KEY.notTheSame}</p>}
 
       {keys.length === 1 && (
         <Alert type="info">
@@ -359,7 +363,7 @@ function DashcamCard({ shared }: { shared: Shared }) {
 
   return (
     <Card>
-      <CardTitle icon="📹">Claves de la dashcam</CardTitle>
+      <CardTitle icon="video">Claves de la dashcam</CardTitle>
       <p className={styles.text}>
         Cada clave abre las grabaciones hechas con ella, y guardar otra no borra las anteriores. Una clave son 24
         palabras: guardala, porque si el auto vuelve a fábrica hace falta para abrir las grabaciones anteriores. Por
@@ -492,7 +496,7 @@ function CarRequestsCard() {
   if (requests.length === 0 && !fb.error && !fb.message) return null
   return (
     <Card>
-      <CardTitle icon="📱">Tu auto espera tu confirmación</CardTitle>
+      <CardTitle icon="screen">Tu auto espera tu confirmación</CardTitle>
       <Feedback error={fb.error} message={fb.message} />
       {requests.map((r) => (
         <div key={r.id} className={styles.revealed}>
@@ -595,7 +599,7 @@ function InboxCard({ shared }: { shared: Shared }) {
 
   return (
     <Card>
-      <CardTitle icon="📥">Recibir la frase desde el auto</CardTitle>
+      <CardTitle icon="download">Recibir la frase desde el auto</CardTitle>
       <p className={styles.text}>
         Así el auto envía la frase de la dashcam directo a tu bóveda, sin escribir nada. Viaja cifrada: WikiVigo
         no puede leerla. Lo que llega se guarda junto a las claves que ya tenés: ninguna se reemplaza.
@@ -762,7 +766,7 @@ function PassphraseCard({ shared }: { shared: Shared }) {
 
   return (
     <Card>
-      <CardTitle icon="💾">Clave de respaldo de ajustes</CardTitle>
+      <CardTitle icon="save">Clave de respaldo de ajustes</CardTitle>
       <p className={styles.text}>
         La clave que pide <code>backup_car.ps1</code> en la notebook para cifrar la parte secreta del respaldo
         de ajustes del auto (y para abrirla con <code>-Diff</code> o <code>-Restore</code>). Anotala también
@@ -933,8 +937,10 @@ export default function VaultPage() {
 
   return (
     <div>
-      <PageHeader
-        title="🔐 Bóveda"
+      <AreaHeader
+        icon="lock"
+
+        title="Bóveda"
         subtitle="Secretos del auto cifrados de punta a punta: solo se abren con la huella, el rostro o el bloqueo de pantalla de tus dispositivos. WikiVigo guarda únicamente datos cifrados."
       />
 

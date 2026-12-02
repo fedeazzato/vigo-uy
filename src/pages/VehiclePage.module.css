@@ -1,0 +1,15 @@
+.text {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.button {
+  composes: secondary from '../styles/buttons.module.css';
+}
+
+.inlineLink {
+  color: var(--accent-text);
+  text-decoration: underline;
+}

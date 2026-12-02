@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { PageHeader, Card, CardTitle, Alert } from '../components/UI'
+import { Card, CardTitle, Alert } from '../components/UI'
+import AreaHeader from '../components/AreaHeader'
+import { SCREEN_PATH } from '../lib/hubSummary'
 import VaultChecklist from '../components/VaultChecklist'
 import { supabase } from '../lib/supabaseClient'
 import {
@@ -58,8 +60,12 @@ export default function LinkCarPage() {
 
   return (
     <div>
-      <PageHeader
-        title="🔗 Conectar la pantalla"
+      <AreaHeader
+        backTo={SCREEN_PATH}
+        backLabel="Pantalla y mejoras"
+        icon="link"
+
+        title="Conectar la pantalla"
         subtitle="Conectá la pantalla de tu Vigo con tu vehículo en WikiVigo, sin escribir tu email en el auto."
       />
 

@@ -24,7 +24,7 @@ export default function CarDiagnosticsCard({ collapsible, className }: { collaps
   if (count === 0) return null
   const card = (
     <Card>
-      <CardTitle icon="🩺">Diagnósticos del auto</CardTitle>
+      <CardTitle icon="pulse">Diagnósticos del auto</CardTitle>
       <p className={styles.text}>
         {count === 1 ? 'Hay un diagnóstico enviado' : `Hay ${count} diagnósticos enviados`} desde Mi Vigo en
         el auto, con los registros de las apps para analizar un problema.

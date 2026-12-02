@@ -49,6 +49,7 @@ vi.mock('../lib/vault/vaultApi', async () => ({
 }))
 
 import VaultPage from './VaultPage'
+import { LOGIN_PASSKEY, VAULT_KEY } from '../lib/credentials'
 
 // The site's confirm dialog (lib/confirmDialog) is answered through the window.confirm spy below.
 vi.mock('../lib/confirmDialog', () => ({ confirmDialog: (m: string) => Promise.resolve(window.confirm(m)) }))
@@ -106,6 +107,17 @@ afterEach(() => {
 })
 
 describe('VaultPage', () => {
+  it('names its credential «Llaves de la Bóveda» with its own icon, says it is not «Entrar sin código», and has the area back link (W4, #53)', async () => {
+    renderPage()
+    const title = await screen.findByRole('heading', { name: new RegExp(VAULT_KEY.listTitle) })
+    expect(title.querySelector(`[data-icon="${VAULT_KEY.icon}"]`)).toBeTruthy()
+    expect(title.querySelector(`[data-icon="${LOGIN_PASSKEY.icon}"]`)).toBeNull()
+    expect(screen.getByText(VAULT_KEY.notTheSame)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
+    // the page never calls its key by the login's name
+    expect(document.body.textContent).not.toMatch(/llaves? de acceso/i)
+  })
+
   it('on a browser without PRF shows the Spanish message and offers no enrolment (no password fallback)', async () => {
     uninstallFakeAuthenticator()
     fake = new FakeAuthenticator('none')
@@ -376,5 +388,15 @@ describe('VaultPage dashcam keys: every key is kept (specs/vault-keys.md)', () =
     // the typed words stay in the form
     expect(screen.getByLabelText('Las 24 palabras')).toBeTruthy()
     expect(db.items).toHaveLength(6)
+  })
+})
+
+describe('VaultPage header (specs/my-vigo-ia.md W7)', () => {
+  it('has the shared header: «‹ Mi Vigo» to the hub and one h1 «Bóveda»', async () => {
+    renderPage()
+    expect(screen.getByRole('link', { name: 'Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
+    expect(screen.getByRole('heading', { level: 1, name: 'Bóveda' })).toBeTruthy()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    await screen.findByLabelText('Nombre de este dispositivo')
   })
 })

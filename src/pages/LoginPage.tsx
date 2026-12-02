@@ -4,6 +4,7 @@ import { PageHeader, Card, Alert } from '../components/UI'
 import { TurnstileWidget, TURNSTILE_ENABLED } from '../components/TurnstileWidget'
 import { useAuth } from '../context/AuthContext'
 import { toFriendlyError } from '../lib/errors'
+import { LOGIN_PASSKEY } from '../lib/credentials'
 import styles from './LoginPage.module.css'
 import formStyles from '../styles/formControls.module.css'
 import GlossaryLink from '../components/GlossaryLink'
@@ -33,7 +34,7 @@ export default function LoginPage() {
   const [turnstileKey, setTurnstileKey] = useState(0)
 
   useEffect(() => {
-    if (status === 'signedIn') void navigate(from ?? '/mi-vigo/registros', { replace: true })
+    if (status === 'signedIn') void navigate(from ?? '/mi-vigo', { replace: true })
   }, [status, navigate, from])
 
   useEffect(() => {
@@ -91,7 +92,7 @@ export default function LoginPage() {
     setPasskeyPending(false)
     // On success, the auth state listener flips `status` to 'signedIn' and
     // the redirect effect above takes over — nothing else to do here.
-    if (error) setError('No se pudo iniciar sesión con la llave de acceso. Probá con el código por email.')
+    if (error) setError('No se pudo entrar sin código. Probá con el código por email.')
   }
 
   async function handleResend() {
@@ -130,11 +131,11 @@ export default function LoginPage() {
               onClick={handlePasskeySignIn}
               disabled={passkeyPending}
             >
-              {passkeyPending ? 'Verificando…' : '🔑 Iniciar sesión con llave de acceso'}
+              {passkeyPending ? 'Verificando…' : `${LOGIN_PASSKEY.emoji} ${LOGIN_PASSKEY.name}`}
             </button>
             <p className={styles.loginHint}>
-              La <GlossaryLink term="llave-de-acceso">llave de acceso</GlossaryLink> es tu huella, tu cara o el PIN
-              del teléfono.
+              <GlossaryLink term="entrar-sin-codigo">{LOGIN_PASSKEY.name}</GlossaryLink> usa tu huella, tu cara o el
+              PIN del teléfono, si ya lo activaste en Mi Vigo › Cuenta.
             </p>
             <p className={styles.divider}>o con tu email</p>
           </>

@@ -5,7 +5,8 @@ import { toFriendlyError } from '../lib/errors'
 import { useAuth } from '../context/AuthContext'
 import { fetchAuthorNames } from '../lib/communityData'
 import type { Vehicle } from '../types'
-import { canControl, fetchMyCarRole, ROLE_LABELS, setMemberCarRole, type CarRole, type MemberCarRole } from '../lib/carRole'
+import { canControl, ROLE_LABELS, setMemberCarRole, type MemberCarRole } from '../lib/carRole'
+import { useCarLink } from '../context/CarLinkContext'
 import { createFamilyInvite, formatInviteCode, INVITE_TTL_HOURS, inviteShareText, type FamilyInvite } from '../lib/familyInvite'
 import styles from './accountCards.module.css'
 import formStyles from '../styles/formControls.module.css'
@@ -29,7 +30,7 @@ async function fetchMemberRows(): Promise<MemberRow[]> {
   return (plain.data ?? [])
 }
 
-// Shared-vehicle management: members, optional private plate, and the two
+// Shared-vehicle management: members and the two
 // code flows — sharing YOUR code (others join you) vs entering SOMEONE
 // ELSE'S code (you join them).
 export default function VehicleCard() {
@@ -37,7 +38,6 @@ export default function VehicleCard() {
 
   const [vehicle, setVehicle] = useState<Vehicle | null>(null)
   const [members, setMembers] = useState<Member[]>([])
-  const [plate, setPlate] = useState('')
   const [joinCode, setJoinCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -45,11 +45,7 @@ export default function VehicleCard() {
   const [copied, setCopied] = useState(false)
   // One-time invite (0082): never shown by default; each tap on "Sumar a tu familia" makes a new one.
   const [invite, setInvite] = useState<FamilyInvite | null>(null)
-  const [myRole, setMyRole] = useState<CarRole | null>(null)
-
-  useEffect(() => {
-    void fetchMyCarRole().then(setMyRole)
-  }, [])
+  const { role: myRole } = useCarLink()
 
   const loadVehicle = useCallback(async () => {
     if (!supabase || !user) return
@@ -60,7 +56,6 @@ export default function VehicleCard() {
     ])
     const v = (vehicleRes.data as Vehicle | null) ?? null
     setVehicle(v)
-    setPlate(v?.plate ?? '')
     const ids = membersRes.map((m) => m.user_id)
     const names = await fetchAuthorNames(ids)
     setMembers(
@@ -90,18 +85,6 @@ export default function VehicleCard() {
     }
     setMessage(successMsg)
     void loadVehicle()
-  }
-
-  function savePlate() {
-    if (!vehicle) return
-    void run(
-      () =>
-        supabase!
-          .from('vehicles')
-          .update({ plate: plate.trim() || null })
-          .eq('id', vehicle.id),
-      'Matrícula guardada.'
-    )
   }
 
   async function newInvite() {
@@ -173,9 +156,9 @@ export default function VehicleCard() {
 
   const isCreator = Boolean(user && vehicle && vehicle.created_by === user.id)
 
-  return (
+  const card = (
     <Card>
-      <CardTitle icon="🚗">Mi vehículo</CardTitle>
+      <CardTitle icon="car">Mi vehículo</CardTitle>
       {error && <Alert type="danger">{error}</Alert>}
       {message && <Alert type="info">{message}</Alert>}
       {!vehicle ? (
@@ -220,33 +203,6 @@ export default function VehicleCard() {
                 </li>
               ))}
             </ul>
-          </div>
-
-          <div className={formStyles.field}>
-            <label className={formStyles.label} htmlFor="vehicle-plate">
-              🚘 Matrícula
-            </label>
-            <div className={styles.inlineRow}>
-              <input
-                id="vehicle-plate"
-                type="text"
-                className={formStyles.input}
-                value={plate}
-                onChange={(e) => setPlate(e.target.value)}
-                placeholder="ABC 1234"
-              />
-              <button
-                type="button"
-                className={styles.secondaryBtn}
-                onClick={savePlate}
-                disabled={busy || plate.trim() === (vehicle.plate ?? '')}
-              >
-                Guardar
-              </button>
-            </div>
-            <span className={formStyles.hint}>
-              Solo la ven los integrantes de tu vehículo. Nunca se muestra en la comunidad.
-            </span>
           </div>
 
           <div className={styles.block}>
@@ -314,16 +270,30 @@ export default function VehicleCard() {
               </button>
             </div>
           </form>
-
-          {user && vehicle.created_by !== user.id && (
-            <div className={styles.block}>
-              <button type="button" className={styles.dangerBtn} onClick={resetVehicle} disabled={busy}>
-                Volver a mi propio vehículo
-              </button>
-            </div>
-          )}
         </div>
       )}
     </Card>
+  )
+
+  // «Dejar este vehículo»: a labelled sub-section of its own at the foot of «Familia» (specs/my-vigo-ia.md W3c). The action, its
+  // confirm dialog and the RPC are the old «Volver a mi propio vehículo» button, unchanged. The creator has nothing to leave.
+  const canLeave = Boolean(user && vehicle && vehicle.created_by !== user.id)
+
+  return (
+    <>
+      {card}
+      {canLeave && (
+        <Card>
+          <CardTitle icon="exit">Dejar este vehículo</CardTitle>
+          <p className={styles.blockText}>
+            Si lo dejás, tus próximos viajes pasan a un vehículo propio y dejás de ver el estado del auto compartido.
+            Podés volver a sumarte si quien lo creó te pasa otro código.
+          </p>
+          <button type="button" className={styles.dangerBtn} onClick={resetVehicle} disabled={busy}>
+            Volver a mi propio vehículo
+          </button>
+        </Card>
+      )}
+    </>
   )
 }
