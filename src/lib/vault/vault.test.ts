@@ -51,6 +51,7 @@ import {
 } from './vault'
 import { fetchDashcamKeys } from './vaultApi'
 import { PRF_UNSUPPORTED_MESSAGE } from './webauthn'
+import { VAULT_KEY } from '../credentials'
 import { base64ToBytes } from './encoding'
 import { dashcamKeyRef } from './recoveryCode'
 import { RECOVERY_VECTORS } from './testVectors'
@@ -201,7 +202,9 @@ describe('vault flows end to end (fake authenticator, real WebCrypto)', () => {
   })
 
   it('saving or revealing without a passkey is refused up front', async () => {
-    expect((await saveDashcamKey(ana, [], WORDS, 'qr')).error).toMatch(/Primero activá/)
+    expect((await saveDashcamKey(ana, [], WORDS, 'qr')).error).toBe(
+      `Primero activá la bóveda con una ${VAULT_KEY.nameInSentence}.`
+    )
     expect((await saveSecret(ana, [], 'settings_backup_passphrase', PASSPHRASE, 'typed')).error).toMatch(
       /Primero activá/
     )
