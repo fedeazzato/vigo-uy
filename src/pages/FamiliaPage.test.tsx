@@ -6,10 +6,17 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router'
 import FamiliaPage from './FamiliaPage'
 
-const h = vi.hoisted(() => ({
+interface Holder {
+  createdBy: string
+  role: 'owner' | 'control' | 'view'
+  rows: { user_id: string; car_role: string }[]
+  rpc: ReturnType<typeof vi.fn<(...args: unknown[]) => Promise<{ data: unknown; error: unknown }>>>
+  confirm: ReturnType<typeof vi.fn<(message: string) => Promise<boolean>>>
+}
+const h = vi.hoisted((): Holder => ({
   createdBy: 'u1',
-  role: 'owner' as 'owner' | 'control' | 'view',
-  rows: [] as { user_id: string; car_role: string }[],
+  role: 'owner',
+  rows: [],
   rpc: vi.fn(),
   confirm: vi.fn(),
 }))
