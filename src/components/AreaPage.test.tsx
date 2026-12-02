@@ -27,7 +27,7 @@ describe('AreaPage', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'Una tarjeta' })).toBeTruthy()
   })
 
-  it('has the area buttons for every area, the current one marked, pages of their own going to their page', () => {
+  it('has the area buttons for every area, the current one marked, each going to its page', () => {
     view()
     const nav = screen.getByRole('navigation', { name: 'Áreas de Mi Vigo' })
     const links = Array.from(nav.querySelectorAll('a'))
@@ -43,12 +43,12 @@ describe('AreaPage', () => {
     const link = (name: string) => links.find((a) => a.textContent === name)!
     expect(link('Controles').getAttribute('href')).toBe('/mi-vigo/controles')
     expect(link('Bóveda').getAttribute('href')).toBe('/mi-vigo/boveda')
+    expect(link('Pantalla y mejoras').getAttribute('href')).toBe('/mi-vigo/pantalla')
+    expect(link('Cuenta').getAttribute('href')).toBe('/mi-vigo/cuenta')
     expect(link('Datos').getAttribute('aria-current')).toBe('page')
     expect(link('Controles').getAttribute('aria-current')).toBeNull()
     expect(link('Familia').getAttribute('href')).toBe('/mi-vigo/familia')
     expect(link('Familia').getAttribute('aria-current')).toBeNull()
-    // the areas without a page yet go to the hub, which opens them
-    expect(link('Cuenta').getAttribute('href')).toBe('/mi-vigo')
   })
 
   // jsdom has no layout: this reads the style sheet. The back link is composed from the touch helper, whose own display rule beats a

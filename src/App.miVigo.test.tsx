@@ -61,6 +61,17 @@ describe('Mi Vigo routes', () => {
     expect(screen.getByRole('link', { name: 'Mi auto' }).getAttribute('aria-current')).toBe('page')
   })
 
+  it('/mi-vigo/pantalla is an area page of its own, and needs a session like the others', async () => {
+    const { unmount } = render(at('/mi-vigo/pantalla'))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Pantalla y mejoras' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: '‹ Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
+    expect(screen.getByRole('link', { name: 'Mi auto' }).getAttribute('aria-current')).toBe('page')
+    unmount()
+    auth.current = { user: null, profile: null, status: 'signedOut' }
+    render(at('/mi-vigo/pantalla'))
+    expect(await screen.findByText(/login desde "\/mi-vigo\/pantalla"/)).toBeTruthy()
+  })
+
   it('/mi-vigo/controles and /mi-vigo/datos are area pages; «Mi auto» stays the current tab', async () => {
     const { unmount } = render(at('/mi-vigo/controles'))
     expect(await screen.findByRole('heading', { level: 2, name: 'Controles' })).toBeTruthy()
@@ -83,6 +94,17 @@ describe('Mi Vigo routes', () => {
     render(at('/mi-vigo'))
     const row = (await screen.findAllByRole('link', { name: /^Familia/ })).find((el) => el.className.includes('areaRow'))!
     expect(row.getAttribute('href')).toBe('/mi-vigo/familia')
+  })
+
+  it('/mi-vigo/cuenta is the account area; «Mi auto» stays the current tab, and it needs a session', async () => {
+    const { unmount } = render(at('/mi-vigo/cuenta'))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Cuenta' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Mi auto' }).getAttribute('aria-current')).toBe('page')
+    unmount()
+    auth.current = { user: null, profile: null, status: 'signedOut' }
+    render(at('/mi-vigo/cuenta'))
+    expect(await screen.findByText(/login desde "\/mi-vigo\/cuenta"/)).toBeTruthy()
   })
 
   it('the areas need a session: signed out they go to the login and come back (RequireAuth, unchanged)', async () => {

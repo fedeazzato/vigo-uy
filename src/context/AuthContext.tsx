@@ -5,6 +5,14 @@ import type { Profile } from '../types'
 
 type AuthStatus = 'loading' | 'signedOut' | 'signedIn' | 'disabled'
 
+/** A login passkey of the signed-in account, as Supabase Auth lists it (auth-js `PasskeyListItem`). Never the vault's. */
+export interface LoginPasskey {
+  id: string
+  friendly_name?: string
+  created_at: string
+  last_used_at?: string
+}
+
 interface AuthContextValue {
   user: User | null
   profile: Profile | null
@@ -21,6 +29,10 @@ interface AuthContextValue {
   passkeysSupported: boolean
   registerPasskey: () => Promise<{ error: Error | null }>
   signInWithPasskey: () => Promise<{ error: Error | null }>
+  // The account's own login passkeys (`auth.passkey.list/delete`, the same beta feature; the server answers only for the
+  // session's own user). They are NOT the vault's passkeys, which live in `src/lib/vault/`.
+  listPasskeys: () => Promise<{ data: LoginPasskey[] | null; error: Error | null }>
+  deletePasskey: (id: string) => Promise<{ error: Error | null }>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -105,6 +117,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  async function listPasskeys() {
+    if (!supabase) return { data: null, error: new Error('Supabase no configurado') }
+    try {
+      const { data, error } = await supabase.auth.passkey.list()
+      return { data: error ? null : (data ?? []), error }
+    } catch (e) {
+      return { data: null, error: e instanceof Error ? e : new Error('No se pudieron leer las llaves de acceso') }
+    }
+  }
+
+  async function deletePasskey(id: string) {
+    if (!supabase) return { error: new Error('Supabase no configurado') }
+    try {
+      const { error } = await supabase.auth.passkey.delete({ passkeyId: id })
+      return { error }
+    } catch (e) {
+      return { error: e instanceof Error ? e : new Error('No se pudo quitar la llave de acceso') }
+    }
+  }
+
   return (
     <AuthContext.Provider
       value={{
@@ -118,6 +150,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         passkeysSupported,
         registerPasskey,
         signInWithPasskey,
+        listPasskeys,
+        deletePasskey,
       }}
     >
       {children}
