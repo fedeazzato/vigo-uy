@@ -4,6 +4,7 @@ import { useAuth, type LoginPasskey } from '../context/AuthContext'
 import { confirmDialog } from '../lib/confirmDialog'
 import { formatDate } from '../lib/format'
 import { passkeyLabel } from '../lib/loginPasskeys'
+import { LOGIN_PASSKEY } from '../lib/credentials'
 import styles from './accountCards.module.css'
 
 // «Aparatos que entran sin código» (Mi Vigo › Cuenta, issue #52, specs/my-vigo-ia.md F-14): the account's LOGIN passkeys, listed and
@@ -37,7 +38,7 @@ export default function LoginPasskeysCard() {
     const label = passkeyLabel(passkey, index)
     if (
       !(await confirmDialog(
-        `¿Quitar «${label}»? Ese dispositivo deja de entrar sin código; seguís entrando con el código por email. La bóveda no cambia.`
+        `¿Quitar «${label}»? Ese dispositivo deja de entrar sin código; seguís entrando con el código por email. La Bóveda y sus llaves no cambian.`
       ))
     )
       return
@@ -48,7 +49,7 @@ export default function LoginPasskeysCard() {
     setBusyId(null)
     if (failure) {
       console.error('[passkey] deletePasskey failed', failure)
-      setError('No pudimos quitar la llave de acceso. Probá de nuevo en un rato.')
+      setError('No pudimos quitar ese dispositivo. Probá de nuevo en un rato.')
       return
     }
     setPasskeys((current) => current.filter((p) => p.id !== passkey.id))
@@ -57,7 +58,7 @@ export default function LoginPasskeysCard() {
 
   return (
     <Card>
-      <CardTitle icon="🔑">Aparatos que entran sin código</CardTitle>
+      <CardTitle icon={LOGIN_PASSKEY.icon}>{LOGIN_PASSKEY.devicesTitle}</CardTitle>
       {passkeys.length > 0 && (
         <ul className={styles.memberList}>
           {passkeys.map((p, i) => (

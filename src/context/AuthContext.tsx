@@ -103,7 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.auth.registerPasskey()
       return { error }
     } catch (e) {
-      return { error: e instanceof Error ? e : new Error('No se pudo registrar la llave de acceso') }
+      return { error: e instanceof Error ? e : new Error('No se pudo activar «Entrar sin código»') }
     }
   }
 
@@ -113,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.auth.signInWithPasskey()
       return { error }
     } catch (e) {
-      return { error: e instanceof Error ? e : new Error('No se pudo iniciar sesión con la llave de acceso') }
+      return { error: e instanceof Error ? e : new Error('No se pudo entrar sin código') }
     }
   }
 
@@ -123,7 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data, error } = await supabase.auth.passkey.list()
       return { data: error ? null : (data ?? []), error }
     } catch (e) {
-      return { data: null, error: e instanceof Error ? e : new Error('No se pudieron leer las llaves de acceso') }
+      return { data: null, error: e instanceof Error ? e : new Error('No se pudieron leer los aparatos que entran sin código') }
     }
   }
 
@@ -133,7 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.auth.passkey.delete({ passkeyId: id })
       return { error }
     } catch (e) {
-      return { error: e instanceof Error ? e : new Error('No se pudo quitar la llave de acceso') }
+      return { error: e instanceof Error ? e : new Error('No se pudo quitar el aparato') }
     }
   }
 

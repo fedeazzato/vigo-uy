@@ -156,7 +156,7 @@ export default function VehicleCard() {
 
   const isCreator = Boolean(user && vehicle && vehicle.created_by === user.id)
 
-  return (
+  const card = (
     <Card>
       <CardTitle icon="🚗">Mi vehículo</CardTitle>
       {error && <Alert type="danger">{error}</Alert>}
@@ -270,16 +270,30 @@ export default function VehicleCard() {
               </button>
             </div>
           </form>
-
-          {user && vehicle.created_by !== user.id && (
-            <div className={styles.block}>
-              <button type="button" className={styles.dangerBtn} onClick={resetVehicle} disabled={busy}>
-                Volver a mi propio vehículo
-              </button>
-            </div>
-          )}
         </div>
       )}
     </Card>
+  )
+
+  // «Dejar este vehículo»: a labelled sub-section of its own at the foot of «Familia» (specs/my-vigo-ia.md W3c). The action, its
+  // confirm dialog and the RPC are the old «Volver a mi propio vehículo» button, unchanged. The creator has nothing to leave.
+  const canLeave = Boolean(user && vehicle && vehicle.created_by !== user.id)
+
+  return (
+    <>
+      {card}
+      {canLeave && (
+        <Card>
+          <CardTitle icon="🚪">Dejar este vehículo</CardTitle>
+          <p className={styles.blockText}>
+            Si lo dejás, tus próximos viajes pasan a un vehículo propio y dejás de ver el estado del auto compartido.
+            Podés volver a sumarte si quien lo creó te pasa otro código.
+          </p>
+          <button type="button" className={styles.dangerBtn} onClick={resetVehicle} disabled={busy}>
+            Volver a mi propio vehículo
+          </button>
+        </Card>
+      )}
+    </>
   )
 }

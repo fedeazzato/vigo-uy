@@ -15,7 +15,7 @@ export function useInstallerFeaturesAccess(): InstallerFeaturesAccess {
   const [beta, setBeta] = useState<{ userId: string; beta: boolean } | null>(null)
   // Inside Mi Vigo the beta state is the one the page already reads (CarLinkContext); elsewhere this hook reads it itself.
   const shared = useOptionalCarLinkStore() !== null
-  const link = useCarLink({ enabled: shared && userId !== null && !isModerator })
+  const link = useCarLink({ enabled: shared && userId !== null && !isModerator, beta: true })
 
   useEffect(() => {
     if (shared || !userId || isModerator) return

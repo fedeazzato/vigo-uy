@@ -8,6 +8,7 @@ import { detectPrfSupport, PRF_UNSUPPORTED_MESSAGE, type PrfSupport } from '../l
 import { enrolPasskey, guessDeviceLabel, saveDashcamKey, saveSecret, type VaultUser } from '../lib/vault/vault'
 import { generatePassphrase } from '../lib/vault/passphrase'
 import { VAULT_INBOX_ENABLED } from '../lib/vault/inboxFlag'
+import { VAULT_KEY } from '../lib/credentials'
 import type { VaultItemKind } from '../types'
 import styles from './VaultChecklist.module.css'
 import vaultStyles from '../pages/VaultPage.module.css'
@@ -159,12 +160,12 @@ export default function VaultChecklist() {
       <ol className={styles.steps}>
         <li className={styles.step} data-done={done.key || undefined}>
           <div className={styles.head}>
-            <span className={styles.name}>1. Llave de acceso</span>
+            <span className={styles.name}>1. {VAULT_KEY.name}</span>
             <span className={styles.state}>{state('key')}</span>
           </div>
           {!done.key && !isSkipped('key') && !unsupported && (
             <>
-              <p className={styles.hint}>Activa la bóveda con la huella, el rostro o el bloqueo de pantalla de este teléfono.</p>
+              <p className={styles.hint}>Activa la bóveda con la huella, el rostro o el bloqueo de pantalla de este teléfono. {VAULT_KEY.notTheSame}</p>
               <div className={vaultStyles.actions}>
                 <button type="button" className={vaultStyles.primaryBtn} onClick={() => void enrol()} disabled={busy}>
                   Activar con huella o rostro
@@ -220,7 +221,7 @@ export default function VaultChecklist() {
                   Más tarde
                 </button>
               </div>
-              {!done.key && <p className={styles.hint}>Primero activá la llave de acceso (paso 1).</p>}
+              {!done.key && <p className={styles.hint}>Primero activá la llave de la Bóveda (paso 1).</p>}
             </>
           )}
         </li>
@@ -268,7 +269,7 @@ export default function VaultChecklist() {
                   </button>
                 </div>
               )}
-              {!done.key && <p className={styles.hint}>Primero activá la llave de acceso (paso 1).</p>}
+              {!done.key && <p className={styles.hint}>Primero activá la llave de la Bóveda (paso 1).</p>}
             </>
           )}
         </li>

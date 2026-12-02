@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import HubTodo from './HubTodo'
@@ -6,7 +6,7 @@ import type { HubTodoItem } from '../lib/hubSummary'
 
 const items: HubTodoItem[] = [
   { id: 'a', text: 'Primero', to: '/mi-vigo/borradores' },
-  { id: 'b', text: 'Segundo', open: 'family' },
+  { id: 'b', text: 'Segundo', to: '/mi-vigo/cuenta' },
   { id: 'c', text: 'Tercero', to: '/mi-vigo/boveda' },
   { id: 'd', text: 'Cuarto', to: '/mi-vigo/datos' },
 ]
@@ -14,7 +14,7 @@ const items: HubTodoItem[] = [
 const view = (props: Partial<React.ComponentProps<typeof HubTodo>> = {}) =>
   render(
     <MemoryRouter>
-      <HubTodo items={items} loaded onOpen={() => {}} {...props} />
+      <HubTodo items={items} loaded {...props} />
     </MemoryRouter>
   )
 
@@ -30,12 +30,11 @@ describe('HubTodo', () => {
     expect(screen.queryByText('Cuarto')).toBeNull()
   })
 
-  it('an item with a route is a link; an item with an area to open is a button that asks the hub to open it', () => {
-    const onOpen = vi.fn()
-    view({ onOpen })
+  it('every item is a link to where it is done', () => {
+    view()
     expect(screen.getByRole('link', { name: /Primero/ }).getAttribute('href')).toBe('/mi-vigo/borradores')
-    fireEvent.click(screen.getByRole('button', { name: /Segundo/ }))
-    expect(onOpen).toHaveBeenCalledWith('family')
+    expect(screen.getByRole('link', { name: /Segundo/ }).getAttribute('href')).toBe('/mi-vigo/cuenta')
+    expect(screen.queryByRole('button', { name: /Segundo/ })).toBeNull()
   })
 
   it('says there is nothing pending when every source answered and there is nothing', () => {

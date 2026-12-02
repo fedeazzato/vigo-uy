@@ -35,6 +35,7 @@ import { SECRET_INPUT_PROPS } from '../lib/vault/secretInput'
 import { generatePassphrase, passphraseError } from '../lib/vault/passphrase'
 import type { VaultPlaintext } from '../lib/vault/envelope'
 import { formatTimestampDate } from '../lib/carLink'
+import { VAULT_KEY } from '../lib/credentials'
 import type { VaultInboxRow, VaultItemKind, VaultItemRow, VaultKeyRow } from '../types'
 import styles from './VaultPage.module.css'
 import formStyles from '../styles/formControls.module.css'
@@ -127,7 +128,7 @@ function savedKeyMessage(result: DashcamKeyResult): string {
   return result.hasOthers ? 'Clave guardada. Las anteriores se conservaron.' : 'Clave guardada cifrada en la bóveda.'
 }
 
-// ── Llaves de acceso ─────────────────────────────────────────────────────────
+// ── Llaves de la Bóveda ─────────────────────────────────────────────────────────
 
 function KeysCard({ shared }: { shared: Shared }) {
   const { keys, items } = shared
@@ -190,7 +191,7 @@ function KeysCard({ shared }: { shared: Shared }) {
 
   return (
     <Card>
-      <CardTitle icon="🔑">Llaves de acceso</CardTitle>
+      <CardTitle icon={VAULT_KEY.icon}>{VAULT_KEY.listTitle}</CardTitle>
       <Feedback error={fb.error} message={fb.message} />
 
       {orphan ? (
@@ -210,11 +211,11 @@ function KeysCard({ shared }: { shared: Shared }) {
         </>
       ) : keys.length === 0 ? (
         <p className={styles.text}>
-          La bóveda se abre con una <strong>llave de acceso</strong> (passkey) de tu teléfono: tu huella, tu
-          rostro o el bloqueo de pantalla. No hay contraseña que recordar.
+          La Bóveda se abre con una <strong>llave de la Bóveda</strong>: la huella, el rostro o el bloqueo de
+          pantalla de tu teléfono. No hay contraseña que recordar.
         </p>
       ) : (
-        <ul className={styles.keyList} aria-label="Llaves de la bóveda">
+        <ul className={styles.keyList} aria-label={VAULT_KEY.listTitle}>
           {keys.map((k) => (
             <li key={k.credential_id} className={styles.keyRow}>
               <span className={styles.keyInfo}>
@@ -234,6 +235,8 @@ function KeysCard({ shared }: { shared: Shared }) {
           ))}
         </ul>
       )}
+
+      {!orphan && <p className={styles.hint}>{VAULT_KEY.notTheSame}</p>}
 
       {keys.length === 1 && (
         <Alert type="info">

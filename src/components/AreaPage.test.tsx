@@ -26,7 +26,7 @@ describe('AreaPage', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'Una tarjeta' })).toBeTruthy()
   })
 
-  it('has the area buttons for every area, the current one marked, pages of their own going to their page', () => {
+  it('has the area buttons for every area, the current one marked, each going to its page', () => {
     view()
     const nav = screen.getByRole('navigation', { name: 'Áreas de Mi Vigo' })
     const links = Array.from(nav.querySelectorAll('a'))
@@ -46,8 +46,7 @@ describe('AreaPage', () => {
     expect(link('Cuenta').getAttribute('href')).toBe('/mi-vigo/cuenta')
     expect(link('Datos').getAttribute('aria-current')).toBe('page')
     expect(link('Controles').getAttribute('aria-current')).toBeNull()
-    // the areas without a page yet go to the hub, which opens them
-    expect(link('Familia').getAttribute('href')).toBe('/mi-vigo')
+    expect(link('Familia').getAttribute('href')).toBe('/mi-vigo/familia')
     expect(link('Familia').getAttribute('aria-current')).toBeNull()
   })
 

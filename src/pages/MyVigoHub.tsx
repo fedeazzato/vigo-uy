@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link } from 'react-router'
 import { Card, Alert } from '../components/UI'
 import VehicleIdentityCard from '../components/VehicleIdentityCard'
 import CarNowSummary from '../components/CarNowSummary'
@@ -19,33 +19,16 @@ import {
   familyState,
   screenState,
   vaultState,
-  type HubGroupId,
 } from '../lib/hubSummary'
 import styles from './MyVigoHub.module.css'
 
 // «Mi auto», the hub of Mi Vigo (specs/my-vigo-ia.md 3.2, W3a, decision 2026-12-02): which Vigo this is, how the car is now, what is
 // waiting («Para hacer») and one row per area with its state in one line. It is read-only (no remote buttons) and cheap: the car's
-// data comes from the shared car link, the rest are a few counts (useHubSummary). A row opens an area page (Controles, Datos, Pantalla y
-// mejoras, Bóveda, Cuenta) or, until W3c gives its page to Familia, opens that group in place.
+// data comes from the shared car link, the rest are a few counts (useHubSummary). Each row opens its area's page (Controles, Datos, Pantalla y
+// mejoras, Familia, Bóveda, Cuenta).
 export default function MyVigoHub() {
   const { status, profile } = useAuth()
   const signedIn = status === 'signedIn'
-  const location = useLocation()
-
-  // Which groups are open under their rows. The desktop area buttons open one by navigating here with it in the state.
-  const requested = (location.state as { open?: HubGroupId } | null)?.open
-  const [open, setOpen] = useState<ReadonlySet<HubGroupId>>(() => new Set(requested ? [requested] : []))
-  const [lastRequested, setLastRequested] = useState(requested)
-  if (requested !== lastRequested) {
-    setLastRequested(requested)
-    if (requested) setOpen(new Set([...open, requested]))
-  }
-  const toggle = (group: HubGroupId) => {
-    const next = new Set(open)
-    if (next.has(group)) next.delete(group)
-    else next.add(group)
-    setOpen(next)
-  }
 
   // The default name is a «Para hacer» item that opens Cuenta, where the name is chosen; it stays until the name changes.
   const showNamePrompt = profile != null && isPlaceholderName(profile.display_name)
@@ -90,18 +73,16 @@ export default function MyVigoHub() {
       {signedIn && (
         <>
           {hasCar === false ? <CarDevicesCard /> : <CarNowSummary />}
-          <HubTodo items={todo} loaded={summary.loaded} onOpen={(group) => setOpen(new Set([...open, group]))} />
+          <HubTodo items={todo} loaded={summary.loaded} />
           <HubAreas
             states={{
               controls: controlsState({ hasCar: link.hasCar, role: link.role, remoteOn: link.remoteOn }),
               data: 'Kilómetros, batería y consumo',
               screen: screenState(link.hasCar, facts ? softwareSummary(facts) : null),
-              family: familyState(link.role),
+              family: familyState(link.role, summary.members),
               vault: vaultState(summary.vaultKeys),
               account: accountState(profile?.display_name, profile?.city),
             }}
-            open={open}
-            onToggle={toggle}
           />
         </>
       )}

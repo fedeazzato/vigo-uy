@@ -74,7 +74,7 @@ afterEach(() => {
 describe('VaultChecklist', () => {
   it('walks the three steps in order with the real state, and finishes', async () => {
     renderIt()
-    expect(await screen.findByText('1. Llave de acceso')).toBeTruthy()
+    expect(await screen.findByText('1. Llave de la Bóveda')).toBeTruthy()
     expect(screen.getAllByText('Por hacer')).toHaveLength(3)
     // steps 2 and 3 need the passkey first
     expect(screen.getByRole('button', { name: 'Generar una clave fuerte' }).hasAttribute('disabled')).toBe(true)
@@ -119,7 +119,7 @@ describe('VaultChecklist', () => {
 
   it('every step can be skipped and then points to the Bóveda', async () => {
     renderIt()
-    await screen.findByText('1. Llave de acceso')
+    await screen.findByText('1. Llave de la Bóveda')
     fireEvent.click(screen.getAllByRole('button', { name: 'Más tarde' })[0])
     fireEvent.click(screen.getAllByRole('button', { name: 'Más tarde' })[0])
     fireEvent.click(screen.getByRole('button', { name: 'Todavía no tengo la Dashcam' }))

@@ -60,8 +60,8 @@ describe('CarLinkProvider + useCarLink', () => {
         <Probe name="b" live />
         <Probe name="c" />
         <Probe name="d" />
-        <Probe name="e" />
-        <Probe name="f" />
+        <Probe name="e" beta />
+        <Probe name="f" beta />
       </CarLinkProvider>
     )
     expect((await screen.findAllByText('true|control|77|2026-11-30T10:00:00Z')).length).toBe(6)
@@ -69,6 +69,17 @@ describe('CarLinkProvider + useCarLink', () => {
     expect(mocks.fetchCarStatus).toHaveBeenCalledTimes(1)
     expect(mocks.fetchMyCarRole).toHaveBeenCalledTimes(1)
     expect(mocks.fetchCarBeta).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads the beta state only when a consumer asks for it', async () => {
+    render(
+      <CarLinkProvider>
+        <Probe name="a" live />
+        <Probe name="b" />
+      </CarLinkProvider>
+    )
+    expect((await screen.findAllByText('true|control|77|2026-11-30T10:00:00Z')).length).toBe(2)
+    expect(mocks.fetchCarBeta).not.toHaveBeenCalled()
   })
 
   it('knows nothing (hasCar null) until the first read ends, and false for a vehicle without a screen', async () => {

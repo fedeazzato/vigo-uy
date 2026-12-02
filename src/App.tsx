@@ -20,6 +20,7 @@ const FaqPage = lazy(() => import('./pages/FaqPage'))
 const MyVigoHub = lazy(() => import('./pages/MyVigoHub'))
 const ControlesPage = lazy(() => import('./pages/ControlesPage'))
 const DatosPage = lazy(() => import('./pages/DatosPage'))
+const FamiliaPage = lazy(() => import('./pages/FamiliaPage'))
 const CuentaPage = lazy(() => import('./pages/CuentaPage'))
 const PantallaPage = lazy(() => import('./pages/PantallaPage'))
 const MyVigoLayout = lazy(() => import('./pages/MyVigoLayout'))
@@ -67,10 +68,11 @@ export default function App() {
             <Route index element={<MyVigoHub />} />
             <Route element={<RequireAuth />}>
               <Route path="registros" element={<DashboardPage />} />
-              {/* Areas of the hub (W3a); pantalla is W3b, cuenta W3d; familia follows in W3c. */}
+              {/* The six areas of the hub (W3a-d): controles, datos, pantalla, familia, cuenta (and the Bóveda, its own route). */}
               <Route path="controles" element={<ControlesPage />} />
               <Route path="datos" element={<DatosPage />} />
               <Route path="pantalla" element={<PantallaPage />} />
+              <Route path="familia" element={<FamiliaPage />} />
               <Route path="cuenta" element={<CuentaPage />} />
             </Route>
           </Route>

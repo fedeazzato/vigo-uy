@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { LEADING_EMOJI } from './UI'
-import type { HubGroupId } from '../lib/hubSummary'
-import { ACCOUNT_PATH, CONTROLS_PATH, DATA_PATH, SCREEN_PATH, VAULT_PATH } from '../lib/hubSummary'
+import { ACCOUNT_PATH, CONTROLS_PATH, DATA_PATH, FAMILY_PATH, SCREEN_PATH, VAULT_PATH } from '../lib/hubSummary'
 import styles from './AreaHeader.module.css'
 
 export const HUB_PATH = '/mi-vigo'
@@ -10,8 +9,6 @@ export const HUB_PATH = '/mi-vigo'
 interface AreaLink {
   label: string
   to: string
-  /** Areas that have no page of their own yet open in place on the hub (W3c gives Familia its page). */
-  open?: HubGroupId
 }
 
 // The six areas, in the order of the hub, plus the hub itself. Desktop buttons.
@@ -20,7 +17,7 @@ const AREAS: AreaLink[] = [
   { label: 'Controles', to: CONTROLS_PATH },
   { label: 'Datos', to: DATA_PATH },
   { label: 'Pantalla y mejoras', to: SCREEN_PATH },
-  { label: 'Familia', to: HUB_PATH, open: 'family' },
+  { label: 'Familia', to: FAMILY_PATH },
   { label: 'Bóveda', to: VAULT_PATH },
   { label: 'Cuenta', to: ACCOUNT_PATH },
 ]
@@ -60,13 +57,12 @@ export default function AreaHeader({
       {areas && (
         <nav aria-label="Áreas de Mi Vigo" className={styles.areas}>
           {AREAS.map((a) => {
-            // The current page is the one whose route is this one; the areas that open in place on the hub are never current here.
-            const current = !a.open && pathname === a.to && a.label !== 'Resumen'
+            // The current page is the one whose route is this one.
+            const current = pathname === a.to && a.label !== 'Resumen'
             return (
               <Link
                 key={a.label}
                 to={a.to}
-                state={a.open ? { open: a.open } : undefined}
                 aria-current={current ? 'page' : undefined}
                 className={`${styles.area} ${current ? styles.areaActive : ''}`}
               >

@@ -291,20 +291,6 @@ describe('AreaRow (Mi Vigo hub)', () => {
     expect(link.getAttribute('href')).toBe('/mi-vigo/datos')
     expect(link.textContent).toMatch(/Kilómetros y batería/)
   })
-
-  it('without a page is a button that says whether it is open and which region it controls', () => {
-    const onToggle = vi.fn()
-    const { rerender } = render(
-      <AreaRow icon="👤" title="Cuenta" state="Ana" expanded={false} onToggle={onToggle} controls="region" />
-    )
-    const button = screen.getByRole('button', { name: /Cuenta/ })
-    expect(button.getAttribute('aria-expanded')).toBe('false')
-    expect(button.getAttribute('aria-controls')).toBe('region')
-    fireEvent.click(button)
-    expect(onToggle).toHaveBeenCalledTimes(1)
-    rerender(<AreaRow icon="👤" title="Cuenta" state="Ana" expanded onToggle={onToggle} controls="region" />)
-    expect(screen.getByRole('button', { name: /Cuenta/ }).getAttribute('aria-expanded')).toBe('true')
-  })
 })
 
 describe('PageTabs with its own match', () => {
