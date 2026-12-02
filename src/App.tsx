@@ -20,6 +20,7 @@ const FaqPage = lazy(() => import('./pages/FaqPage'))
 const MyVigoHub = lazy(() => import('./pages/MyVigoHub'))
 const ControlesPage = lazy(() => import('./pages/ControlesPage'))
 const DatosPage = lazy(() => import('./pages/DatosPage'))
+const CuentaPage = lazy(() => import('./pages/CuentaPage'))
 const MyVigoLayout = lazy(() => import('./pages/MyVigoLayout'))
 const VehiclePage = lazy(() => import('./pages/VehiclePage'))
 const CarePage = lazy(() => import('./pages/CarePage'))
@@ -65,9 +66,10 @@ export default function App() {
             <Route index element={<MyVigoHub />} />
             <Route element={<RequireAuth />}>
               <Route path="registros" element={<DashboardPage />} />
-              {/* Areas of the hub (W3a); the others (pantalla, familia, cuenta) follow in W3b-d. */}
+              {/* Areas of the hub (W3a); the others (pantalla, familia) follow in W3b-c; cuenta is W3d. */}
               <Route path="controles" element={<ControlesPage />} />
               <Route path="datos" element={<DatosPage />} />
+              <Route path="cuenta" element={<CuentaPage />} />
             </Route>
           </Route>
           <Route path="ficha-tecnica" element={<FichaTecnicaPage />} />

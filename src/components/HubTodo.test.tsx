@@ -6,7 +6,7 @@ import type { HubTodoItem } from '../lib/hubSummary'
 
 const items: HubTodoItem[] = [
   { id: 'a', text: 'Primero', to: '/mi-vigo/borradores' },
-  { id: 'b', text: 'Segundo', open: 'account' },
+  { id: 'b', text: 'Segundo', open: 'family' },
   { id: 'c', text: 'Tercero', to: '/mi-vigo/boveda' },
   { id: 'd', text: 'Cuarto', to: '/mi-vigo/datos' },
 ]
@@ -35,7 +35,7 @@ describe('HubTodo', () => {
     view({ onOpen })
     expect(screen.getByRole('link', { name: /Primero/ }).getAttribute('href')).toBe('/mi-vigo/borradores')
     fireEvent.click(screen.getByRole('button', { name: /Segundo/ }))
-    expect(onOpen).toHaveBeenCalledWith('account')
+    expect(onOpen).toHaveBeenCalledWith('family')
   })
 
   it('says there is nothing pending when every source answered and there is nothing', () => {

@@ -26,7 +26,7 @@ describe('buildTodo: only what the data supports', () => {
     expect(items.map((i) => i.id)).toEqual(['drafts', 'service', 'name', 'vault'])
     expect(items[0]).toMatchObject({ text: 'Hay 3 borradores del auto esperando tu revisión.', to: '/mi-vigo/borradores' })
     expect(items[1]).toMatchObject({ text: 'Te toca el próximo service.', to: '/mi-vigo/datos' })
-    expect(items[2]).toMatchObject({ open: 'account' })
+    expect(items[2]).toMatchObject({ to: '/mi-vigo/cuenta' })
     expect(items[3]).toMatchObject({ to: '/mi-vigo/boveda' })
   })
 

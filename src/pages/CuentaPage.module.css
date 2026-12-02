@@ -1,0 +1,31 @@
+/* «Cuenta» (specs/my-vigo-ia.md, W3d): the styles of the cards that moved here from the hub's «Cuenta» group, unchanged. */
+.dismissBtn {
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}
+.dismissBtn:hover {
+  color: var(--text-secondary);
+}
+
+.text {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.link {
+  composes: secondary from '../styles/buttons.module.css';
+}
+
+/* «Cerrar sesión»: the car's secondary button. The e-mail may be long, so it wraps instead of widening the card. */
+.signOutBtn {
+  composes: secondary from '../styles/buttons.module.css';
+}
+
+.email {
+  overflow-wrap: anywhere;
+}

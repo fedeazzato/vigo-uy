@@ -1,17 +1,14 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { AreaRow, Card, CardTitle, Alert, HeadingLevel } from './UI'
-import ProfileCard from './ProfileCard'
+import { AreaRow, Card, CardTitle, HeadingLevel } from './UI'
 import VehicleCard from './VehicleCard'
 import CarDevicesCard from './CarDevicesCard'
 import CarDiagnosticsCard from './CarDiagnosticsCard'
 import OwnFirmwareLine from './OwnFirmwareLine'
-import PasskeyCard from './PasskeyCard'
 import CarBetaCard from './CarBetaCard'
-import { useAuth } from '../context/AuthContext'
 import { INSTALLER_FEATURES_PATH } from '../lib/installerFeatures'
 import { useInstallerFeaturesAccess } from '../lib/installerFeaturesAccess'
-import { CONTROLS_PATH, DATA_PATH, VAULT_PATH, type HubGroupId } from '../lib/hubSummary'
+import { ACCOUNT_PATH, CONTROLS_PATH, DATA_PATH, VAULT_PATH, type HubGroupId } from '../lib/hubSummary'
 import styles from './HubGroups.module.css'
 
 export interface HubAreaStates {
@@ -30,15 +27,13 @@ interface HubAreasProps {
   onToggle: (group: HubGroupId) => void
   /** The vehicle has a connected screen; null until known. Without one the connect card is at the top of the hub. */
   hasCar: boolean | null
-  showNamePrompt: boolean
-  onDismissNamePrompt: () => void
 }
 
-// The six areas of Mi Vigo as rows (specs/my-vigo-ia.md 3.2, W3a). Controles, Datos and Bóveda are pages of their own. Pantalla y
-// mejoras, Familia and Cuenta have no page yet (W3b-d): until then their cards stay exactly as they were, in the same order, and
+// The six areas of Mi Vigo as rows (specs/my-vigo-ia.md 3.2, W3a). Controles, Datos, Bóveda and Cuenta are pages of their own. Pantalla
+// y mejoras and Familia have no page yet (W3b-c): until then their cards stay exactly as they were, in the same order, and
 // open in place under their row, so nothing is out of reach and no row leads nowhere. Their cards mount only while open, so the
 // closed hub reads and polls nothing for them. Each group goes when its page lands.
-export default function HubAreas({ states, open, onToggle, hasCar, showNamePrompt, onDismissNamePrompt }: HubAreasProps) {
+export default function HubAreas({ states, open, onToggle, hasCar }: HubAreasProps) {
   return (
     <section aria-labelledby="hub-areas" className={styles.areas}>
       <h2 id="hub-areas" className={styles.hidden}>
@@ -53,9 +48,7 @@ export default function HubAreas({ states, open, onToggle, hasCar, showNamePromp
         <VehicleCard />
       </Row>
       <Row icon="🔐" title="Bóveda" state={states.vault} to={VAULT_PATH} />
-      <Row icon="👤" title="Cuenta" state={states.account} group="account" open={open} onToggle={onToggle}>
-        <AccountGroup showNamePrompt={showNamePrompt} onDismissNamePrompt={onDismissNamePrompt} />
-      </Row>
+      <Row icon="👤" title="Cuenta" state={states.account} to={ACCOUNT_PATH} />
     </section>
   )
 }
@@ -137,44 +130,6 @@ function ScreenGroup({ hasCar }: { hasCar: boolean | null }) {
         </Link>
       </Card>
       <CarDiagnosticsCard collapsible="Más detalles (para curiosos)" className={styles.more} />
-    </>
-  )
-}
-
-// «Cuenta»: what «Tu cuenta» held, unchanged. The suspended-account notice is at the top of the hub, where it cannot be missed.
-function AccountGroup({
-  showNamePrompt,
-  onDismissNamePrompt,
-}: {
-  showNamePrompt: boolean
-  onDismissNamePrompt: () => void
-}) {
-  const { profile, user, signOut } = useAuth()
-  return (
-    <>
-      {showNamePrompt && profile && (
-        <Alert type="info">
-          Elegí cómo querés aparecer en la comunidad — ahora te mostramos como <strong>{profile.display_name}</strong>.
-          Podés cambiar tu nombre acá abajo.{' '}
-          <button className={styles.dismissBtn} onClick={onDismissNamePrompt}>
-            Ocultar
-          </button>
-        </Alert>
-      )}
-      <ProfileCard />
-      <PasskeyCard />
-      {/* The only sign-out on a phone: the sidebar's is hidden at 700 px and below (UX audit F-4). */}
-      <Card>
-        <CardTitle>Sesión iniciada</CardTitle>
-        {user?.email && (
-          <p className={styles.vaultText}>
-            Entraste como <strong className={styles.email}>{user.email}</strong>.
-          </p>
-        )}
-        <button type="button" className={styles.signOutBtn} onClick={() => void signOut()}>
-          Cerrar sesión
-        </button>
-      </Card>
     </>
   )
 }
