@@ -21,7 +21,13 @@ const car = vi.hoisted(() => ({ hasCar: false, withStatus: false, role: 'owner' 
 // How many times the page asked for each of the four car-link reads (issue #48: once, however many cards use them).
 const reads = vi.hoisted(() => ({ devices: 0, status: 0, role: 0, beta: 0 }))
 // What the hub's own counts answer (null = unknown) and the vehicle's service entries.
-const counts = vi.hoisted(() => ({ drafts: 0, vaultKeys: 2, drafted: 0, vaulted: 0, entries: 0 }))
+const counts = vi.hoisted(() => ({
+  drafts: 0 as number | null,
+  vaultKeys: 2 as number | null,
+  drafted: 0,
+  vaulted: 0,
+  entries: 0,
+}))
 vi.mock('../lib/carLink', async (importOriginal) => {
   const fixtures = await import('../test/carLinkFixtures')
   return {
