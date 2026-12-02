@@ -33,7 +33,7 @@ export default function LoginPage() {
   const [turnstileKey, setTurnstileKey] = useState(0)
 
   useEffect(() => {
-    if (status === 'signedIn') void navigate(from ?? '/mi-vigo/registros', { replace: true })
+    if (status === 'signedIn') void navigate(from ?? '/mi-vigo', { replace: true })
   }, [status, navigate, from])
 
   useEffect(() => {

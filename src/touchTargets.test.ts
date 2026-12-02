@@ -2,7 +2,10 @@
 // (specs/my-vigo-ia.md F-12, W1). jsdom has no layout, so this reads the style sheets as text: each listed class must either
 // set min-height >= 44px itself or compose a class that does (the car's buttons, or the touch helpers).
 import { describe, it, expect } from 'vitest'
-import mivigo from './pages/MyVigoPage.module.css?raw'
+import hubGroups from './components/HubGroups.module.css?raw'
+import hubTodo from './components/HubTodo.module.css?raw'
+import areaPage from './components/AreaPage.module.css?raw'
+import ui from './components/UI.module.css?raw'
 import vehiclePage from './pages/VehiclePage.module.css?raw'
 import editor from './components/VehicleEditor.module.css?raw'
 import identity from './components/VehicleIdentityCard.module.css?raw'
@@ -43,7 +46,10 @@ function height(css: string, name: string): number {
 }
 
 const CASES: [string, string, string[]][] = [
-  ['MyVigoPage.module.css', mivigo, ['vaultLink', 'signOutBtn']],
+  ['HubGroups.module.css', hubGroups, ['vaultLink', 'signOutBtn']],
+  ['HubTodo.module.css', hubTodo, ['action', 'all']],
+  ['AreaPage.module.css', areaPage, ['back', 'area']],
+  ['UI.module.css', ui, ['areaRow']],
   ['VehicleEditor.module.css', editor, ['clearBtn', 'useCar']],
   ['VehicleIdentityCard.module.css', identity, ['edit']],
   ['VehiclePage.module.css', vehiclePage, ['back', 'button']],

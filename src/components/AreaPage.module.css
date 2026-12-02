@@ -1,0 +1,64 @@
+/* The shell of an area page (specs/my-vigo-ia.md 3.2): on a phone a «‹ Mi Vigo» link, from 900 px a row of area buttons. */
+.back {
+  composes: link from '../styles/touch.module.css';
+  margin: 0 0 4px;
+  font-size: 15px;
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+.title {
+  margin: 4px 0 4px;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--text-title);
+}
+
+.subtitle {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.areas {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .back {
+    display: none;
+  }
+  .areas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 16px;
+  }
+}
+
+.area {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  text-decoration: none;
+  background: var(--fill-secondary);
+  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-md);
+}
+.area:hover {
+  background: var(--fill-selected);
+}
+.area:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.areaActive {
+  background: var(--fill-selected);
+  border-bottom-color: var(--accent);
+}

@@ -1,0 +1,59 @@
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  border-top: 1px solid var(--border);
+}
+.item:first-child {
+  border-top: none;
+}
+
+/* A to-do row: the whole row is the link (or button), 44 px or more. */
+.action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 0;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  color: var(--text-primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+.action:hover .go {
+  color: var(--accent-text);
+}
+.action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.go {
+  flex-shrink: 0;
+  font-size: 20px;
+  color: var(--text-secondary);
+}
+
+.nothing {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.all {
+  composes: textButton from '../styles/touch.module.css';
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--accent-text);
+  text-decoration: underline;
+  cursor: pointer;
+}

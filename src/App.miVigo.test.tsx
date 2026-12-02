@@ -1,0 +1,123 @@
+// The Mi Vigo route table (specs/my-vigo-ia.md W3a, migration note 5.1): the real App routes, with the site chrome stood in for.
+import { Suspense } from 'react'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor, configure } from '@testing-library/react'
+import { MemoryRouter, Outlet, createMemoryRouter, RouterProvider, useLocation } from 'react-router'
+import { UserPrefsProvider } from './context/UserPrefsContext'
+import App from './App'
+
+const auth = vi.hoisted(() => ({ current: {} }))
+vi.mock('./context/AuthContext', () => ({ useAuth: () => auth.current }))
+vi.mock('./lib/supabaseClient', () => ({ supabase: null }))
+vi.mock('./components/Layout', () => ({
+  default: () => (
+    <Suspense fallback={<p>cargando</p>}>
+      <Outlet />
+    </Suspense>
+  ),
+}))
+vi.mock('./components/ProfilePrefsSync', () => ({ default: () => null }))
+// The pages that are not the subject: a marker each is enough to know the route resolved.
+vi.mock('./pages/LoginPage', () => ({
+  default: function LoginMarker() {
+    const l = useLocation()
+    return <p>login desde {JSON.stringify((l.state as { from?: string } | null)?.from ?? null)}</p>
+  },
+}))
+vi.mock('./pages/LinkCarPage', () => ({ default: () => <p>vincular</p> }))
+vi.mock('./pages/VaultPage', () => ({ default: () => <p>bóveda</p> }))
+
+function signedIn() {
+  auth.current = {
+    user: { id: 'u1', email: 'ana@example.com' },
+    profile: { id: 'u1', display_name: 'Ana', city: null, model: null, color: null, is_moderator: false, banned_at: null, created_at: '2026-07-01T00:00:00Z' },
+    status: 'signedIn',
+    refreshProfile: vi.fn(),
+    signOut: vi.fn(),
+  }
+}
+
+const at = (path: string) => (
+  <MemoryRouter initialEntries={[path]}>
+    <UserPrefsProvider>
+      <App />
+    </UserPrefsProvider>
+  </MemoryRouter>
+)
+
+// The pages are lazy chunks: the first one compiles on demand, which can take longer than 1 s when the whole suite runs.
+configure({ asyncUtilTimeout: 8000 })
+
+beforeEach(() => {
+  localStorage.clear()
+  signedIn()
+})
+
+describe('Mi Vigo routes', () => {
+  it('/mi-vigo is the hub, under the Mi Vigo title and tabs, with «Mi auto» current', async () => {
+    render(at('/mi-vigo'))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Áreas de Mi Vigo' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: /Mi Vigo/ })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Mi auto' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('/mi-vigo/controles and /mi-vigo/datos are area pages; «Mi auto» stays the current tab', async () => {
+    const { unmount } = render(at('/mi-vigo/controles'))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Controles' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: '‹ Mi Vigo' }).getAttribute('href')).toBe('/mi-vigo')
+    expect(screen.getByRole('link', { name: 'Mi auto' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'Mis registros' }).getAttribute('aria-current')).toBeNull()
+    unmount()
+    render(at('/mi-vigo/datos'))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Datos' })).toBeTruthy()
+  })
+
+  it('the areas need a session: signed out they go to the login and come back (RequireAuth, unchanged)', async () => {
+    auth.current = { user: null, profile: null, status: 'signedOut' }
+    render(at('/mi-vigo/datos'))
+    expect(await screen.findByText(/login desde "\/mi-vigo\/datos"/)).toBeTruthy()
+  })
+
+  it('the car QR route keeps its path and its query through the login detour', async () => {
+    auth.current = { user: null, profile: null, status: 'signedOut' }
+    render(at('/mi-vigo/vincular?c=K7Q2M9'))
+    expect(await screen.findByText(/login desde "\/mi-vigo\/vincular\?c=K7Q2M9"/)).toBeTruthy()
+  })
+
+  it('the routes that already existed still resolve to their own pages', async () => {
+    const { unmount } = render(at('/mi-vigo/vincular?c=K7Q2M9'))
+    expect(await screen.findByText('vincular')).toBeTruthy()
+    unmount()
+    render(at('/mi-vigo/boveda'))
+    expect(await screen.findByText('bóveda')).toBeTruthy()
+  })
+
+  it('/perfil still lands on the hub', async () => {
+    render(at('/perfil'))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Áreas de Mi Vigo' })).toBeTruthy()
+  })
+
+  it('Back from an area returns to the hub (the links push, they do not replace)', async () => {
+    const router = createMemoryRouter(
+      [
+        {
+          path: '*',
+          element: (
+            <UserPrefsProvider>
+              <App />
+            </UserPrefsProvider>
+          ),
+        },
+      ],
+      { initialEntries: ['/mi-vigo'] }
+    )
+    render(<RouterProvider router={router} />)
+    const row = (await screen.findAllByRole('link', { name: /^Controles/ })).find((el) => el.className.includes('areaRow'))!
+    fireEvent.click(row)
+    expect(await screen.findByRole('heading', { level: 2, name: 'Controles' })).toBeTruthy()
+    expect(router.state.location.pathname).toBe('/mi-vigo/controles')
+    await router.navigate(-1)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/mi-vigo'))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Áreas de Mi Vigo' })).toBeTruthy()
+  })
+})

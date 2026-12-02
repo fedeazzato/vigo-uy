@@ -1,5 +1,5 @@
 import { CSSProperties, KeyboardEvent, ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { NavLink } from 'react-router'
+import { Link, NavLink, useLocation } from 'react-router'
 import styles from './UI.module.css'
 import { HeadingLevelContext, useCardHeading, type HeadingNumber } from './headingLevel'
 import { Icon } from './Icon'
@@ -440,25 +440,89 @@ export function SectionGroup({ label, hint, hintClassName, children }: SectionGr
 
 interface PageTabsProps {
   label: string
-  tabs: { to: string; label: string; end?: boolean }[]
+  /** `active` overrides the link's own match: a tab that also covers the pages below it (Mi Vigo's «Mi auto» and its areas). */
+  tabs: { to: string; label: string; end?: boolean; active?: (pathname: string) => boolean }[]
 }
 
 // Route-backed tabs (Mi Vigo, Cuidar tu Vigo): plain links, so the browser's back button, deep links and screen readers
 // (aria-current="page") just work. The selected tab uses the car's amber "selected" underline.
 export function PageTabs({ label, tabs }: PageTabsProps) {
+  const { pathname } = useLocation()
   return (
     <nav aria-label={label} className={styles.pageTabs}>
-      {tabs.map((t) => (
-        <NavLink
-          key={t.to}
-          to={t.to}
-          end={t.end}
-          replace
-          className={({ isActive }) => `${styles.pageTab} ${isActive ? styles.pageTabActive : ''}`}
-        >
-          {t.label}
-        </NavLink>
-      ))}
+      {tabs.map((t) => {
+        // A tab that decides for itself (it also covers the pages below it) is a plain link with its own aria-current.
+        if (t.active) {
+          const current = t.active(pathname)
+          return (
+            <Link
+              key={t.to}
+              to={t.to}
+              replace
+              aria-current={current ? 'page' : undefined}
+              className={`${styles.pageTab} ${current ? styles.pageTabActive : ''}`}
+            >
+              {t.label}
+            </Link>
+          )
+        }
+        return (
+          <NavLink
+            key={t.to}
+            to={t.to}
+            end={t.end}
+            replace
+            className={({ isActive }) => `${styles.pageTab} ${isActive ? styles.pageTabActive : ''}`}
+          >
+            {t.label}
+          </NavLink>
+        )
+      })}
     </nav>
+  )
+}
+
+interface AreaRowProps {
+  /** The area's one icon (an emoji for now; line icons are a later item). */
+  icon: string
+  title: string
+  /** One line that says how things are in the area. */
+  state: string
+  /** A link to the area's page... */
+  to?: string
+  /** ...or a row that opens its content in place (areas that have no page of their own yet). */
+  expanded?: boolean
+  onToggle?: () => void
+  /** The id of the region the row opens (aria-controls). */
+  controls?: string
+}
+
+// A row of the Mi Vigo hub (specs/my-vigo-ia.md 3.2): the area's name, one line of state and a chevron, as in the car's own
+// Settings list. A link to the area, or (until the area has a page) a button that opens its content under the row.
+export function AreaRow({ icon, title, state, to, expanded, onToggle, controls }: AreaRowProps) {
+  const body = (
+    <>
+      <span className={styles.areaIcon} aria-hidden="true">
+        {icon}
+      </span>
+      <span className={styles.areaText}>
+        <span className={styles.areaTitle}>{title}</span>
+        <span className={styles.areaState}>{state}</span>
+      </span>
+      <span className={styles.areaChevron} aria-hidden="true">
+        {to ? '›' : expanded ? '⌃' : '⌄'}
+      </span>
+    </>
+  )
+  if (to)
+    return (
+      <Link to={to} className={styles.areaRow}>
+        {body}
+      </Link>
+    )
+  return (
+    <button type="button" className={styles.areaRow} aria-expanded={expanded} aria-controls={controls} onClick={onToggle}>
+      {body}
+    </button>
   )
 }
