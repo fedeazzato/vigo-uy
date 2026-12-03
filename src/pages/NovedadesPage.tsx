@@ -53,7 +53,8 @@ export default function NovedadesPage() {
   return (
     <div>
       <PageHeader
-        title="🆕 Novedades de las mejoras"
+        icon="info"
+        title="Novedades de las mejoras"
         subtitle="Lo nuevo en las apps de la comunidad. Tu auto se actualiza solo cuando tiene Wi-Fi."
       />
       {/* Head-unit software versions seen in the community (moved from Mi Vigo, owner decision 2026-11-24 #7). */}
@@ -68,7 +69,7 @@ export default function NovedadesPage() {
         const body = bodies[releaseTag(r.serial)]
         return (
           <Card key={r.serial}>
-            <CardTitle icon="📦">{`Versión ${r.serial} · ${when(r.published_at)}`}</CardTitle>
+            <CardTitle icon="package">{`Versión ${r.serial} · ${when(r.published_at)}`}</CardTitle>
             {r.channel === 'beta' && <Badge color="amber">Beta</Badge>}
             {body ? (
               <ReleaseBody text={body} />

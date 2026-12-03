@@ -9,7 +9,11 @@ import styles from './PartsPage.module.css'
 export default function PartsPage() {
   const { status } = useAuth()
   // Curated catalog renders immediately; community purchases fill in async.
-  const { purchases: allPurchases, names, error } = useCommunityContent({
+  const {
+    purchases: allPurchases,
+    names,
+    error,
+  } = useCommunityContent({
     trips: false,
     entries: false,
     purchases: true,
@@ -24,7 +28,7 @@ export default function PartsPage() {
 
   return (
     <div>
-      <PageHeader as="h2" hideTitle title="🔩 Repuestos y consumibles" subtitle={partsCatalog.intro} />
+      <PageHeader as="h2" hideTitle icon="parts" title="Repuestos y consumibles" subtitle={partsCatalog.intro} />
 
       {error && <Alert type="danger">{error}</Alert>}
 

@@ -12,7 +12,11 @@ const CARE_TABS = [
 export default function CarePage() {
   return (
     <div>
-      <PageHeader title="🧰 Cuidar tu Vigo" subtitle="Services, repuestos y accesorios, con datos de otros dueños." />
+      <PageHeader
+        icon="maintenance"
+        title="Cuidar tu Vigo"
+        subtitle="Services, repuestos y accesorios, con datos de otros dueños."
+      />
       <PageTabs label="Secciones de Cuidar tu Vigo" tabs={CARE_TABS} />
       <Outlet />
     </div>

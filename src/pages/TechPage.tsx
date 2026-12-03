@@ -8,7 +8,8 @@ export default function TechPage() {
   return (
     <div>
       <PageHeader
-        title="📱 Tecnología"
+        icon="tech"
+        title="Tecnología"
         subtitle="Pantalla, modos de conducción, apps útiles y soporte técnico."
       />
 
