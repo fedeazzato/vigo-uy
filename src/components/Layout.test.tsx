@@ -67,4 +67,47 @@ describe('Layout', () => {
     expect(container.querySelector('a[href*="forms.gle"]')).toBeNull()
     expect(screen.queryByText('Sugerir info')).toBeNull()
   })
+
+  describe('the Registrar sheet is a modal dialog (site UX audit SW-13)', () => {
+    function openSheet() {
+      auth.moderator = false
+      show()
+      const opener = screen.getByRole('button', { name: 'Registrar' })
+      opener.focus()
+      fireEvent.click(opener)
+      return opener
+    }
+
+    it('says it is modal and takes the focus', () => {
+      openSheet()
+      const dialog = screen.getByRole('dialog', { name: '¿Qué querés registrar?' })
+      expect(dialog.getAttribute('aria-modal')).toBe('true')
+      expect(dialog.contains(document.activeElement)).toBe(true)
+    })
+
+    it('keeps Tab inside: after the last option it wraps to the first, and back', () => {
+      openSheet()
+      const dialog = screen.getByRole('dialog', { name: '¿Qué querés registrar?' })
+      const controls = Array.from(dialog.querySelectorAll<HTMLElement>('a[href], button'))
+      const first = controls[0]
+      const last = controls[controls.length - 1]
+      last.focus()
+      fireEvent.keyDown(last, { key: 'Tab' })
+      expect(document.activeElement).toBe(first)
+      fireEvent.keyDown(first, { key: 'Tab', shiftKey: true })
+      expect(document.activeElement).toBe(last)
+    })
+
+    it('gives the focus back to «Registrar» on Escape and on «Cerrar»', () => {
+      const opener = openSheet()
+      fireEvent.keyDown(window, { key: 'Escape' })
+      expect(screen.queryByRole('dialog', { name: '¿Qué querés registrar?' })).toBeNull()
+      expect(document.activeElement).toBe(opener)
+
+      fireEvent.click(opener)
+      fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+      expect(screen.queryByRole('dialog', { name: '¿Qué querés registrar?' })).toBeNull()
+      expect(document.activeElement).toBe(opener)
+    })
+  })
 })

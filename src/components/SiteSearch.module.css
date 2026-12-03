@@ -34,10 +34,10 @@
   color: var(--text-secondary);
 }
 
+/* No `outline: none`: the global focus ring (index.css) shows around the field, so the keyboard sees where it is. */
 .input {
   flex: 1;
   border: none;
-  outline: none;
   background: transparent;
   font-size: 15px;
   color: var(--text-primary);

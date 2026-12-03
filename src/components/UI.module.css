@@ -465,6 +465,15 @@
   font-size: 14px;
   color: var(--text-primary);
   cursor: pointer;
+  /* 8 px of room around the row for the hover fill, taken back with the negative margin so nothing moves */
+  padding: 0 8px;
+  margin: 0 -8px;
+  border-radius: var(--radius-sm);
+}
+
+/* Pointer over the row: the car's hover fill, as on a rail row (not on a disabled one). */
+.switchRow:not(.switchDisabled):hover {
+  background: var(--fill-hover);
 }
 
 /* Visually hidden but focusable and announced (role="switch"). */
@@ -629,6 +638,15 @@
 
 .starBtn.starFilled {
   color: var(--accent);
+}
+
+/* Pointer over a star: the amber of a chosen one, dimmed (a preview); a chosen star dims like the car's buttons (85 %). */
+.starBtn:hover {
+  color: var(--accent);
+  opacity: 0.7;
+}
+.starBtn.starFilled:hover {
+  opacity: 0.85;
 }
 
 /* The star is an outline glyph; a chosen one is filled with the button's colour. */
