@@ -255,6 +255,37 @@ function ratio(tokens: Record<string, string>, [fg, bg, base]: Pair): number {
   return contrast(parseColor(tokens[fg]), background)
 }
 
+// Text on the selected fill takes `--text-on-fill-selected` (4.6:1 by day), never the primary text colour: `--text-primary` on
+// `--fill-selected` is 3.26:1 in the light theme and the selected area chip used it (#108, specs/site-ux-audit.md SF-9). The
+// pair itself is in TEXT_PAIRS above; this checks that the style sheets USE it: a rule that paints `--fill-selected` behind
+// text must also set the text role. (`.segThumb` and the scrollbar thumb hold no text; the segmented control's checked
+// option sets the role.)
+describe('text on the selected fill', () => {
+  const NO_TEXT = new Set(['.segThumb', '::-webkit-scrollbar-thumb'])
+  const painted = CSS_SOURCES.flatMap(([path, css]) =>
+    [...stripComments(css).matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .map(([, selector, body]) => ({ path, selector: selector.replace(/\s+/g, ' ').trim(), body }))
+      .filter((r) => /background(-color)?:\s*var\(--fill-selected\)/.test(r.body))
+  )
+
+  it('finds the rules that paint the selected fill', () => {
+    expect(painted.length).toBeGreaterThanOrEqual(5)
+  })
+
+  it('sets --text-on-fill-selected in every one of them', () => {
+    const offenders = painted
+      .filter((r) => !NO_TEXT.has(r.selector))
+      .filter((r) => !/(^|[\s;])color:\s*var\(--text-on-fill-selected\)/.test(r.body))
+      .map((r) => `${r.path}: ${r.selector}`)
+    expect(offenders).toEqual([])
+  })
+
+  it('would fail with the primary text colour, which is why the rule exists', () => {
+    expect(ratio(LIGHT, ['--text-primary', '--fill-selected'])).toBeLessThan(4.5)
+    expect(ratio(LIGHT, ['--text-on-fill-selected', '--fill-selected'])).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
 describe('WCAG contrast of the palette', () => {
   it('computes known reference ratios', () => {
     expect(contrast(parseColor('#000000'), parseColor('#ffffff'))).toBeCloseTo(21, 5)

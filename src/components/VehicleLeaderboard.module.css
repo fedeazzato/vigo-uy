@@ -14,11 +14,25 @@
   gap: 10px;
 }
 
+/* A number badge for every place: flat 4 px square on the secondary fill. */
 .rank {
-  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0 auto;
+  border-radius: var(--radius-md);
+  background: var(--fill-secondary);
+  font-size: 14px;
   font-weight: 700;
   color: var(--text-secondary);
-  text-align: center;
+}
+
+/* The first three places take the car's selected fill. */
+.podium {
+  background: var(--fill-selected);
+  color: var(--text-on-fill-selected);
 }
 
 .info {
@@ -69,7 +83,7 @@
 }
 
 .tripCount {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--text-secondary);
 }
@@ -77,7 +91,7 @@
 /* A3 verified-km badge (specs/car-data-a3-a9.md) */
 .verified {
   margin-left: 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--accent);
 }

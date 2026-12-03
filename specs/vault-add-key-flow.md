@@ -1,7 +1,7 @@
 # Bóveda: one «Agregar una clave a la Bóveda» flow for the two ways (#91)
 
-**Status:** design only (2026-12-03). No code, flow, crypto, RPC, migration or text in `src/` changes with this document. The
-implementation is a separate work item after the lead's answer (section 10). Read at `a3fe98c` (`main` after #86). Evidence tags
+**Status:** designed 2026-12-03 (#92); built with the defaults of section 12 in W1 (#95, the extraction) and W2 (#97, the flow); W3 (#99, the
+checklist). Section 14 records what was built. The design text below is as it was written. Read at `a3fe98c` (`main` after #86). Evidence tags
 are those of the methodology: `[code]` `path:line`, `[doc]`, `[inferred]`, `[unverified]`.
 
 Names follow `vault-keys.md` («Wording: one name for the owner's key»): **«clave de privacidad»** (short: «la clave»), **«Bóveda»**,
@@ -395,3 +395,34 @@ alternative keeps everything on one page and needs no new routes, at the cost of
 - That the car's steps change in the car's release (decision 6) is not decided here.
 - The behavior of the browser's Back with `replace` (R11) is `[inferred]` from the router's documented behavior, not tried.
 - Whether owners find the car way's «Lo más fácil» badge clearer than none: unknown until someone uses it.
+
+## 14. As built (W1 #95, W2 #97)
+
+W1 (`src/pages/vault/`): the shared pieces of `VaultPage.tsx` (`shared.ts`: `Shared`, `useRevealed`, `useFeedback`, helpers; `Feedback`) and the cards
+moved as they were; the inbox state became `useCarInbox`. W2 added, with the texts of section 5:
+
+| File | What |
+|---|---|
+| `src/pages/VaultAddKeyPage.tsx` (`/mi-vigo/boveda/agregar`) | the choice (3.4). With `VITE_VAULT_INBOX` off it is `<Navigate replace>` to the typing screen |
+| `src/pages/VaultAddKeyCarPage.tsx` (`/agregar/auto`) | the car way (3.5): `NeedsPasskeyNotice`, `CarTopCards`, `CarWaySteps`. With the flag off it only says the text of `VaultCarPage` |
+| `src/pages/VaultAddKeyWordsPage.tsx` (`/agregar/palabras`) | the typing way (3.6): `RecoveryWordsForm` and `saveDashcamKey` unchanged |
+| `src/pages/vault/CarTopCards.tsx` | the request card and `PendingKeysCard`, from one `useCarInbox` per screen (`VaultInboxTop` on the Bóveda); the feedback of the sending actions lives here, so a «Clave guardada» message outlives the card that closes with the last sending |
+| `src/pages/vault/PendingKeysCard.tsx`, `CarWaySteps.tsx`, `NeedsPasskeyNotice.tsx`, `MaxKeysNotice.tsx`, `paths.ts`, `useVaultShared.ts` | the pieces named in 3.3 and the Bóveda's state hook |
+| `src/pages/VaultAddKey.module.css` | the option cards (tokens only; `option` is in `touchTargets.test.ts`) |
+
+Details the design left open, decided while building (none changes a flow):
+
+- With the flag off the entry button links **straight to `/agregar/palabras`** (`addKeyEntryPath()`); `/agregar` also replaces itself, for an address typed by hand. The typing
+  screen's back link and «Cancelar» then go to the Bóveda, and «Agregar otra clave» reopens an empty form instead of linking to a choice that does not exist.
+- «Cancelar» and the two success links use `replace` (3.7). Cancelling from the choice's typing entry therefore leaves the choice twice in the history; Back is harmless.
+- The entry button is a link only when the owner can use the vault and nothing is busy; otherwise it is the same text in a disabled `button` (never a disabled link).
+- «N claves guardadas.» after a save on the typing or car screen is read from the vault again (`shared.reload()`), as the page does.
+- The tests: `VaultAddKey.test.tsx` (choice), `VaultAddKeyCar.test.tsx`, `VaultAddKeyWords.test.tsx`, the moved parts of `VaultPage.test.tsx` and
+  `VaultPage.inbox.test.tsx`, `App.miVigo.test.tsx` (routes and the login detour), `VaultCarPage.test.tsx` (N13); `src/test/fakeVaultApi.ts` and `renderVault.tsx`
+  are the shared stand-ins.
+
+Not verified (as in section 13): nothing was seen running on a phone or on the car's screen; the heights and wraps of the option cards come from CSS, not from a render.
+
+W3 (#99): `VaultChecklist` step 3 is the text N12, the button «Agregar una clave a la Bóveda» (a `Link` to `/mi-vigo/boveda/agregar` once step 1 is done and nothing is busy,
+otherwise the same text in a disabled `button`) and «Todavía no tengo la Dashcam». The inline form, `saveWords` and the car hint are gone from the checklist; with the car way
+off the link still goes to `/agregar`, which replaces itself with the typing screen. «Todo listo» is read from the vault as before.

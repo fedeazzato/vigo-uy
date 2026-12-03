@@ -2,17 +2,16 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Alert } from './UI'
 import { Icon } from './Icon'
-import RecoveryWordsForm from './RecoveryWordsForm'
 import { useAuth } from '../context/AuthContext'
 import { fetchVault, type VaultSnapshot } from '../lib/vault/vaultApi'
 import { detectPrfSupport, PRF_UNSUPPORTED_MESSAGE, type PrfSupport } from '../lib/vault/webauthn'
-import { enrolPasskey, guessDeviceLabel, saveDashcamKey, saveSecret, type VaultUser } from '../lib/vault/vault'
+import { enrolPasskey, guessDeviceLabel, saveSecret, type VaultUser } from '../lib/vault/vault'
 import { generatePassphrase } from '../lib/vault/passphrase'
-import { VAULT_INBOX_ENABLED } from '../lib/vault/inboxFlag'
 import { VAULT_KEY } from '../lib/credentials'
 import type { VaultItemKind } from '../types'
 import styles from './VaultChecklist.module.css'
 import vaultStyles from '../pages/VaultPage.module.css'
+import { ADD_KEY_PATH } from '../pages/vault/paths'
 
 // specs/vault-onboarding.md Phase B: right after "Vinculado", the three Bóveda
 // steps in order (passkey -> backup passphrase -> dashcam words), each showing
@@ -33,7 +32,6 @@ export default function VaultChecklist() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [skipped, setSkipped] = useState<Step[]>([])
-  const [typing, setTyping] = useState(false)
   const [shown, setShown] = useState<string | null>(null)
 
   const reload = useCallback(async () => {
@@ -117,19 +115,6 @@ export default function VaultChecklist() {
       return
     }
     setShown(value)
-    await reload()
-  }
-
-  async function saveWords(text: string) {
-    setError(null)
-    setBusy(true)
-    const r = await saveDashcamKey(user_, keys, text, 'typed')
-    setBusy(false)
-    if (r.error) {
-      setError(r.error)
-      return
-    }
-    setTyping(false)
     await reload()
   }
 
@@ -237,42 +222,21 @@ export default function VaultChecklist() {
           </div>
           {!done.dashcam && !isSkipped('dashcam') && !unsupported && (
             <>
-              {VAULT_INBOX_ENABLED && (
-                <p className={styles.hint}>
-                  <strong>Que la envíe el auto:</strong> en la <Link to="/mi-vigo/boveda">Bóveda</Link> tocá
-                  «Permitir que el auto envíe la clave»; después, en el auto, «Guardar mi clave en la Bóveda» (o
-                  Dashcam › Ajustes › Clave de privacidad › «Guardar en WikiVigo»); al final volvé a la Bóveda y
-                  tocá «Guardar en la Bóveda».
-                </p>
-              )}
-              <p className={styles.hint}>
-                <strong>Escribirla vos:</strong> en el auto, Dashcam › Ajustes › Clave de privacidad › «Ver las
-                palabras», y copiá acá las 24. Si todavía no instalaste la Dashcam, dejalo para más tarde.
-              </p>
-              {typing ? (
-                <RecoveryWordsForm
-                  busy={busy}
-                  onSave={(text) => void saveWords(text)}
-                  onCancel={() => setTyping(false)}
-                />
-              ) : (
-                <div className={vaultStyles.actions}>
-                  <button
-                    type="button"
-                    className={vaultStyles.primaryBtn}
-                    onClick={() => {
-                      setError(null)
-                      setTyping(true)
-                    }}
-                    disabled={busy || !done.key}
-                  >
-                    Escribir las 24 palabras
+              <p className={styles.hint}>Recibila desde el auto o escribí las 24 palabras.</p>
+              <div className={vaultStyles.actions}>
+                {done.key && !busy ? (
+                  <Link to={ADD_KEY_PATH} className={vaultStyles.primaryLink}>
+                    Agregar una clave a la Bóveda
+                  </Link>
+                ) : (
+                  <button type="button" className={vaultStyles.primaryBtn} disabled>
+                    Agregar una clave a la Bóveda
                   </button>
-                  <button type="button" className={vaultStyles.secondaryBtn} onClick={() => skip('dashcam')}>
-                    Todavía no tengo la Dashcam
-                  </button>
-                </div>
-              )}
+                )}
+                <button type="button" className={vaultStyles.secondaryBtn} onClick={() => skip('dashcam')}>
+                  Todavía no tengo la Dashcam
+                </button>
+              </div>
               {!done.key && <p className={styles.hint}>Primero activá la llave de la Bóveda (paso 1).</p>}
             </>
           )}

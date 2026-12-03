@@ -26,6 +26,9 @@ vi.mock('./pages/LoginPage', () => ({
 }))
 vi.mock('./pages/LinkCarPage', () => ({ default: () => <p>vincular</p> }))
 vi.mock('./pages/VaultPage', () => ({ default: () => <p>Bóveda</p> }))
+vi.mock('./pages/VaultAddKeyPage', () => ({ default: () => <p>elegir cómo agregar</p> }))
+vi.mock('./pages/VaultAddKeyCarPage', () => ({ default: () => <p>agregar desde el auto</p> }))
+vi.mock('./pages/VaultAddKeyWordsPage', () => ({ default: () => <p>agregar con palabras</p> }))
 
 function signedIn() {
   auth.current = {
@@ -131,6 +134,33 @@ describe('Mi Vigo routes', () => {
     unmount()
     render(at('/mi-vigo/boveda'))
     expect(await screen.findByText('Bóveda')).toBeTruthy()
+  })
+
+  // specs/vault-add-key-flow.md R8: five distinct addresses, none shadowing another, the car's QR address among them.
+  it.each([
+    ['/mi-vigo/boveda', 'Bóveda'],
+    ['/mi-vigo/boveda/agregar', 'elegir cómo agregar'],
+    ['/mi-vigo/boveda/agregar/auto', 'agregar desde el auto'],
+    ['/mi-vigo/boveda/agregar/palabras', 'agregar con palabras'],
+  ])('%s resolves to its own page', async (path, marker) => {
+    render(at(path))
+    expect(await screen.findByText(marker)).toBeTruthy()
+  })
+
+  it('the car QR address of the Bóveda keeps its path and its query through the login detour', async () => {
+    auth.current = { user: null, profile: null, status: 'signedOut' }
+    render(at('/mi-vigo/boveda/auto?k=K7Q2M9'))
+    expect(await screen.findByText('login desde "/mi-vigo/boveda/auto?k=K7Q2M9"')).toBeTruthy()
+  })
+
+  it.each([
+    '/mi-vigo/boveda/agregar',
+    '/mi-vigo/boveda/agregar/auto',
+    '/mi-vigo/boveda/agregar/palabras',
+  ])('%s needs a session: signed out it goes to the login and comes back', async (path) => {
+    auth.current = { user: null, profile: null, status: 'signedOut' }
+    render(at(path))
+    expect(await screen.findByText(`login desde ${JSON.stringify(path)}`)).toBeTruthy()
   })
 
   it('/perfil still lands on the hub', async () => {

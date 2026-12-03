@@ -128,13 +128,12 @@ describe('TripMap', () => {
     expect(screen.queryByText(/sin ubicación registrada/)).toBeNull()
   })
 
-  it('labels points with emoji instead of formal "Origen:"/"Destino:" text', async () => {
+  it('labels each popup with a dot and its word (Origen / Destino), never an emoji (SW-3c)', async () => {
     render(<TripMap trip={makeTrip()} open onClose={vi.fn()} />)
     await waitFor(() => expect(screen.getAllByTestId('marker')).toHaveLength(2))
-    expect(screen.getByText(/🟣 Montevideo/)).toBeTruthy()
-    expect(screen.getByText(/🔵 Rocha/)).toBeTruthy()
-    expect(screen.queryByText(/Origen/)).toBeNull()
-    expect(screen.queryByText(/Destino/)).toBeNull()
+    const popups = screen.getAllByTestId('popup').map((p) => p.textContent)
+    expect(popups).toEqual(['OrigenMontevideo', 'DestinoRocha'])
+    expect(popups.join('')).not.toMatch(/\p{Extended_Pictographic}/u)
   })
 
   it("shows the charging duration in a charge stop's popup when the stop recorded it", async () => {
@@ -146,8 +145,8 @@ describe('TripMap', () => {
       charging_stops: [{ name: 'ANCAP Ruta 8', station_id: 's-1', duration_minutes: 28 }],
     })
     render(<TripMap trip={trip} open onClose={vi.fn()} />)
-    await waitFor(() => expect(screen.getByText(/🟠 ANCAP Ruta 8/)).toBeTruthy())
-    expect(screen.getByText('⏱️ 28 min de carga')).toBeTruthy()
+    await waitFor(() => expect(screen.getByText(/ANCAP Ruta 8/)).toBeTruthy())
+    expect(screen.getByText('28 min de carga')).toBeTruthy()
   })
 
   it('omits the duration line when the stop did not record a charging time', async () => {
@@ -157,7 +156,7 @@ describe('TripMap', () => {
     })
     const trip = makeTrip({ charging_stops: [{ name: 'ANCAP Ruta 8', station_id: 's-1' }] })
     render(<TripMap trip={trip} open onClose={vi.fn()} />)
-    await waitFor(() => expect(screen.getByText(/🟠 ANCAP Ruta 8/)).toBeTruthy())
+    await waitFor(() => expect(screen.getByText(/ANCAP Ruta 8/)).toBeTruthy())
     expect(screen.queryByText(/min de carga/)).toBeNull()
   })
 
@@ -240,7 +239,7 @@ describe('TripMap', () => {
     expect(screen.queryByText('No pudimos ubicar este viaje en el mapa todavía.')).toBeNull()
 
     resolveGeocode({ lat: -34.82, lng: -55.97 })
-    await waitFor(() => expect(screen.getByText(/🟣 Solymar/)).toBeTruthy())
+    await waitFor(() => expect(screen.getByText(/Solymar/)).toBeTruthy())
   })
 
   it('places a pin from live geocoding when a city misses the curated lookup', async () => {
@@ -250,8 +249,12 @@ describe('TripMap', () => {
     const trip = makeTrip({ origin: 'Solymar', destination: 'Rocha' })
     render(<TripMap trip={trip} open onClose={vi.fn()} />)
 
-    await waitFor(() => expect(screen.getByText(/🟣 Solymar/)).toBeTruthy())
-    expect(screen.getByText(/🔵 Rocha/)).toBeTruthy()
+    await waitFor(() =>
+      expect(screen.getAllByTestId('popup').map((p) => p.textContent)).toEqual([
+        'OrigenSolymar',
+        'DestinoRocha',
+      ])
+    )
   })
 
   it('shows the final empty state once geocoding settles with nothing found', async () => {
@@ -271,7 +274,7 @@ describe('TripMap', () => {
     const trip = makeTrip({ origin: 'Solymar', destination: 'Nowhereville' })
     render(<TripMap trip={trip} open onClose={vi.fn()} />)
 
-    await waitFor(() => expect(screen.getByText(/🟣 Solymar/)).toBeTruthy())
+    await waitFor(() => expect(screen.getByText(/Solymar/)).toBeTruthy())
     expect(screen.getByText('No encontramos "Nowhereville" para ubicarlo en el mapa.')).toBeTruthy()
   })
 })

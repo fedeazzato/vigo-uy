@@ -38,10 +38,10 @@ After `claim_car_pairing` succeeds, `LinkCarPage` shows a short checklist instea
    second device later.
 2. **Clave de respaldo de ajustes**: "Generar una frase de respaldo fuerte" inline (same component as the Bóveda card), saved with the passkey
    prompt already open in step 1 when possible (one UV prompt per operation stays: R1 "no caching").
-3. **Frase de la dashcam**: two ways, in Rioplatense Spanish. "Que la envíe el auto" (only with the inbox enabled: «Permitir que el
-   auto envíe la frase» in the Bóveda, then «Guardar mi clave en la Bóveda» / «Guardar en WikiVigo» on the car, then «Guardar en la
-   bóveda») and "Escribirla vos" (Dashcam › Ajustes › Clave de privacidad › «Ver las palabras»; «Escribir las 24 palabras» opens
-   the field here).
+3. **Clave de privacidad del auto**: one summary and one button (#99, `specs/vault-add-key-flow.md` 3.8): «Recibila desde el auto o escribí las
+   24 palabras.» and **«Agregar una clave a la Bóveda»**, a link to `/mi-vigo/boveda/agregar` that waits as a disabled button until step 1 is
+   done. The two ways (and the typing form) are described and done in that flow, not here. (Before #99 this step described both ways and held
+   the typing field.)
 Each step can be skipped ("Más tarde") and is then shown in the Bóveda. Nothing new is stored; it only re-arranges existing actions.
 
 As built (2026-11-21): `src/components/VaultChecklist.tsx` rendered by `LinkCarPage` after a successful claim. The car does not report
@@ -117,8 +117,10 @@ client-unreachable). The page now shows a specific message for this action (`inb
 ciphertext), strict parsing, errors `no_inbox` 404 and `stale_key` 409. NOTE: the car-status-e1 branch also changes `carDevice.ts`
 (action `status`); merging both needs a small manual merge of the parser/handler switch.
 
-**Web:** `InboxCard` in the Bóveda ("Recibir la frase desde el auto"), rendered only when `VITE_VAULT_INBOX=1`
-(`src/lib/vault/inboxFlag.ts`); with the flag off the inbox tables are never queried.
+**Web:** the car way, rendered only when `VITE_VAULT_INBOX=1` (`src/lib/vault/inboxFlag.ts`); with the flag off the inbox tables are never
+queried. **As built (#97):** it was `InboxCard`, a card of the Bóveda; it is now the screen `/mi-vigo/boveda/agregar/auto` («Recibir la clave
+desde el auto»: the steps and the permission, `CarWaySteps`) plus the card of what the car sent (`PendingKeysCard`, on top of the Bóveda and
+of that screen). See `specs/vault-add-key-flow.md`.
 
 **Car (vigo-hack 229e2d0, not pushed):** Mi Vigo 2.2 sends (it owns the device key and the signed client): core `InboxCrypto`
 (reproduces the vector's ciphertext byte for byte), `Client.sendWords` (signed `inbox_key` -> encrypt -> signed `inbox_put`, one

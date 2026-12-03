@@ -1,7 +1,8 @@
-// specs/vault-onboarding.md Phase C: the Bóveda inbox card (flag on), and its absence with the flag off.
+// specs/vault-onboarding.md Phase C and specs/vault-add-key-flow.md 3.3: what the car sent, on top of the Bóveda (flag on), and its
+// absence with the flag off. The permission and the steps are on the car way (VaultAddKeyCar.test.tsx).
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from 'vitest'
-import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { screen, fireEvent, waitFor } from '@testing-library/react'
+import { renderVaultAt } from '../test/renderVault'
 import { FakeAuthenticator, uninstallFakeAuthenticator } from '../test/fakeAuthenticator'
 import { RECOVERY_VECTORS } from '../lib/vault/testVectors'
 import type { VaultCarConfirmRow, VaultInboxRow, VaultItemRow, VaultKeyRow } from '../types'
@@ -74,10 +75,9 @@ vi.mock('../lib/vault/vaultApi', async () => ({
   }),
 }))
 
-import VaultPage from './VaultPage'
 import { encryptForInbox } from '../lib/vault/inbox'
-import { deleteInboxKey, publishInboxKey } from '../lib/vault/vaultApi'
-import { saveDashcamKey } from '../lib/vault/vault'
+import { deleteInboxKey, fetchCarConfirms } from '../lib/vault/vaultApi'
+import { enableInbox, enrolPasskey, saveDashcamKey } from '../lib/vault/vault'
 
 // The site's confirm dialog (lib/confirmDialog) is answered through the window.confirm spy below.
 vi.mock('../lib/confirmDialog', () => ({ confirmDialog: (m: string) => Promise.resolve(window.confirm(m)) }))
@@ -103,16 +103,20 @@ function withInbox(count: number) {
 }
 
 function renderPage() {
-  return render(
-    <MemoryRouter>
-      <VaultPage />
-    </MemoryRouter>
-  )
+  return renderVaultAt()
+}
+
+/** A vault with a passkey and the car's permission, made by the real flows (the permission itself is the car way's test). */
+async function withPermission() {
+  const user = { id: USER, name: 'ana@x.uy' }
+  expect((await enrolPasskey(user, 'Pixel', [])).error).toBeNull()
+  expect((await enableInbox(user, db.keys)).error).toBeNull()
 }
 
 let confirmSpy: MockInstance<(message?: string) => boolean>
 
 beforeEach(() => {
+  vi.clearAllMocks()
   flag.on = true
   db.keys = []
   db.items = []
@@ -131,44 +135,57 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('VaultPage inbox card', () => {
-  it('flag off: no card and the inbox tables are never queried', async () => {
+describe('VaultPage: what the car sent (top card)', () => {
+  it('flag off: no car cards, no pointer to the car way, and the inbox tables are never queried', async () => {
     flag.on = false
+    withInbox(1)
     renderPage()
     await screen.findByText('Llaves de la Bóveda')
     expect(screen.queryByText('Recibir la clave desde el auto')).toBeNull()
+    expect(screen.queryByText(/Tu auto envió/)).toBeNull()
+    expect(screen.queryByText('Cómo se hace')).toBeNull()
     expect(db.inboxFetches).toBe(0)
+    expect(vi.mocked(fetchCarConfirms)).not.toHaveBeenCalled()
   })
 
-  it('enable, the car sends, save: the words land in the vault and the row is gone', async () => {
+  it('the old «Recibir la clave desde el auto» card is gone: the page has the entry button and says the two ways', async () => {
+    withInbox(0)
     renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'Activar con huella o rostro' }))
-    await screen.findByText('¡Listo! La Bóveda quedó activada con esta llave.')
-    fireEvent.click(await screen.findByRole('button', { name: 'Permitir que el auto envíe la clave' }))
-    await screen.findByText(/el auto ya puede enviar tu clave de privacidad/)
-    expect(db.items.some((i) => i.kind === 'vault_inbox_private_key')).toBe(true)
+    expect(await screen.findByText('Llaves de la Bóveda')).toBeTruthy()
+    expect(screen.queryByText('Recibir la clave desde el auto')).toBeNull()
+    expect(screen.queryByText('Cómo se hace')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Permitir que el auto envíe la clave' })).toBeNull()
+    expect(screen.getByText('Podés recibirla desde el auto o escribir las 24 palabras.')).toBeTruthy()
+    const empty = screen.getByText(/Todavía no guardaste ninguna clave de privacidad\./)
+    expect(empty.textContent).toBe(
+      'Todavía no guardaste ninguna clave de privacidad. Tocá «Agregar una clave a la Bóveda»: podés recibirla desde el auto o escribir las 24 palabras.'
+    )
+    // the choice names «Recibir la clave desde el auto»: the entry button leads to it
+    expect(screen.getByRole('link', { name: 'Agregar una clave a la Bóveda' }).getAttribute('href')).toBe('/mi-vigo/boveda/agregar')
+  })
 
+  it('the car sends, the card lists it on top, save: the words land in the vault and the row is gone', async () => {
+    await withPermission()
     // the car encrypts to the published key
     const key = db.inboxKey!
     const ct = await encryptForInbox(key.public_key, USER, 'dashcam_recovery', key.key_id, WORDS)
     db.inbox = [{ ...sending('r1', key.key_id), ...ct }]
 
-    // re-open the page: the card lists the sending
-    cleanup()
     renderPage()
+    expect(await screen.findByText('Tu auto envió una clave de privacidad')).toBeTruthy()
+    expect(screen.getByText('Falta un paso: todavía no está guardada en tu Bóveda.')).toBeTruthy()
     expect(await screen.findByText(/La pantalla «Mi Vigo» envió una clave de privacidad el .+ a las \d\d:\d\d\./)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Guardar en la Bóveda' }))
     await screen.findByText('Clave guardada cifrada en la Bóveda.')
     expect(db.items.some((i) => i.kind === 'dashcam_recovery')).toBe(true)
     expect(db.inbox).toHaveLength(0)
+    // the message stays after the card closes, and the list below says the new key
+    expect(screen.queryByText('Tu auto envió una clave de privacidad')).toBeNull()
+    expect(await screen.findByText('1 clave guardada.')).toBeTruthy()
   })
 
   it('a sending of a new key is saved next to the saved one, without asking to replace', async () => {
-    renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'Activar con huella o rostro' }))
-    await screen.findByText('¡Listo! La Bóveda quedó activada con esta llave.')
-    fireEvent.click(await screen.findByRole('button', { name: 'Permitir que el auto envíe la clave' }))
-    await screen.findByText(/el auto ya puede enviar tu clave de privacidad/)
+    await withPermission()
     await saveDashcamKey({ id: USER, name: 'ana@x.uy' }, db.keys, RECOVERY_VECTORS[4].words, 'typed')
     const before = db.items.find((i) => i.kind === 'dashcam_recovery')!
     const key = db.inboxKey!
@@ -178,8 +195,8 @@ describe('VaultPage inbox card', () => {
       db.inbox.push({ ...sending(id, key.key_id), ...ct })
     }
 
-    cleanup()
     renderPage()
+    expect(await screen.findByText('Tu auto envió 2 claves de privacidad')).toBeTruthy()
     fireEvent.click((await screen.findAllByRole('button', { name: 'Guardar en la Bóveda' }))[0])
     await screen.findByText('Clave guardada. Las anteriores se conservaron.')
     expect(confirmSpy).not.toHaveBeenCalled()
@@ -188,37 +205,6 @@ describe('VaultPage inbox card', () => {
     // neither sending waits any more
     expect(db.inbox).toHaveLength(0)
     expect(await screen.findByText('2 claves guardadas.')).toBeTruthy()
-  })
-
-  it('a server refusal shows what is wrong and what to do, and keeps the card off', async () => {
-    const refused = 'El servidor de WikiVigo rechazó el permiso para que el auto envíe la clave. (prueba)'
-    vi.mocked(publishInboxKey).mockResolvedValueOnce({ keyId: null, error: refused })
-    renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'Activar con huella o rostro' }))
-    await screen.findByText('¡Listo! La Bóveda quedó activada con esta llave.')
-    fireEvent.click(await screen.findByRole('button', { name: 'Permitir que el auto envíe la clave' }))
-    await screen.findByText(refused)
-    expect(db.items.some((i) => i.kind === 'vault_inbox_private_key')).toBe(false)
-    expect(screen.getByText('Sin activar.')).toBeTruthy()
-  })
-
-  it('explains both ways: the car sends it, or the 24 words are typed', async () => {
-    renderPage()
-    const hint = await screen.findByText(/Todavía no guardaste ninguna clave de privacidad./)
-    expect(hint.textContent).toContain('Escribir las 24 palabras')
-    expect(hint.textContent).toContain('Recibir la clave desde el auto')
-    expect(screen.getByText(/«Guardar mi clave en la Bóveda»/)).toBeTruthy()
-    // The only code to scan is the one that confirms the vault (specs/vault-find-key.md): the words are never scanned.
-    expect(document.body.textContent?.match(/escane\p{L}*/giu)).toEqual(['escanealo'])
-    expect(screen.getByText(/Si el auto muestra un código QR/)).toBeTruthy()
-  })
-
-  it('the car-send card says «clave», never «frase» or «llave», for what the car sends', async () => {
-    renderPage()
-    await screen.findByText('Recibir la clave desde el auto')
-    const text = document.body.textContent ?? ''
-    expect(text).not.toMatch(/frase(?! de respaldo)|[Cc]laves? de la dashcam/)
-    expect(text).toContain('Permitir que el auto envíe la clave')
   })
 
   it('a screen that waits for a confirmation is shown first, and can be rejected', async () => {
@@ -280,46 +266,15 @@ describe('VaultPage inbox card', () => {
     expect(screen.queryByText(/el máximo/)).toBeNull()
   })
 
-  it('a new inbox key warns about the sendings still waiting', async () => {
-    withInbox(2)
-    db.items = [
-      { kind: 'vault_inbox_private_key', ref: '', version: 1, iv: 'i', ciphertext: 'c', updated_at: '2026-11-20T00:00:00Z' },
-    ]
-    vi.mocked(publishInboxKey).mockClear()
-    confirmSpy.mockReturnValue(false)
-    renderPage()
-    expect(await screen.findAllByRole('button', { name: 'Descartar' })).toHaveLength(2)
-    fireEvent.click(screen.getByRole('button', { name: 'Renovar el permiso' }))
-    await waitFor(() => expect(confirmSpy).toHaveBeenCalled())
-    expect(String(confirmSpy.mock.calls[0][0])).toMatch(
-      /^Hay 2 envíos del auto sin guardar\..*¿Renovar el permiso igual\?$/
-    )
-    expect(publishInboxKey).not.toHaveBeenCalled()
-  })
-
-  it('sendings that cannot be opened any more (no private half) do not hold up a new inbox key', async () => {
-    withInbox(2)
-    confirmSpy.mockReturnValue(false)
-    renderPage()
-    expect(await screen.findAllByRole('button', { name: 'Descartar' })).toHaveLength(2)
-    fireEvent.click(screen.getByRole('button', { name: 'Renovar el permiso' }))
-    await waitFor(() => expect(confirmSpy).toHaveBeenCalled())
-    expect(String(confirmSpy.mock.calls[0][0])).toMatch(/^Ya está activado\./)
-  })
 })
 
 // #39: the last passkey takes the inbox key with it, so a car is told «no inbox» instead of sending keys nobody can open.
 describe('VaultPage: the inbox key leaves with the last passkey (#39)', () => {
-  it('removing the only passkey says what happens, withdraws the inbox key and re-enabling publishes a new one', async () => {
-    renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'Activar con huella o rostro' }))
-    await screen.findByText('¡Listo! La Bóveda quedó activada con esta llave.')
-    fireEvent.click(await screen.findByRole('button', { name: 'Permitir que el auto envíe la clave' }))
-    await screen.findByText(/el auto ya puede enviar tu clave de privacidad/)
+  it('removing the only passkey says what happens and withdraws the inbox key (re-enabling is the car way\'s test)', async () => {
+    await withPermission()
     expect(db.inboxKey).not.toBeNull()
-    const firstPublicKey = db.inboxKey!.public_key
-
-    fireEvent.click(screen.getByRole('button', { name: /^Quitar / }))
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /^Quitar / }))
     await screen.findByText(/se quitó de la Bóveda\./)
     const question = String(confirmSpy.mock.calls[confirmSpy.mock.calls.length - 1][0])
     expect(question).toMatch(/también se borra lo guardado/)
@@ -327,16 +282,6 @@ describe('VaultPage: the inbox key leaves with the last passkey (#39)', () => {
     expect(db.inboxKey).toBeNull()
     expect(db.keys).toHaveLength(0)
     expect(db.items).toHaveLength(0)
-    expect(await screen.findByText('Sin activar.')).toBeTruthy()
-
-    // a new passkey and the owner's own step publish a fresh key (nothing republishes by itself)
-    fireEvent.click(await screen.findByRole('button', { name: 'Activar con huella o rostro' }))
-    await screen.findByText('¡Listo! La Bóveda quedó activada con esta llave.')
-    expect(db.inboxKey).toBeNull()
-    fireEvent.click(await screen.findByRole('button', { name: 'Permitir que el auto envíe la clave' }))
-    await screen.findByText(/el auto ya puede enviar tu clave de privacidad/)
-    expect(db.inboxKey).not.toBeNull()
-    expect(db.inboxKey!.public_key).not.toBe(firstPublicKey) // a new pair: the old private half is gone
   })
 
   it('removing one of two passkeys leaves the inbox key published and the question does not mention the car', async () => {
@@ -392,7 +337,15 @@ describe('VaultPage: the inbox key leaves with the last passkey (#39)', () => {
   it('with a passkey the stop button is not offered', async () => {
     withInbox(0)
     renderPage()
-    await screen.findByText(/Activado el /)
+    await screen.findByRole('link', { name: 'Agregar una clave a la Bóveda' })
     expect(screen.queryByRole('button', { name: 'Dejar de recibir desde el auto' })).toBeNull()
+  })
+
+  it('the stranded notice stands on the page itself, titled for the car way, with no sending listed', async () => {
+    db.inboxKey = { key_id: '0b9d6a7e-1c2f-4e3d-8a5b-000000000001', public_key: 'k', created_at: '2026-11-20T00:00:00Z' }
+    renderPage()
+    expect(await screen.findByText('Recibir la clave desde el auto')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Dejar de recibir desde el auto' })).toBeTruthy()
+    expect(screen.queryByText(/Falta un paso/)).toBeNull()
   })
 })

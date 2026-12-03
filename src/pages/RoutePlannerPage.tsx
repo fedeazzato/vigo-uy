@@ -44,6 +44,9 @@ import type { SavedRoutePlan } from '../lib/routePlanData'
 import type { Model } from '../types'
 import formStyles from '../styles/formControls.module.css'
 import styles from './RoutePlannerPage.module.css'
+import { Icon } from '../components/Icon'
+import PointDot from '../components/PointDot'
+import { POINT_COLOR } from '../lib/pointKinds'
 
 const MODEL_OPTIONS = [
   { value: 'E2', label: 'E2' },
@@ -357,13 +360,17 @@ export default function RoutePlannerPage() {
 
           <ol className={styles.legs}>
             <li>
-              <span className={styles.legPlace}>🟣 {result.query.origin}</span>
+              <span className={styles.legPlace}>
+                <PointDot kind="origin" />
+                {result.query.origin}
+              </span>
               <span className={styles.legMeta}>Salís con {pct(result.query.startSoc)}</span>
             </li>
             {result.plan.stops.map((s) => (
               <li key={s.candidate.id}>
                 <span className={styles.legPlace}>
-                  🟠 {s.candidate.name}{' '}
+                  <PointDot kind="charge" />
+                  {s.candidate.name}{' '}
                   {s.candidate.dc ? <Badge color="green">DC</Badge> : <Badge color="gray">AC</Badge>}
                   {s.candidate.flaky && <Badge color="amber">Fallas reportadas</Badge>}
                 </span>
@@ -376,7 +383,10 @@ export default function RoutePlannerPage() {
               </li>
             ))}
             <li>
-              <span className={styles.legPlace}>🔵 {result.query.destination}</span>
+              <span className={styles.legPlace}>
+                <PointDot kind="destination" />
+                {result.query.destination}
+              </span>
               <span className={styles.legMeta}>
                 {result.plan.feasible
                   ? `Llegás con ${pct(result.plan.arrivalSoc)}`
@@ -392,20 +402,29 @@ export default function RoutePlannerPage() {
               emptyMessage=""
             >
               <Polyline positions={result.route} pathOptions={{ className: styles.routeLine, weight: 3 }} />
-              <Marker position={result.endpoints.origin} icon={dotIcon('var(--chart-1)')}>
-                <Popup>🟣 {result.query.origin}</Popup>
+              <Marker position={result.endpoints.origin} icon={dotIcon(POINT_COLOR.origin)}>
+                <Popup>
+                  <PointDot kind="origin" />
+                  {result.query.origin}
+                </Popup>
               </Marker>
               {result.plan.stops.map((s) => (
                 <Marker
                   key={s.candidate.id}
                   position={[s.candidate.lat, s.candidate.lng]}
-                  icon={dotIcon('var(--accent)')}
+                  icon={dotIcon(POINT_COLOR.charge)}
                 >
-                  <Popup>🟠 {s.candidate.name}</Popup>
+                  <Popup>
+                    <PointDot kind="charge" />
+                    {s.candidate.name}
+                  </Popup>
                 </Marker>
               ))}
-              <Marker position={result.endpoints.destination} icon={dotIcon('var(--chart-2)')}>
-                <Popup>🔵 {result.query.destination}</Popup>
+              <Marker position={result.endpoints.destination} icon={dotIcon(POINT_COLOR.destination)}>
+                <Popup>
+                  <PointDot kind="destination" />
+                  {result.query.destination}
+                </Popup>
               </Marker>
             </FittedMapContainer>
           </div>
@@ -417,11 +436,13 @@ export default function RoutePlannerPage() {
 
           <div className={styles.actions}>
             <button type="button" className={formStyles.submitBtnCompact} onClick={() => void handleShare()}>
-              🔗 Copiar enlace
+              <Icon name="link" size={16} />
+              Copiar enlace
             </button>
             {status === 'signedIn' && (
               <button type="button" className={formStyles.submitBtnCompact} onClick={() => void handleSave()}>
-                💾 Guardar plan
+                <Icon name="save" size={16} />
+                Guardar plan
               </button>
             )}
           </div>

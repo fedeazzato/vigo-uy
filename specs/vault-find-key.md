@@ -101,6 +101,9 @@ older than a day are deleted by the next request. These functions read no vault 
   `lib/credentials` (`VAULT_KEY`: «llave de la Bóveda»), never «llave de acceso» (`credentials.test.ts`). The inbox key («Generar
   una llave nueva» on `VaultPage`) keeps its own wording and is not a «Llave de la Bóveda». The page needs nothing from
   `CarLinkProvider`: the request list already names the screen.
+- **After #97** (`specs/vault-add-key-flow.md`): the cards on top of `VaultPage` (the request card, then the card of what the car sent) are
+  rendered by `VaultInboxTop` from `src/pages/vault/`, and again on `/mi-vigo/boveda/agregar/auto`; `VaultCarPage` and its address
+  `/mi-vigo/boveda/auto?k=` are unchanged, except that its «not ready» text now links to «Ir a recibir la clave» (`/agregar/auto`).
 
 ## Threat model
 

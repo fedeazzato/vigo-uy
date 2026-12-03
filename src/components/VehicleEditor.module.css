@@ -87,7 +87,7 @@
 }
 
 .colorLabel {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-secondary);
   white-space: nowrap;
 }
@@ -97,7 +97,7 @@
     grid-template-columns: 1fr;
   }
   .colorLabel {
-    font-size: 10px;
+    font-size: 12px;
   }
 }
 

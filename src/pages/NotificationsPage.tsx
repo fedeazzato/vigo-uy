@@ -15,6 +15,7 @@ import {
 import type { NotificationKind, NotificationRow } from '../lib/notifications'
 import { formatRelativeTime } from '../lib/format'
 import styles from './NotificationsPage.module.css'
+import { Icon } from '../components/Icon'
 
 export default function NotificationsPage() {
   const [rows, setRows] = useState<NotificationRow[] | null>(null)
@@ -79,7 +80,7 @@ export default function NotificationsPage() {
               {rows.map((n) => (
                 <li key={n.id} className={`${styles.item} ${n.read_at === null ? styles.unread : ''}`}>
                   <span className={styles.icon} aria-hidden="true">
-                    {NOTIFICATION_ICON[n.kind as NotificationKind] ?? '🔔'}
+                    <Icon name={NOTIFICATION_ICON[n.kind as NotificationKind] ?? 'bell'} size={20} />
                   </span>
                   <Link to={notificationLink(n)} className={styles.body} onClick={() => void open(n)}>
                     <span className={styles.title}>{n.title}</span>
