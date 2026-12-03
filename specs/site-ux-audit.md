@@ -454,3 +454,12 @@ The 17 glyphs of §3.3 are in `src/components/iconGlyphs.tsx` (55 → 72), with 
 | `star` | a rating | five-point outline star | — (a filled variant for a selected rating is `SW-3b`/`SW-6`'s to decide) |
 
 **Reading size and contrast** `[measured]` in the picture: every new glyph is recognisable at 20 px on the selected tile and at 24 px in gray, in both themes. Glyphs take `currentColor`, so they sit in the text roles that `designTokens.test.ts` already guards (`--text-secondary` on `--surface`, `--text-title` on `--selected-bg`); **no new background was introduced and no pair was added**. The 3:1 rule for icons was not measured on the final screens (none uses them yet) `[unverified]`.
+
+---
+
+## 10. SW-5 as built (issue #98): layout fixes
+
+- **Breakpoint** (Q4): the sidebar gives way to the phone header and tab bar at **900 px** (`@media (max-width: 900px)` in `Layout.module.css`; the sidebar shows from 901 px). Everything that sits above the tab bar moves with it: `OfflineBanner`, `UpdateCard` and the save toast of `DashboardPage`. The area buttons of Mi Vigo already waited for 900 px and stay. The car-screen query (`min-width: 1900px … pointer: coarse`) is untouched and its viewport is far above 900 px (rendered at 1920 x 970 with a touch screen: the rail stays). `MOBILE_QUERY` (the trip form's 3-step wizard) stays at 700 px: it is the form's own breakpoint, not the layout's. `layoutBreakpoint.test.ts` keeps the four rules in step.
+- **Price rows** (`/ficha-tecnica`, `/costos`): a value wraps inside 60 % of its row (`min-width: 0`, no `nowrap`) instead of pushing the row wider than its card; under 480 px the label sits above its value on a full-width row.
+- **Stat tiles**: the compact grid of the hub (`CarNowSummary`) stacks two and one under 480 px like the other grid, and its value no longer has `overflow-wrap: anywhere`, so «Desenchufado» keeps its whole line.
+- **Cuidar tu Vigo** (SF-18): the three tab pages keep their `h2` in the outline and for screen readers (`PageHeader hideTitle`) but it is not drawn: it repeated the tab above it.

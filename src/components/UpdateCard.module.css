@@ -35,7 +35,7 @@
 }
 
 /* On a phone the bottom tab bar takes the bottom edge: float above it. */
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   .region {
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
