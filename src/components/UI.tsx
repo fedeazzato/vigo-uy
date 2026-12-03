@@ -263,7 +263,7 @@ export function StarRating({ value, onChange }: StarRatingProps) {
           aria-label={`${n} estrellas`}
           aria-pressed={value != null && n <= value}
         >
-          ★
+          <Icon name="star" size={26} />
         </button>
       ))}
       {value != null && (
@@ -272,6 +272,22 @@ export function StarRating({ value, onChange }: StarRatingProps) {
         </button>
       )}
     </div>
+  )
+}
+
+interface RatingStarsProps {
+  /** 1 to 5: that many filled stars. */
+  value: number
+}
+
+// A read-only rating: one filled star per point, named for a screen reader as «3 de 5 estrellas».
+export function RatingStars({ value }: RatingStarsProps) {
+  return (
+    <span className={styles.ratingStars} role="img" aria-label={`${value} de 5 estrellas`}>
+      {Array.from({ length: value }, (_, i) => (
+        <Icon key={i} name="star" size={14} />
+      ))}
+    </span>
   )
 }
 

@@ -2,6 +2,7 @@ import { useState, useEffect, FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { FormError, FieldMessage, Switch } from '../components/UI'
 import EntryFormShell, { NotesField, ShareCheckbox } from '../components/EntryFormShell'
+import { LabelGlyph } from '../components/LabelGlyph'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 import { formatCurrency, parseLocaleNumber, todayIsoDate, validateIsoDate } from '../lib/format'
@@ -257,7 +258,8 @@ export default function NewInsuranceQuotePage() {
 
   return (
     <EntryFormShell
-      title={isEdit ? '🛡️ Editar seguro' : '🛡️ Nuevo seguro'}
+      icon="insurance"
+      title={isEdit ? 'Editar seguro' : 'Nuevo seguro'}
       subtitle="Registrá tu póliza para llevar tu historial y aportar a la comunidad."
       loading={loading}
       submitting={submitting}
@@ -275,7 +277,8 @@ export default function NewInsuranceQuotePage() {
       >
         <div className={formStyles.field}>
           <label className={formStyles.label} htmlFor="insurance-provider">
-            🏢 Aseguradora
+            <LabelGlyph name="building" />
+            Aseguradora
           </label>
           <select
             id="insurance-provider"
@@ -298,7 +301,8 @@ export default function NewInsuranceQuotePage() {
 
         <div className={formStyles.field}>
           <label className={formStyles.label} htmlFor="insurance-coverage">
-            📄 Nivel de cobertura
+            <LabelGlyph name="document" />
+            Nivel de cobertura
           </label>
           <select
             id="insurance-coverage"
@@ -322,7 +326,8 @@ export default function NewInsuranceQuotePage() {
         <div className={formStyles.row}>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="insurance-driver-count">
-              👥 Conductores
+              <LabelGlyph name="community" />
+              Conductores
             </label>
             <input
               id="insurance-driver-count"
@@ -339,7 +344,8 @@ export default function NewInsuranceQuotePage() {
           </div>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="insurance-average-age">
-              🎂 Edad promedio
+              <LabelGlyph name="user" />
+              Edad promedio
             </label>
             <input
               id="insurance-average-age"
@@ -358,7 +364,8 @@ export default function NewInsuranceQuotePage() {
 
         <div className={formStyles.field}>
           <label className={formStyles.label} htmlFor="insurance-zone">
-            📍 Zona de circulación
+            <LabelGlyph name="pin" />
+            Zona de circulación
           </label>
           <select
             id="insurance-zone"
@@ -382,7 +389,8 @@ export default function NewInsuranceQuotePage() {
         <div className={formStyles.row}>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="insurance-hire-date">
-              📅 Fecha de contratación
+              <LabelGlyph name="calendar" />
+              Fecha de contratación
             </label>
             <input
               id="insurance-hire-date"
@@ -397,7 +405,8 @@ export default function NewInsuranceQuotePage() {
           </div>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="insurance-period">
-              ⏳ Período contratado
+              <LabelGlyph name="clock" />
+              Período contratado
             </label>
             <select
               id="insurance-period"
@@ -417,7 +426,8 @@ export default function NewInsuranceQuotePage() {
 
         <div className={formStyles.field}>
           <label className={formStyles.label} htmlFor="insurance-total-cost">
-            💰 Costo total del período (UYU)
+            <LabelGlyph name="costs" />
+            Costo total del período (UYU)
           </label>
           <input
             id="insurance-total-cost"
@@ -439,7 +449,8 @@ export default function NewInsuranceQuotePage() {
         {showDeductible && (
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="insurance-deductible">
-              💸 Deducible (UYU)
+              <LabelGlyph name="costs" />
+              Deducible (UYU)
             </label>
             <input
               id="insurance-deductible"
@@ -457,7 +468,8 @@ export default function NewInsuranceQuotePage() {
             </span>
             {deductibleUyu.trim() === '' && (
               <span className={formStyles.hintWarning}>
-                ⚠️ Esta cobertura suele tenerlo. Si no lo sabés, podés guardar igual.
+                <LabelGlyph name="warning" />
+                Esta cobertura suele tenerlo. Si no lo sabés, podés guardar igual.
               </span>
             )}
           </div>

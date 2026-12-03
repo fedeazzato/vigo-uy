@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Card, Badge } from './UI'
+import { Card, Badge, RatingStars } from './UI'
+import { Icon } from './Icon'
+import { LabelGlyph } from './LabelGlyph'
 import ContentReactions from './ContentReactions'
 import TripMap from './TripMap'
 import { formatDate } from '../lib/format'
@@ -104,21 +106,23 @@ export function TripDetail({ trip }: TripDetailProps) {
       <RouteMap stops={tripToStops(trip)} />
 
       <button type="button" className={styles.mapTrigger} onClick={() => setMapOpen(true)}>
-        <span aria-hidden="true">🗺️</span> Ver en mapa
+        <Icon name="route" size={14} />
+        Ver en mapa
       </button>
       <TripMap trip={trip} open={mapOpen} onClose={() => setMapOpen(false)} />
 
       {chargeTotal != null && (
         <p className={styles.routeChargeTotal}>
-          <span aria-hidden="true">⚡</span> Total en cargas: $
-          {chargeTotal.toLocaleString('es-UY', { maximumFractionDigits: 2 })}
+          <LabelGlyph name="charge" size={14} />
+          Total en cargas: ${chargeTotal.toLocaleString('es-UY', { maximumFractionDigits: 2 })}
         </p>
       )}
 
       {trip.notes && (
         <div className={styles.routeTips}>
           <p className={styles.routeTip}>
-            <span aria-hidden="true">💡</span> {trip.notes}
+            <LabelGlyph name="tip" size={14} />
+            {trip.notes}
           </p>
         </div>
       )}
@@ -144,10 +148,20 @@ export function TripSummaryButton({ trip, expanded, onToggle }: TripSummaryButto
       <div className={styles.summaryMeta}>
         {formatDate(trip.trip_date)} · {trip.origin} → {trip.destination}
         {trip.distance_km != null && ` · ${trip.distance_km.toLocaleString('es-UY')} km`}
-        {trip.rating != null && ` · ${'★'.repeat(trip.rating)}`}
+        {trip.rating != null && (
+          <>
+            {' · '}
+            <RatingStars value={trip.rating} />
+          </>
+        )}
       </div>
       <span className={styles.summaryHint} aria-hidden="true">
-        {expanded ? 'Ocultar detalle ▴' : 'Ver detalle ▾'}
+        {expanded ? 'Ocultar detalle' : 'Ver detalle'}
+        <Icon
+          name="chevron"
+          size={14}
+          className={`${styles.summaryChevron} ${expanded ? styles.summaryChevronOpen : ''}`}
+        />
       </span>
     </button>
   )
@@ -170,7 +184,8 @@ export default function TripCard({ trip, authorName }: TripCardProps) {
           <div className={styles.routeMeta}>
             {trip.distance_km != null && (
               <span className={styles.routeDistance}>
-                <span aria-hidden="true">📍</span> {trip.distance_km.toLocaleString('es-UY')} km
+                <LabelGlyph name="distance" size={14} />
+                {trip.distance_km.toLocaleString('es-UY')} km
               </span>
             )}
             {/* "Privado" only ever shows on the owner's Mi actividad view:
@@ -180,8 +195,8 @@ export default function TripCard({ trip, authorName }: TripCardProps) {
             </Badge>
             {trip.model && <Badge color="blue">{trip.model}</Badge>}
             {trip.rating != null && (
-              <span className={styles.routeDistance} aria-label={`${trip.rating} de 5 estrellas`}>
-                {'★'.repeat(trip.rating)}
+              <span className={styles.routeDistance}>
+                <RatingStars value={trip.rating} />
               </span>
             )}
           </div>

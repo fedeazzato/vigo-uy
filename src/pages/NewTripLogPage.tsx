@@ -24,6 +24,9 @@ import LocationPicker from '../components/LocationPicker'
 import type { LatLng } from '../components/LocationPicker'
 import StationPickerModal from '../components/StationPickerModal'
 import { NotesField, RatingField, ShareCheckbox } from '../components/EntryFormShell'
+import { Icon } from '../components/Icon'
+import { LabelGlyph } from '../components/LabelGlyph'
+import type { IconName } from '../components/Icon'
 import styles from './NewTripLogPage.module.css'
 import formStyles from '../styles/formControls.module.css'
 import { confirmDialog } from '../lib/confirmDialog'
@@ -220,6 +223,7 @@ export function parseStopDrafts(
 function StopField({
   id,
   label,
+  icon,
   value,
   onChange,
   placeholder,
@@ -228,6 +232,7 @@ function StopField({
 }: {
   id: string
   label: string
+  icon?: IconName
   value: string
   onChange: (value: string) => void
   placeholder: string
@@ -237,6 +242,7 @@ function StopField({
   return (
     <div className={formStyles.field}>
       <label className={styles.smallLabel} htmlFor={id}>
+        {icon && <LabelGlyph name={icon} size={14} />}
         {label}
       </label>
       <input
@@ -329,7 +335,8 @@ function AddStationInline({
       <div className={styles.stopMainRow}>
         <div className={formStyles.field}>
           <label className={styles.smallLabel} htmlFor={`new-station-network-${index}`}>
-            🌐 Red
+            <LabelGlyph name="network" size={14} />
+            Red
           </label>
           <select
             id={`new-station-network-${index}`}
@@ -346,7 +353,8 @@ function AddStationInline({
         </div>
         <div className={formStyles.field}>
           <label className={styles.smallLabel} htmlFor={`new-station-city-${index}`}>
-            📍 Ciudad
+            <LabelGlyph name="pin" size={14} />
+            Ciudad
           </label>
           <input
             id={`new-station-city-${index}`}
@@ -360,7 +368,8 @@ function AddStationInline({
       <div className={styles.stopMainRow}>
         <div className={formStyles.field}>
           <label className={styles.smallLabel} htmlFor={`new-station-current-${index}`}>
-            ⚡ Corriente
+            <LabelGlyph name="charge" size={14} />
+            Corriente
           </label>
           <select
             id={`new-station-current-${index}`}
@@ -374,7 +383,8 @@ function AddStationInline({
         </div>
         <div className={formStyles.field}>
           <label className={styles.smallLabel} htmlFor={`new-station-connector-${index}`}>
-            🔌 Conector
+            <LabelGlyph name="plug" size={14} />
+            Conector
           </label>
           <select
             id={`new-station-connector-${index}`}
@@ -391,7 +401,10 @@ function AddStationInline({
         </div>
       </div>
       <div className={formStyles.field}>
-        <label className={styles.smallLabel}>🗺️ Ubicación en el mapa</label>
+        <label className={styles.smallLabel}>
+          <LabelGlyph name="route" size={14} />
+          Ubicación en el mapa
+        </label>
         <LocationPicker value={location} onChange={setLocation} />
       </div>
       <div className={styles.stopMainRow}>
@@ -445,7 +458,10 @@ function StopCard({
 
       {stations.length > 0 && (
         <div className={formStyles.field}>
-          <span className={styles.smallLabel}>🔌 Cargador</span>
+          <span className={styles.smallLabel}>
+            <LabelGlyph name="charge" size={14} />
+            Cargador
+          </span>
           {selectedStation ? (
             <div className={styles.selectedStation}>
               <span className={styles.selectedStationName}>
@@ -461,7 +477,8 @@ function StopCard({
             </div>
           ) : (
             <button type="button" className={styles.addStationBtn} onClick={onOpenPicker}>
-              🔎 Buscar cargador…
+              <LabelGlyph name="search" size={14} />
+              Buscar cargador…
             </button>
           )}
         </div>
@@ -481,7 +498,8 @@ function StopCard({
         <StopField
           fields={fields}
           id={`stop-${index}-duration`}
-          label="⏳ Minutos cargando"
+          label="Minutos cargando"
+          icon="clock"
           inputMode="numeric"
           value={stop.durationMinutes}
           onChange={(v) => onUpdate('durationMinutes', v)}
@@ -547,7 +565,8 @@ function StopCard({
         <StopField
           fields={fields}
           id={`stop-${index}-cost`}
-          label="💰 Costo de la carga (UYU)"
+          label="Costo de la carga (UYU)"
+          icon="costs"
           inputMode="decimal"
           value={stop.cost}
           onChange={(v) => onUpdate('cost', v)}
@@ -556,7 +575,8 @@ function StopCard({
         <StopField
           fields={fields}
           id={`stop-${index}-energy`}
-          label="🔌 Energía cargada (kWh, según el cargador)"
+          label="Energía cargada (kWh, según el cargador)"
+          icon="charge"
           inputMode="decimal"
           value={stop.energyKwh}
           onChange={(v) => onUpdate('energyKwh', v)}
@@ -566,7 +586,8 @@ function StopCard({
 
       <div className={formStyles.field}>
         <label className={styles.smallLabel} htmlFor={`stop-${index}-note`}>
-          💬 Nota
+          <LabelGlyph name="chat" size={14} />
+          Nota
         </label>
         <textarea
           id={`stop-${index}-note`}
@@ -823,7 +844,7 @@ export default function NewTripLogPage() {
     void navigate('/mi-vigo/registros')
   }
 
-  // "← Atrás": previous step, or leave the form from step 1.
+  // «Atrás»: previous step, or leave the form from step 1.
   function handleBack() {
     if (step > 1) {
       setStep((s) => s - 1)
@@ -943,7 +964,8 @@ export default function NewTripLogPage() {
     return (
       <div>
         <PageHeader
-          title={isEdit ? '🗺️ Editar viaje' : '🗺️ Nuevo viaje'}
+          icon="route"
+          title={isEdit ? 'Editar viaje' : 'Nuevo viaje'}
           subtitle="Contá a dónde fuiste y dónde cargaste. Le sirve a quien haga el mismo camino."
         />
         <Skeleton lines={8} />
@@ -957,7 +979,8 @@ export default function NewTripLogPage() {
     return (
       <div>
         <PageHeader
-          title="🗺️ Nuevo viaje"
+          icon="route"
+          title="Nuevo viaje"
           subtitle="Contá a dónde fuiste y dónde cargaste. Le sirve a quien haga el mismo camino."
         />
         <Card>
@@ -1004,7 +1027,8 @@ export default function NewTripLogPage() {
         {isWizard ? (
           <>
             <button type="button" className={formStyles.backBtn} onClick={handleBack} disabled={submitting}>
-              ← Atrás
+              <Icon name="back" size={16} />
+              Atrás
             </button>
             <span className={styles.stepCounter}>
               Paso {step} de {LAST_STEP}
@@ -1012,7 +1036,8 @@ export default function NewTripLogPage() {
           </>
         ) : (
           <button type="button" className={formStyles.backBtn} onClick={handleCancel} disabled={submitting}>
-            ← Volver
+            <Icon name="back" size={16} />
+            Volver
           </button>
         )}
       </div>
@@ -1025,12 +1050,14 @@ export default function NewTripLogPage() {
       )}
       {isWizard ? (
         <PageHeader
-          title={`🗺️ ${STEP_TITLES[step]}`}
+          icon="route"
+          title={STEP_TITLES[step]}
           subtitle={isEdit ? 'Estás editando un viaje guardado.' : undefined}
         />
       ) : (
         <PageHeader
-          title={isEdit ? '🗺️ Editar viaje' : '🗺️ Nuevo viaje'}
+          icon="route"
+          title={isEdit ? 'Editar viaje' : 'Nuevo viaje'}
           subtitle="Contá a dónde fuiste y dónde cargaste. Le sirve a quien haga el mismo camino."
         />
       )}
@@ -1051,7 +1078,8 @@ export default function NewTripLogPage() {
               <div className={formStyles.row}>
                 <div className={formStyles.field}>
                   <label className={formStyles.label} htmlFor="trip-origin">
-                    📍 Origen
+                    <LabelGlyph name="pin" />
+                    Origen
                   </label>
                   <CityCombobox
                     id="trip-origin"
@@ -1065,7 +1093,8 @@ export default function NewTripLogPage() {
                 </div>
                 <div className={formStyles.field}>
                   <label className={formStyles.label} htmlFor="trip-destination">
-                    🏁 Destino
+                    <LabelGlyph name="flag" />
+                    Destino
                   </label>
                   <CityCombobox
                     id="trip-destination"
@@ -1082,7 +1111,8 @@ export default function NewTripLogPage() {
               <div className={formStyles.row}>
                 <div className={formStyles.field}>
                   <label className={formStyles.label} htmlFor="trip-date">
-                    📅 Fecha
+                    <LabelGlyph name="calendar" />
+                    Fecha
                   </label>
                   <input
                     id="trip-date"
@@ -1095,7 +1125,8 @@ export default function NewTripLogPage() {
                 </div>
                 <div className={formStyles.field}>
                   <label className={formStyles.label} htmlFor="trip-distance">
-                    📏 Distancia (km)
+                    <LabelGlyph name="distance" />
+                    Distancia (km)
                   </label>
                   <input
                     id="trip-distance"
@@ -1118,7 +1149,10 @@ export default function NewTripLogPage() {
             <>
               <div className={styles.shareBlock}>
                 <div className={formStyles.field}>
-                  <span className={formStyles.label}>🚙 Modelo</span>
+                  <span className={formStyles.label}>
+                    <LabelGlyph name="car" />
+                    Modelo
+                  </span>
                   <Segmented
                     id="trip-model"
                     {...fields.attrs('trip-model')}
@@ -1148,9 +1182,12 @@ export default function NewTripLogPage() {
                 onClick={() => setShowDetails((o) => !o)}
                 aria-expanded={showDetails}
               >
-                {showDetails
-                  ? 'Ocultar detalles de batería y carga ▴'
-                  : 'Agregar detalles de batería y carga ▾'}
+                {showDetails ? 'Ocultar detalles de batería y carga' : 'Agregar detalles de batería y carga'}
+                <Icon
+                  name="chevron"
+                  size={16}
+                  className={`${styles.disclosureChevron} ${showDetails ? styles.disclosureChevronOpen : ''}`}
+                />
               </button>
 
               {showDetails && (
@@ -1158,7 +1195,8 @@ export default function NewTripLogPage() {
                   <div className={formStyles.row}>
                     <div className={formStyles.field}>
                       <label className={formStyles.label} htmlFor="trip-starting-charge">
-                        🔋 Batería al salir (%)
+                        <LabelGlyph name="battery" />
+                        Batería al salir (%)
                       </label>
                       <input
                         id="trip-starting-charge"
@@ -1174,7 +1212,8 @@ export default function NewTripLogPage() {
                     </div>
                     <div className={formStyles.field}>
                       <label className={formStyles.label} htmlFor="trip-ending-charge">
-                        🪫 Batería al llegar (%)
+                        <LabelGlyph name="battery" />
+                        Batería al llegar (%)
                       </label>
                       <input
                         id="trip-ending-charge"
@@ -1192,7 +1231,8 @@ export default function NewTripLogPage() {
 
                   <div className={formStyles.field}>
                     <label className={formStyles.label} htmlFor="trip-avg-speed">
-                      ⏱️ Velocidad media del viaje (km/h)
+                      <LabelGlyph name="clock" />
+                      Velocidad media del viaje (km/h)
                     </label>
                     <input
                       id="trip-avg-speed"
@@ -1208,7 +1248,10 @@ export default function NewTripLogPage() {
                   </div>
 
                   <div className={formStyles.field}>
-                    <span className={formStyles.label}>⚡ Paradas de carga</span>
+                    <span className={formStyles.label}>
+                      <LabelGlyph name="charge" />
+                      Paradas de carga
+                    </span>
                     {stops.length === 0 && (
                       <p className={styles.emptyStops}>
                         ¿Cargaste en el camino? Sumá cada parada abajo. Si no paraste, seguí nomás.
@@ -1253,7 +1296,8 @@ export default function NewTripLogPage() {
           {(!isWizard || step === 2) && (
             <>
               <RatingField
-                label="⭐ ¿Cómo estuvo el viaje?"
+                label="¿Cómo estuvo el viaje?"
+                icon="star"
                 value={rating}
                 onChange={(v) => {
                   setRating(v)
