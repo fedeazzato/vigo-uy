@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router'
@@ -164,5 +165,61 @@ describe('SiteSearch', () => {
     const { onClose } = renderSearch(true)
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(onClose).toHaveBeenCalled()
+  })
+})
+
+describe('SiteSearch as a modal dialog (site UX audit SW-13)', () => {
+  beforeEach(() => {
+    searchCuratedContentMock.mockReset().mockReturnValue([])
+    searchCommunityContentMock.mockReset().mockResolvedValue({ results: [], error: null })
+  })
+
+  function WithOpener() {
+    const [open, setOpen] = useState(false)
+    return (
+      <MemoryRouter>
+        <button onClick={() => setOpen(true)}>Buscar en el sitio (botón)</button>
+        <SiteSearch open={open} onClose={() => setOpen(false)} />
+      </MemoryRouter>
+    )
+  }
+
+  function open() {
+    render(<WithOpener />)
+    const opener = screen.getByRole('button', { name: 'Buscar en el sitio (botón)' })
+    opener.focus()
+    fireEvent.click(opener)
+    return opener
+  }
+
+  it('is a modal dialog with the field focused', () => {
+    open()
+    const dialog = screen.getByRole('dialog', { name: 'Buscar en el sitio' })
+    expect(dialog.getAttribute('aria-modal')).toBe('true')
+    expect(document.activeElement).toBe(screen.getByPlaceholderText(/Buscar páginas/))
+  })
+
+  it('keeps Tab inside: from the close button it wraps to the field, and back with Shift+Tab', () => {
+    open()
+    const field = screen.getByPlaceholderText(/Buscar páginas/)
+    const close = screen.getByRole('button', { name: 'Cerrar búsqueda' })
+    close.focus()
+    fireEvent.keyDown(close, { key: 'Tab' })
+    expect(document.activeElement).toBe(field)
+    fireEvent.keyDown(field, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(close)
+  })
+
+  it('gives the focus back to the button that opened it on Escape and on the close button', () => {
+    const opener = open()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(opener)
+
+    opener.focus()
+    fireEvent.click(opener)
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar búsqueda' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(opener)
   })
 })

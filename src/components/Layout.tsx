@@ -17,6 +17,7 @@ import { useAuth } from '../context/AuthContext'
 import { useUnreadNotifications } from '../lib/notifications'
 import { RegisterSheetContext } from '../context/RegisterSheetContext'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
+import { useFocusTrap } from '../lib/useFocusTrap'
 
 // The car launcher-tile brand mark (public/favicon.svg, made by scripts/make-brand-icon.cjs).
 const BRAND_ICON = `${import.meta.env.BASE_URL}favicon.svg`
@@ -100,6 +101,7 @@ export default function Layout() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
+  const sheetRef = useRef<HTMLDivElement>(null)
   useDocumentTitle()
 
   // The skip link moves focus to the content. It is a button, not a `#contenido` anchor: the app routes on the URL hash.
@@ -116,6 +118,9 @@ export default function Layout() {
   }
 
   const registerSheet = useMemo(() => ({ openRegisterSheet: () => setSheetOpen(true) }), [])
+
+  // The sheet is a modal dialog: Tab stays inside it and the focus goes back to the button that opened it (site UX audit SW-13).
+  useFocusTrap(sheetOpen, sheetRef)
 
   // The sheet doubles as a dialog on desktop — close it with Escape.
   useEffect(() => {
@@ -344,7 +349,7 @@ export default function Layout() {
         {/* Registrar sheet: bottom sheet on mobile, centered dialog on desktop. */}
         {sheetOpen && <div className={styles.sheetBackdrop} onClick={closeSheet} aria-hidden="true" />}
         {sheetOpen && (
-          <div className={styles.sheet} role="dialog" aria-label="¿Qué querés registrar?">
+          <div ref={sheetRef} className={styles.sheet} role="dialog" aria-modal="true" aria-label="¿Qué querés registrar?">
             <div className={styles.sheetHeader}>
               <button type="button" className={styles.sheetClose} onClick={closeSheet} aria-label="Cerrar">
                 <Icon name="close" size={22} />
