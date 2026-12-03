@@ -77,6 +77,9 @@ of starting from zero.
    inherently a one-shot seed. A future top-up (new stations, or a refresh
    of existing `ocm_id` rows from a new OCM query) is a new migration file
    that reads existing `ocm_id`s to diff against, not an edit to this one.
+   *(2026-12-02, #79: a monthly re-sync by generated migration was designed and **dropped**: the Open Charge Map proxy now serves
+   new and changed stations, cleaned by the same rules, on demand for every country including Uruguay (`specs/ocm-proxy.md` D9-D11).
+   The seeded table stays the verified / community layer.)*
 
 ## Files to touch
 

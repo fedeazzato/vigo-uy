@@ -40,6 +40,11 @@ That raw data carries two rough edges the community list shouldn't keep:
    Rocha`, `TaTa Tacuarembó`, `Estación X`, `Terminal X`) — those are
    genuinely part of the location's identity, not a redundant network tag.
 
+> **2026-12-02 (#79):** the same rules now also clean the Open Charge Map stations the proxy serves outside the table
+> (`supabase/functions/_shared/stationCleanup.ts`, matched against each station's own operator, in any country; `specs/ocm-proxy.md`
+> D9). Its test reproduces the 59 pairs above exactly (`_shared/fixtures/nameCleanupPairs.ts`, checked against migrations 0034 and
+> 0035 by `src/lib/ocmCleanupFixture.test.ts`). The seeded rows themselves stay as 0035 left them.
+
 ### Provider + city filters (UI)
 
 4. `CommunityStations.tsx` gains four filter controls above the per-network

@@ -1,7 +1,10 @@
 # Open Charge Map proxy: foreign charging stations on demand
 
-**Status:** Implemented on branch `ocm-proxy`; **not applied**. The owner gets an Open Charge Map API key, sets it as a function
-secret, pushes the migration, deploys the function, merges and deploys (see "Owner steps").
+**Status:** The tile cache, the function and the web layer are **deployed and live** (migration 0047 applied, the owner's OCM key
+set as the function secret). Issue #79 (2026-12-02) adds what the function does to the data it serves: operator tags removed from
+names, several POIs of one site served as one station, stations WikiVigo already has dropped by distance as well as by id, and the
+age of the cache in every answer (D9 to D11, R1b). **That change is merged but not deployed until the owner says so**: it needs
+no migration and no new secret, only `npx supabase functions deploy ocm-stations --no-verify-jwt` (see "Owner steps").
 
 ## Context
 
@@ -24,11 +27,15 @@ end user).
 | D1 | Cache granularity | Fixed grid of **0.5° x 0.5° tiles** (about 55 x 46 km at 34° S), key `v1:<floor(lat*2)>:<floor(lng*2)>`. Every request is widened to whole tiles. | Shared cache hits for everyone in the same area; the server never needs (or stores) more precision than a tile. Zoom-based multi-size tiles were rejected: truncated "sampled" big tiles show arbitrary subsets. |
 | D2 | What is fetched per tile | OCM `/v3/poi` with `boundingbox`, `maxresults=1000`, `compact=false`, `verbose=false`, `opendata=true`, `connectiontypeid=33,25,1036` (CCS2, Type 2 socket, Type 2 tethered: the Vigo's sockets, as in the car app). | `compact=false` embeds operator/status/connector names (no `/referencedata` round trip). `opendata=true` keeps only openly licensed data, so a public site may redistribute it with attribution. GB/T is not fetched (the export Vigo has CCS2 + Type 2); adding it = change the constant and bump the key prefix to `v2:`. |
 | D3 | Freshness | 24 h; a stale tile is still served when OCM fails (stale-if-error) for up to 30 days, then purged. | OCM data changes slowly; 24 h bounds upstream calls to one per tile per day. |
-| D4 | De-duplication with WikiVigo | **Server**: drops every OCM POI whose id is linked by `charging_stations.ocm_id` (any row, hidden ones too: a station a moderator hid must not come back through OCM). **Web**: also hides an OCM POI within 50 m of a WikiVigo station shown on the map. **Car**: keeps its own merge (ocm_id, or 50 m + similar name). | The id link is exact and cheap in SQL; name similarity stays client-side where each client already has its rule. |
+| D4 | De-duplication with WikiVigo | **Server**: drops every OCM POI whose id is linked by `charging_stations.ocm_id` (any row, hidden ones too: a station a moderator hid must not come back through OCM) **and, since #79, every POI (or site, D10) within 50 m of a WikiVigo station**, hidden ones too, whatever its connectors (the service role reads `lat`/`lng` of `charging_stations`; nothing else leaves the table). **Web**: keeps its own 50 m hide of what is on the map (now redundant, harmless). **Car**: no longer needs a merge of its own for OCM POIs. | The id link is exact and cheap in SQL; the distance rule is the web's, moved to where every client benefits. The car stopped using the function on 2026-11-21 because its list showed duplicates: this is the fix at the source. If the coordinates cannot be read, the answer says so (`processing.near_wiki_checked: false`) and is not cached by browsers. |
 | D5 | Where the web shows OCM | Everywhere (Uruguay too, after D4), but only when the visible area covers **at most 20 tiles** (about zoom 9 on a desktop modal, zoom 8 on a phone); farther out the map says "Acercá el mapa para ver también estaciones de Open Charge Map". Only for the all-stations map (not a single station's map) and not while a network or city filter is active (OCM has no WikiVigo network/city); the connector and power filters are passed through. | A pure "outside Uruguay" trigger would hide OCM stations WikiVigo does not know yet; after D4 the Uruguayan OCM stations left are genuinely missing ones. |
 | D6 | Who may call | Anon: `verify_jwt = false`, no key needed (like `car-device`). CORS: browsers only from `OCM_ALLOWED_ORIGINS` (default `https://fedeazzato.github.io,http://localhost:5173`); a request with another `Origin` gets 403 `origin`; requests **without** `Origin` (the car, curl) are allowed. | CORS only stops other websites' scripts; non-browser abuse is bounded by the rate limits and budgets below, which are the real protection. |
 | D7 | Client identity for rate limits | Best-effort client IP (first `x-forwarded-for` entry), stored only as `HMAC-SHA256(service role key, ip)` (32 hex) in counter rows of 10 min / 1 h windows, deleted after 1 day. | Forwarded headers can be spoofed, so the **global** budget is the real cap. Alternative with nothing stored: per-instance in-memory counters (weaker: reset on every cold start). |
 | D8 | Car source order | No `ocm_key` in `cargadores.conf` -> the car uses this function (URL = `wikivigo_url` + `/functions/v1/ocm-stations`, the anon key as `apikey`). An `ocm_key` -> direct OCM as before. | Keeps the owner's explicit choice working; alternative: proxy first, direct only when the proxy fails. |
+
+| D9 | Cleanup of what is served (#79) | **The tile cache keeps OCM's data as OCM wrote it; the function cleans it when it serves.** A leading `[Operator]` tag or plain `Operator ` label is stripped from a station's name when it matches **that station's own operator** (case-insensitive, longest label first, one prefix, double spaces collapsed; `stationCleanup.ts`): the rule reviewed by hand in migration 0035 (59 before/after pairs, the test), made to work in any country. The label is the operator's title, without its legal form (`Evergo S.A.` gives `Evergo`), also followed by a country word (`UTE Uruguay`), plus the short forms listed in `OPERATOR_ALIASES` (`UTE`, `EVE` for Eve Move, `NES`, `UMT`); a station without an operator is never stripped, and a name that merely starts with another operator's word is untouched. Towns: OCM's `Town` as written, in UY_CITIES canonical casing for Uruguay (`_shared/uyCities.ts`, the same list as the web's city inputs). **CHAdeMO connectors are dropped** (a station left with none is dropped). `name` is the cleaned name; OCM's own is `name_raw`. | A rule change then applies to everything already cached, with no refetch and no migration. The alternative (clean before storing) would freeze the old rule into 24 h of cache and into the 30-day stale-if-error copies. The cleanup is a read-time change of a v1 field's content, not of its shape: the web's popup shows the cleaned name with no code change. |
+| D10 | One station per physical site (#79) | OCM POIs of the **same operator** within **50 m** of each other are served as **one station**: the lowest OCM id, the cleaned name without a numbering of posts (`Car One 1/4`, `2/4` give `Car One`), the connectors of all of them combined (same type, kW and current add their `qty`), the best status, the latest verification, `restricted` only when every POI is; the most complete POI supplies address, town and position; `ids` lists every merged id. POIs with **no operator** group only when their names agree once the numbering is dropped. Different operators never group. The WikiVigo check (D4) applies to the whole site: any member linked or near drops it. | The car's list showed one entry per post (`Car One 1/4`...). The seeded WikiVigo rows are one row per site and connector variant, so the sites match the way members already think of stations. 50 m is the web's duplicate radius; larger would merge neighbouring shops' chargers. |
+| D11 | Cache age in the answer (#79) | Every answer says how fresh it is: `tile_info` (per tile: `source` = `ocm` fetched for this request, `cache` fresh cached, `stale` expired but served, `missing`; `fetched_at`; `age_s`), `tiles.fetched` / `tiles.cached`, `oldest_fetch`, `newest_fetch`, `age_s` (of the oldest tile) and `processing` (`cleanup` = version of the rules, `merged`, `dropped_linked`, `dropped_near_wiki`, `near_wiki_checked`). | Lets clients show "datos de hace 5 h" and tests tell cached from fresh; the cleanup version tells which rules produced an answer. |
 
 ## Requirements
 
@@ -57,15 +64,19 @@ The area is widened to whole tiles; **more than 20 tiles -> 400 `area_too_large`
 {
   "ok": true,
   "stations": [{
-    "id": 123456, "name": "YPF Punto Eléctrico Colón", "operator": "YPF", "lat": -32.22, "lng": -58.14,
+    "id": 123456, "ids": [123456], "name": "Punto Eléctrico Colón", "name_raw": "YPF Punto Eléctrico Colón",
+    "operator": "YPF", "lat": -32.22, "lng": -58.14,
     "address": "Ruta 135 km 3", "town": "Colón", "country": "AR",
     "status": "operational", "restricted": false, "usage_cost": "ARS 450/kWh", "verified_at": "2026-10-01T10:00:00Z",
     "connectors": [{ "type": "ccs2", "type_id": 33, "kw": 120, "qty": 2, "current": "DC" }],
     "max_kw": 120, "provider_id": 1, "url": "https://openchargemap.org/site/poi/details/123456"
   }],
   "complete": true, "truncated": false, "retry_after": null,
-  "tiles": { "requested": 4, "served": 4, "stale": 0, "missing": 0 },
-  "bbox": [-32.5, -58.5, -32.0, -58.0], "tile_deg": 0.5, "oldest_fetch": "2026-11-20T10:00:00.000Z",
+  "tiles": { "requested": 4, "served": 4, "stale": 0, "missing": 0, "fetched": 1, "cached": 3 },
+  "tile_info": [{ "key": "v1:-65:-117", "source": "cache", "fetched_at": "2026-11-20T10:00:00.000Z", "age_s": 7200 }],
+  "bbox": [-32.5, -58.5, -32.0, -58.0], "tile_deg": 0.5,
+  "oldest_fetch": "2026-11-20T10:00:00.000Z", "newest_fetch": "2026-11-20T12:00:00.000Z", "age_s": 7200,
+  "processing": { "cleanup": 1, "merged": 0, "dropped_linked": 0, "dropped_near_wiki": 0, "near_wiki_checked": true },
   "attribution": "Datos de Open Charge Map (CC BY 4.0)",
   "providers": [{ "id": 1, "title": "Open Charge Map Contributors", "license": "CC BY 4.0" }]
 }
@@ -102,6 +113,40 @@ The area is widened to whole tiles; **more than 20 tiles -> 400 `area_too_large`
 
 **Upstream behaviour:** at most 12 tile fetches per request, 3 at a time, 10 s timeout each; `User-Agent: WikiVigo/1 (ocm-stations)`
 plus `client=wikivigo`; key in `X-API-Key`. OCM 401/403/429 blocks all upstream calls for 15 minutes (`ocm_upstream_state`).
+
+### R1b. What the function does to the data (issue #79)
+
+Applied at serving time, in this order, by `_shared/ocmSites.ts` (pure) with `_shared/stationCleanup.ts`; the handler passes in the
+linked ids (`ocm_tiles_begin`) and the WikiVigo coordinates (`deps.wikiPoints`, wired in `ocm-stations/index.ts` as a service-role
+read of `lat,lng` from `charging_stations` over the area padded by about 60 m):
+
+1. CHAdeMO connectors dropped; a station with no connector left dropped; `max_kw` recomputed.
+2. Name cleaned against its own operator (D9); town in canonical casing for Uruguay.
+3. Sites grouped (D10).
+4. Sites linked by id or within 50 m of a WikiVigo station dropped (D4).
+5. The `connectiontypeid` / `min_kw` filters, then the 2000 cap (tiles nearest the centre first; the order of arrival is kept).
+
+Added to the v1 answer (nothing existing changed in shape; `name` changes content, D9): per station `name_raw`, `ids`; per answer
+`tile_info`, `tiles.fetched`, `tiles.cached`, `newest_fetch`, `age_s`, `processing` (D11). `Cache-Control: public, max-age=600` only
+when the answer is complete **and** the 50 m check was done (or no check is wired); otherwise `no-store`.
+
+**What a client (the car app) must handle:**
+
+- `stations[]`: render `name` (already clean), `operator` as the network label (`null` = unknown operator: show no network, never
+  invent one), `connectors[]` with `type`, `kw` (`null` = unknown), `qty`, `current`; `status` (hide `removed`, `planned`; `out_of_service`
+  as not working); `restricted`; `town`; `max_kw`; `url`. No client-side cleanup, grouping, CHAdeMO filter or id/50 m merge against
+  WikiVigo rows is needed for OCM stations any more; a client that merges anyway is harmless.
+- Keep a station by `id` (the lowest of `ids`): when a site gains or loses a POI the `id` can change; `ids` lets a client link its own
+  records (check-ins, favourites) to any member.
+- `complete: false` (with `retry_after` seconds): some tile was not served (budget, a fetch in flight elsewhere, OCM down without
+  stale data) or the cap cut the answer: show what came and ask again later. `truncated: true`: too many stations in the area, ask for less.
+- Age: `age_s` (oldest tile) and `tile_info[].source`: `stale` means OCM could not be reached and an expired copy is shown (up to
+  30 days old): say how old (`age_s`) instead of presenting it as fresh.
+- `processing.near_wiki_checked: false`: WikiVigo's own stations could not be read, so the list may repeat a WikiVigo station: keep the
+  client-side 50 m merge for that answer.
+- Errors (unchanged): 400 `bad_request` / `area_too_large`, 403 `origin`, 405 `method`, 429 `rate_limited` (`Retry-After`), 502 `upstream`,
+  503 `not_configured`, 500 `server`; 404 means the function is not deployed. WikiVigo's own stations still come from the table.
+- Show the `attribution` string whenever OCM stations are on screen (CC BY 4.0).
 
 ### R2. Migration `0047_ocm_tile_cache.sql`
 
@@ -152,6 +197,9 @@ plus `client=wikivigo`; key in `X-API-Key`. OCM 401/403/429 blocks all upstream 
 
 ### R4. Car (companion repo `vigo-hack/chargers`, same change, no commit there)
 
+> Since #79 the function serves cleaned, grouped, de-duplicated stations: what the car app must handle is in R1b. The list below is the
+> original plan.
+
 - `Config`: `ocmSource()` = `DIRECT` with `ocm_key`, else `WIKIVIGO` when the WikiVigo lines are set, else `NONE`.
 - `Ocm.proxyUrl(wikiBase, lat, lon, radiusKm)` = `<base>/functions/v1/ocm-stations?lat=<0.01°>&lng=<0.01°>&radius_km=<r+1>&connectiontypeid=33,25,1036`
   (GET; anon key in the `apikey` header like the table reads; never in the URL); `Ocm.parseProxy` maps the v1 JSON to `Station`
@@ -174,7 +222,7 @@ plus `client=wikivigo`; key in `X-API-Key`. OCM 401/403/429 blocks all upstream 
 | **Data poisoning / XSS** via OCM fields | Strings trimmed and length-capped server-side; React escapes text; the only link is built from the numeric id; no HTML from OCM is rendered. | OCM contributor data quality (wrong pins, stale status): shown with an "Open Charge Map" badge and the verification date. |
 | **Cross-site embedding** of the endpoint | CORS allow-list; foreign browser origins get 403. | Non-browser clients are not stopped by CORS (by design). |
 | **Licence non-compliance** | `opendata=true`; attribution string (plus per-provider licences) returned with every answer and shown on the map and in the car footer; link back to each POI. | OCM may change its licence terms; re-check before large changes. |
-| **Function becomes an anon oracle for WikiVigo data** | It reveals only that an OCM id is linked (by omitting it); everything else it returns is OCM data. | Accepted. |
+| **Function becomes an anon oracle for WikiVigo data** | It reveals only that an OCM id is linked, or that a WikiVigo station (hidden ones too) lies within 50 m, both by omitting an OCM station; everything it returns is OCM data. The coordinates are read with the service role inside the function and never returned. | Accepted: stations are public data; the omission of one next to a hidden station says only that WikiVigo knows a station there. |
 
 ## Files
 
@@ -182,6 +230,10 @@ plus `client=wikivigo`; key in `X-API-Key`. OCM 401/403/429 blocks all upstream 
 - New `supabase/migrations/0047_ocm_tile_cache.sql`.
 - New `supabase/functions/_shared/ocmStations.ts` + `ocmStations.test.ts`; new `supabase/functions/ocm-stations/index.ts`.
 - `supabase/config.toml`: `[functions.ocm-stations] verify_jwt = false`.
+- #79: new `supabase/functions/_shared/stationCleanup.ts`, `ocmSites.ts`, `uyCities.ts` (the city list moved here, `src/lib/cities.ts`
+  re-exports it) with their tests and `fixtures/` (`nameCleanupPairs.ts`: the 59 reviewed pairs; `ocmPoi.ts`: raw OCM builders);
+  `ocmStations.ts` (the handler: `wikiPoints`, new answer fields), `ocm-stations/index.ts` (the `wikiPoints` read);
+  `src/lib/ocmCleanupFixture.test.ts` (checks the fixture against migrations 0034 and 0035).
 - New `src/lib/ocmStations.ts` + test; `src/lib/mapMarkerIcon.ts` (`ringIcon`).
 - `src/components/StationsMap.tsx` (+ `OcmLayer.tsx`, `StationsMap.module.css`) + tests; `src/components/CommunityStations.tsx` + test.
 - `src/components/UI.tsx` / `UI.module.css`: `external` badge.
@@ -209,6 +261,14 @@ Vitest (`npm test`):
     + `retry_after`; no key -> cached tiles served, `p_can_fetch = false`, 503 `not_configured` when nothing is cached;
     `rate_limited` -> 429 + `Retry-After`; database error -> 500 without details; 405 for POST; OPTIONS 204; foreign Origin
     403; allowed Origin echoed with `Vary: Origin`; no Origin allowed without CORS headers; client id is a 32-hex HMAC, never the IP.
+- #79, `stationCleanup.test.ts`: the 59 reviewed pairs reproduced exactly (operator title as OCM may spell it), the 130 other seeded
+  names untouched, `UTE Uruguay` longest first, `[EOne]` / `[EONE]` / `eOne`, a name starting with another operator's word, no
+  operator, brand names, whole words only, double spaces, label-only names, foreign operators; `ocmCleanupFixture.test.ts`: the fixture
+  equals the migrations; `ocmSites.test.ts`: CHAdeMO, several POIs of one site (combined connectors, status, id, numbering), different
+  operators / no operator / too far apart not grouped, linked ids, 50 m (inside, outside, whole site), order kept, 2000 stations fast;
+  `ocmStationsServe.test.ts`: cleaned names out of a raw cached tile (no OCM call) and raw names stored, a renamed POI, a blank
+  operator, foreign operators, grouping, de-duplication, `wikiPoints` null / throwing (answered, `near_wiki_checked: false`,
+  `no-store`), cache ages and sources (cache, ocm, stale-if-error, missing), v1 fields intact.
 - `src/lib/ocmStations.test.ts`: tile-aligned request URLs, the 20-tile limit, filter mapping, error messages per status/code,
   network failure, 50 m de-duplication, labels.
 - `src/components/StationsMap.test.tsx` (react-leaflet mocked, `fetch` mocked): without `ocm` no request; with `ocm` and a small
@@ -252,7 +312,10 @@ Manual (owner, after deploy):
 4. `npx supabase functions deploy ocm-stations --no-verify-jwt`.
 5. `npm run gen:types` -> `npm run type-check`.
 6. Merge `ocm-proxy` into `main`, `npm run deploy`.
-7. Car: rebuild and reinstall the chargers app at the next visit (no config change: it uses `wikivigo_url` / `wikivigo_anon_key`).
+7. (#79) After merging that change: `npx supabase functions deploy ocm-stations --no-verify-jwt`. No migration, no new secret; the
+   cache keeps working (it holds raw OCM data, so the new rules apply to it at once). Check with `curl` on a Uruguayan area
+   (a tag-free `name` next to `name_raw`, `processing`, `tile_info`). Rollback: deploy the previous revision.
+8. Car: rebuild and reinstall the chargers app at the next visit (no config change: it uses `wikivigo_url` / `wikivigo_anon_key`).
 
 ## Rollback
 
