@@ -198,6 +198,7 @@
   display: block;
   /* 8 px of room around the row for the hover fill, taken back with the negative margin so nothing moves */
   width: calc(100% + 16px);
+  min-height: 44px;
   background: none;
   border: none;
   border-radius: var(--radius-sm);

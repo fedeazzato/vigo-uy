@@ -2,6 +2,7 @@
 // (specs/my-vigo-ia.md F-12, W1). jsdom has no layout, so this reads the style sheets as text: each listed class must either
 // set min-height >= 44px itself or compose a class that does (the car's buttons, or the touch helpers).
 import { describe, it, expect } from 'vitest'
+import ts from 'typescript'
 import cuentaPage from './pages/CuentaPage.module.css?raw'
 import pantalla from './pages/PantallaPage.module.css?raw'
 import hubTodo from './components/HubTodo.module.css?raw'
@@ -85,5 +86,119 @@ describe('touch targets of at least 44 px (Mi Vigo, W1)', () => {
 
   it("the delete buttons use the car's destructive style", () => {
     expect(rule(carData, 'deleteBtn')).toMatch(/composes:\s*danger from/)
+  })
+})
+
+// ── Every button and link of the site (#107, specs/site-ux-audit.md SF-8) ──
+// The list above is the Mi Vigo controls the first audit fixed by hand. This group does not need a list: it reads every `.tsx`
+// under `src/` with the TypeScript parser, finds each `<button>`, `<a>`, `<Link>` and `<NavLink>` that takes a class from a CSS
+// module, and requires the element's classes to reach 44 px (`min-height` or `height`, own or composed). A control that is
+// deliberately smaller is named in EXEMPT with the reason; a new control that is not 44 px and not named fails CI.
+const CSS_FILES = import.meta.glob<string>('./**/*.module.css', { query: '?raw', import: 'default', eager: true })
+const TSX_FILES = import.meta.glob<string>('./**/*.tsx', { query: '?raw', import: 'default', eager: true })
+
+/** `./components/X.tsx` + `../styles/touch.module.css` -> `./styles/touch.module.css`. */
+function resolvePath(from: string, spec: string): string {
+  const parts = from.split('/').slice(0, -1)
+  for (const seg of spec.split('/')) {
+    if (seg === '.' || seg === '') continue
+    if (seg === '..') parts.pop()
+    else parts.push(seg)
+  }
+  return parts.join('/')
+}
+
+/** Effective height of `.name` in a style sheet: its own `min-height` / `height`, or the largest of the classes it composes. */
+function effectiveHeight(file: string, name: string, seen = new Set<string>()): number {
+  const key = `${file}:${name}`
+  const css = CSS_FILES[file]
+  if (seen.has(key) || css === undefined) return 0
+  seen.add(key)
+  const body = rule(css, name)
+  if (body === null) return 0
+  let h = minHeight(body)
+  const own = /(?:^|[;\s])height:\s*(\d+(?:\.\d+)?)px/.exec(body)
+  if (own) h = Math.max(h, Number(own[1]))
+  for (const [, cls, from] of body.matchAll(/composes:\s*([\w\s]+?)(?:\s+from\s+'([^']+)')?\s*;/g)) {
+    const target = from ? resolvePath(file, from) : file
+    for (const c of cls.trim().split(/\s+/)) h = Math.max(h, effectiveHeight(target, c, seen))
+  }
+  return h
+}
+
+interface Control {
+  source: string
+  tag: string
+  /** `file:class` of every module class on the element. */
+  classes: string[]
+}
+
+const CONTROL_TAGS = new Set(['button', 'a', 'Link', 'NavLink'])
+
+function controls(): Control[] {
+  const out: Control[] = []
+  for (const [path, text] of Object.entries(TSX_FILES)) {
+    if (/\.test\.tsx?$/.test(path)) continue
+    const sf = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+    const sheets = new Map<string, string>()
+    for (const st of sf.statements) {
+      if (ts.isImportDeclaration(st) && st.importClause?.name && ts.isStringLiteral(st.moduleSpecifier)) {
+        const spec = st.moduleSpecifier.text
+        if (spec.endsWith('.module.css')) sheets.set(st.importClause.name.text, resolvePath(path, spec))
+      }
+    }
+    const visit = (node: ts.Node) => {
+      if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+        const tag = node.tagName.getText(sf)
+        if (CONTROL_TAGS.has(tag)) {
+          const classes: string[] = []
+          for (const attr of node.attributes.properties) {
+            if (ts.isJsxAttribute(attr) && attr.name.getText(sf) === 'className' && attr.initializer) {
+              const walk = (n: ts.Node) => {
+                if (ts.isPropertyAccessExpression(n) && ts.isIdentifier(n.expression) && sheets.has(n.expression.text)) {
+                  classes.push(`${sheets.get(n.expression.text)}:${n.name.text}`)
+                }
+                ts.forEachChild(n, walk)
+              }
+              walk(attr.initializer)
+            }
+          }
+          if (classes.length > 0) out.push({ source: path, tag, classes })
+        }
+      }
+      ts.forEachChild(node, visit)
+    }
+    visit(sf)
+  }
+  return out
+}
+
+// `file:class`, each with the reason it may stay under 44 px.
+const EXEMPT: Record<string, string> = {
+  'components/Layout.module.css:footerLink': 'the sidebar footer: desktop only (the sidebar is hidden below 900 px) and a mouse pointer; on the car screen it is zoomed 1.875x',
+  'components/ShotViewer.module.css:thumb': 'a picture to zoom (hundreds of px high), not a text control',
+  'components/ShotViewer.module.css:big': 'the zoomed picture itself',
+  'styles/textLink.module.css:inline': 'by definition a link inside a sentence (the class exists for that): inline links are exempt from the 44 px rule (WCAG 2.5.8); a link on its own line takes touch.module.css .link instead',
+  'pages/VehiclePage.module.css:inlineLink': 'a link at the end of a sentence in a note: inline links are exempt (WCAG 2.5.8)',
+}
+
+describe('every button and link takes the 44 px touch size (#107)', () => {
+  it('finds the controls of the site', () => {
+    expect(controls().length).toBeGreaterThan(150)
+  })
+
+  it('has none under 44 px outside the exemptions', () => {
+    const offenders = new Set<string>()
+    for (const c of controls()) {
+      const reach = Math.max(...c.classes.map((k) => effectiveHeight(k.slice(0, k.lastIndexOf(':')), k.slice(k.lastIndexOf(':') + 1))))
+      if (reach >= 44 || c.classes.some((k) => k.replace('./', '') in EXEMPT)) continue
+      offenders.add(`${c.classes.join(' + ').split('./').join('')}  (<${c.tag}> in ${c.source.replace('./', '')})`)
+    }
+    expect([...offenders].sort()).toEqual([])
+  })
+
+  it('has no stale exemption', () => {
+    const used = new Set(controls().flatMap((c) => c.classes.map((k) => k.replace('./', ''))))
+    expect(Object.keys(EXEMPT).filter((k) => !used.has(k))).toEqual([])
   })
 })

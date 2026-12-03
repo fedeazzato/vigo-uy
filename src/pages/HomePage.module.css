@@ -20,6 +20,7 @@
 }
 
 .communityLink {
+  composes: link from '../styles/touch.module.css';
   font-size: 13px;
   color: var(--text-secondary);
 }
