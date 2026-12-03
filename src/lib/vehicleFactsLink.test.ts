@@ -25,7 +25,7 @@ vi.mock('./supabaseClient', () => ({
 }))
 vi.mock('./carReleases', () => ({ fetchMyCarUpdate: () => Promise.resolve(db.update) }))
 
-import { factsFromLink, fetchFactsExtras, resetFactsExtrasCache } from './vehicleFacts'
+import { NO_REPORT, factsFromLink, fetchFactsExtras, resetFactsExtrasCache } from './vehicleFacts'
 
 const NO_EXTRAS = { updateSerial: null, odometerLog: null }
 const status = (over: Record<string, unknown> = {}) =>
@@ -59,6 +59,8 @@ describe('factsFromLink', () => {
       appVersion: '2.38',
       updateSerial: 12,
       reportedModel: null,
+      reportedColor: null,
+      reported: NO_REPORT,
     })
   })
 

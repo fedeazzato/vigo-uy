@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { UserPrefsProvider } from '../context/UserPrefsContext'
-import type { VehicleFacts } from '../lib/vehicleFacts'
+import { NO_REPORT, type VehicleFacts } from '../lib/vehicleFacts'
 import VehiclePage from './VehiclePage'
 
 const auth = vi.hoisted(() => ({ current: {} }))
@@ -30,6 +30,8 @@ const CAR: VehicleFacts = {
   appVersion: '2.38',
   updateSerial: 12,
   reportedModel: null,
+  reportedColor: null,
+  reported: NO_REPORT,
 }
 
 function renderPage() {

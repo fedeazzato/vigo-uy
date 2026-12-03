@@ -27,6 +27,7 @@ vi.mock('./vehicleFacts', async (importOriginal) => ({
 
 import { CarLinkProvider } from '../context/CarLinkContext'
 import { useVehicleFacts } from './useVehicleFacts'
+import { NO_REPORT } from './vehicleFacts'
 
 function Probe({ name, enabled = true }: { name: string; enabled?: boolean }) {
   const { facts } = useVehicleFacts({ enabled })
@@ -50,6 +51,8 @@ beforeEach(() => {
     appVersion: null,
     updateSerial: 3,
     reportedModel: null,
+    reportedColor: null,
+    reported: NO_REPORT,
   })
 })
 

@@ -103,7 +103,14 @@ export interface HandlerDeps {
 
 export type CarRequest =
   | { action: 'poll'; ts: number; code: string }
-  | { action: 'heartbeat'; ts: number; deviceId: string; appVersion: string | null }
+  | {
+      action: 'heartbeat'
+      ts: number
+      deviceId: string
+      appVersion: string | null
+      /** The optional model / trim / color the car reports (specs/car-model-color.md); absent when none survived parsing. */
+      profile?: CarProfile
+    }
   | { action: 'unpair'; ts: number; deviceId: string }
   | { action: 'status'; ts: number; deviceId: string; status: CarStatus }
   | {
@@ -1062,6 +1069,33 @@ export async function verifyCarSignature(
   }
 }
 
+/** The optional facts a heartbeat may carry (specs/car-model-color.md): the site's model, a trim number, a color and a paint index. */
+export interface CarProfile {
+  model?: 'E2' | 'E2+'
+  trim?: number
+  color?: 'Blanco' | 'Verde' | 'Gris' | 'Beige' | 'Negro' | 'Naranja'
+  color_index?: number
+}
+
+const PROFILE_MODELS: readonly string[] = ['E2', 'E2+']
+const PROFILE_COLORS: readonly string[] = ['Blanco', 'Verde', 'Gris', 'Beige', 'Negro', 'Naranja']
+
+/**
+ * The optional model / trim / color / color_index keys of a heartbeat body. LENIENT, unlike `status`: a key of the wrong type
+ * or outside its range is dropped, never a bad_request, because a refused heartbeat would leave the link's «last sync»
+ * unchanged. Null when nothing survived (then no `p_profile` is sent). The database validates again.
+ */
+export function parseCarProfile(o: Record<string, unknown>): CarProfile | null {
+  const p: CarProfile = {}
+  if (typeof o.model === 'string' && PROFILE_MODELS.includes(o.model)) p.model = o.model as CarProfile['model']
+  if (typeof o.trim === 'number' && Number.isInteger(o.trim) && o.trim >= 0 && o.trim <= 15) p.trim = o.trim
+  if (typeof o.color === 'string' && PROFILE_COLORS.includes(o.color)) p.color = o.color as CarProfile['color']
+  if (typeof o.color_index === 'number' && Number.isInteger(o.color_index) && o.color_index >= 0 && o.color_index <= 99) {
+    p.color_index = o.color_index
+  }
+  return Object.keys(p).length > 0 ? p : null
+}
+
 /** Parses and validates a request body; null = bad_request. */
 export function parseCarRequest(text: string): CarRequest | null {
   let raw: unknown
@@ -1083,7 +1117,14 @@ export function parseCarRequest(text: string): CarRequest | null {
       if (typeof o.device_id !== 'string' || !UUID.test(o.device_id)) return null
       const v = o.app_version
       if (v !== undefined && v !== null && (typeof v !== 'string' || !APP_VERSION.test(v))) return null
-      return { action: 'heartbeat', ts, deviceId: o.device_id.toLowerCase(), appVersion: v ?? null }
+      const profile = parseCarProfile(o)
+      return {
+        action: 'heartbeat',
+        ts,
+        deviceId: o.device_id.toLowerCase(),
+        appVersion: v ?? null,
+        ...(profile ? { profile } : {}),
+      }
     }
     case 'unpair':
       if (typeof o.device_id !== 'string' || !UUID.test(o.device_id)) return null
@@ -1630,6 +1671,7 @@ export async function handleCarDevice(req: Request, deps: HandlerDeps): Promise<
             p_device_id: parsed.deviceId,
             p_ts: parsed.ts,
             p_app_version: parsed.appVersion,
+            ...(parsed.profile ? { p_profile: parsed.profile } : {}),
           })
         : parsed.action === 'status'
           ? await deps.rpc('car_submit_status', {

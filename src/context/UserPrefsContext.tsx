@@ -69,7 +69,11 @@ function load(): Prefs {
 }
 
 function save(prefs: Prefs) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs))
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs))
+  } catch {
+    /* storage unavailable (private mode, full): the choice still holds for this visit */
+  }
 }
 
 export function UserPrefsProvider({ children }: { children: ReactNode }) {
@@ -78,9 +82,14 @@ export function UserPrefsProvider({ children }: { children: ReactNode }) {
     () => window.matchMedia('(prefers-color-scheme: dark)').matches
   )
 
-  function update(next: Prefs) {
-    setPrefs(next)
-    save(next)
+  // A patch on the latest prefs, not on this render's copy: two setters called in the same tick (the car's model and color
+  // applied together by ProfilePrefsSync) must both stick.
+  function update(patch: Partial<Prefs>) {
+    setPrefs((prev) => {
+      const next = { ...prev, ...patch }
+      save(next)
+      return next
+    })
   }
 
   // Only used as a fallback until the user explicitly picks Claro/Oscuro
@@ -106,9 +115,9 @@ export function UserPrefsProvider({ children }: { children: ReactNode }) {
       value={{
         ...prefs,
         effectiveTheme,
-        setModel: (model) => update({ ...prefs, model }),
-        setColor: (color) => update({ ...prefs, color }),
-        setTheme: (theme) => update({ ...prefs, theme }),
+        setModel: (model) => update({ model }),
+        setColor: (color) => update({ color }),
+        setTheme: (theme) => update({ theme }),
         clear: () => update({ model: null, color: null, theme: null }),
       }}
     >
