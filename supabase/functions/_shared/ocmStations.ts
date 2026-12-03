@@ -2,9 +2,13 @@
 // parsing, the 0.5-degree tile grid, the OCM POI normaliser and the request
 // handler of the `ocm-stations` Edge Function.
 //
-// Pure TypeScript, no imports: the Deno entry point (../ocm-stations/index.ts)
-// injects the database access (service-role RPCs of migration 0047), fetch,
-// the clock and the secrets, and Vitest tests this module directly under Node.
+// Pure TypeScript (its only imports are the pure modules ocmSites.ts and
+// stationCleanup.ts): the Deno entry point (../ocm-stations/index.ts) injects
+// the database access (service-role RPCs of migration 0047 and the WikiVigo
+// station coordinates), fetch, the clock and the secrets, and Vitest tests this
+// module directly under Node. The tile cache holds OCM's data as OCM wrote it;
+// names, towns, grouping and de-duplication are applied when serving
+// (ocmSites.ts, specs/ocm-proxy.md D4, D9, D10).
 //
 // The OCM key travels only in the X-API-Key header of the upstream request:
 // it is never put in a URL, a response or a log line.
@@ -204,7 +208,7 @@ export type StationStatus =
   | 'unknown'
 
 /** Best first: a POI without its own status takes its best connector status. */
-const STATUS_RANK: StationStatus[] = [
+export const STATUS_RANK: StationStatus[] = [
   'available',
   'operational',
   'in_use',
@@ -256,6 +260,8 @@ export interface TilePayload {
   stations: OcmStation[]
   providers: Record<string, OcmProvider>
 }
+
+import { prepareStations, type ServedStation, type WikiPoint } from './ocmSites.ts'
 
 type Obj = Record<string, unknown>
 
@@ -493,7 +499,7 @@ export function readPayload(v: unknown): TilePayload | null {
   return { v: 1, stations, providers }
 }
 
-export function applyFilter(stations: OcmStation[], f: StationFilter): OcmStation[] {
+export function applyFilter<T extends OcmStation>(stations: T[], f: StationFilter): T[] {
   if (!f.types && f.minKw === null) return stations
   return stations.filter((s) => {
     const conns = f.types
@@ -594,6 +600,11 @@ export interface OcmDeps {
   /** HMAC key for client ids (the service role key: never stored, never sent). */
   clientSecret: string
   allowedOrigins: readonly string[]
+  /**
+   * Coordinates of every WikiVigo station inside the area (hidden ones too), for the 50 m de-duplication; null when they could
+   * not be read (the answer then drops linked ids only and says so in `processing.near_wiki_checked`). Omitted: not checked.
+   */
+  wikiPoints?: (area: Area) => Promise<WikiPoint[] | null>
   log?: (message: string) => void
 }
 
@@ -749,6 +760,25 @@ function readBegin(data: unknown, requested: Set<string>): BeginResult | { rateL
   return { cached, fetch, linked }
 }
 
+/** Version of the name / grouping / de-duplication rules applied when serving (bump it when they change). */
+export const CLEANUP_VERSION = 1
+
+export interface TileInfo {
+  key: string
+  /** `ocm`: fetched from Open Charge Map for this request; `cache`: a fresh cached tile; `stale`: expired but served because the
+   * refresh failed or was not granted; `missing`: not served. */
+  source: 'ocm' | 'cache' | 'stale' | 'missing'
+  fetched_at: string | null
+  /** Seconds since `fetched_at`. */
+  age_s: number | null
+}
+
+function ageOf(iso: string | null, nowMs: number): number | null {
+  if (!iso) return null
+  const t = Date.parse(iso)
+  return Number.isFinite(t) ? Math.max(0, Math.floor((nowMs - t) / 1000)) : null
+}
+
 export async function handleOcmStations(req: Request, deps: OcmDeps): Promise<Response> {
   const log = deps.log ?? (() => undefined)
   const origin = req.headers.get('origin')
@@ -824,15 +854,19 @@ export async function handleOcmStations(req: Request, deps: OcmDeps): Promise<Re
       if (res.error) log(`ocm_tiles_fail failed: ${res.error}`)
     }
 
-    // Assemble, nearest tiles first.
-    const nowIso = new Date(deps.now()).toISOString()
+    // Assemble, nearest tiles first. The tiles hold OCM's data raw: cleanup, grouping and de-duplication happen below.
+    const nowMs = deps.now()
+    const nowIso = new Date(nowMs).toISOString()
     const byId = new Map<number, OcmStation>()
     const providers: Record<string, OcmProvider> = {}
+    const tileInfo: TileInfo[] = []
     let served = 0
     let stale = 0
     let missing = 0
+    let fetchedNow = 0
     let truncated = false
     let oldest: string | null = null
+    let newest: string | null = null
     for (const t of tiles) {
       const f = fetched.get(t.key)
       const c = begin.cached.get(t.key)
@@ -841,18 +875,23 @@ export async function handleOcmStations(req: Request, deps: OcmDeps): Promise<Re
       if (f) {
         payload = f.payload
         at = nowIso
+        fetchedNow++
         if (f.truncated) truncated = true
+        tileInfo.push({ key: t.key, source: 'ocm', fetched_at: at, age_s: 0 })
       } else if (c) {
         payload = c.payload
         at = c.fetchedAt
         if (!c.fresh) stale++
+        tileInfo.push({ key: t.key, source: c.fresh ? 'cache' : 'stale', fetched_at: at, age_s: ageOf(at, nowMs) })
       } else {
         missing++
+        tileInfo.push({ key: t.key, source: 'missing', fetched_at: null, age_s: null })
         continue
       }
       served++
       if (at && (oldest === null || at < oldest)) oldest = at
-      for (const s of payload.stations) if (!begin.linked.has(s.id) && !byId.has(s.id)) byId.set(s.id, s)
+      if (at && (newest === null || at > newest)) newest = at
+      for (const s of payload.stations) if (!byId.has(s.id)) byId.set(s.id, s)
       Object.assign(providers, payload.providers)
     }
 
@@ -861,7 +900,24 @@ export async function handleOcmStations(req: Request, deps: OcmDeps): Promise<Re
       if (!deps.ocmKey) return fail('not_configured', cors)
     }
 
-    let stations = applyFilter([...byId.values()], filter)
+    // Stations WikiVigo already has: by linked id (any row), and by distance when the coordinates can be read.
+    const area = coveredArea(tiles)
+    let wiki: WikiPoint[] = []
+    let nearWikiChecked = false
+    if (deps.wikiPoints) {
+      try {
+        const points = await deps.wikiPoints(area)
+        if (points) {
+          wiki = points
+          nearWikiChecked = true
+        } else log('wikiPoints: could not be read, 50 m de-duplication skipped')
+      } catch (e) {
+        log(`wikiPoints failed: ${e instanceof Error ? e.message : String(e)}`)
+      }
+    }
+    const prepared = prepareStations([...byId.values()], { linked: begin.linked, wiki })
+
+    let stations: ServedStation[] = applyFilter(prepared.stations, filter)
     if (stations.length > MAX_RESPONSE_STATIONS) {
       stations = stations.slice(0, MAX_RESPONSE_STATIONS)
       truncated = true
@@ -871,7 +927,6 @@ export async function handleOcmStations(req: Request, deps: OcmDeps): Promise<Re
       Object.entries(providers).filter(([id]) => usedProviders.has(id))
     )
     const complete = missing === 0 && !truncated
-    const area = coveredArea(tiles)
 
     return json(
       200,
@@ -881,10 +936,20 @@ export async function handleOcmStations(req: Request, deps: OcmDeps): Promise<Re
         complete,
         truncated,
         retry_after: missing > 0 ? RETRY_AFTER_S : null,
-        tiles: { requested: tiles.length, served, stale, missing },
+        tiles: { requested: tiles.length, served, stale, missing, fetched: fetchedNow, cached: served - fetchedNow - stale },
+        tile_info: tileInfo,
         bbox: [area.south, area.west, area.north, area.east],
         tile_deg: TILE_DEG,
         oldest_fetch: oldest,
+        newest_fetch: newest,
+        age_s: ageOf(oldest, nowMs),
+        processing: {
+          cleanup: CLEANUP_VERSION,
+          merged: prepared.merged,
+          dropped_linked: prepared.droppedLinked,
+          dropped_near_wiki: prepared.droppedNearWiki,
+          near_wiki_checked: nearWikiChecked,
+        },
         attribution: attributionFor(shownProviders),
         providers: Object.entries(shownProviders).map(([id, p]) => ({
           id: Number(id),
@@ -892,7 +957,7 @@ export async function handleOcmStations(req: Request, deps: OcmDeps): Promise<Re
           license: p.license,
         })),
       },
-      { ...cors, 'Cache-Control': complete ? 'public, max-age=600' : 'no-store' }
+      { ...cors, 'Cache-Control': complete && (nearWikiChecked || !deps.wikiPoints) ? 'public, max-age=600' : 'no-store' }
     )
   } catch (e) {
     log(`ocm-stations: ${e instanceof Error ? e.message : String(e)}`)

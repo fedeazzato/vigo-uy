@@ -8,7 +8,8 @@
 // Supabase; OCM_API_KEY (and optionally OCM_ALLOWED_ORIGINS) are function
 // secrets set by the owner (`npx supabase secrets set OCM_API_KEY=...`).
 // Nothing secret is stored in the repository.
-import { handleOcmStations, parseAllowedOrigins, type RpcResult } from '../_shared/ocmStations.ts'
+import { handleOcmStations, parseAllowedOrigins, type Area, type RpcResult } from '../_shared/ocmStations.ts'
+import type { WikiPoint } from '../_shared/ocmSites.ts'
 
 const url = Deno.env.get('SUPABASE_URL') ?? ''
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
@@ -37,6 +38,33 @@ async function rpc(fn: string, args: Record<string, unknown>): Promise<RpcResult
   }
 }
 
+// Coordinates of every WikiVigo station inside the area, hidden ones too (the service role bypasses RLS): the proxy drops
+// an OCM station within 50 m of one of them (specs/ocm-proxy.md D4). Only lat/lng are read: nothing else leaves the table.
+// The area is padded by about 60 m so a station just outside a tile still counts.
+const PAD_DEG = 0.0006
+
+async function wikiPoints(area: Area): Promise<WikiPoint[] | null> {
+  if (!url || !serviceKey) return null
+  const headers: Record<string, string> = { apikey: serviceKey, Accept: 'application/json' }
+  if (isJwt(serviceKey)) headers.Authorization = `Bearer ${serviceKey}`
+  const q = new URLSearchParams({ select: 'lat,lng', limit: '5000' })
+  q.append('lat', `gte.${area.south - PAD_DEG}`)
+  q.append('lat', `lte.${area.north + PAD_DEG}`)
+  q.append('lng', `gte.${area.west - PAD_DEG}`)
+  q.append('lng', `lte.${area.east + PAD_DEG}`)
+  const res = await fetch(`${url}/rest/v1/charging_stations?${q.toString()}`, { headers })
+  if (!res.ok) return null
+  const rows: unknown = await res.json()
+  if (!Array.isArray(rows)) return null
+  const points: WikiPoint[] = []
+  for (const r of rows as { lat?: unknown; lng?: unknown }[]) {
+    const lat = Number(r.lat)
+    const lng = Number(r.lng)
+    if (Number.isFinite(lat) && Number.isFinite(lng)) points.push({ lat, lng })
+  }
+  return points
+}
+
 Deno.serve((req: Request) =>
   handleOcmStations(req, {
     rpc,
@@ -45,6 +73,7 @@ Deno.serve((req: Request) =>
     ocmKey,
     clientSecret: serviceKey,
     allowedOrigins,
+    wikiPoints,
     log: (m: string) => console.error(m),
   })
 )

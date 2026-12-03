@@ -1,4 +1,4 @@
-// Builders for raw Open Charge Map /v3/poi documents (compact=false), for the re-sync's tests. Synthetic: none of this is a
+// Builders for raw Open Charge Map /v3/poi documents (compact=false), for the proxy's tests. Synthetic: none of this is a
 // copy of a real listing. The shape is what OCM returns and what supabase/functions/_shared/ocmStations.ts normalises.
 
 export type PlugName = 'ccs2' | 'type2' | 'type2_socket' | 'chademo' | 'ccs1' | 'type1' | 'gbt' | 'tesla'

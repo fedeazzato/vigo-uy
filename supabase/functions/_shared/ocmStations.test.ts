@@ -472,7 +472,7 @@ describe('handleOcmStations', () => {
       retry_after: null,
       attribution: 'Datos de Open Charge Map (CC BY 4.0)',
     })
-    expect(b.tiles).toEqual({ requested: 1, served: 1, stale: 0, missing: 0 })
+    expect(b.tiles).toEqual({ requested: 1, served: 1, stale: 0, missing: 0, fetched: 0, cached: 1 })
     expect((b.stations as OcmStation[])[0]).toMatchObject({
       id: 9,
       url: 'https://openchargemap.org/site/poi/details/9',
@@ -585,7 +585,10 @@ describe('handleOcmStations', () => {
   })
 
   it('merges POIs repeated on tile edges and caps the answer, nearest tiles first', async () => {
-    const many = Array.from({ length: MAX_RESPONSE_STATIONS }, (_, k) => station({ id: 10_000 + k }))
+    // A grid 220 m apart: stations closer than 50 m are one site and would merge.
+    const many = Array.from({ length: MAX_RESPONSE_STATIONS }, (_, k) =>
+      station({ id: 10_000 + k, lat: -32.4 + (k % 45) * 0.002, lng: -58.4 + Math.floor(k / 45) * 0.002 })
+    )
     const centre = tilesFor(parseQueryArea('bbox=-32.5,-58.5,-32,-57.5'))[0].key
     const other = centre === TILE ? 'v1:-65:-116' : TILE
     const { deps } = setup({
