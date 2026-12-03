@@ -1,6 +1,6 @@
 import { useState, useEffect, FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { PageHeader, Card, FormError, Alert, Skeleton, Segmented } from '../components/UI'
+import { PageHeader, Card, FormError, FieldMessage, Alert, Skeleton, Segmented } from '../components/UI'
 import { useAuth } from '../context/AuthContext'
 import { useUserPrefs, MODELS } from '../context/UserPrefsContext'
 import { supabase } from '../lib/supabaseClient'
@@ -9,6 +9,7 @@ import { createChargingStation, fetchChargingNetworks, fetchChargingStations } f
 import { CONNECTORS_BY_CURRENT, DEFAULT_CONNECTOR } from '../lib/stations'
 import { clearDraft, loadDraft, saveDraft, type StoredDraft } from '../lib/tripDraftStore'
 import { useEntrySubmit } from '../lib/useEntrySubmit'
+import { useFieldErrors, type FieldErrors } from '../lib/fieldErrors'
 import { useMediaQuery, MOBILE_QUERY } from '../lib/useMediaQuery'
 import type {
   ChargingNetwork,
@@ -159,42 +160,50 @@ function isBlankStop(s: StopDraft): boolean {
 // drop -- previously any unnamed stop vanished with no warning, taking
 // whatever else the user had typed into it along with it. Exported for
 // tests: this is the exact shape sent to the database.
-export function parseStopDrafts(stops: StopDraft[]): { stops: TripChargingStop[] } | { error: string } {
+export function parseStopDrafts(
+  stops: StopDraft[]
+): { stops: TripChargingStop[] } | { error: string; field: string } {
   const cleanStops: TripChargingStop[] = []
   for (const [i, s] of stops.entries()) {
     if (isBlankStop(s)) continue
     if (!s.name.trim() && !s.stationId) {
-      return { error: `Ponele un nombre a la parada ${i + 1} o elegí un cargador de la lista.` }
+      return {
+        error: `Ponele un nombre a la parada ${i + 1} o elegí un cargador de la lista.`,
+        field: `stop-${i}-name`,
+      }
     }
     const arrival = parseLocaleNumber(s.arrivalPercentage)
     const departure = parseLocaleNumber(s.departurePercentage)
     if (!isValidPercentage(arrival) || !isValidPercentage(departure)) {
-      return { error: 'Los porcentajes de batería en las paradas deben estar entre 0 y 100.' }
+      return {
+        error: 'Los porcentajes de batería en las paradas deben estar entre 0 y 100.',
+        field: `stop-${i}-${isValidPercentage(arrival) ? 'departure' : 'arrival'}`,
+      }
     }
     const stopSpeed = parseLocaleNumber(s.averageSpeed)
     if (!isValidNonNegative(stopSpeed)) {
-      return { error: 'Escribí la velocidad media entre paradas solo con números.' }
+      return { error: 'Escribí la velocidad media entre paradas solo con números.', field: `stop-${i}-speed` }
     }
     const cost = parseLocaleNumber(s.cost)
     if (!isValidNonNegative(cost)) {
-      return { error: 'Escribí el costo de la carga solo con números.' }
+      return { error: 'Escribí el costo de la carga solo con números.', field: `stop-${i}-cost` }
     }
     const energy = parseLocaleNumber(s.energyKwh)
     if (energy !== undefined && !(energy > 0)) {
-      return { error: 'La energía cargada (kWh) tiene que ser más que cero.' }
+      return { error: 'La energía cargada (kWh) tiene que ser más que cero.', field: `stop-${i}-energy` }
     }
     const stop: TripChargingStop = { name: s.name.trim() }
     if (s.note.trim()) stop.note = s.note.trim()
     const distanceFromPrevious = parseLocaleNumber(s.distanceFromPrevious)
     if (!isValidNonNegative(distanceFromPrevious)) {
-      return { error: 'Escribí la distancia entre paradas solo con números.' }
+      return { error: 'Escribí la distancia entre paradas solo con números.', field: `stop-${i}-distance` }
     }
     if (distanceFromPrevious !== undefined) stop.distance_from_previous_km = distanceFromPrevious
     if (arrival !== undefined) stop.arrival_percentage = arrival
     if (departure !== undefined) stop.departure_percentage = departure
     const duration = parseLocaleNumber(s.durationMinutes)
     if (!isValidNonNegative(duration)) {
-      return { error: 'Escribí los minutos de carga solo con números.' }
+      return { error: 'Escribí los minutos de carga solo con números.', field: `stop-${i}-duration` }
     }
     if (duration !== undefined) stop.duration_minutes = duration
     if (stopSpeed !== undefined) stop.average_speed_kmh = stopSpeed
@@ -215,6 +224,7 @@ function StopField({
   onChange,
   placeholder,
   inputMode,
+  fields,
 }: {
   id: string
   label: string
@@ -222,6 +232,7 @@ function StopField({
   onChange: (value: string) => void
   placeholder: string
   inputMode?: 'numeric' | 'decimal'
+  fields: FieldErrors
 }) {
   return (
     <div className={formStyles.field}>
@@ -236,7 +247,9 @@ function StopField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
+        {...fields.attrs(id)}
       />
+      <FieldMessage id={id} invalid={fields.invalid} />
     </div>
   )
 }
@@ -406,7 +419,9 @@ function StopCard({
   onOpenPicker,
   onStationCreated,
   onRemove,
+  fields,
 }: {
+  fields: FieldErrors
   index: number
   stop: StopDraft
   stations: ChargingStation[]
@@ -455,6 +470,7 @@ function StopCard({
       <div className={styles.stopMainRow}>
         {!stop.stationId && (
           <StopField
+            fields={fields}
             id={`stop-${index}-name`}
             label="Nombre del cargador"
             value={stop.name}
@@ -463,6 +479,7 @@ function StopCard({
           />
         )}
         <StopField
+          fields={fields}
           id={`stop-${index}-duration`}
           label="⏳ Minutos cargando"
           inputMode="numeric"
@@ -486,6 +503,7 @@ function StopCard({
 
       <div className={styles.stopMainRow}>
         <StopField
+          fields={fields}
           id={`stop-${index}-distance`}
           label="Distancia desde la parada anterior (km)"
           inputMode="numeric"
@@ -494,6 +512,7 @@ function StopCard({
           placeholder="80"
         />
         <StopField
+          fields={fields}
           id={`stop-${index}-speed`}
           label="Velocidad media hasta acá (km/h)"
           inputMode="decimal"
@@ -505,6 +524,7 @@ function StopCard({
 
       <div className={styles.stopMainRow}>
         <StopField
+          fields={fields}
           id={`stop-${index}-arrival`}
           label="% al llegar"
           inputMode="numeric"
@@ -513,6 +533,7 @@ function StopCard({
           placeholder="20"
         />
         <StopField
+          fields={fields}
           id={`stop-${index}-departure`}
           label="% al salir"
           inputMode="numeric"
@@ -524,6 +545,7 @@ function StopCard({
 
       <div className={styles.stopMainRow}>
         <StopField
+          fields={fields}
           id={`stop-${index}-cost`}
           label="💰 Costo de la carga (UYU)"
           inputMode="decimal"
@@ -532,6 +554,7 @@ function StopCard({
           placeholder="450"
         />
         <StopField
+          fields={fields}
           id={`stop-${index}-energy`}
           label="🔌 Energía cargada (kWh, según el cargador)"
           inputMode="decimal"
@@ -596,6 +619,7 @@ export default function NewTripLogPage() {
 
   const [loading, setLoading] = useState(isEdit)
   const { submitting, error, setError, submit } = useEntrySubmit('viaje')
+  const fields = useFieldErrors(setError)
   const [stations, setStations] = useState<ChargingStation[]>([])
   const [networks, setNetworks] = useState<ChargingNetwork[]>([])
   // Any change flips this on; Cancel then asks before discarding.
@@ -804,6 +828,7 @@ export default function NewTripLogPage() {
     if (step > 1) {
       setStep((s) => s - 1)
       setError(null)
+      fields.clear()
       return
     }
     void handleCancel()
@@ -811,19 +836,27 @@ export default function NewTripLogPage() {
 
   // Step 1 fields are validated when leaving the step, so later steps never
   // fail on a field that's no longer on screen.
-  function validateBasics(): string | null {
+  function validateBasics(): { field: string; message: string } | null {
     if (!origin.trim() || !destination.trim() || !distanceKm.trim()) {
-      return 'Completá origen, destino y distancia.'
+      const field = !origin.trim() ? 'trip-origin' : !destination.trim() ? 'trip-destination' : 'trip-distance'
+      return { field, message: 'Completá origen, destino y distancia.' }
     }
     const distance = parseLocaleNumber(distanceKm)
     if (distance === undefined || !Number.isFinite(distance) || distance < 0) {
-      return 'Escribí la distancia solo con números (por ejemplo 120).'
+      return { field: 'trip-distance', message: 'Escribí la distancia solo con números (por ejemplo 120).' }
     }
     return null
   }
 
+  // The battery and charging details sit in a section that is folded by default: open it so the field that failed exists.
+  function failDetail(field: string, message: string) {
+    setShowDetails(true)
+    fields.fail(field, message)
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
+    fields.clear()
 
     // Wizard mode: steps 1 and 2 only advance; the trip is saved from the
     // last step. Desktop renders everything at once and submits directly.
@@ -831,7 +864,7 @@ export default function NewTripLogPage() {
       if (step === 1) {
         const basicsError = validateBasics()
         if (basicsError) {
-          setError(basicsError)
+          fields.fail(basicsError.field, basicsError.message)
           return
         }
       }
@@ -842,12 +875,12 @@ export default function NewTripLogPage() {
 
     const basicsError = validateBasics()
     if (basicsError) {
-      setError(basicsError)
+      fields.fail(basicsError.field, basicsError.message)
       if (isWizard) setStep(1)
       return
     }
     if (isPublic && !model) {
-      setError('Elegí tu modelo (E2 o E2+) para compartir el viaje.')
+      fields.fail('trip-model', 'Elegí tu modelo (E2 o E2+) para compartir el viaje.')
       return
     }
 
@@ -855,23 +888,23 @@ export default function NewTripLogPage() {
     const distance = parseLocaleNumber(distanceKm) ?? null
     const startCharge = parseLocaleNumber(startingCharge)
     if (!isValidPercentage(startCharge)) {
-      setError('La batería al salir debe estar entre 0 y 100.')
+      failDetail('trip-starting-charge', 'La batería al salir debe estar entre 0 y 100.')
       return
     }
     const endCharge = parseLocaleNumber(endingCharge)
     if (!isValidPercentage(endCharge)) {
-      setError('La batería al llegar debe estar entre 0 y 100.')
+      failDetail('trip-ending-charge', 'La batería al llegar debe estar entre 0 y 100.')
       return
     }
     const avgSpeed = parseLocaleNumber(averageSpeed)
     if (!isValidNonNegative(avgSpeed)) {
-      setError('Escribí la velocidad media solo con números.')
+      failDetail('trip-avg-speed', 'Escribí la velocidad media solo con números.')
       return
     }
 
     const parsed = parseStopDrafts(stops)
     if ('error' in parsed) {
-      setError(parsed.error)
+      failDetail(parsed.field, parsed.error)
       return
     }
     const cleanStops = parsed.stops
@@ -1003,12 +1036,15 @@ export default function NewTripLogPage() {
       )}
 
       <Card>
-        {error && <FormError>{error}</FormError>}
+        {error && <FormError scroll={!fields.invalid}>{error}</FormError>}
 
         <form
           className={`${formStyles.form} ${styles.formWide}`}
           onSubmit={handleSubmit}
-          onChange={() => setDirty(true)}
+          onChange={(e) => {
+            setDirty(true)
+            fields.onFormChange(e)
+          }}
         >
           {(!isWizard || step === 1) && (
             <>
@@ -1023,7 +1059,9 @@ export default function NewTripLogPage() {
                     value={origin}
                     onChange={setOrigin}
                     placeholder="Montevideo"
+                    {...fields.attrs('trip-origin')}
                   />
+                  <FieldMessage id="trip-origin" invalid={fields.invalid} />
                 </div>
                 <div className={formStyles.field}>
                   <label className={formStyles.label} htmlFor="trip-destination">
@@ -1035,7 +1073,9 @@ export default function NewTripLogPage() {
                     value={destination}
                     onChange={setDestination}
                     placeholder="Punta del Este"
+                    {...fields.attrs('trip-destination')}
                   />
+                  <FieldMessage id="trip-destination" invalid={fields.invalid} />
                 </div>
               </div>
 
@@ -1066,7 +1106,9 @@ export default function NewTripLogPage() {
                     value={distanceKm}
                     onChange={(e) => setDistanceKm(e.target.value)}
                     placeholder="140"
+                    {...fields.attrs('trip-distance')}
                   />
+                  <FieldMessage id="trip-distance" invalid={fields.invalid} />
                 </div>
               </div>
             </>
@@ -1078,6 +1120,8 @@ export default function NewTripLogPage() {
                 <div className={formStyles.field}>
                   <span className={formStyles.label}>🚙 Modelo</span>
                   <Segmented
+                    id="trip-model"
+                    {...fields.attrs('trip-model')}
                     label="Modelo"
                     options={MODELS.map((m) => ({ value: m, label: m }))}
                     value={model}
@@ -1087,7 +1131,8 @@ export default function NewTripLogPage() {
                     }}
                     className={styles.modelPicker}
                   />
-                  {isPublic && !model && (
+                  <FieldMessage id="trip-model" invalid={fields.invalid} />
+                  {isPublic && !model && fields.invalid?.id !== 'trip-model' && (
                     <span className={styles.modelHint}>
                       Elegí E2 o E2+ para poder compartir el viaje con la comunidad.
                     </span>
@@ -1123,7 +1168,9 @@ export default function NewTripLogPage() {
                         value={startingCharge}
                         onChange={(e) => setStartingCharge(e.target.value)}
                         placeholder="90"
+                        {...fields.attrs('trip-starting-charge')}
                       />
+                      <FieldMessage id="trip-starting-charge" invalid={fields.invalid} />
                     </div>
                     <div className={formStyles.field}>
                       <label className={formStyles.label} htmlFor="trip-ending-charge">
@@ -1137,7 +1184,9 @@ export default function NewTripLogPage() {
                         value={endingCharge}
                         onChange={(e) => setEndingCharge(e.target.value)}
                         placeholder="15"
+                        {...fields.attrs('trip-ending-charge')}
                       />
+                      <FieldMessage id="trip-ending-charge" invalid={fields.invalid} />
                     </div>
                   </div>
 
@@ -1153,7 +1202,9 @@ export default function NewTripLogPage() {
                       value={averageSpeed}
                       onChange={(e) => setAverageSpeed(e.target.value)}
                       placeholder="95"
+                      {...fields.attrs('trip-avg-speed')}
                     />
+                    <FieldMessage id="trip-avg-speed" invalid={fields.invalid} />
                   </div>
 
                   <div className={formStyles.field}>
@@ -1177,6 +1228,7 @@ export default function NewTripLogPage() {
                           onOpenPicker={() => setPickerForIndex(index)}
                           onStationCreated={(station) => handleStationCreated(index, station)}
                           onRemove={() => removeStop(index)}
+                          fields={fields}
                         />
                       ))}
                     </div>

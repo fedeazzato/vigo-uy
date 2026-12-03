@@ -1,11 +1,12 @@
 import { useState, useEffect, FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
-import { FormError } from '../components/UI'
+import { FormError, FieldMessage } from '../components/UI'
 import EntryFormShell, { NotesField, ShareCheckbox } from '../components/EntryFormShell'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 import { parseLocaleNumber, todayIsoDate, validateIsoDate } from '../lib/format'
 import { useEntrySubmit } from '../lib/useEntrySubmit'
+import { useFieldErrors } from '../lib/fieldErrors'
 import rawMantenimiento from '../data/mantenimiento.json'
 import type { MantenimientoData } from '../types'
 import formStyles from '../styles/formControls.module.css'
@@ -37,6 +38,7 @@ export default function NewServiceEntryPage() {
 
   const [loading, setLoading] = useState(isEdit)
   const { submitting, error, setError, submit } = useEntrySubmit('service')
+  const fields = useFieldErrors(setError)
   // Any change flips this on; Cancel then asks before discarding.
   const [dirty, setDirty] = useState(false)
 
@@ -69,24 +71,25 @@ export default function NewServiceEntryPage() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!supabase || !user) return
+    fields.clear()
 
     const dateError = validateIsoDate(serviceDate)
     if (dateError) {
-      setError(dateError)
+      fields.fail('service-date', dateError)
       return
     }
     const km = parseLocaleNumber(odometerKm)
     const cost = parseLocaleNumber(costUyu)
     if (km === undefined || !Number.isFinite(km) || km < 0) {
-      setError('Escribí el kilometraje solo con números (por ejemplo 45000).')
+      fields.fail('service-km', 'Escribí el kilometraje solo con números (por ejemplo 45000).')
       return
     }
     if (cost === undefined || !Number.isFinite(cost) || cost < 0) {
-      setError('Escribí el costo solo con números (por ejemplo 7500).')
+      fields.fail('service-cost', 'Escribí el costo solo con números (por ejemplo 7500).')
       return
     }
     if (!dealer.trim() || !serviceType.trim()) {
-      setError('Completá el taller y el tipo de service.')
+      fields.fail(dealer.trim() ? 'service-type' : 'service-dealer', 'Completá el taller y el tipo de service.')
       return
     }
 
@@ -123,9 +126,16 @@ export default function NewServiceEntryPage() {
       submitting={submitting}
       onCancel={handleCancel}
     >
-      {error && <FormError>{error}</FormError>}
+      {error && <FormError scroll={!fields.invalid}>{error}</FormError>}
 
-      <form className={formStyles.form} onSubmit={handleSubmit} onChange={() => setDirty(true)}>
+      <form
+        className={formStyles.form}
+        onSubmit={handleSubmit}
+        onChange={(e) => {
+          setDirty(true)
+          fields.onFormChange(e)
+        }}
+      >
         <div className={formStyles.row}>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="service-date">
@@ -138,7 +148,9 @@ export default function NewServiceEntryPage() {
               className={formStyles.input}
               value={serviceDate}
               onChange={(e) => setServiceDate(e.target.value)}
+              {...fields.attrs('service-date')}
             />
+            <FieldMessage id="service-date" invalid={fields.invalid} />
           </div>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="service-km">
@@ -153,7 +165,9 @@ export default function NewServiceEntryPage() {
               value={odometerKm}
               onChange={(e) => setOdometerKm(e.target.value)}
               placeholder="45000"
+              {...fields.attrs('service-km')}
             />
+            <FieldMessage id="service-km" invalid={fields.invalid} />
           </div>
         </div>
 
@@ -169,7 +183,9 @@ export default function NewServiceEntryPage() {
             value={dealer}
             onChange={(e) => setDealer(e.target.value)}
             placeholder="Nombre del taller"
+            {...fields.attrs('service-dealer')}
           />
+          <FieldMessage id="service-dealer" invalid={fields.invalid} />
           <span className={formStyles.hint}>Talleres conocidos: {KNOWN_DEALERS.join(', ')}</span>
         </div>
 
@@ -185,7 +201,9 @@ export default function NewServiceEntryPage() {
             value={serviceType}
             onChange={(e) => setServiceType(e.target.value)}
             placeholder="Ej: service de 15.000 km"
+            {...fields.attrs('service-type')}
           />
+          <FieldMessage id="service-type" invalid={fields.invalid} />
         </div>
 
         <div className={formStyles.row}>
@@ -202,7 +220,9 @@ export default function NewServiceEntryPage() {
               value={costUyu}
               onChange={(e) => setCostUyu(e.target.value)}
               placeholder="7500"
+              {...fields.attrs('service-cost')}
             />
+            <FieldMessage id="service-cost" invalid={fields.invalid} />
           </div>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="service-city">
