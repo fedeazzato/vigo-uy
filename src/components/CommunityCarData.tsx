@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Card } from './UI'
+import { InlineIcon } from './InlineIcon'
 import {
   ATLAS_DIMENSIONS,
   atlasRows,
@@ -47,7 +48,10 @@ export default function CommunityCarData() {
     <>
       {atlas.length > 0 && (
         <Card>
-          <h2 className={listStyles.sectionTitle}>⚡ Consumo real de la comunidad</h2>
+          <h2 className={listStyles.sectionTitle}>
+            <InlineIcon name="charge" size={18} />
+            Consumo real de la comunidad
+          </h2>
           <p className={styles.small}>
             Promedios anónimos de los autos que eligieron sumarse (al menos 5 autos por grupo), medidos por el
             auto.
@@ -76,7 +80,7 @@ export default function CommunityCarData() {
       )}
       {eco.length > 0 && (
         <Card>
-          <h2 className={listStyles.sectionTitle}>🍃 Liga de manejo eficiente del mes</h2>
+          <h2 className={listStyles.sectionTitle}>Liga de manejo eficiente del mes</h2>
           <p className={styles.small}>
             % de la energía de frenado que el auto recuperó. Solo autos que se anotaron.
           </p>
@@ -92,7 +96,10 @@ export default function CommunityCarData() {
       )}
       {battery.length > 0 && (
         <Card>
-          <h2 className={listStyles.sectionTitle}>🔋 Salud de batería de la comunidad</h2>
+          <h2 className={listStyles.sectionTitle}>
+            <InlineIcon name="battery" size={18} />
+            Salud de batería de la comunidad
+          </h2>
           <p className={styles.small}>
             Capacidad útil estimada (mediana), anónima, con al menos 5 autos por tramo.
           </p>

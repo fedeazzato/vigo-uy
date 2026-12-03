@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import ErrorBoundary from './ErrorBoundary'
 import OfflineBanner from './OfflineBanner'
@@ -16,6 +16,7 @@ import type { EffectiveTheme } from '../context/UserPrefsContext'
 import { useAuth } from '../context/AuthContext'
 import { useUnreadNotifications } from '../lib/notifications'
 import { RegisterSheetContext } from '../context/RegisterSheetContext'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
 
 // The car launcher-tile brand mark (public/favicon.svg, made by scripts/make-brand-icon.cjs).
 const BRAND_ICON = `${import.meta.env.BASE_URL}favicon.svg`
@@ -98,6 +99,13 @@ export default function Layout() {
     unreadNotifications > 0 ? `Notificaciones (${unreadNotifications} sin leer)` : 'Notificaciones'
   const [sheetOpen, setSheetOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const mainRef = useRef<HTMLElement>(null)
+  useDocumentTitle()
+
+  // The skip link moves focus to the content. It is a button, not a `#contenido` anchor: the app routes on the URL hash.
+  function skipToContent() {
+    mainRef.current?.focus()
+  }
 
   function toggleTheme() {
     setTheme(effectiveTheme === 'dark' ? 'light' : 'dark')
@@ -140,12 +148,16 @@ export default function Layout() {
   return (
     <RegisterSheetContext.Provider value={registerSheet}>
       <div className={styles.shell}>
+        {/* First focusable element of every page (WCAG 2.4.1): hidden until the keyboard reaches it. */}
+        <button type="button" className={styles.skipLink} onClick={skipToContent}>
+          Saltar al contenido
+        </button>
         <aside className={styles.sidebar}>
           <div className={styles.brand}>
             <img src={BRAND_ICON} width={32} height={32} alt="" className={styles.brandIcon} />
             <div>
               <div className={styles.brandName}>Wiki Vigo</div>
-              <div className={styles.brandSub}>Uruguay 🇺🇾</div>
+              <div className={styles.brandSub}>Uruguay</div>
             </div>
           </div>
 
@@ -181,7 +193,9 @@ export default function Layout() {
             {GUIDE_GROUPS.map((g) => (
               <div key={g.id} role="group" aria-label={g.label}>
                 <div className={styles.navGroupLabel}>{g.label}</div>
-                {GUIDE_LINKS.filter((l) => l.group === g.id).map((item) => renderNavLink(item, styles.navLinkGuide))}
+                {GUIDE_LINKS.filter((l) => l.group === g.id).map((item) =>
+                  renderNavLink(item, styles.navLinkGuide)
+                )}
               </div>
             ))}
 
@@ -191,7 +205,8 @@ export default function Layout() {
           <div className={styles.sidebarFooter}>
             {status === 'signedIn' && (
               <NavLink to="/notificaciones" className={styles.footerLink} aria-label={bellLabel}>
-                🔔 Notificaciones
+                <Icon name="bell" size={16} className={styles.footerGlyph} />
+                Notificaciones
                 {unreadNotifications > 0 && <span className={styles.bellCount}>{unreadNotifications}</span>}
               </NavLink>
             )}
@@ -237,7 +252,7 @@ export default function Layout() {
             <div className={styles.footerText}>
               Basado en el grupo de WhatsApp
               <br />
-              Amantes de la Vigo 🇺🇾
+              Amantes de la Vigo
             </div>
           </div>
         </aside>
@@ -258,7 +273,12 @@ export default function Layout() {
                 <Icon name="search" size={22} />
               </button>
               {status === 'signedIn' && (
-                <Link to="/notificaciones" className={styles.headerButton} title="Notificaciones" aria-label={bellLabel}>
+                <Link
+                  to="/notificaciones"
+                  className={styles.headerButton}
+                  title="Notificaciones"
+                  aria-label={bellLabel}
+                >
                   <span className={styles.bellWrap}>
                     <Icon name="bell" size={22} />
                     {unreadNotifications > 0 && <span className={styles.bellDot} aria-hidden="true" />}
@@ -267,7 +287,12 @@ export default function Layout() {
               )}
               {/* Moderators reach Moderación in one tap on a phone (the sidebar link is desktop only). */}
               {profile?.is_moderator && (
-                <Link to={MODERATION_ITEM.to} className={styles.headerButton} title="Moderación" aria-label="Moderación">
+                <Link
+                  to={MODERATION_ITEM.to}
+                  className={styles.headerButton}
+                  title="Moderación"
+                  aria-label="Moderación"
+                >
                   <Icon name="shield" size={22} />
                 </Link>
               )}
@@ -302,7 +327,7 @@ export default function Layout() {
           </div>
         </div>
 
-        <main className={styles.main}>
+        <main className={styles.main} ref={mainRef} tabIndex={-1}>
           <div className={styles.content}>
             {/* Inside the content area so the sidebar/header survive a page crash.
                 Suspense covers every lazy-loaded page route (App.tsx); a chunk that

@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import {
+  Skeleton,
   Segmented,
   Switch,
   Badge,
@@ -369,5 +370,17 @@ describe('line glyphs in the title components (Mi Vigo, W6 #54)', () => {
     expect(link.querySelector('svg[data-icon="lock"]')).toBeTruthy()
     expect(link.querySelector('svg[data-icon="chevron"]')?.getAttribute('aria-hidden')).toBe('true')
     expect(link.textContent).not.toContain('›')
+  })
+})
+
+describe('Skeleton (site UX audit SF-13)', () => {
+  it('says «Cargando…» in words, as a status, so it is read and announced', () => {
+    render(<Skeleton lines={2} />)
+    expect(screen.getByRole('status').textContent).toBe('Cargando…')
+  })
+
+  it('takes a more specific label', () => {
+    render(<Skeleton label="Cargando las novedades…" />)
+    expect(screen.getByRole('status').textContent).toBe('Cargando las novedades…')
   })
 })

@@ -1,3 +1,5 @@
+import type { IconName } from './components/Icon'
+
 // Shared primitive types
 
 export type Model = 'E2' | 'E2+'
@@ -161,7 +163,7 @@ export interface CostsData {
 
 export interface PartCategory {
   id: string
-  icon: string
+  icon: IconName
   title: string
   spec?: string
   tips?: TipItem[]
@@ -176,7 +178,8 @@ export interface PartsData {
 
 export interface Category {
   id: string
-  icon: string
+  /** A glyph name; absent when the category has no concept to draw. */
+  icon?: IconName
   title: string
   items: TipItem[]
 }
@@ -189,14 +192,13 @@ export interface AccessoriesData {
 
 export interface TechSection {
   id: string
-  icon: string
+  icon: IconName
   title: string
   items: TipItem[]
 }
 
 export interface FaqEntry {
   id: string
-  icon: string
   q: string
   a: string
 }
@@ -216,7 +218,7 @@ export interface SpecRow {
 
 export interface SpecGroup {
   id: string
-  icon: string
+  icon: IconName
   title: string
   rows: SpecRow[]
   note?: string
@@ -225,7 +227,6 @@ export interface SpecGroup {
 export type LightSeverity = 'danger' | 'warning' | 'info'
 
 export interface WarningLight {
-  icon: string
   name: string
   meaning: string
   severity: LightSeverity
@@ -489,7 +490,6 @@ export type VaultInboxRow = Pick<
   car_devices: { name: string } | null
 }
 
-
 // A car screen asking the owner to confirm the inbox key (0093, specs/vault-find-key.md). The answer columns are not readable.
 export type VaultCarConfirmRow = Pick<
   Tables['vault_inbox_confirms']['Row'],
@@ -639,7 +639,8 @@ export interface LicenceComponent {
 export interface LicenceGroup {
   id: string
   title: string
-  icon: string
+  /** A glyph name; absent when the group has no concept to draw. */
+  icon?: IconName
   intro: string
   components: LicenceComponent[]
 }
@@ -676,7 +677,7 @@ export interface InstallerFeature {
 
 export interface InstallerFeatureGroup {
   id: string
-  icon: string
+  icon: IconName
   title: string
   features: InstallerFeature[]
 }

@@ -3,7 +3,7 @@
     {
       "id": "spare-wheel",
       "title": "Rueda auxiliar",
-      "icon": "🛞",
+      "icon": "parts",
       "items": [
         {
           "bold": "Cuál sirve:",
@@ -22,7 +22,7 @@
     {
       "id": "carlinkit",
       "title": "Carlinkit (Android Auto)",
-      "icon": "📱",
+      "icon": "phone",
       "items": [
         {
           "bold": "Qué es:",
@@ -53,7 +53,7 @@
     {
       "id": "ev-chargers",
       "title": "Cargadores EV",
-      "icon": "🔌",
+      "icon": "charge",
       "items": [
         {
           "bold": "Qué mirar:",
@@ -68,7 +68,7 @@
     {
       "id": "floor-mats",
       "title": "Alfombras y organizadores",
-      "icon": "🧩",
+      "icon": "accessories",
       "items": [
         {
           "bold": "Alfombras tipo bandeja:",
@@ -87,7 +87,7 @@
     {
       "id": "keychains",
       "title": "Llaveros",
-      "icon": "🔑",
+      "icon": "key",
       "items": [
         {
           "bold": "Impresión 3D:",
@@ -102,7 +102,7 @@
     {
       "id": "electrical",
       "title": "Instalación eléctrica",
-      "icon": "🔌",
+      "icon": "plug",
       "items": [
         {
           "bold": "Alargue casero:",
@@ -121,11 +121,10 @@
     {
       "id": "other",
       "title": "Otros accesorios",
-      "icon": "✨",
       "items": [
         {
           "bold": "Polarizado (láminas):",
-          "text": "Oferta para el grupo de Sebastián Multiservicios: nanocerámica con rechazo IR90, UVA 99%, UVB 99%. Contactalo por privado. ⚠️ En Uruguay la ley no deja polarizar el parabrisas, ni siquiera con láminas transparentes anti-UV. Solo se pueden polarizar los laterales y la luneta trasera."
+          "text": "Oferta para el grupo de Sebastián Multiservicios: nanocerámica con rechazo IR90, UVA 99%, UVB 99%. Contactalo por privado. Ojo: en Uruguay la ley no deja polarizar el parabrisas, ni siquiera con láminas transparentes anti-UV. Solo se pueden polarizar los laterales y la luneta trasera."
         },
         {
           "bold": "Pendrive USB:",

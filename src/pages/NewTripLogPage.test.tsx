@@ -195,7 +195,8 @@ describe('NewTripLogPage wizard (mobile)', () => {
     fireEvent.change(screen.getByLabelText('Destino'), { target: { value: 'Rocha' } })
     fireEvent.change(screen.getByLabelText('Distancia (km)'), { target: { value: '210' } })
     clickNext()
-    expect(screen.getByText('Completá origen, destino y distancia.')).toBeTruthy()
+    // the banner and the message under the field
+    expect(screen.getAllByText('Completá origen, destino y distancia.')).toHaveLength(2)
     expect(screen.getByText('Paso 1 de 3')).toBeTruthy()
   })
 
@@ -204,7 +205,7 @@ describe('NewTripLogPage wizard (mobile)', () => {
     fillBasics()
     fireEvent.change(screen.getByLabelText('Distancia (km)'), { target: { value: 'abc' } })
     clickNext()
-    expect(screen.getByText('Escribí la distancia solo con números (por ejemplo 120).')).toBeTruthy()
+    expect(screen.getAllByText('Escribí la distancia solo con números (por ejemplo 120).')).toHaveLength(2)
     expect(screen.getByText('Paso 1 de 3')).toBeTruthy()
   })
 
@@ -452,7 +453,7 @@ describe('NewTripLogPage single page (desktop)', () => {
     fireEvent.change(screen.getByLabelText('Destino'), { target: { value: 'Rocha' } })
     fireEvent.change(screen.getByLabelText('Distancia (km)'), { target: { value: '210' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar viaje' }))
-    expect(screen.getByText('Completá origen, destino y distancia.')).toBeTruthy()
+    expect(screen.getAllByText('Completá origen, destino y distancia.')).toHaveLength(2)
   })
 })
 
@@ -628,12 +629,18 @@ describe('parseStopDrafts (charging_stops payload)', () => {
     // naming the stop or picking a charger used to lose the data with no
     // warning at all.
     const result = parseStopDrafts([draft({ name: '', durationMinutes: '35', cost: '450' })])
-    expect(result).toEqual({ error: 'Ponele un nombre a la parada 1 o elegí un cargador de la lista.' })
+    expect(result).toEqual({
+      error: 'Ponele un nombre a la parada 1 o elegí un cargador de la lista.',
+      field: 'stop-0-name',
+    })
   })
 
   it('uses the 1-based stop index in the missing-name error', () => {
     const result = parseStopDrafts([draft({}), draft({ name: '', note: 'sin nombre' })])
-    expect(result).toEqual({ error: 'Ponele un nombre a la parada 2 o elegí un cargador de la lista.' })
+    expect(result).toEqual({
+      error: 'Ponele un nombre a la parada 2 o elegí un cargador de la lista.',
+      field: 'stop-1-name',
+    })
   })
 
   it('keeps a stop with only a linked station and no free-text name', () => {
@@ -658,6 +665,7 @@ describe('parseStopDrafts (charging_stops payload)', () => {
   it('rejects garbage instead of silently dropping it', () => {
     expect(parseStopDrafts([draft({ durationMinutes: 'abc' })])).toEqual({
       error: 'Escribí los minutos de carga solo con números.',
+      field: 'stop-0-duration',
     })
   })
 
@@ -672,12 +680,78 @@ describe('parseStopDrafts (charging_stops payload)', () => {
   it('rejects invalid values in Spanish', () => {
     expect(parseStopDrafts([draft({ arrivalPercentage: '140' })])).toEqual({
       error: 'Los porcentajes de batería en las paradas deben estar entre 0 y 100.',
+      field: 'stop-0-arrival',
     })
+    expect(parseStopDrafts([draft({ departurePercentage: '101' })])).toMatchObject({ field: 'stop-0-departure' })
     expect(parseStopDrafts([draft({ cost: '-5' })])).toEqual({
       error: 'Escribí el costo de la carga solo con números.',
+      field: 'stop-0-cost',
     })
     expect(parseStopDrafts([draft({ energyKwh: '0' })])).toEqual({
       error: 'La energía cargada (kWh) tiene que ser más que cero.',
+      field: 'stop-0-energy',
     })
+  })
+})
+
+describe('field-level errors (site UX audit SF-12, SW-10)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    mockViewport(true)
+  })
+
+  it('marks and focuses the first empty basic on step 1, and clears the mark when it is edited', () => {
+    renderNewTrip()
+    // whitespace passes the native required check but not the trim check
+    fireEvent.change(screen.getByLabelText('📍 Origen'), { target: { value: '   ' } })
+    fireEvent.change(screen.getByLabelText('🏁 Destino'), { target: { value: 'Rocha' } })
+    fireEvent.change(screen.getByLabelText('📏 Distancia (km)'), { target: { value: '210' } })
+    clickNext()
+
+    const origin = screen.getByLabelText('📍 Origen')
+    expect(origin.getAttribute('aria-invalid')).toBe('true')
+    const message = document.getElementById(origin.getAttribute('aria-describedby') ?? 'x')
+    expect(message?.textContent).toBe('Completá origen, destino y distancia.')
+    expect(document.activeElement).toBe(origin)
+
+    fireEvent.change(origin, { target: { value: 'Montevideo' } })
+    expect(origin.hasAttribute('aria-invalid')).toBe(false)
+  })
+
+  it('marks the distance when it is not a number', () => {
+    renderNewTrip()
+    fillBasics()
+    fireEvent.change(screen.getByLabelText('📏 Distancia (km)'), { target: { value: 'abc' } })
+    clickNext()
+    const distance = screen.getByLabelText('📏 Distancia (km)')
+    expect(distance.getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(distance)
+  })
+
+  it('marks the model group when sharing without a model', () => {
+    renderNewTrip()
+    goToShareStep()
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar viaje' }))
+    const group = screen.getByRole('radiogroup', { name: 'Modelo' })
+    expect(group.getAttribute('aria-invalid')).toBe('true')
+    expect(document.getElementById(group.getAttribute('aria-describedby') ?? 'x')?.textContent).toBe(
+      'Elegí tu modelo (E2 o E2+) para compartir el viaje.'
+    )
+  })
+
+  it('opens the folded battery section to mark the field that failed', () => {
+    renderNewTrip()
+    goToShareStep()
+    fireEvent.click(screen.getByRole('radio', { name: 'E2' }))
+    const toggle = screen.getByRole('button', { name: /Agregar detalles de batería y carga/ })
+    fireEvent.click(toggle)
+    fireEvent.change(screen.getByLabelText('🔋 Batería al salir (%)'), { target: { value: '150' } })
+    fireEvent.click(screen.getByRole('button', { name: /Ocultar detalles de batería y carga/ }))
+    expect(screen.queryByLabelText('🔋 Batería al salir (%)')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar viaje' }))
+    const field = screen.getByLabelText('🔋 Batería al salir (%)')
+    expect(field.getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(field)
   })
 })
