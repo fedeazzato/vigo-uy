@@ -2,6 +2,7 @@ import { useState, useEffect, FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { FormError, FieldMessage } from '../components/UI'
 import EntryFormShell, { NotesField, RatingField, ShareCheckbox } from '../components/EntryFormShell'
+import { LabelGlyph } from '../components/LabelGlyph'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 import { parseLocaleNumber, todayIsoDate, validateIsoDate } from '../lib/format'
@@ -180,7 +181,8 @@ export default function NewPartPurchasePage() {
 
   return (
     <EntryFormShell
-      title={isEdit ? '🛒 Editar compra' : '🛒 Nueva compra'}
+      icon="cart"
+      title={isEdit ? 'Editar compra' : 'Nueva compra'}
       subtitle="Registrá un repuesto o accesorio que compraste para llevar tus gastos y recomendar (o no) dónde comprar."
       loading={loading}
       submitting={submitting}
@@ -199,7 +201,8 @@ export default function NewPartPurchasePage() {
         <div className={formStyles.row}>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="purchase-date">
-              📅 Fecha
+              <LabelGlyph name="calendar" />
+              Fecha
             </label>
             <input
               id="purchase-date"
@@ -214,7 +217,7 @@ export default function NewPartPurchasePage() {
           </div>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="purchase-category">
-              🗂️ Categoría
+              Categoría
             </label>
             <select
               id="purchase-category"
@@ -237,7 +240,8 @@ export default function NewPartPurchasePage() {
 
         <div className={formStyles.field}>
           <label className={formStyles.label} htmlFor="purchase-item">
-            🔩 ¿Qué compraste?
+            <LabelGlyph name="parts" />
+            ¿Qué compraste?
           </label>
           <input
             id="purchase-item"
@@ -255,7 +259,8 @@ export default function NewPartPurchasePage() {
 
         <div className={formStyles.field}>
           <label className={formStyles.label} htmlFor="purchase-link">
-            🔗 Link a la publicación (opcional)
+            <LabelGlyph name="link" />
+            Link a la publicación (opcional)
           </label>
           <input
             id="purchase-link"
@@ -291,7 +296,8 @@ export default function NewPartPurchasePage() {
 
         <div className={formStyles.field}>
           <label className={formStyles.label} htmlFor="purchase-image">
-            🖼️ Foto del producto (opcional)
+            <LabelGlyph name="camera" />
+            Foto del producto (opcional)
           </label>
           <input
             id="purchase-image"
@@ -309,7 +315,7 @@ export default function NewPartPurchasePage() {
         <div className={formStyles.row}>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="purchase-store">
-              🏪 ¿Dónde?
+              ¿Dónde?
             </label>
             <input
               id="purchase-store"
@@ -325,7 +331,8 @@ export default function NewPartPurchasePage() {
           </div>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="purchase-price">
-              💰 Precio (UYU)
+              <LabelGlyph name="costs" />
+              Precio (UYU)
             </label>
             <input
               id="purchase-price"
@@ -346,7 +353,8 @@ export default function NewPartPurchasePage() {
           {shouldShowOdometer && (
             <div className={formStyles.field}>
               <label className={formStyles.label} htmlFor="purchase-km">
-                📏 Kilometraje
+                <LabelGlyph name="distance" />
+                Kilometraje
               </label>
               <input
                 id="purchase-km"
@@ -363,7 +371,8 @@ export default function NewPartPurchasePage() {
           )}
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="purchase-city">
-              📍 Ciudad
+              <LabelGlyph name="pin" />
+              Ciudad
             </label>
             <CityCombobox id="purchase-city" value={city} onChange={setCity} placeholder="Montevideo" />
           </div>
