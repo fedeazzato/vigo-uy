@@ -151,7 +151,7 @@ describe('tile grid', () => {
     expect(tileRange({ south: -33, west: -58.5, north: -32.49, east: -58 }).count).toBe(2)
   })
 
-  it('orders tiles nearest to the centre first', () => {
+  it('orders tiles nearest to the center first', () => {
     const tiles = tilesFor({ south: -33.4, west: -58.9, north: -31.9, east: -57.4 })
     expect(tiles).toHaveLength(16)
     const centre = tileOf(-32.65, -58.15).key
@@ -229,7 +229,7 @@ describe('parseQuery', () => {
   })
 })
 
-// ---------------------------------------------------------------- normalisation
+// ---------------------------------------------------------------- normalization
 
 describe('normalizeOcm', () => {
   const p = normalizeOcm(OCM_POIS)!
@@ -337,7 +337,7 @@ describe('filters and attribution', () => {
     expect(applyFilter(stations, { types: [1036], minKw: 50 }).map((s) => s.id)).toEqual([])
   })
 
-  it('credits Open Charge Map and every other provider with its licence', () => {
+  it('credits Open Charge Map and every other provider with its license', () => {
     expect(attributionFor({ '1': { title: 'Open Charge Map Contributors', license: 'CC BY 4.0' } })).toBe(
       'Datos de Open Charge Map (CC BY 4.0)'
     )

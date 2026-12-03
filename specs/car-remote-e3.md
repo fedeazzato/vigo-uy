@@ -100,7 +100,7 @@ ORDER_RESULT_BODY = {"v":1,"action":"order_result","device_id":"6f1c2b4e-8d3a-4c
     10 pending results). Logs through common/vigolog (order id first 8 chars, kind, code; never args other than pct).
 - **Copiloto** (executor, `voice_es`):
   - Explicit ordered broadcast `com.vigo.copiloto.REMOTE_ORDER` to `com.vigo.copiloto`, guarded by a **new signature permission**
-    `com.vigo.copiloto.permission.REMOTE` (declared by Copiloto, held by Mi Vigo). Extras: `id`, `kind`, `pct` (charge_limit only), `sender` (optional String, as received; Copiloto re-sanitises it).
+    `com.vigo.copiloto.permission.REMOTE` (declared by Copiloto, held by Mi Vigo). Extras: `id`, `kind`, `pct` (charge_limit only), `sender` (optional String, as received; Copiloto re-sanitizes it).
     Result: `resultCode` 1 = done / 0 = failed, `resultData` = R3 code, extras `text`. Timeout on Mi Vigo's side 20 s → `no_executor`.
   - Query `com.vigo.copiloto.REMOTE_STATE` (same permission): result `remote_on` true/false (Mi Vigo asks at the start of each awake period).
   - Checks, in order: `Remote` switch (D23 item 4) → `remote_off`; `Safety.remoteGate` P + speed 0 read and valid → `not_parked`;
@@ -175,7 +175,7 @@ Interpretations of the spec (owner may revisit):
   every refused call). The car's own parser makes this a bug, not a runtime case.
 - **`live` missing** from an `orders` body is treated as `null`.
 - **Expiry**: `car_orders_expire` runs in `car_poll_orders`, `create_car_order` and `cancel_car_order`. A car that is never online
-  never polls, so the web also shows a `queued` order past `expires_at` as "Vencida" (not picked up). Cancelling one returns
+  never polls, so the web also shows a `queued` order past `expires_at` as "Vencida" (not picked up). Canceling one returns
   `not_queued` and marks it expired.
 - **`cancel_car_order`** on an order of another vehicle (or unknown id) answers `{"error":"not_found"}` (the spec named only `not_queued`).
 - **`create_car_order`** with `p_args` null is treated as `{}`; `charge_limit` must be exactly `{"pct": <integer 60..100>}` (80.0,

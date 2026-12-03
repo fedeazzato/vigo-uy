@@ -2,7 +2,7 @@
 //
 //  1. CHAdeMO connectors are dropped (the Vigo has none; a station left without a connector is dropped);
 //  2. names lose their operator's tag, towns take UY_CITIES casing in Uruguay (stationCleanup.ts);
-//  3. several OCM POIs of one physical site (same operator, a few metres apart: «Car One 1/4», «Car One 2/4») become ONE station
+//  3. several OCM POIs of one physical site (same operator, a few meters apart: «Car One 1/4», «Car One 2/4») become ONE station
 //     with the combined connectors, because duplicates at the car are why the car app stopped using the function;
 //  4. a station that WikiVigo already has is dropped: its OCM id is linked in `charging_stations.ocm_id`, or it is within
 //     NEAR_WIKI_RADIUS_M of a WikiVigo station (the web's own 50 m rule), hidden stations included.
@@ -70,7 +70,7 @@ export function distanceM(a: WikiPoint, b: WikiPoint): number {
   return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(h))
 }
 
-/** Degrees of latitude that cover `m` metres, for cheap pre-filtering. */
+/** Degrees of latitude that cover `m` meters, for cheap pre-filtering. */
 const degFor = (m: number) => m / 111_000 + 1e-6
 
 function maxKw(connectors: readonly OcmConnector[]): number | null {

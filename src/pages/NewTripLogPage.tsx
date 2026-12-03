@@ -206,7 +206,7 @@ export function parseStopDrafts(stops: StopDraft[]): { stops: TripChargingStop[]
   return { stops: cleanStops }
 }
 
-// One labelled text input inside a charging-stop card. The ids follow the
+// One labeled text input inside a charging-stop card. The ids follow the
 // `stop-<index>-<field>` scheme the tests query by.
 function StopField({
   id,

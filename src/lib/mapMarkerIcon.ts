@@ -3,10 +3,10 @@ import L from 'leaflet'
 // Small colored dot marker shared by every Leaflet map in the app (TripMap,
 // StationsMap, LocationPicker). Fully inline-styled so no CSS module is
 // needed just for this, and passing className: '' drops Leaflet's default
-// white-box .leaflet-div-icon styling. `color` is any CSS colour, normally a
+// white-box .leaflet-div-icon styling. `color` is any CSS color, normally a
 // design token (`var(--accent)`): the markup lives in the page, so the
 // token follows the active theme. Flat like the car's legend dots: a ring in
-// the card colour plus a hairline outline instead of a shadow.
+// the card color plus a hairline outline instead of a shadow.
 export function dotIcon(color: string, size = 16): L.DivIcon {
   return L.divIcon({
     className: '',
@@ -17,7 +17,7 @@ export function dotIcon(color: string, size = 16): L.DivIcon {
 }
 
 // Hollow ring marker for stations that come from outside WikiVigo (Open
-// Charge Map, specs/ocm-proxy.md): the card colour inside a ring of `color`,
+// Charge Map, specs/ocm-proxy.md): the card color inside a ring of `color`,
 // so it reads as a different kind of point than the filled WikiVigo dot.
 export function ringIcon(color: string): L.DivIcon {
   return L.divIcon({

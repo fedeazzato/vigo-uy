@@ -67,7 +67,7 @@ export default function MyVigoHub() {
         <Alert type="danger">Tu cuenta está suspendida: no podés publicar contenido nuevo.</Alert>
       )}
 
-      {/* Which Vigo this is (model and colour, the car's odometer): the editor is «Tu Vigo» (/mi-vigo/vehiculo). */}
+      {/* Which Vigo this is (model and color, the car's odometer): the editor is «Tu Vigo» (/mi-vigo/vehiculo). */}
       <VehicleIdentityCard signedIn={signedIn} />
 
       {signedIn && (

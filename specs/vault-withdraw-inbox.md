@@ -1,7 +1,7 @@
 # Bóveda: the last passkey takes the inbox key with it (#39)
 
 **Status:** implemented on the branch of #39. **No migration, no Edge Function change**: the site only. Deploy the site after
-the merge (standing authorisation).
+the merge (standing authorization).
 
 ## Context
 
@@ -43,7 +43,7 @@ Recommended and done: **withdraw the inbox key together with the last passkey**,
    the owner presses «Permitir que el auto envíe la frase» (a passkey prompt and a new key pair). This flow already exists; making
    it automatic would need another prompt and decides for the owner, so it is not done.
 5. `InboxCard` reloads when the number of passkeys changes, so it shows «Sin activar.» right after the removal.
-6. A key already left published by the old behaviour (published key, no passkey): `InboxCard` says so and offers **«Dejar de
+6. A key already left published by the old behavior (published key, no passkey): `InboxCard` says so and offers **«Dejar de
    recibir desde el auto»**, which only withdraws the key. Nothing else is deleted; the page does not do it unasked.
 
 ## Wording (Latin American Spanish)
@@ -64,7 +64,7 @@ No change to WebAuthn, encryption, stored keys or the vault rule (`src/vaultAcce
 
 - The two requests (withdraw, then delete) are not one transaction. The order makes every failure fall on the safe side:
   withdrawal first; a later failure leaves no inbox key and a still usable or already empty vault, never a published key with no
-  vault. A page opened before this deploy still has the old behaviour until it is reloaded.
+  vault. A page opened before this deploy still has the old behavior until it is reloaded.
 - A screen that confirmed the old inbox key keeps that confirmation on the car, but a new key is a new `key_id`: it asks the
   owner again (`vault-find-key.md` R3).
 - Sendings already waiting when the key is withdrawn stay in the inbox (nobody can open them); the card lists them with

@@ -92,7 +92,7 @@ function sentText(): string {
 }
 
 describe('vault flows end to end (fake authenticator, real WebCrypto)', () => {
-  it('enrol, save, reveal; nothing but ciphertext is ever sent', async () => {
+  it('enroll, save, reveal; nothing but ciphertext is ever sent', async () => {
     const logs = [
       vi.spyOn(console, 'log'),
       vi.spyOn(console, 'error'),
@@ -132,7 +132,7 @@ describe('vault flows end to end (fake authenticator, real WebCrypto)', () => {
       for (const call of spy.mock.calls) expect(JSON.stringify(call)).not.toMatch(/rivup|tebap|nomiz/)
     }
     // every operation that needed the data key ran its own UV assertion
-    expect(fake.getCalls.length).toBe(1 /* enrol PRF */ + 2 /* saves */ + 2 /* reveals */)
+    expect(fake.getCalls.length).toBe(1 /* enroll PRF */ + 2 /* saves */ + 2 /* reveals */)
     expect(fake.getCalls.every((c) => c.publicKey!.userVerification === 'required')).toBe(true)
   })
 
@@ -221,7 +221,7 @@ describe('vault flows end to end (fake authenticator, real WebCrypto)', () => {
     expect(db.sent).toEqual([])
   })
 
-  it('a cancelled unlock creates no passkey', async () => {
+  it('a canceled unlock creates no passkey', async () => {
     await enrolPasskey(ana, 'Teléfono', [])
     const creates = fake.createCalls.length
     fake.nextError = 'NotAllowedError'
@@ -319,7 +319,7 @@ describe('dashcam keys: the vault keeps every one (specs/vault-keys.md)', () => 
     expect(db.items).toEqual(before)
   })
 
-  it('a key saved before the references is recognised, and gets its reference without being rewritten', async () => {
+  it('a key saved before the references is recognized, and gets its reference without being rewritten', async () => {
     await saveDashcamKey(ana, db.keys, WORDS, 'qr')
     forgetRefs()
     const old = dashcam()[0]
@@ -351,7 +351,7 @@ describe('dashcam keys: the vault keeps every one (specs/vault-keys.md)', () => 
     expect(dashcam()[0].ref).toBe(await dashcamKeyRef(WORDS))
   })
 
-  it('a seventh key is refused and the six stay; one of the six is still recognised', async () => {
+  it('a seventh key is refused and the six stay; one of the six is still recognized', async () => {
     const words = RECOVERY_VECTORS.slice(0, 7).map((v) => v.words)
     for (const w of words.slice(0, 6)) {
       expect((await saveDashcamKey(ana, db.keys, w, 'typed')).error).toBeNull()

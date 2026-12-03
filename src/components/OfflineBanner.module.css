@@ -6,7 +6,7 @@
   z-index: 250;
   padding: 8px 14px 8px 11px;
   border-radius: var(--radius-lg);
-  /* Car banner: card colour with a 3 px warning bar, no shadow. */
+  /* Car banner: card color with a 3 px warning bar, no shadow. */
   background: var(--surface);
   border: 1px solid var(--border);
   border-left: 3px solid var(--warning);

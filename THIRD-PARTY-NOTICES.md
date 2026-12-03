@@ -155,9 +155,9 @@ Charging station data shown on the stations map (the "Open Charge Map" layer,
 User-contributed Open Charge Map data is licensed under
 [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/);
 data imported by Open Charge Map from other providers remains under that
-provider's licence. The proxy requests only openly licensed data
+provider's license. The proxy requests only openly licensed data
 (`opendata=true`) and every answer carries the attribution, including any
-other provider and its licence, which the site shows next to the map.
+other provider and its license, which the site shows next to the map.
 
 ## Images that are **not** covered by this project's MIT license
 

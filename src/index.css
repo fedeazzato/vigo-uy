@@ -13,9 +13,9 @@
    asset (PNG, 9-patch, icon, Lottie) is ever copied into this repo.
 
    Tokens are role-based: components reference a role (surface, text, accent,
-   status...), never a raw colour, so the two themes stay a pure token swap.
+   status...), never a raw color, so the two themes stay a pure token swap.
    Light = the car's day theme (warm beige/brown), dark = the car's night theme
-   (black window, layered greys, one amber accent). Where a car value fails
+   (black window, layered grays, one amber accent). Where a car value fails
    WCAG AA on the web it is darkened along its own hue; the car value is noted
    next to it. src/designTokens.test.ts checks both themes define the same
    roles and the contrast of every text/background pair below.
@@ -232,7 +232,7 @@ textarea {
 }
 
 /* Leaflet chrome (zoom buttons, popups, attribution) in the car look: flat
-   card-colour controls with 4 px corners and no shadows. Prefixed with html
+   card-color controls with 4 px corners and no shadows. Prefixed with html
    so they win over leaflet.css, which loads later with the map chunks. */
 html .leaflet-container {
   font-family: var(--font-body);

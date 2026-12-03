@@ -19,7 +19,7 @@ import type { ChargingStation, TripLog } from '../types'
 import styles from './TripMap.module.css'
 
 // The car's chart series for the trip ends and its accent for charging
-// stops; the same colours mark the stops on TripCard's timeline.
+// stops; the same colors mark the stops on TripCard's timeline.
 const POINT_COLOR: Record<TripMapPointType, string> = {
   origin: 'var(--chart-1)',
   charge: 'var(--accent)',
@@ -149,8 +149,8 @@ export default function TripMap({ trip, open, onClose }: TripMapProps) {
   return (
     <MapModal open={open} onClose={onClose} title={trip.title} ariaLabel={`Mapa de ${trip.title}`}>
       <FittedMapContainer positions={positions} effectiveTheme={effectiveTheme} emptyMessage={emptyMessage}>
-        {/* Stroke colour comes from CSS (a theme token), not from Leaflet's
-            colour option, which only takes literal colours. */}
+        {/* Stroke color comes from CSS (a theme token), not from Leaflet's
+            color option, which only takes literal colors. */}
         {routeLine && (
           <Polyline positions={routeLine} pathOptions={{ className: styles.routeLine, weight: 3 }} />
         )}

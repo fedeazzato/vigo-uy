@@ -7,7 +7,7 @@ import styles from './VehicleIdentityCard.module.css'
 
 export const VEHICLE_PATH = '/mi-vigo/vehiculo'
 
-// «Tu Vigo» at the top of «Mi auto» (specs/my-vigo-ia.md W2): which car this is (the owner's model and colour, with their
+// «Tu Vigo» at the top of «Mi auto» (specs/my-vigo-ia.md W2): which car this is (the owner's model and color, with their
 // chip) and the car's odometer once, with its chip. It replaces the «Tu Vigo es…» strip and the two pickers, which now live on
 // the page «Editar» opens. The odometer is shown only here on this page: «Datos del auto» and «Próximo service» no longer repeat it.
 export default function VehicleIdentityCard({ signedIn }: { signedIn: boolean }) {

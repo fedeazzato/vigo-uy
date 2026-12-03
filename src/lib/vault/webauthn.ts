@@ -80,7 +80,7 @@ function pkc(): CapabilityAware | undefined {
 
 /**
  * 'unsupported' when WebAuthn is missing or the browser says it has no PRF;
- * 'supported' when it says it has; 'unknown' otherwise (the enrolment itself
+ * 'supported' when it says it has; 'unknown' otherwise (the enrollment itself
  * then checks `prf.enabled`).
  */
 export async function detectPrfSupport(): Promise<PrfSupport> {
@@ -93,7 +93,7 @@ export async function detectPrfSupport(): Promise<PrfSupport> {
       if (caps['extension:prf'] === false) return 'unsupported'
       if (caps['extension:prf'] === true) return 'supported'
     } catch {
-      // fall through: decide at enrolment
+      // fall through: decide at enrollment
     }
   }
   return 'unknown'
@@ -163,7 +163,7 @@ export interface CreateVaultCredentialOptions {
 /**
  * Registers a vault passkey with PRF and returns its PRF output on `prfSalt`.
  * Throws VaultAuthError('prf_unsupported') when the authenticator cannot do
- * PRF (the new credential is then signalled as unknown and never stored).
+ * PRF (the new credential is then signaled as unknown and never stored).
  */
 export async function createVaultCredential(options: CreateVaultCredentialOptions): Promise<PrfResult> {
   ensureWebAuthn()

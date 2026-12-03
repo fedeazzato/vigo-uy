@@ -1,4 +1,4 @@
-// Vault flows (specs/secret-vault.md): enrol a passkey, save, reveal, remove.
+// Vault flows (specs/secret-vault.md): enroll a passkey, save, reveal, remove.
 // Each flow that needs the data key runs its own passkey assertion; the key
 // is never cached. Results use the repo's `{ error: string | null }` shape
 // with Spanish messages.
@@ -109,7 +109,7 @@ async function unlockDataKey(user: VaultUser, keys: VaultKeyRow[], extractable: 
 }
 
 /**
- * Enrols a passkey. With no passkey yet, a new data key is created; otherwise
+ * Enrolls a passkey. With no passkey yet, a new data key is created; otherwise
  * an existing passkey unlocks the data key first (so a failed unlock creates
  * nothing), then the new passkey wraps the same key.
  */
@@ -214,7 +214,7 @@ function keyFailure(error: string): DashcamKeyResult {
   return { error, alreadySaved: false, hasOthers: false }
 }
 
-/** Best effort: the reference only helps to recognise the key later, so a failure here changes nothing else. */
+/** Best effort: the reference only helps to recognize the key later, so a failure here changes nothing else. */
 async function fillKeyRef(item: VaultItemRow, words: string): Promise<void> {
   try {
     await setDashcamKeyRef(item.iv, await dashcamKeyRef(await canonicalRecoveryCode(words)))

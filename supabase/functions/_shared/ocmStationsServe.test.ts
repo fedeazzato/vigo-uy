@@ -28,7 +28,7 @@ function poi(spec: Partial<PoiSpec> & { id: number }): Record<string, unknown> {
 
 function raw(...pois: Record<string, unknown>[]): TilePayload {
   const p = normalizeOcm(pois)
-  if (!p) throw new Error('fixture did not normalise')
+  if (!p) throw new Error('fixture did not normalize')
   return p
 }
 

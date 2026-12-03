@@ -1,5 +1,5 @@
 // specs/guest-mode.md R4: the Mi Vigo card shows only for creator / control members with a linked screen that reported guest
-// mode support; activate / deactivate ask once, then the card waits for the car; a pending request can be cancelled.
+// mode support; activate / deactivate ask once, then the card waits for the car; a pending request can be canceled.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { CarGuestState } from '../lib/carGuest'

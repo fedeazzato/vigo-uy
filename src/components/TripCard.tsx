@@ -6,7 +6,7 @@ import { formatDate } from '../lib/format'
 import type { Stop, StopType, TripLog } from '../types'
 import styles from './TripCard.module.css'
 
-// Same colours as the trip map markers (TripMap.tsx).
+// Same colors as the trip map markers (TripMap.tsx).
 const STOP_TYPE_STYLES: Record<StopType, { dot: string; label: string }> = {
   origin: { dot: 'var(--chart-1)', label: 'Origen' },
   destination: { dot: 'var(--chart-2)', label: 'Destino' },

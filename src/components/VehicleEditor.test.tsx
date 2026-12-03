@@ -16,10 +16,10 @@ function renderEditor(props: Parameters<typeof VehicleEditor>[0] = {}, prefs?: {
 
 const stored = () => JSON.parse(localStorage.getItem('vigo-prefs') ?? '{}') as { model?: string; color?: string }
 
-describe('VehicleEditor (the one model and colour editor)', () => {
+describe('VehicleEditor (the one model and color editor)', () => {
   beforeEach(() => localStorage.clear())
 
-  it('picks the model and the colour through UserPrefsContext (what ProfilePrefsSync mirrors)', () => {
+  it('picks the model and the color through UserPrefsContext (what ProfilePrefsSync mirrors)', () => {
     renderEditor()
     fireEvent.click(screen.getByRole('button', { name: /^E2\+/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Verde' }))
@@ -32,7 +32,7 @@ describe('VehicleEditor (the one model and colour editor)', () => {
     expect(container.textContent).not.toMatch(/kWh/)
   })
 
-  it("marks model and colour as the owner's choice, and says what the choice is used for", () => {
+  it("marks model and color as the owner's choice, and says what the choice is used for", () => {
     renderEditor({ signedIn: true })
     expect(screen.getAllByText('Lo cargaste vos')).toHaveLength(2)
     expect(screen.getByText(/Ficha técnica, Carga y Costos de tu modelo/)).toBeTruthy()

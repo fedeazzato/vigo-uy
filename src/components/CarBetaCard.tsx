@@ -12,7 +12,7 @@ import styles from './CarBetaCard.module.css'
 // "Probar versiones beta" (specs/car-updates.md "Pedir beta", migration 0084). Rendered only for the vehicle's creator and
 // members with control (my_car_beta answers allowed:false to everybody else: the database decides, this only hides) and only
 // when a screen is connected (beta is about the car's updater). Asking sends a request the release maintainer approves in
-// Moderación; leaving (or cancelling a pending request) is immediate.
+// Moderación; leaving (or canceling a pending request) is immediate.
 export default function CarBetaCard() {
   // The beta state and whether a screen is connected come from the shared car link (read once for the whole page).
   const { beta: state, hasCar, refreshBeta } = useCarLink({ beta: true })

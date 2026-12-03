@@ -78,7 +78,7 @@ function Harness({ initial = null }: { initial?: ModelValue | null }) {
 }
 
 describe('Segmented', () => {
-  it('is a labelled radio group with the checked option marked', () => {
+  it('is a labeled radio group with the checked option marked', () => {
     render(<Harness initial="E2+" />)
     expect(screen.getByRole('radiogroup', { name: 'Modelo' })).toBeTruthy()
     expect(screen.getByRole('radio', { name: 'E2+' }).getAttribute('aria-checked')).toBe('true')
@@ -204,7 +204,7 @@ describe('SectionGroup', () => {
 })
 
 describe('SourceChip (specs/my-vigo-ia.md 3.1)', () => {
-  it('says the source in words, so colour and shape are never the only cue', () => {
+  it('says the source in words, so color and shape are never the only cue', () => {
     const { container } = render(
       <>
         <SourceChip source="user" />

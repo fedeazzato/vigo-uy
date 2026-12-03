@@ -38,7 +38,7 @@ async function exportRaw(key: CryptoKey): Promise<string> {
   return bytesToBase64(new Uint8Array(await crypto.subtle.exportKey('raw', key)))
 }
 
-/** Enrols `count` simulated passkeys on one data key, like enrolPasskey does. */
+/** Enrolls `count` simulated passkeys on one data key, like enrolPasskey does. */
 async function enrolled(count: number) {
   const dk = await generateDataKey()
   const keys = []

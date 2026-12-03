@@ -50,7 +50,7 @@
 }
 
 /* Flat chip in the secondary fill; the card's type tone shows as its left
-   edge, so the chip text stays in the (always legible) body colour. */
+   edge, so the chip text stays in the (always legible) body color. */
 .typeChip {
   display: inline-flex;
   align-items: center;

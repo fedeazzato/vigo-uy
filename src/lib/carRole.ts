@@ -19,7 +19,7 @@ export function isCarRole(v: unknown): v is CarRole {
   return v === 'owner' || v === 'control' || v === 'view'
 }
 
-/** null when unknown (no session, or the migration is not applied yet): callers then keep today's behaviour. */
+/** null when unknown (no session, or the migration is not applied yet): callers then keep today's behavior. */
 export async function fetchMyCarRole(): Promise<CarRole | null> {
   if (!supabase) return null
   const { data, error } = await supabase.rpc('my_car_role')

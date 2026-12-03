@@ -94,7 +94,7 @@ export function totalKm(route: RouteGeometry): number {
 
 // Nearest route vertex to a point: how far along the route it is and how
 // far off the road. OSRM's full overview is dense (a vertex every few
-// hundred metres on highways), so vertex snapping is accurate enough here.
+// hundred meters on highways), so vertex snapping is accurate enough here.
 export function projectOntoRoute(route: RouteGeometry, lat: number, lng: number): { alongKm: number; offKm: number } {
   let best = Infinity
   let bestIndex = 0

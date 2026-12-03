@@ -32,7 +32,7 @@ export interface AutonomyData {
 
 export type SourceTag = 'manual' | 'comunidad'
 
-// Badge colour names used by curated JSON (badgeColor fields). The Badge
+// Badge color names used by curated JSON (badgeColor fields). The Badge
 // primitive maps each to a role: green/amber/red = status, blue = curated /
 // official, gray = neutral (src/components/UI.module.css).
 export type BadgeColor = 'green' | 'amber' | 'red' | 'blue' | 'gray'
@@ -622,7 +622,7 @@ export type CarTripDraftRow = Tables['car_trip_drafts']['Row']
 export type CarDiagnosticRow = Omit<Tables['car_diagnostics']['Row'], 'issue_claimed_at' | 'issue_number'>
 export type CarDiagnosticPartRow = Tables['car_diagnostic_parts']['Row']
 
-// Licences page (specs/licences-and-sources.md): third-party parts of the car apps and the installer.
+// Licenses page (specs/licences-and-sources.md): third-party parts of the car apps and the installer.
 export interface LicenceComponent {
   name: string
   version: string

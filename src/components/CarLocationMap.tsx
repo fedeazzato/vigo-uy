@@ -59,7 +59,7 @@ export default function CarLocationMap({
   onSelect: (id: string) => void
 }) {
   const { effectiveTheme } = useUserPrefs()
-  // Fit the car and the spots; the car alone is centred at street zoom.
+  // Fit the car and the spots; the car alone is centered at street zoom.
   const positions: [number, number][] = [
     ...(last ? [[last.lat, last.lon] as [number, number]] : []),
     ...spots.map((s) => [s.lat, s.lon] as [number, number]),

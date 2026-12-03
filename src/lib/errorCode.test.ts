@@ -10,7 +10,7 @@ describe('errorCode', () => {
 })
 
 describe('isAlreadyRegistered', () => {
-  it('recognises the browser refusing a second passkey', () => {
+  it('recognizes the browser refusing a second passkey', () => {
     expect(isAlreadyRegistered(Object.assign(new Error('x'), { code: 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED' }))).toBe(true)
     expect(isAlreadyRegistered(Object.assign(new Error('x'), { name: 'InvalidStateError' }))).toBe(true)
     expect(isAlreadyRegistered(Object.assign(new Error('x'), { name: 'NotAllowedError' }))).toBe(false)

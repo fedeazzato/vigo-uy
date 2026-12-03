@@ -449,7 +449,7 @@ describe('handleCarDevice: heartbeat and unpair', () => {
     expect(r.logs.join()).toContain('network down')
   })
 
-  it('the signature covers the exact bytes: re-serialised JSON fails', async () => {
+  it('the signature covers the exact bytes: re-serialized JSON fails', async () => {
     const reformatted = JSON.stringify(JSON.parse(BODY), null, 1)
     const { rpc } = fakeRpc({ car_device_public_key: ok(SPKI), car_heartbeat: hbOk })
     expect((await call(post(reformatted, SIG), rpc)).status).toBe(401)

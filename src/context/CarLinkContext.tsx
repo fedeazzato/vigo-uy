@@ -64,7 +64,7 @@ export function newestLastSeen(devices: CarDevice[] | null): string | null {
   )
 }
 
-// Cards rendered on their own (tests, or a page without the provider) get a private store: same behaviour, one per card.
+// Cards rendered on their own (tests, or a page without the provider) get a private store: same behavior, one per card.
 function usePrivateStore(): CarLinkStore {
   const [store] = useState(() => createCarLinkStore())
   return store

@@ -133,7 +133,7 @@ describe('chargeNote / describeDraft', () => {
   it('words a charge with no data as empty', () => {
     expect(chargeNote({ started_at: 0, ended_at: 1 })).toBe('')
   })
-  it('summarises the draft', () => {
+  it('summarizes the draft', () => {
     const d = describeDraft(ROW)
     expect(d.title).toMatch(/2 viajes$/)
     const byLabel = Object.fromEntries(d.stats.map((x) => [x.label, x.value]))

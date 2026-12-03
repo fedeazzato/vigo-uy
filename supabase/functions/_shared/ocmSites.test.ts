@@ -38,10 +38,10 @@ function station(over: Partial<OcmStation> = {}): OcmStation {
   }
 }
 
-/** A point `m` metres north of the base, to place posts of one site or a WikiVigo station. */
+/** A point `m` meters north of the base, to place posts of one site or a WikiVigo station. */
 const north = (m: number) => -34.9 + m / 111_320
 
-describe('the status order agrees with the normaliser', () => {
+describe('the status order agrees with the normalizer', () => {
   it('lists the same statuses in the same order', () => {
     expect(BEST_STATUS_FIRST).toEqual(STATUS_RANK)
   })

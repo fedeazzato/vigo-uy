@@ -1,5 +1,5 @@
 // Merged repuestos (parts.json) + accesorios (accessories.json) categories
-// for the purchase form's category picker and for labelling/filtering
+// for the purchase form's category picker and for labeling/filtering
 // purchases by which page they belong to. One part_purchases table covers
 // both catalogs -- see NewPartPurchasePage.
 import accessoriesRaw from '../data/accessories.json'

@@ -156,7 +156,7 @@ describe('CarRemoteCard', () => {
     expect(screen.getByText(/Falló: los comandos remotos están apagados en Copiloto/)).toBeTruthy()
     expect(screen.getByText('Comandos remotos apagados.')).toBeTruthy()
     expect(screen.getByText(/Juan · hace 10 min/)).toBeTruthy()
-    // only the queued order can be cancelled
+    // only the queued order can be canceled
     expect(screen.getAllByRole('button', { name: 'Cancelar' })).toHaveLength(1)
   })
 

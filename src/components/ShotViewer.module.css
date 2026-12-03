@@ -23,7 +23,7 @@
   position: fixed;
   inset: 0;
   z-index: 320;
-  /* an opaque page-coloured sheet: the pictures are dark car screens */
+  /* an opaque page-colored sheet: the pictures are dark car screens */
   background: var(--surface);
 }
 
@@ -55,7 +55,7 @@
 }
 
 .big {
-  /* auto margins centre it and still allow scrolling to every edge when larger than the screen */
+  /* auto margins center it and still allow scrolling to every edge when larger than the screen */
   margin: auto;
   padding: 0;
   background: none;

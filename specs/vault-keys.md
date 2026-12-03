@@ -29,7 +29,7 @@ Not in this change: telling the car what the account holds, and sending a saved 
   Actualizá la página y guardala de nuevo.») unless it only adds the missing `ref`; the saved date does not move. It applies to
   every role.
 - Trigger `vault_items_05_dashcam_cap`: the 7th key is refused («Tu bóveda ya tiene 6 claves de la dashcam. Borrá una antes de
-  guardar otra.»); one user's concurrent saves are serialised; a refused key uses none of the 20 daily writes.
+  guardar otra.»); one user's concurrent saves are serialized; a refused key uses none of the 20 daily writes.
 - Grants: `authenticated` may insert and update `ref`. Nothing else changes in who can read or write.
 
 ### R2. A sending never deletes another (same migration)
@@ -82,7 +82,7 @@ recoveryCode,limits}.ts`, `src/pages/VaultPage.tsx` (and its CSS), `src/componen
 - [x] The database refuses any change to a saved dashcam key except adding its missing `ref`.
 - [x] Up to 6 saved keys and 6 waiting sendings; the next one is refused; nothing is dropped.
 - [x] Existing rows are unchanged by the migration; the deployed page and the deployed function keep working against it.
-- [x] The page adds, recognises the same key, deletes one key at a time and never asks to replace a dashcam key.
+- [x] The page adds, recognizes the same key, deletes one key at a time and never asks to replace a dashcam key.
 - [x] The passphrase and the inbox private key behave as before.
 - [ ] Applied and deployed (owner steps).
 

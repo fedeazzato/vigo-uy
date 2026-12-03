@@ -46,7 +46,7 @@ const drive = (start: string, km: number, kwh: number | null, regen: number | nu
 })
 
 describe('verifiedSummary (A3)', () => {
-  it('summarises the odometer log and flags anomalies', () => {
+  it('summarizes the odometer log and flags anomalies', () => {
     const log: OdometerDay[] = [
       { vehicle_id: 'v', day: '2026-11-01', odometer_km: 10000, anomaly: false },
       { vehicle_id: 'v', day: '2026-11-20', odometer_km: 10850, anomaly: false },
