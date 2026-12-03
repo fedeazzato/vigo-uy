@@ -29,7 +29,7 @@ export default function MantenimientoPage() {
 
   return (
     <div>
-      <PageHeader as="h2"
+      <PageHeader as="h2" hideTitle
         title="🛠️ Mantenimiento"
         subtitle="Service oficial, precios por concesionario y problemas conocidos."
       />
