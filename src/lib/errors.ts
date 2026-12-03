@@ -37,15 +37,22 @@ const KNOWN_TRIGGER_MESSAGES = [
 // migration is needed just for wording.
 const SERVER_WORDING: Record<string, string> = {
   'Ese dispositivo no está vinculado a tu vehículo.': 'Esa pantalla no está conectada a tu vehículo.',
+  // Bóveda keys (0092): the database says «claves de la dashcam»; the owner's name for them is «clave de privacidad».
+  'Las claves de la dashcam no se reemplazan. Actualizá la página y guardala de nuevo.':
+    'Las claves de privacidad no se reemplazan. Actualizá la página y guardala de nuevo.',
 }
 // claim_car_pairing's device cap (0045) carries the number, so it can't be an exact key.
 const DEVICE_CAP = /^Tu vehículo ya tiene (\d+) dispositivos vinculados\./
+// save_dashcam_key's cap (0092) carries the number too.
+const KEYS_CAP = /^Tu bóveda ya tiene (\d+) claves de la dashcam\. Borrá una antes de guardar otra\./
 
 function rewordServerMessage(message: string): string {
   const exact = SERVER_WORDING[message]
   if (exact) return exact
   const cap = DEVICE_CAP.exec(message)
   if (cap) return `Tu vehículo ya tiene ${cap[1]} pantallas conectadas. Desconectá una antes de conectar otra.`
+  const keys = KEYS_CAP.exec(message)
+  if (keys) return `Tu Bóveda ya tiene ${keys[1]} claves de privacidad. Borrá una antes de guardar otra.`
   return message
 }
 

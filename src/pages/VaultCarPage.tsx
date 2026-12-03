@@ -133,7 +133,7 @@ export default function VaultCarPage() {
   const bovedaLink = (
     <div className={styles.actions}>
       <Link to="/mi-vigo/boveda" className={styles.primaryLink}>
-        Ir a la bóveda
+        Ir a la Bóveda
       </Link>
     </div>
   )
@@ -144,13 +144,13 @@ export default function VaultCarPage() {
 
   function body() {
     if (!VAULT_INBOX_ENABLED)
-      return <Alert type="warning">Recibir la frase desde el auto no está disponible en este momento.</Alert>
+      return <Alert type="warning">Recibir la clave desde el auto no está disponible en este momento.</Alert>
     if (outcome === 'confirmed')
       return (
         <>
           <Alert type="success">
-            Confirmado. Mirá la pantalla del auto: en unos segundos envía la clave. Después abrí la bóveda y
-            tocá «Guardar en la bóveda».
+            Confirmado. Mirá la pantalla del auto: en unos segundos envía la clave de privacidad. Después abrí la Bóveda y
+            tocá «Guardar en la Bóveda».
           </Alert>
           {bovedaLink}
         </>
@@ -170,8 +170,8 @@ export default function VaultCarPage() {
         <>
           <p className={styles.text}>
             {loaded.keys.length === 0
-              ? `Primero activá la bóveda con una ${VAULT_KEY.nameInSentence} y tocá «Permitir que el auto envíe la frase». Después pedí un código nuevo en el auto.`
-              : 'Primero tocá «Permitir que el auto envíe la frase» en la bóveda. Después pedí un código nuevo en el auto.'}
+              ? `Primero activá la Bóveda con una ${VAULT_KEY.nameInSentence} y tocá «Permitir que el auto envíe la clave». Después pedí un código nuevo en el auto.`
+              : 'Primero tocá «Permitir que el auto envíe la clave» en la Bóveda. Después pedí un código nuevo en el auto.'}
           </p>
           {bovedaLink}
         </>
@@ -180,11 +180,11 @@ export default function VaultCarPage() {
       return (
         <>
           <p className={styles.text}>
-            <strong>{screen(request)}</strong> quiere guardar una clave de la dashcam en tu bóveda.
+            <strong>{screen(request)}</strong> quiere guardar una clave de privacidad en tu Bóveda.
           </p>
           <p className={styles.text}>
             Seguí solo si estás frente a esa pantalla y vos tocaste «Guardar» en el auto. Al confirmar, el
-            auto comprueba que lo que envía llega a tu bóveda y a ningún otro lado.
+            auto comprueba que lo que envía llega a tu Bóveda y a ningún otro lado.
           </p>
           <div className={styles.actions}>
             <button
@@ -235,7 +235,7 @@ export default function VaultCarPage() {
             Buscar
           </button>
           <Link to="/mi-vigo/boveda" className={styles.secondaryLink}>
-            Volver a la bóveda
+            Volver a la Bóveda
           </Link>
         </div>
       </form>
@@ -249,7 +249,7 @@ export default function VaultCarPage() {
         backLabel="Bóveda"
         icon="lock"
         title="Confirmar desde el auto"
-        subtitle="La primera vez que la pantalla del auto envía una clave, confirmás desde el teléfono que va a tu bóveda."
+        subtitle="La primera vez que la pantalla del auto envía una clave de privacidad, confirmás desde el teléfono que va a tu Bóveda."
       />
       {support === 'unsupported' && <Alert type="warning">{PRF_UNSUPPORTED_MESSAGE}</Alert>}
       <Card>

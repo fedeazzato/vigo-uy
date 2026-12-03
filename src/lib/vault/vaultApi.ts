@@ -13,7 +13,7 @@ import type {
   VaultKeyRow,
 } from '../../types'
 
-const UNAVAILABLE_MESSAGE = 'La bóveda no está disponible en este momento.'
+const UNAVAILABLE_MESSAGE = 'La Bóveda no está disponible en este momento.'
 export const VAULT_KEY_COLUMNS = 'credential_id, prf_salt, wrapped_dk, label, created_at'
 export const VAULT_ITEM_COLUMNS = 'kind, ref, version, iv, ciphertext, updated_at'
 
@@ -132,7 +132,7 @@ export async function setDashcamKeyRef(iv: string, ref: string): Promise<{ error
   return { error: error ? toFriendlyError(error) : null }
 }
 
-export const KEY_ALREADY_GONE_MESSAGE = 'Esa clave ya no estaba en la bóveda.'
+export const KEY_ALREADY_GONE_MESSAGE = 'Esa clave ya no estaba en la Bóveda.'
 
 export async function deleteDashcamKey(iv: string): Promise<{ error: string | null }> {
   if (!supabase) return { error: UNAVAILABLE_MESSAGE }
@@ -169,19 +169,19 @@ export async function fetchInbox(): Promise<InboxSnapshot & { error: string | nu
 }
 
 const INBOX_FALLBACK =
-  'Mientras tanto podés guardarla igual: en la tarjeta «Claves de la dashcam» de esta página, escribí las 24 palabras (en el auto: Dashcam › Ajustes › Frase de recuperación › Ver las palabras).'
+  'Mientras tanto podés guardarla igual: en la tarjeta «Claves de privacidad» de esta página, escribí las 24 palabras (en el auto: Dashcam › Ajustes › Clave de privacidad › «Ver las palabras»).'
 
 /** Shown when the server refuses the inbox key (42501): not the user's session, so "cerrá sesión" would not help. */
 export const INBOX_KEY_REFUSED_MESSAGE =
-  'El servidor de WikiVigo rechazó la llave para recibir la frase del auto. No es tu cuenta ni tu auto: falta un ajuste del lado de WikiVigo y cerrar sesión no lo arregla. Avisanos y probá de nuevo en unos días. ' +
+  'El servidor de WikiVigo rechazó el permiso para que el auto envíe la clave. No es tu cuenta ni tu auto: falta un ajuste del lado de WikiVigo y cerrar sesión no lo arregla. Avisanos y probá de nuevo en unos días. ' +
   INBOX_FALLBACK
 
 /** Shown when the inbox tables are not on the server yet (migration 0049 not applied). */
 export const INBOX_NOT_AVAILABLE_MESSAGE =
-  'Recibir la frase desde el auto todavía no está habilitado en el servidor de WikiVigo. ' + INBOX_FALLBACK
+  'Recibir la clave desde el auto todavía no está habilitado en el servidor de WikiVigo. ' + INBOX_FALLBACK
 
 /**
- * Errors of «Permitir que el auto envíe la frase». The generic 42501 text
+ * Errors of «Permitir que el auto envíe la clave». The generic 42501 text
  * ("No tenés permiso… cerrá sesión") misled the owner on 2026-11-26: the
  * cause was server-side (0086), nothing the user could fix.
  */

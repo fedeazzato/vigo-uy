@@ -29,7 +29,7 @@ export class VaultAuthError extends Error {
 }
 
 export const PRF_UNSUPPORTED_MESSAGE =
-  `Este navegador o dispositivo no puede usar la ${VAULT_KEY.nameInSentence}: le falta la extensión de cifrado PRF, así que no puede abrir la bóveda. ` +
+  `Este navegador o dispositivo no puede usar la ${VAULT_KEY.nameInSentence}: le falta la extensión de cifrado PRF, así que no puede abrir la Bóveda. ` +
   'Funciona con Chrome en Android, con Safari en iPhone o iPad (iOS 18 o posterior) y con una llave de seguridad FIDO2 en ' +
   'Chrome, Edge o Firefox de escritorio. No hay alternativa con contraseña.'
 
@@ -38,7 +38,7 @@ const MESSAGES: Record<VaultAuthErrorCode, string> = {
   webauthn_unavailable: `Este navegador no puede crear ni usar la ${VAULT_KEY.nameInSentence}.`,
   cancelled: `Se canceló la confirmación con la ${VAULT_KEY.nameInSentence} (o pasó el tiempo). Probá de nuevo.`,
   already_registered: `Este dispositivo ya tiene una ${VAULT_KEY.nameInSentence}. Para agregar otra, usá otro teléfono, una tablet o una llave de seguridad.`,
-  insecure_context: 'La bóveda solo funciona en el sitio oficial de WikiVigo (https).',
+  insecure_context: 'La Bóveda solo funciona en el sitio oficial de WikiVigo (https).',
   no_prf_result:
     'El dispositivo confirmó tu identidad pero no devolvió la clave de cifrado (PRF). Probá con otro navegador o dispositivo.',
   no_user_verification:

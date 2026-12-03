@@ -72,7 +72,7 @@ Who: **G** guest (signed out), **O** owner (vehicle creator), **C** member with 
 |---|---|---|---|---|---|
 | `/mi-vigo/registros` (tab «Mis registros», requires login) | Four sections: Costos de service, Repuestos y accesorios, Viajes, Seguros; CSV export, edit, delete, follow | signed in | USER | ≥ 1,561 px (understated, see §0) | 2 (Mi Vigo, tab) |
 | `/mi-vigo/vincular` (+`?c=CODE`, the car's QR) | Form: code, optional screen name; after success the **Bóveda checklist** (passkey → backup passphrase → dashcam words, each skippable) | signed in | USER → CAR | ≈1 screen; with checklist more | 1 + scroll 7.4 viewports to the card, then 1 tap |
-| `/mi-vigo/boveda` | 4 cards: **Llaves de acceso** (vault passkeys, add/remove), **Claves de la dashcam** (up to 6, reveal/copy/delete), **Recibir la frase desde el auto** (flag), **Clave de respaldo de ajustes** | signed in | ACCT (end-to-end encrypted) | 2,276 px (2.7) | 1 + scroll 8.9, then 1 tap |
+| `/mi-vigo/boveda` | 4 cards: **Llaves de acceso** (vault passkeys, add/remove), **Claves de privacidad** (up to 6, reveal/copy/delete; was «Claves de la dashcam»), **Recibir la clave desde el auto** (flag; was «…la frase…»), **Clave de respaldo de ajustes** | signed in | ACCT (end-to-end encrypted) | 2,276 px (2.7) | 1 + scroll 8.9, then 1 tap |
 | `/mi-vigo/borradores` | Trip drafts (map-less cards), charge drafts; confirm / discard | signed in | CAR | 1,438 (1.7) with 3 drafts | scroll 4.9, 1 tap |
 | `/mi-vigo/diagnosticos` | List of diagnostics sent from the car, note, per-app logs | members; moderators see all | CAR | ≈1 screen (thin fixture) | open «Más detalles» (scroll 11.1) + 2 taps |
 | `/mi-vigo/configuracion` | Upload the installer's configuration file, compare two copies | signed in, own copies only | USER | ≈1 screen (thin fixture) | scroll 8.5 + 1 tap |
@@ -203,7 +203,7 @@ Cases for one fact (example: model, once the car reports it):
 |---|---|
 | **Identity** (`Tu Vigo`) | Color tile, «Vigo E2+ · Blanco», odometer with source chip, plate masked, «Editar» → `/mi-vigo/vehiculo`. Replaces the strip and the two pickers (−684 px) |
 | **Tu auto ahora** | Compact: online dot, battery, range, cable, time to full. With no car: one card «Conectá la pantalla de tu auto» with the three things it unlocks and the button |
-| **Para hacer** (max 3, then «Ver todo») | Drafts waiting, service due, update notice, banned / placeholder-name alert, «Activá la bóveda», «Solo tenés una llave» |
+| **Para hacer** (max 3, then «Ver todo») | Drafts waiting, service due, update notice, banned / placeholder-name alert, «Activá la Bóveda», «Solo tenés una llave» |
 | **Six rows** (mobile) / **tiles** (desktop) | state in one line each |
 
 | Area (route) | Contains (current cards) | One-line state on the hub |
@@ -480,6 +480,7 @@ Line glyphs instead of emoji in Mi Vigo. **Decision (lead, 2026-12-02, «make al
 
 - **API.** `src/components/iconGlyphs.tsx` holds the registry (`GLYPHS`, `IconName`, `isIconName`); `Icon.tsx` is the component (decorative: `aria-hidden`; with a `label` it becomes `role="img"`; every svg carries `data-icon="<name>"` so tests can say which glyph). `CardTitle icon` takes an `IconName` (any other string is still printed as an emoji, for the pages outside Mi Vigo) and `step={n}` draws a step number in a ring; `PageHeader`, `AreaHeader` and `SectionDivider` take `icon`; `AreaRow` takes an `IconName` and draws a `chevron`; the «‹» of the back link is the `back` glyph. Color is `--text-secondary` (the car's gray icons); no tile or background was added, so `designTokens.test.ts` has no new pair (text-secondary on surface, surface-secondary and fill-secondary is already checked). Touch targets are unchanged (`AreaRow` 56 px, the back link 44 px).
 - **Glyphs added (26):** `lock key fingerprint screen sliders chart pin chevron back pencil check battery flask guest exit palette plate video download upload save link pulse clock undo refresh`. The eight of the audit's mock-ups are the first eight of the list (`fingerprint` is new: the login passkey needed a glyph that is not the key).
+- **Vocabulary of the vault (fedeazzato/vigo-hack#501):** «clave de privacidad» is the owner's key and «las 24 palabras» its words; «Bóveda» (capital B) is the place; «Llave de la Bóveda» opens it; «Entrar sin código» signs in; «Clave de respaldo de ajustes» is the settings passphrase. «Frase», «clave de la dashcam» and «llave» for the car's sending permission are gone (the permission is «Permitir que el auto envíe la clave» / «Renovar el permiso»). Full table: `vault-keys.md`.
 - **One concept, one glyph:**
 
 | Concept | Glyph | Where |
@@ -490,6 +491,7 @@ Line glyphs instead of emoji in Mi Vigo. **Decision (lead, 2026-12-02, «make al
 | The car's screen | `screen` | «Pantalla y mejoras» row; «Pantalla del auto conectada» |
 | The Bóveda | `lock` | hub row, page title, the checklist's title |
 | The Bóveda key (WebAuthn PRF) | `key` | `VAULT_KEY.icon` |
+| The owner's privacy key (the Bóveda card «Claves de privacidad») | `privacyKey` | one concept, one glyph (#501); it was `video`, which no longer fits a key that protects routes as well as video |
 | The login passkey | `fingerprint` | `LOGIN_PASSKEY.icon` (the login page keeps `LOGIN_PASSKEY.emoji`) |
 | Privacidad | `shield` | «Privacidad» (it is not the Bóveda) |
 | Where the car is / sending it a destination | `pin` / `route` | one concept each (they shared 📍, with «Ciudad», which is `home`) |

@@ -44,7 +44,7 @@ import type { VaultInboxKeyRow, VaultInboxRow, VaultItemRow, VaultKeyRow } from 
 
 export const MAX_LABEL_LENGTH = 40
 
-const NEEDS_KEY_MESSAGE = `Primero activá la bóveda con una ${VAULT_KEY.nameInSentence}.`
+const NEEDS_KEY_MESSAGE = `Primero activá la Bóveda con una ${VAULT_KEY.nameInSentence}.`
 
 export interface VaultUser {
   /** Supabase user id (the WebAuthn user handle and part of every AAD). */
@@ -58,11 +58,11 @@ export function vaultErrorMessage(error: unknown): string {
   if (error instanceof VaultCryptoError) {
     switch (error.code) {
       case 'unwrap_failed':
-        return 'Esa llave no pudo abrir la bóveda. Probá con otra de tus llaves.'
+        return 'Esa llave no pudo abrir la Bóveda. Probá con otra de tus llaves.'
       case 'decrypt_failed':
         return 'Lo guardado no se pudo descifrar: está dañado o fue modificado. Volvé a guardarlo.'
       case 'too_large':
-        return 'Es demasiado largo para guardarlo en la bóveda.'
+        return 'Es demasiado largo para guardarlo en la Bóveda.'
       case 'bad_format':
         return 'Lo guardado tiene un formato que esta versión de WikiVigo no entiende. Actualizá la página.'
     }
@@ -184,7 +184,7 @@ export async function revealSecret(
   keys: VaultKeyRow[],
   item: VaultItemRow
 ): Promise<{ plaintext: VaultPlaintext | null; error: string | null }> {
-  if (keys.length === 0) return { plaintext: null, error: 'No hay ninguna llave que pueda abrir la bóveda.' }
+  if (keys.length === 0) return { plaintext: null, error: 'No hay ninguna llave que pueda abrir la Bóveda.' }
   try {
     const dataKey = await unlockDataKey(user, keys, false)
     const plaintext = await decryptItem(dataKey, user.id, item.kind, item)
@@ -208,7 +208,7 @@ export interface DashcamKeyResult {
 }
 
 export const UNOPENABLE_KEY_MESSAGE =
-  'Esa clave figura en la bóveda, pero lo guardado no se puede abrir. Borrala y volvé a guardarla.'
+  'Esa clave figura en la Bóveda, pero lo guardado no se puede abrir. Borrala y volvé a guardarla.'
 
 function keyFailure(error: string): DashcamKeyResult {
   return { error, alreadySaved: false, hasOthers: false }
@@ -314,7 +314,7 @@ export async function removePasskey(
  * Deletes everything the vault holds (the last passkey went, or the owner is emptying an orphaned vault). The inbox public key
  * is withdrawn FIRST: its private half is one of these items, and a key left published with nothing able to open it would
  * have the car send keys nobody can read (#39). If the withdrawal fails nothing else is deleted. Publishing a new one again
- * stays the owner's step («Permitir que el auto envíe la frase»).
+ * stays the owner's step («Permitir que el auto envíe la clave»).
  */
 export async function deleteStoredItems(items: VaultItemRow[]): Promise<{ error: string | null }> {
   const withdrawn = await deleteInboxKey()
@@ -379,7 +379,7 @@ export async function importInbox(
   waiting: VaultInboxRow[] = [],
   now: Date = new Date()
 ): Promise<DashcamKeyResult> {
-  if (keys.length === 0) return keyFailure('No hay ninguna llave que pueda abrir la bóveda.')
+  if (keys.length === 0) return keyFailure('No hay ninguna llave que pueda abrir la Bóveda.')
   if (row.kind !== 'dashcam_recovery') return keyFailure('Envío desconocido.')
   try {
     const dataKey = await unlockDataKey(user, keys, false)
@@ -414,9 +414,9 @@ export async function importInbox(
 // ── Confirming the inbox key for a car screen (specs/vault-find-key.md R3) ──
 
 export const INBOX_KEY_OLD_MESSAGE =
-  'La llave para recibir desde el auto quedó a medias. En la Bóveda, tocá «Generar una llave nueva» y pedí otro código en el auto.'
+  'El permiso para que el auto envíe la clave quedó a medias. En la Bóveda, tocá «Renovar el permiso» y pedí otro código en el auto.'
 export const INBOX_KEY_MISMATCH_MESSAGE =
-  'La llave publicada en tu cuenta no es la de tu bóveda, así que no se confirmó nada. En la Bóveda, tocá «Generar una llave nueva» y pedí otro código en el auto.'
+  'El permiso publicado en tu cuenta no es el de tu Bóveda, así que no se confirmó nada. En la Bóveda, tocá «Renovar el permiso» y pedí otro código en el auto.'
 
 /**
  * Answers a screen's request: proves, under the code it shows, which inbox public key is the owner's. The key is derived from
@@ -430,7 +430,7 @@ export async function confirmCarInbox(
   requestId: string,
   code: string
 ): Promise<{ error: string | null }> {
-  if (keys.length === 0) return { error: 'No hay ninguna llave que pueda abrir la bóveda.' }
+  if (keys.length === 0) return { error: 'No hay ninguna llave que pueda abrir la Bóveda.' }
   try {
     const dataKey = await unlockDataKey(user, keys, false)
     const stored = await decryptItem(dataKey, user.id, 'vault_inbox_private_key', privateItem)

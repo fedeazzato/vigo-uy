@@ -77,7 +77,7 @@ export default function VaultChecklist() {
 
   if (!vaultUser) return null
   if (!snapshot) {
-    return loadError ? <Alert type="warning">{loadError}</Alert> : <p className={styles.hint}>Cargando la bóveda…</p>
+    return loadError ? <Alert type="warning">{loadError}</Alert> : <p className={styles.hint}>Cargando la Bóveda…</p>
   }
 
   const keys = snapshot.keys
@@ -169,7 +169,7 @@ export default function VaultChecklist() {
           </div>
           {!done.key && !isSkipped('key') && !unsupported && (
             <>
-              <p className={styles.hint}>Activa la bóveda con la huella, el rostro o el bloqueo de pantalla de este teléfono. {VAULT_KEY.notTheSame}</p>
+              <p className={styles.hint}>Activa la Bóveda con la huella, el rostro o el bloqueo de pantalla de este teléfono. {VAULT_KEY.notTheSame}</p>
               <div className={vaultStyles.actions}>
                 <button type="button" className={vaultStyles.primaryBtn} onClick={() => void enrol()} disabled={busy}>
                   Activar con huella o rostro
@@ -209,7 +209,7 @@ export default function VaultChecklist() {
           {!done.passphrase && !isSkipped('passphrase') && !unsupported && (
             <>
               <p className={styles.hint}>
-                La clave que pide el respaldo de ajustes del auto en la notebook. ¿Ya tenés una? Guardala desde la{' '}
+                La clave de respaldo que pide el respaldo de ajustes del auto en la notebook. ¿Ya tenés una? Guardala desde la{' '}
                 <Link to="/mi-vigo/boveda">Bóveda</Link>.
               </p>
               <div className={vaultStyles.actions}>
@@ -219,7 +219,7 @@ export default function VaultChecklist() {
                   onClick={() => void generate()}
                   disabled={busy || !done.key}
                 >
-                  Generar una clave fuerte
+                  Generar una frase de respaldo fuerte
                 </button>
                 <button type="button" className={vaultStyles.secondaryBtn} onClick={() => skip('passphrase')}>
                   Más tarde
@@ -232,7 +232,7 @@ export default function VaultChecklist() {
 
         <li className={styles.step} data-done={done.dashcam || undefined}>
           <div className={styles.head}>
-            <span className={styles.name}>3. Frase de recuperación de la dashcam</span>
+            <span className={styles.name}>3. Clave de privacidad del auto</span>
             <span className={styles.state}>{state('dashcam')}</span>
           </div>
           {!done.dashcam && !isSkipped('dashcam') && !unsupported && (
@@ -240,13 +240,13 @@ export default function VaultChecklist() {
               {VAULT_INBOX_ENABLED && (
                 <p className={styles.hint}>
                   <strong>Que la envíe el auto:</strong> en la <Link to="/mi-vigo/boveda">Bóveda</Link> tocá
-                  «Permitir que el auto envíe la frase»; después, en el auto, «Guardar la clave en mi WikiVigo» (o
-                  Dashcam › Ajustes › Frase de recuperación › «Guardar en WikiVigo»); al final volvé a la Bóveda y
-                  tocá «Guardar en la bóveda».
+                  «Permitir que el auto envíe la clave»; después, en el auto, «Guardar mi clave en la Bóveda» (o
+                  Dashcam › Ajustes › Clave de privacidad › «Guardar en WikiVigo»); al final volvé a la Bóveda y
+                  tocá «Guardar en la Bóveda».
                 </p>
               )}
               <p className={styles.hint}>
-                <strong>Escribirla vos:</strong> en el auto, Dashcam › Ajustes › Frase de recuperación › «Ver las
+                <strong>Escribirla vos:</strong> en el auto, Dashcam › Ajustes › Clave de privacidad › «Ver las
                 palabras», y copiá acá las 24. Si todavía no instalaste la Dashcam, dejalo para más tarde.
               </p>
               {typing ? (
@@ -279,7 +279,7 @@ export default function VaultChecklist() {
         </li>
       </ol>
 
-      {allDone && <Alert type="success">Todo listo: la bóveda tiene tu llave, la clave de respaldo y la frase.</Alert>}
+      {allDone && <Alert type="success">Todo listo: la Bóveda tiene tu llave, la clave de respaldo y tu clave de privacidad.</Alert>}
       <Link to="/mi-vigo/boveda" className={styles.vaultLink}>
         Ir a la Bóveda
       </Link>

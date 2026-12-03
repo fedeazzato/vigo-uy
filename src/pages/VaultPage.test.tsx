@@ -70,19 +70,19 @@ function renderPage() {
 async function enrol(label = 'Pixel de Ana') {
   fireEvent.change(await screen.findByLabelText('Nombre de este dispositivo'), { target: { value: label } })
   fireEvent.click(screen.getByRole('button', { name: 'Activar con huella o rostro' }))
-  await screen.findByText('¡Listo! La bóveda quedó activada con esta llave.')
+  await screen.findByText('¡Listo! La Bóveda quedó activada con esta llave.')
 }
 
-async function typeAndSave(text: string, said = 'Clave guardada cifrada en la bóveda.') {
+async function typeAndSave(text: string, said = 'Clave guardada cifrada en la Bóveda.') {
   fireEvent.click(screen.getByRole('button', { name: 'Escribir las 24 palabras' }))
   fireEvent.change(screen.getByLabelText('Las 24 palabras'), { target: { value: text } })
   await screen.findByText('Las 24 palabras pasan el control.')
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar en la bóveda' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar en la Bóveda' }))
   await screen.findByText(said)
 }
 
 const savedKeys = () =>
-  within(screen.getByRole('list', { name: 'Claves de la dashcam guardadas' })).getAllByRole('listitem', {
+  within(screen.getByRole('list', { name: 'Claves de privacidad guardadas' })).getAllByRole('listitem', {
     // the opened words are a list of their own inside a line
     name: '',
   }).filter((li) => li.textContent?.includes('Clave guardada el'))
@@ -156,15 +156,26 @@ describe('VaultPage', () => {
   it('tells where the dashcam words are when none is saved (specs/vault-onboarding.md R-A1/R-A2)', async () => {
     renderPage()
     await enrol()
-    const hint = await screen.findByText(/Todavía no guardaste ninguna clave\./)
+    const hint = await screen.findByText(/Todavía no guardaste ninguna clave de privacidad./)
     expect(hint.textContent).toContain('«Escribir las 24 palabras»')
     // flag off in tests: no pointer to the car-send card (see VaultPage.inbox.test.tsx)
-    expect(hint.textContent).not.toContain('Recibir la frase desde el auto')
+    expect(hint.textContent).not.toContain('Recibir la clave desde el auto')
     expect(
-      screen.getByText(/Dashcam › Ajustes › Frase de recuperación › «Ver las palabras»/)
+      screen.getByText(/Dashcam › Ajustes › Clave de privacidad › «Ver las palabras»/)
     ).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/escane|QR del auto/i)
     expect(screen.getByText(/todavía no está instalada en el auto/)).toBeTruthy()
+  })
+
+  // One concept, one name (vigo-hack #491/#501): the owner's key is «clave de privacidad» and its words «las 24 palabras».
+  it('names the owner key «clave de privacidad» and never «frase» or «clave de la dashcam»', async () => {
+    renderPage()
+    await enrol()
+    await screen.findByText('Claves de privacidad')
+    const text = document.body.textContent ?? ''
+    expect(text).toMatch(/las grabaciones de la Dashcam y los recorridos de los viajes/)
+    expect(text).not.toMatch(/frase(?! de respaldo)|[Cc]laves? de la dashcam/)
+    expect(text).not.toMatch(/bóveda/)
   })
 
   it('validates pasted words live and saves only ciphertext', async () => {
@@ -181,7 +192,7 @@ describe('VaultPage', () => {
     ;[swapped[0], swapped[1]] = [swapped[1], swapped[0]]
     fireEvent.change(box, { target: { value: swapped.join(' ') } })
     await screen.findByText(/no pasan el control/)
-    expect(screen.getByRole('button', { name: 'Guardar en la bóveda' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Guardar en la Bóveda' }).hasAttribute('disabled')).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
 
     await typeAndSave(list.map((w, i) => `${i + 1}. ${w.toUpperCase()}`).join('\n'))
@@ -201,7 +212,7 @@ describe('VaultPage', () => {
       target: { value: SAMPLE_PAYLOAD.replace(':1:', ':2:') },
     })
     await screen.findByText(/es de una versión más nueva/)
-    expect(screen.getByRole('button', { name: 'Guardar en la bóveda' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Guardar en la Bóveda' }).hasAttribute('disabled')).toBe(true)
     expect(db.items).toHaveLength(0)
   })
 
@@ -214,12 +225,12 @@ describe('VaultPage', () => {
     first.unmount()
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: /^Ver la clave guardada/ }))
-    const grid = await screen.findByRole('list', { name: 'Frase de recuperación' })
+    const grid = await screen.findByRole('list', { name: 'Las 24 palabras de la clave de privacidad' })
     expect(within(grid).getAllByRole('listitem')).toHaveLength(24)
     expect(grid.textContent).toContain('rivup')
     // opening it added the reference, and the words stay on screen after the list is read again
     await waitFor(() => expect(db.items[0].ref).toMatch(/^[0-9a-f]{32}$/))
-    expect(screen.getByRole('list', { name: 'Frase de recuperación' })).toBeTruthy()
+    expect(screen.getByRole('list', { name: 'Las 24 palabras de la clave de privacidad' })).toBeTruthy()
   })
 
   it('reveals the words after a passkey confirmation and hides them when the page is hidden', async () => {
@@ -228,7 +239,7 @@ describe('VaultPage', () => {
     await typeAndSave(WORDS)
     const assertions = fake.getCalls.length
     fireEvent.click(screen.getByRole('button', { name: /^Ver la clave guardada/ }))
-    const grid = await screen.findByRole('list', { name: 'Frase de recuperación' })
+    const grid = await screen.findByRole('list', { name: 'Las 24 palabras de la clave de privacidad' })
     expect(fake.getCalls.length).toBe(assertions + 1)
     expect(within(grid).getAllByRole('listitem')).toHaveLength(24)
     expect(grid.textContent).toContain('rivup')
@@ -241,7 +252,7 @@ describe('VaultPage', () => {
     act(() => {
       document.dispatchEvent(new Event('visibilitychange'))
     })
-    expect(screen.queryByRole('list', { name: 'Frase de recuperación' })).toBeNull()
+    expect(screen.queryByRole('list', { name: 'Las 24 palabras de la clave de privacidad' })).toBeNull()
     expect(document.body.textContent).not.toContain('rivup')
   })
 
@@ -252,14 +263,14 @@ describe('VaultPage', () => {
     fake.nextError = 'NotAllowedError'
     fireEvent.click(screen.getByRole('button', { name: /^Ver la clave guardada/ }))
     await screen.findByText(/Se canceló la confirmación/)
-    expect(screen.queryByRole('list', { name: 'Frase de recuperación' })).toBeNull()
+    expect(screen.queryByRole('list', { name: 'Las 24 palabras de la clave de privacidad' })).toBeNull()
   })
 
   it('generates a strong settings-backup passphrase, stores it encrypted and shows it once', async () => {
     renderPage()
     await enrol()
-    fireEvent.click(screen.getByRole('button', { name: 'Generar una clave fuerte' }))
-    await screen.findByText(/Clave generada y guardada cifrada/)
+    fireEvent.click(screen.getByRole('button', { name: 'Generar una frase de respaldo fuerte' }))
+    await screen.findByText(/Clave de respaldo generada y guardada cifrada/)
     const shown = screen.getByLabelText('Clave de respaldo').textContent ?? ''
     expect(shown).toMatch(/^[a-z]{4,5}(-[a-z]{4,5}){9}$/)
     expect(db.items.map((i) => i.kind)).toEqual(['settings_backup_passphrase'])
@@ -268,18 +279,30 @@ describe('VaultPage', () => {
     expect(screen.queryByLabelText('Clave de respaldo')).toBeNull()
   })
 
+  // The settings-backup card never says «clave» alone (vigo-hack #491/#501, vocabulary 4.3): its buttons say «frase de respaldo».
+  it('names the settings-backup passphrase «clave de respaldo» or «frase de respaldo», never «clave» alone', async () => {
+    renderPage()
+    await enrol()
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar una que ya tengo' }))
+    let card = screen.getByText('Clave de respaldo de ajustes').parentElement as HTMLElement
+    while (!card.contains(screen.getByLabelText('Tu frase de respaldo actual'))) card = card.parentElement as HTMLElement
+    const text = card.textContent ?? ''
+    expect(text).toMatch(/Tu frase de respaldo actual/)
+    expect(text).not.toMatch(/[Cc]lave(?! de respaldo)/)
+  })
+
   it('keeps an existing passphrase only when it meets backup_car.ps1 rules', async () => {
     renderPage()
     await enrol()
     fireEvent.click(screen.getByRole('button', { name: 'Guardar una que ya tengo' }))
-    const input = screen.getByLabelText('Tu clave actual')
+    const input = screen.getByLabelText('Tu frase de respaldo actual')
     fireEvent.change(input, { target: { value: 'corta' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar en la bóveda' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar en la Bóveda' }))
     await screen.findByText(/tiene que tener al menos 8 caracteres/)
     expect(db.items).toHaveLength(0)
     fireEvent.change(input, { target: { value: 'una clave larga de prueba' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar en la bóveda' }))
-    await screen.findByText('Clave guardada cifrada en la bóveda.')
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar en la Bóveda' }))
+    await screen.findByText('Clave de respaldo guardada cifrada en la Bóveda.')
     expect(JSON.stringify(db.sent)).not.toContain('clave larga')
   })
 
@@ -288,7 +311,7 @@ describe('VaultPage', () => {
     await enrol()
     await typeAndSave(WORDS)
     fireEvent.click(screen.getByRole('button', { name: 'Quitar Pixel de Ana' }))
-    await screen.findByText('«Pixel de Ana» se quitó de la bóveda.')
+    await screen.findByText('«Pixel de Ana» se quitó de la Bóveda.')
     expect(String(confirmSpy.mock.calls[confirmSpy.mock.calls.length - 1]?.[0])).toMatch(
       /también se borra lo guardado/
     )
@@ -311,7 +334,7 @@ describe('VaultPage', () => {
     await screen.findByText(/ninguna llave que los abra/)
     expect(screen.queryByRole('button', { name: 'Activar con huella o rostro' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Borrar lo guardado' }))
-    await screen.findByText(/Ya podés activar la bóveda de nuevo/)
+    await screen.findByText(/Ya podés activar la Bóveda de nuevo/)
     expect(db.items).toHaveLength(0)
   })
 })
@@ -350,9 +373,9 @@ describe('VaultPage dashcam keys: every key is kept (specs/vault-keys.md)', () =
     // the list is newest first: the second line is the first key saved
     const older = savedKeys()[1]
     fireEvent.click(within(older).getByRole('button', { name: /^Ver/ }))
-    const grid = await within(older).findByRole('list', { name: 'Frase de recuperación' })
+    const grid = await within(older).findByRole('list', { name: 'Las 24 palabras de la clave de privacidad' })
     expect(grid.textContent).toContain('rivup')
-    expect(screen.getAllByRole('list', { name: 'Frase de recuperación' })).toHaveLength(1)
+    expect(screen.getAllByRole('list', { name: 'Las 24 palabras de la clave de privacidad' })).toHaveLength(1)
   })
 
   it('«Borrar» names the consequence and deletes that key only', async () => {
@@ -368,7 +391,7 @@ describe('VaultPage dashcam keys: every key is kept (specs/vault-keys.md)', () =
     expect(String(confirmSpy.mock.calls[0][0])).toMatch(/¿Borrar esta clave\? .*en cualquiera de tus autos/)
     expect(db.items).toHaveLength(2)
     fireEvent.click(buttons()[0])
-    await screen.findByText('La clave se borró de la bóveda.')
+    await screen.findByText('La clave se borró de la Bóveda.')
     expect(db.items).toEqual([kept])
     expect(savedKeys()).toHaveLength(1)
   })
@@ -379,12 +402,12 @@ describe('VaultPage dashcam keys: every key is kept (specs/vault-keys.md)', () =
     for (const v of RECOVERY_VECTORS.slice(0, 6)) await saveDashcamKey(USER, db.keys, v.words, 'typed')
     first.unmount()
     renderPage()
-    expect(await screen.findByText(/ya tiene 6 claves de la dashcam, el máximo/)).toBeTruthy()
+    expect(await screen.findByText(/ya tiene 6 claves de privacidad, el máximo/)).toBeTruthy()
     expect(savedKeys()).toHaveLength(6)
     fireEvent.click(screen.getByRole('button', { name: 'Escribir las 24 palabras' }))
     fireEvent.change(screen.getByLabelText('Las 24 palabras'), { target: { value: RECOVERY_VECTORS[6].words } })
     await screen.findByText('Las 24 palabras pasan el control.')
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar en la bóveda' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar en la Bóveda' }))
     await screen.findByText(/Borrá una antes de guardar otra\.$/)
     // the typed words stay in the form
     expect(screen.getByLabelText('Las 24 palabras')).toBeTruthy()

@@ -1,5 +1,7 @@
 # Bóveda: a screen asks what the account holds, and the owner confirms the inbox key (#41)
 
+**Wording since the privacy-key change (fedeazzato/vigo-hack#491, #501):** the texts quoted below use the older names. Today's names are in `vault-keys.md` («Wording: one name for the owner's key»): «clave de privacidad», «las 24 palabras», «Bóveda», «Permitir que el auto envíe la clave», «Renovar el permiso».
+
 **Status:** implemented on the branch of #41; migration `0093` **not applied**, `car-device` **not deployed**, site **not
 deployed**. The pull request is held until the owner steps below. Step 2 of fedeazzato/vigo-hack#336, with
 fedeazzato/vigo-hack#338. Follows `vault-keys.md` (step 1, live). The screens in the car are in the car repository

@@ -29,7 +29,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     id: 'boveda',
     word: 'Bóveda',
     definition:
-      'Un lugar de WikiVigo para guardar secretos (como la frase de la dashcam) que solo se abre con tu huella o tu cara. Ni nosotros podemos leerlo.',
+      'Un lugar de WikiVigo para guardar secretos (como tu clave de privacidad del auto) que solo se abre con tu huella o tu cara. Ni nosotros podemos leerlo.',
   },
   {
     id: 'carga-rapida',

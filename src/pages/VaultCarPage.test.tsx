@@ -200,8 +200,8 @@ describe('VaultCarPage', () => {
   })
 
   it.each([
-    ['no passkey', false, /Primero activá la bóveda con una llave de la Bóveda/],
-    ['no permission for the car', true, /Primero tocá «Permitir que el auto envíe la frase»/],
+    ['no passkey', false, /Primero activá la Bóveda con una llave de la Bóveda/],
+    ['no permission for the car', true, /Primero tocá «Permitir que el auto envíe la clave»/],
   ])('with %s it says what to do first', async (_name, enrolled, text) => {
     if (enrolled) await enrolPasskey({ id: USER, name: 'ana@x.uy' }, 'Pixel', [])
     db.requests = [REQUEST]

@@ -145,8 +145,8 @@ describe('errors', () => {
       for (const w of [...list, 'xyzzy']) expect(shown.has(w)).toBe(false)
     }
     expect(recoveryErrorMessage(await errorOf(list.slice(0, 20).join(' ')))).toBe(
-      'La frase tiene 24 palabras y acá hay 20.'
+      'Hacen falta 24 palabras y acá hay 20.'
     )
-    expect(recoveryErrorMessage(new Error('x'))).toMatch(/No se pudo revisar/)
+    expect(recoveryErrorMessage(new Error('x'))).toMatch(/No se pudieron revisar/)
   })
 })

@@ -259,7 +259,7 @@ describe('MyVigoHub «Para hacer» (what the data supports)', () => {
     expect(within(list).getByText('Hay 2 borradores del auto esperando tu revisión.')).toBeTruthy()
     const drafts = within(list).getByRole('link', { name: /borradores del auto/ })
     expect(drafts.getAttribute('href')).toBe('/mi-vigo/borradores')
-    expect(within(list).getByRole('link', { name: /Activá la bóveda/ }).getAttribute('href')).toBe('/mi-vigo/boveda')
+    expect(within(list).getByRole('link', { name: /Activá la Bóveda/ }).getAttribute('href')).toBe('/mi-vigo/boveda')
     expect(within(list).getByRole('link', { name: /Elegí cómo querés aparecer/ })).toBeTruthy()
     // three items: no «Ver todo»
     expect(screen.queryByRole('button', { name: /Ver todo/ })).toBeNull()

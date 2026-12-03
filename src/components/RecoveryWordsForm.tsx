@@ -79,7 +79,7 @@ export default function RecoveryWordsForm({ busy, onSave, onCancel }: RecoveryWo
           onClick={() => onSave(draft)}
           disabled={busy || !status?.ok}
         >
-          Guardar en la bóveda
+          Guardar en la Bóveda
         </button>
         <button type="button" className={styles.secondaryBtn} onClick={onCancel}>
           Cancelar

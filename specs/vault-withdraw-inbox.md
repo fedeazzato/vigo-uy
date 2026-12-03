@@ -1,5 +1,7 @@
 # Bóveda: the last passkey takes the inbox key with it (#39)
 
+**Wording since the privacy-key change (fedeazzato/vigo-hack#491, #501):** the texts quoted below use the older names. Today's names are in `vault-keys.md` («Wording: one name for the owner's key»): «clave de privacidad», «las 24 palabras», «Bóveda», «Permitir que el auto envíe la clave», «Renovar el permiso».
+
 **Status:** implemented on the branch of #39. **No migration, no Edge Function change**: the site only. Deploy the site after
 the merge (standing authorization).
 
@@ -76,7 +78,7 @@ No change to WebAuthn, encryption, stored keys or the vault rule (`src/vaultAcce
 - [x] The confirmation says what happens; saved keys are deleted only as before, never by the withdrawal itself.
 - [x] A failed withdrawal deletes nothing.
 - [x] Re-publishing after a new passkey works (existing «Permitir que el auto envíe la frase»).
-- [ ] Car check: with the vault emptied on the web, the car's «Guardar la clave en mi WikiVigo» says there is nothing to send to
+- [ ] Car check: with the vault emptied on the web, the car's «Guardar mi clave en la Bóveda» says there is nothing to send to
       (tracked in its own issue).
 
 ## Test plan

@@ -68,7 +68,7 @@ describe('the one-line states', () => {
     expect(vaultState(0)).toBe('Sin activar')
     expect(vaultState(1)).toBe('Activada · 1 llave')
     expect(vaultState(3)).toBe('Activada · 3 llaves')
-    expect(vaultState(null)).toMatch(/dashcam/)
+    expect(vaultState(null)).toMatch(/privacidad/)
     expect(accountState('Ana', 'Salto')).toBe('Ana · Salto')
     expect(accountState('Ana', null)).toBe('Ana')
     expect(accountState(null, null)).toMatch(/Perfil/)

@@ -25,7 +25,7 @@ vi.mock('./pages/LoginPage', () => ({
   },
 }))
 vi.mock('./pages/LinkCarPage', () => ({ default: () => <p>vincular</p> }))
-vi.mock('./pages/VaultPage', () => ({ default: () => <p>bóveda</p> }))
+vi.mock('./pages/VaultPage', () => ({ default: () => <p>Bóveda</p> }))
 
 function signedIn() {
   auth.current = {
@@ -130,7 +130,7 @@ describe('Mi Vigo routes', () => {
     expect(await screen.findByText('vincular')).toBeTruthy()
     unmount()
     render(at('/mi-vigo/boveda'))
-    expect(await screen.findByText('bóveda')).toBeTruthy()
+    expect(await screen.findByText('Bóveda')).toBeTruthy()
   })
 
   it('/perfil still lands on the hub', async () => {

@@ -4,7 +4,7 @@ import styles from './RecoveryWordsGrid.module.css'
 // layout the dashcam shows on the car (2 columns of 12 on narrow phones).
 export default function RecoveryWordsGrid({ words }: { words: string[] }) {
   return (
-    <ol className={styles.grid} aria-label="Frase de recuperación">
+    <ol className={styles.grid} aria-label="Las 24 palabras de la clave de privacidad">
       {words.map((word, i) => (
         <li key={i} className={styles.word}>
           <span className={styles.number}>{i + 1}</span>

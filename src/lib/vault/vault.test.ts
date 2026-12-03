@@ -240,7 +240,7 @@ describe('vault flows end to end (fake authenticator, real WebCrypto)', () => {
   })
 
   it('a refused insert (e.g. the daily limit) signals the new passkey as unknown', async () => {
-    db.failInsert = 'Límite diario de 20 cambios en la bóveda alcanzado. Probá de nuevo mañana.'
+    db.failInsert = 'Límite diario de 20 cambios en la Bóveda alcanzado. Probá de nuevo mañana.'
     const result = await enrolPasskey(ana, 'Teléfono', [])
     expect(result.error).toBe(db.failInsert)
     expect(fake.signalled).toHaveLength(1)
@@ -258,7 +258,7 @@ describe('vault flows end to end (fake authenticator, real WebCrypto)', () => {
 
   it('saving or revealing without a passkey is refused up front', async () => {
     expect((await saveDashcamKey(ana, [], WORDS, 'qr')).error).toBe(
-      `Primero activá la bóveda con una ${VAULT_KEY.nameInSentence}.`
+      `Primero activá la Bóveda con una ${VAULT_KEY.nameInSentence}.`
     )
     expect((await saveSecret(ana, [], 'settings_backup_passphrase', PASSPHRASE, 'typed')).error).toMatch(
       /Primero activá/
