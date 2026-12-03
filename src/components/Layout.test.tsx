@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
@@ -40,6 +40,26 @@ describe('Layout', () => {
     auth.moderator = false
     show()
     expect(screen.queryByRole('link', { name: 'Moderación' })).toBeNull()
+  })
+
+  it('starts with «Saltar al contenido», the first focusable element, and it moves focus to the main landmark', () => {
+    const { container } = show()
+    const focusable = container.querySelector<HTMLElement>('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')
+    const skip = screen.getByRole('button', { name: 'Saltar al contenido' })
+    expect(focusable).toBe(skip)
+    const main = screen.getByRole('main')
+    expect(main.getAttribute('tabindex')).toBe('-1')
+    fireEvent.click(skip)
+    expect(document.activeElement).toBe(main)
+  })
+
+  it('titles the page from the route', () => {
+    render(
+      <MemoryRouter initialEntries={['/carga']}>
+        <Layout />
+      </MemoryRouter>,
+    )
+    expect(document.title).toBe('Carga · WikiVigo')
   })
 
   it('has no suggestion form any more', () => {
