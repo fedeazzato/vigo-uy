@@ -106,7 +106,8 @@ describe('NewInsuranceQuotePage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
 
-    expect(await screen.findByText('Elegí una aseguradora.')).toBeTruthy()
+    // the banner and the message under the field
+    expect(await screen.findAllByText('Elegí una aseguradora.')).toHaveLength(2)
   })
 
   it('computes and shows the live per-year cost preview from total cost and period', async () => {
@@ -221,7 +222,38 @@ describe('NewInsuranceQuotePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
 
     expect(
-      await screen.findByText('La cantidad de usos de auxilio en ruta debe ser un número entero válido.')
-    ).toBeTruthy()
+      await screen.findAllByText('La cantidad de usos de auxilio en ruta debe ser un número entero válido.')
+    ).toHaveLength(2)
+  })
+})
+
+describe('NewInsuranceQuotePage field-level errors (site UX audit SF-12, SW-10)', () => {
+  it('marks and focuses the provider select when none is chosen', async () => {
+    const { container } = renderForm()
+    await waitForProvidersToLoad()
+    fireEvent.submit(container.querySelector('form')!)
+
+    const provider = container.querySelector<HTMLSelectElement>('#insurance-provider')!
+    expect(provider.getAttribute('aria-invalid')).toBe('true')
+    expect(document.getElementById(provider.getAttribute('aria-describedby') ?? 'x')?.textContent).toBe(
+      'Elegí una aseguradora.'
+    )
+    expect(document.activeElement).toBe(provider)
+
+    fireEvent.change(provider, { target: { value: 'bse' } })
+    expect(provider.hasAttribute('aria-invalid')).toBe(false)
+  })
+
+  it('marks the cost field when it is not a number', async () => {
+    const { container } = renderForm()
+    await waitForProvidersToLoad()
+    fireEvent.change(container.querySelector('#insurance-provider')!, { target: { value: 'bse' } })
+    fireEvent.change(container.querySelector('#insurance-coverage')!, { target: { value: 'soa' } })
+    fireEvent.change(container.querySelector('#insurance-zone')!, { target: { value: 'montevideo' } })
+    fireEvent.change(container.querySelector('#insurance-driver-count')!, { target: { value: '1' } })
+    fireEvent.change(container.querySelector('#insurance-average-age')!, { target: { value: '35' } })
+    fireEvent.change(container.querySelector('#insurance-total-cost')!, { target: { value: 'caro' } })
+    fireEvent.submit(container.querySelector('form')!)
+    expect(document.activeElement).toBe(container.querySelector('#insurance-total-cost'))
   })
 })

@@ -1,11 +1,12 @@
 import { useState, useEffect, FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { FormError } from '../components/UI'
+import { FormError, FieldMessage } from '../components/UI'
 import EntryFormShell, { NotesField, RatingField, ShareCheckbox } from '../components/EntryFormShell'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 import { parseLocaleNumber, todayIsoDate, validateIsoDate } from '../lib/format'
 import { useEntrySubmit } from '../lib/useEntrySubmit'
+import { useFieldErrors } from '../lib/fieldErrors'
 import { isAccessoryCategory, PURCHASE_CATEGORY_GROUPS } from '../lib/purchaseCatalog'
 import {
   canonicalizeStoreUrl,
@@ -73,6 +74,7 @@ export default function NewPartPurchasePage() {
 
   const [loading, setLoading] = useState(isEdit)
   const { submitting, error, setError, submit } = useEntrySubmit('compra')
+  const fields = useFieldErrors(setError)
   // Any change flips this on; Cancel then asks before discarding.
   const [dirty, setDirty] = useState(false)
 
@@ -107,24 +109,25 @@ export default function NewPartPurchasePage() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!supabase || !user) return
+    fields.clear()
 
     const dateError = validateIsoDate(purchaseDate)
     if (dateError) {
-      setError(dateError)
+      fields.fail('purchase-date', dateError)
       return
     }
     const price = parseLocaleNumber(priceUyu)
     if (price === undefined || !Number.isFinite(price) || price < 0) {
-      setError('Escribí el precio solo con números (por ejemplo 12000).')
+      fields.fail('purchase-price', 'Escribí el precio solo con números (por ejemplo 12000).')
       return
     }
     const km = parseLocaleNumber(odometerKm) ?? null
     if (km != null && (!Number.isFinite(km) || km < 0)) {
-      setError('Escribí el kilometraje solo con números (por ejemplo 45000).')
+      fields.fail('purchase-km', 'Escribí el kilometraje solo con números (por ejemplo 45000).')
       return
     }
     if (!item.trim() || !store.trim()) {
-      setError('Completá qué compraste y dónde.')
+      fields.fail(item.trim() ? 'purchase-store' : 'purchase-item', 'Completá qué compraste y dónde.')
       return
     }
     // Cleaned again here (not just on blur) in case the field never blurred
@@ -132,14 +135,18 @@ export default function NewPartPurchasePage() {
     // a no-op.
     const trimmedLink = canonicalizeStoreUrl(link.trim())
     if (trimmedLink && !/^https?:\/\//i.test(trimmedLink)) {
-      setError(
+      fields.fail(
+        'purchase-link',
         'El link tiene que ser una dirección web completa (empieza con https://). Copialo de la barra del navegador.'
       )
       return
     }
     const trimmedImageUrl = imageUrl.trim()
     if (trimmedImageUrl && !/^https?:\/\//i.test(trimmedImageUrl)) {
-      setError('El link de la foto tiene que empezar con https://. Copialo con clic derecho sobre la foto.')
+      fields.fail(
+        'purchase-image',
+        'El link de la foto tiene que empezar con https://. Copialo con clic derecho sobre la foto.'
+      )
       return
     }
 
@@ -179,9 +186,16 @@ export default function NewPartPurchasePage() {
       submitting={submitting}
       onCancel={handleCancel}
     >
-      {error && <FormError>{error}</FormError>}
+      {error && <FormError scroll={!fields.invalid}>{error}</FormError>}
 
-      <form className={formStyles.form} onSubmit={handleSubmit} onChange={() => setDirty(true)}>
+      <form
+        className={formStyles.form}
+        onSubmit={handleSubmit}
+        onChange={(e) => {
+          setDirty(true)
+          fields.onFormChange(e)
+        }}
+      >
         <div className={formStyles.row}>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="purchase-date">
@@ -194,7 +208,9 @@ export default function NewPartPurchasePage() {
               className={formStyles.input}
               value={purchaseDate}
               onChange={(e) => setPurchaseDate(e.target.value)}
+              {...fields.attrs('purchase-date')}
             />
+            <FieldMessage id="purchase-date" invalid={fields.invalid} />
           </div>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="purchase-category">
@@ -231,7 +247,9 @@ export default function NewPartPurchasePage() {
             value={item}
             onChange={(e) => setItem(e.target.value)}
             placeholder={productPlaceholder}
+            {...fields.attrs('purchase-item')}
           />
+          <FieldMessage id="purchase-item" invalid={fields.invalid} />
           <span className={formStyles.hint}>Marca, modelo y medida ayudan mucho al resto.</span>
         </div>
 
@@ -266,7 +284,9 @@ export default function NewPartPurchasePage() {
             // down to the simplest form once the user's done pasting.
             onBlur={() => setLink((current) => canonicalizeStoreUrl(current.trim()))}
             placeholder="https://articulo.mercadolibre.com.uy/... (o Amazon, Temu, AliExpress, Alibaba, TiendaMia)"
+            {...fields.attrs('purchase-link')}
           />
+          <FieldMessage id="purchase-link" invalid={fields.invalid} />
         </div>
 
         <div className={formStyles.field}>
@@ -280,7 +300,9 @@ export default function NewPartPurchasePage() {
             value={imageUrl}
             onChange={(e) => setImageUrl(e.target.value)}
             placeholder="https://... (clic derecho sobre la foto en la publicación → Copiar dirección de la imagen)"
+            {...fields.attrs('purchase-image')}
           />
+          <FieldMessage id="purchase-image" invalid={fields.invalid} />
           <PurchaseThumbnail src={imageUrl.trim() || null} alt={item || 'Vista previa'} />
         </div>
 
@@ -297,7 +319,9 @@ export default function NewPartPurchasePage() {
               value={store}
               onChange={(e) => setStore(e.target.value)}
               placeholder="Comercio o importador"
+              {...fields.attrs('purchase-store')}
             />
+            <FieldMessage id="purchase-store" invalid={fields.invalid} />
           </div>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="purchase-price">
@@ -312,7 +336,9 @@ export default function NewPartPurchasePage() {
               value={priceUyu}
               onChange={(e) => setPriceUyu(e.target.value)}
               placeholder="12000"
+              {...fields.attrs('purchase-price')}
             />
+            <FieldMessage id="purchase-price" invalid={fields.invalid} />
           </div>
         </div>
 
@@ -330,7 +356,9 @@ export default function NewPartPurchasePage() {
                 value={odometerKm}
                 onChange={(e) => setOdometerKm(e.target.value)}
                 placeholder="45000"
+                {...fields.attrs('purchase-km')}
               />
+              <FieldMessage id="purchase-km" invalid={fields.invalid} />
             </div>
           )}
           <div className={formStyles.field}>
