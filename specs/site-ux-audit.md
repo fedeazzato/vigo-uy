@@ -459,6 +459,13 @@ The 17 glyphs of §3.3 are in `src/components/iconGlyphs.tsx` (55 → 72), with 
 
 ---
 
+## 9. SW-4 as built (issue #96): skip link and document titles
+
+- **Skip link** (Q10): `Layout.tsx` renders «Saltar al contenido» as the first element of the shell, a `<button>` (not a `#contenido` anchor: the app routes on the URL hash) in the car's primary button look, visible only while it has keyboard focus. It focuses `<main tabIndex={-1}>`, which has no focus ring of its own.
+- **Titles** (Q9, changed by the lead on 2026-12-03): the format is **«Página · WikiVigo»**, not «Página · Wiki Vigo Uruguay»; no emoji; `index.html` says «WikiVigo» until the app starts. One mapping, `src/lib/routeTitles.ts`, one hook, `src/lib/useDocumentTitle.ts` (mounted in `Layout`). `routeTitles.test.ts` reads `App.tsx` and fails when a page route has no title (or a title has no route), so a new page needs one line there.
+
+---
+
 ## 10. SW-5 as built (issue #98): layout fixes
 
 - **Breakpoint** (Q4): the sidebar gives way to the phone header and tab bar at **900 px** (`@media (max-width: 900px)` in `Layout.module.css`; the sidebar shows from 901 px). Everything that sits above the tab bar moves with it: `OfflineBanner`, `UpdateCard` and the save toast of `DashboardPage`. The area buttons of Mi Vigo already waited for 900 px and stay. The car-screen query (`min-width: 1900px … pointer: coarse`) is untouched and its viewport is far above 900 px (rendered at 1920 x 970 with a touch screen: the rail stays). `MOBILE_QUERY` (the trip form's 3-step wizard) stays at 700 px: it is the form's own breakpoint, not the layout's. `layoutBreakpoint.test.ts` keeps the four rules in step.
