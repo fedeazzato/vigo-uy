@@ -426,3 +426,12 @@ Every item is **issue-sized**, has a **severity** (the highest finding it fixes)
 | Q10 | Skip link | Yes, «Saltar al contenido», visible on keyboard focus only |
 
 Nothing here is merged, deployed or opened as an issue; each answer changes one item of §5.
+
+---
+
+## 8. Work item notes (what was built, and decisions made while building)
+
+### SW-4 (issue #96): skip link and document titles
+
+- **Skip link** (Q10): `Layout.tsx` renders «Saltar al contenido» as the first element of the shell, a `<button>` (not a `#contenido` anchor: the app routes on the URL hash) in the car's primary button look, visible only while it has keyboard focus. It focuses `<main tabIndex={-1}>`, which has no focus ring of its own.
+- **Titles** (Q9, changed by the lead on 2026-12-03): the format is **«Página · WikiVigo»**, not «Página · Wiki Vigo Uruguay»; no emoji; `index.html` says «WikiVigo» until the app starts. One mapping, `src/lib/routeTitles.ts`, one hook, `src/lib/useDocumentTitle.ts` (mounted in `Layout`). `routeTitles.test.ts` reads `App.tsx` and fails when a page route has no title (or a title has no route), so a new page needs one line there.
