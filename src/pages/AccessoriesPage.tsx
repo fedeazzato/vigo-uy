@@ -10,7 +10,11 @@ const data = rawData as AccessoriesData
 
 export default function AccessoriesPage() {
   const { status } = useAuth()
-  const { purchases: allPurchases, names, error } = useCommunityContent({
+  const {
+    purchases: allPurchases,
+    names,
+    error,
+  } = useCommunityContent({
     trips: false,
     entries: false,
     purchases: true,
@@ -25,8 +29,10 @@ export default function AccessoriesPage() {
 
   return (
     <div>
-      <PageHeader as="h2"
-        title="🔧 Accesorios"
+      <PageHeader
+        as="h2"
+        icon="accessories"
+        title="Accesorios"
         subtitle="Mejoras, adaptaciones y compras recomendadas por la comunidad."
       />
 

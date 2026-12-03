@@ -28,6 +28,8 @@ import {
 import { useToggleSet } from '../lib/useToggleSet'
 import { purchaseCategoryTitle } from '../lib/purchaseCatalog'
 import ContentReactions from '../components/ContentReactions'
+import { InlineIcon } from '../components/InlineIcon'
+import type { IconName } from '../components/Icon'
 import PurchaseThumbnail from '../components/PurchaseThumbnail'
 import type { PartPurchase, ServiceEntry, StatItem, TripLog, VehicleLeaderboardEntry } from '../types'
 import styles from './CommunityFeedPage.module.css'
@@ -52,10 +54,10 @@ type FeedItem =
   | { kind: 'service'; date: string; rating: number | null; verified: boolean; entry: ServiceEntry }
   | { kind: 'repuesto'; date: string; rating: number | null; verified: boolean; purchase: PartPurchase }
 
-const KIND_META: Record<FeedItem['kind'], { icon: string; label: string }> = {
-  viaje: { icon: '🗺️', label: 'Viaje' },
-  service: { icon: '🛠️', label: 'Service' },
-  repuesto: { icon: '🛒', label: 'Compra' },
+const KIND_META: Record<FeedItem['kind'], { icon: IconName; label: string }> = {
+  viaje: { icon: 'route', label: 'Viaje' },
+  service: { icon: 'maintenance', label: 'Service' },
+  repuesto: { icon: 'cart', label: 'Compra' },
 }
 
 // Fixed per-kind keywords, checked alongside each row's own fields, so
@@ -206,7 +208,11 @@ export default function CommunityFeedPage() {
 
   return (
     <div>
-      <PageHeader title="🌐 Comunidad" subtitle="Costos y viajes compartidos por otros dueños de Vigo." />
+      <PageHeader
+        icon="community"
+        title="Comunidad"
+        subtitle="Costos y viajes compartidos por otros dueños de Vigo."
+      />
 
       {!supabase && <Alert type="info">La comunidad no está disponible por ahora. Probá más tarde.</Alert>}
       {error && <Alert type="danger">{error}</Alert>}
@@ -246,7 +252,10 @@ export default function CommunityFeedPage() {
         <>
           <SectionDivider label="Ranking de kilómetros" />
           <Card>
-            <h2 className={listStyles.sectionTitle}>🏁 Vehículos con más km compartidos</h2>
+            <h2 className={listStyles.sectionTitle}>
+              <InlineIcon name="flag" size={18} />
+              Vehículos con más km compartidos
+            </h2>
             <VehicleLeaderboard rows={leaderboard} verified={verifiedKm} />
           </Card>
         </>
@@ -338,7 +347,7 @@ export default function CommunityFeedPage() {
                 <Card key={`viaje-${trip.id}`} className={`${styles.feedCard} ${styles.feedCard_viaje}`}>
                   <div className={styles.feedCardHead}>
                     <span className={`${styles.typeChip} ${styles.typeChip_viaje}`}>
-                      <span aria-hidden="true">{meta.icon}</span> {meta.label}
+                      <InlineIcon name={meta.icon} /> {meta.label}
                     </span>
                     {trip.verified && <Badge color="blue">Oficial</Badge>}
                   </div>
@@ -364,7 +373,7 @@ export default function CommunityFeedPage() {
                 >
                   <div className={styles.feedCardHead}>
                     <span className={`${styles.typeChip} ${styles.typeChip_repuesto}`}>
-                      <span aria-hidden="true">{meta.icon}</span> {meta.label}
+                      <InlineIcon name={meta.icon} /> {meta.label}
                     </span>
                     {purchase.verified && <Badge color="blue">Oficial</Badge>}
                   </div>
@@ -397,7 +406,7 @@ export default function CommunityFeedPage() {
               <Card key={`service-${entry.id}`} className={`${styles.feedCard} ${styles.feedCard_service}`}>
                 <div className={styles.feedCardHead}>
                   <span className={`${styles.typeChip} ${styles.typeChip_service}`}>
-                    <span aria-hidden="true">{meta.icon}</span> {meta.label}
+                    <InlineIcon name={meta.icon} /> {meta.label}
                   </span>
                   {entry.verified && <Badge color="blue">Oficial</Badge>}
                 </div>

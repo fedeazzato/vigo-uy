@@ -5,6 +5,7 @@ import { PageHeader, Card, CardTitle, Alert, Badge, SectionDivider, StatGrid } f
 import { useUserPrefs } from '../context/UserPrefsContext'
 import { supabase } from '../lib/supabaseClient'
 import { formatCurrency } from '../lib/format'
+import { InlineIcon } from '../components/InlineIcon'
 import ServiceEntryCard from '../components/ServiceEntryCard'
 import InsuranceQuoteCard from '../components/InsuranceQuoteCard'
 import {
@@ -161,10 +162,14 @@ export default function CostsPage() {
 
   return (
     <div>
-      <PageHeader title="💰 Costos" subtitle="¿Cuánto cuesta cargar y cuánto ahorrás frente a la nafta?" />
+      <PageHeader
+        icon="costs"
+        title="Costos"
+        subtitle="¿Cuánto cuesta cargar y cuánto ahorrás frente a la nafta?"
+      />
 
       <Card>
-        <CardTitle icon="📏">Costo por kilómetro</CardTitle>
+        <CardTitle icon="distance">Costo por kilómetro</CardTitle>
         <div className={styles.priceTable}>
           {perKm.map((row, i) => (
             <div key={i} className={styles.priceRow}>
@@ -182,7 +187,7 @@ export default function CostsPage() {
       </Card>
 
       <Card>
-        <CardTitle icon="🔋">
+        <CardTitle icon="battery">
           Carga completa 0→100% — {activeModel} ({activeFullCharge.battery.toLocaleString('es-UY')} kWh)
         </CardTitle>
         <div className={styles.chargeCompare}>
@@ -208,7 +213,7 @@ export default function CostsPage() {
         <>
           <SectionDivider label="Datos de la comunidad" />
           <Card>
-            <CardTitle icon="🌐">Números reales aportados por la comunidad</CardTitle>
+            <CardTitle icon="community">Números reales aportados por la comunidad</CardTitle>
             <StatGrid stats={communityStats} />
           </Card>
         </>
@@ -220,13 +225,13 @@ export default function CostsPage() {
         <p className={styles.realCaseConditions}>
           {communityFirst ? (
             <>
-              Services reales de otros dueños. <GlossaryLink term="oficial">«Oficial»</GlossaryLink>: lo revisó un
-              moderador.{' '}
+              Services reales de otros dueños. <GlossaryLink term="oficial">«Oficial»</GlossaryLink>: lo
+              revisó un moderador.{' '}
             </>
           ) : (
             <>
-              <GlossaryLink term="oficial">«Oficial» y «Comunidad»</GlossaryLink>: revisado por el grupo o cargado
-              por otro dueño.{' '}
+              <GlossaryLink term="oficial">«Oficial» y «Comunidad»</GlossaryLink>: revisado por el grupo o
+              cargado por otro dueño.{' '}
             </>
           )}
           Mirá todos en <Link to="/comunidad">Comunidad</Link>.
@@ -261,10 +266,10 @@ export default function CostsPage() {
                 <div className={styles.realCaseStatLbl}>por km</div>
               </div>
             </div>
-            <p className={styles.realCaseConditions}>⚙️ {c.conditions}</p>
-            <div className={styles.realCaseComparison}>
-              <span>🔥</span> {c.comparison}
-            </div>
+            <p className={styles.realCaseConditions}>
+              <InlineIcon name="sliders" /> {c.conditions}
+            </p>
+            <div className={styles.realCaseComparison}>{c.comparison}</div>
           </Card>
         ))}
 
@@ -275,7 +280,7 @@ export default function CostsPage() {
       <SectionDivider label="Patente 2026" />
 
       <Card>
-        <CardTitle icon="📋">Patente anual</CardTitle>
+        <CardTitle icon="spec">Patente anual</CardTitle>
         <div className={styles.patentTable}>
           {(!model || model === 'E2') && (
             <div className={styles.patentRow}>
@@ -309,7 +314,7 @@ export default function CostsPage() {
 
       {!communityInsuranceFirst && (
         <Card>
-          <CardTitle icon="🛡️">Rango de precios reportado</CardTitle>
+          <CardTitle icon="insurance">Rango de precios reportado</CardTitle>
           <div className={styles.realCaseHeader}>
             <span className={styles.realCaseCost}>{insurance.range}</span>
           </div>
@@ -324,7 +329,7 @@ export default function CostsPage() {
         <>
           {providerCostStats.length > 0 && (
             <Card>
-              <CardTitle icon="📊">Promedio por aseguradora</CardTitle>
+              <CardTitle icon="chart">Promedio por aseguradora</CardTitle>
               <p className={styles.chargerTip}>
                 Lo que realmente pagó la comunidad por año en cada aseguradora, de la más barata a la más
                 cara.
@@ -344,7 +349,7 @@ export default function CostsPage() {
 
           {providerCoverageCostStats.length > 0 && (
             <Card>
-              <CardTitle icon="📄">Promedio por cobertura</CardTitle>
+              <CardTitle icon="document">Promedio por cobertura</CardTitle>
               <ul className={styles.providerList}>
                 {providerCoverageCostStats.map(({ provider, coverageLevel, stat }) => (
                   <ProviderPriceRow

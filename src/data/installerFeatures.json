@@ -3,7 +3,7 @@
   "groups": [
     {
       "id": "seguridad",
-      "icon": "🛡️",
+      "icon": "shield",
       "title": "Tu auto y tus cosas, a salvo",
       "features": [
         {
@@ -61,7 +61,7 @@
     },
     {
       "id": "volante",
-      "icon": "🚗",
+      "icon": "car",
       "title": "Al volante",
       "features": [
         {
@@ -132,7 +132,7 @@
     },
     {
       "id": "entretenimiento",
-      "icon": "🎵",
+      "icon": "screen",
       "title": "Música, fotos y pantalla",
       "features": [
         {
@@ -237,7 +237,7 @@
     },
     {
       "id": "conectado",
-      "icon": "📱",
+      "icon": "phone",
       "title": "Conectado con WikiVigo",
       "features": [
         {

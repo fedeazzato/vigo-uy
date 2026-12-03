@@ -221,6 +221,11 @@
   text-decoration: underline;
 }
 
+.footerGlyph {
+  vertical-align: -3px;
+  margin-right: 6px;
+}
+
 .accountRow {
   display: flex;
   align-items: center;

@@ -29,8 +29,10 @@ export default function MantenimientoPage() {
 
   return (
     <div>
-      <PageHeader as="h2"
-        title="🛠️ Mantenimiento"
+      <PageHeader
+        as="h2"
+        icon="maintenance"
+        title="Mantenimiento"
         subtitle="Service oficial, precios por concesionario y problemas conocidos."
       />
 
@@ -38,7 +40,7 @@ export default function MantenimientoPage() {
 
       {data.schedule.map((item, i) => (
         <Card key={i}>
-          <CardTitle icon="🗓️">{item.interval}</CardTitle>
+          <CardTitle icon="calendar">{item.interval}</CardTitle>
           <ul className={styles.scheduleTasks}>
             {item.tasks.map((task, j) => (
               <li key={j} className={styles.scheduleTask}>
@@ -50,7 +52,7 @@ export default function MantenimientoPage() {
       ))}
 
       <Card>
-        <CardTitle icon="🌡️">Uso en condiciones severas</CardTitle>
+        <CardTitle>Uso en condiciones severas</CardTitle>
         <TipList items={data.severeConditions} />
       </Card>
 
@@ -84,7 +86,7 @@ export default function MantenimientoPage() {
 
           {communityStats.length > 0 && (
             <Card>
-              <CardTitle icon="🌐">Costos reales por ciudad</CardTitle>
+              <CardTitle icon="community">Costos reales por ciudad</CardTitle>
               <StatGrid stats={communityStats} />
             </Card>
           )}

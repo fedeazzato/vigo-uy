@@ -19,7 +19,11 @@ export default function GlossaryPage() {
 
   return (
     <div>
-      <PageHeader title="🔤 Glosario" subtitle="Las palabras raras del auto eléctrico, dichas simple." />
+      <PageHeader
+        icon="guide"
+        title="Glosario"
+        subtitle="Las palabras raras del auto eléctrico, dichas simple."
+      />
       <Card>
         <dl className={styles.list}>
           {GLOSSARY.map((t) => (

@@ -210,7 +210,7 @@ export default function NewPartPurchasePage() {
                 <optgroup key={group.label} label={group.label}>
                   {group.categories.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.icon} {c.title}
+                      {c.title}
                     </option>
                   ))}
                 </optgroup>

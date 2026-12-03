@@ -9,15 +9,16 @@ import { isAccessoryCategory } from '../lib/purchaseCatalog'
 import { useEscapeToClose } from '../lib/useEscapeToClose'
 import { Badge } from './UI'
 import { Icon } from './Icon'
+import type { IconName } from './Icon'
 import styles from './SiteSearch.module.css'
 import type { CommunitySearchResult, CuratedSearchResult } from '../types'
 
 const DEBOUNCE_MS = 300
 
-const KIND_ICON: Record<CommunitySearchResult['kind'], string> = {
-  service_entry: '🛠️',
-  trip_log: '🗺️',
-  part_purchase: '🔩',
+const KIND_ICON: Record<CommunitySearchResult['kind'], IconName> = {
+  service_entry: 'maintenance',
+  trip_log: 'route',
+  part_purchase: 'parts',
 }
 
 function communityResultPath(result: CommunitySearchResult): string {
@@ -117,7 +118,12 @@ export default function SiteSearch({ open, onClose }: SiteSearchProps) {
             <div className={styles.group}>
               <div className={styles.groupLabel}>Aprender</div>
               {curatedResults.map((r, i) => (
-                <button key={`${r.path}-${i}`} type="button" className={styles.resultRow} onClick={() => goTo(r.path)}>
+                <button
+                  key={`${r.path}-${i}`}
+                  type="button"
+                  className={styles.resultRow}
+                  onClick={() => goTo(r.path)}
+                >
                   <span className={styles.resultTitle}>{r.title}</span>
                   {r.subtitle && <span className={styles.resultSubtitle}>{r.subtitle}</span>}
                 </button>
@@ -136,7 +142,7 @@ export default function SiteSearch({ open, onClose }: SiteSearchProps) {
                   onClick={() => goTo(communityResultPath(r))}
                 >
                   <span className={styles.resultIcon} aria-hidden="true">
-                    {KIND_ICON[r.kind]}
+                    <Icon name={KIND_ICON[r.kind]} size={18} />
                   </span>
                   <span className={styles.resultText}>
                     <span className={styles.resultTitle}>{r.title}</span>

@@ -233,7 +233,8 @@ export default function RoutePlannerPage() {
   return (
     <>
       <PageHeader
-        title="🧭 Planificar un viaje"
+        icon="planner"
+        title="Planificar un viaje"
         subtitle="Te decimos dónde cargar en el camino, con el consumo real de otros dueños."
       />
       <p className={styles.back}>
@@ -324,7 +325,7 @@ export default function RoutePlannerPage() {
 
       {result && (
         <Card>
-          <CardTitle icon="🗺️">
+          <CardTitle icon="route">
             {result.query.origin} → {result.query.destination}
           </CardTitle>
           <StatGrid
@@ -427,7 +428,7 @@ export default function RoutePlannerPage() {
 
       {status === 'signedIn' && plans.length > 0 && (
         <Card>
-          <CardTitle icon="📌">Mis planes</CardTitle>
+          <CardTitle icon="pin">Mis planes</CardTitle>
           <ul className={styles.plans}>
             {plans.map((p) => (
               <li key={p.id}>
