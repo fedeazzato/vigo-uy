@@ -2,7 +2,8 @@ import type { VehicleLeaderboardEntry } from '../types'
 import styles from './VehicleLeaderboard.module.css'
 import listStyles from '../styles/listPatterns.module.css'
 
-const MEDALS = ['🥇', '🥈', '🥉']
+// The first three places wear a filled number badge (no medals: site-ux-audit §3.3).
+const PODIUM = 3
 
 // Vehicles have no public name; label them by their members.
 function memberLabel(names: string[]): string {
@@ -33,9 +34,9 @@ export default function VehicleLeaderboard({ rows, compact = false, verified }: 
     <ol className={styles.board}>
       {shown.map((row, i) => (
         <li key={row.vehicle_id} className={styles.row}>
-          {/* The <ol> already conveys the position; medals are decoration. */}
-          <span className={styles.rank} aria-hidden="true">
-            {i < MEDALS.length ? MEDALS[i] : i + 1}
+          {/* The <ol> already conveys the position; the badge is decoration. The top three get the accent fill. */}
+          <span className={`${styles.rank} ${i < PODIUM ? styles.podium : ''}`} aria-hidden="true">
+            {i + 1}
           </span>
           <div className={styles.info}>
             <div className={styles.nameRow}>

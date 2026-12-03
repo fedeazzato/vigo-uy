@@ -97,7 +97,7 @@ describe('LocationPicker', () => {
       const onChange = vi.fn()
       render(<LocationPicker value={null} onChange={onChange} />)
 
-      fireEvent.click(screen.getByText('📍 Usar mi ubicación'))
+      fireEvent.click(screen.getByText('Usar mi ubicación'))
 
       expect(onChange).toHaveBeenCalledWith({ lat: -34.9011, lng: -56.1645 })
     })
@@ -111,7 +111,7 @@ describe('LocationPicker', () => {
       const onChange = vi.fn()
       render(<LocationPicker value={null} onChange={onChange} />)
 
-      fireEvent.click(screen.getByText('📍 Usar mi ubicación'))
+      fireEvent.click(screen.getByText('Usar mi ubicación'))
 
       expect(onChange).not.toHaveBeenCalled()
       expect(
@@ -124,7 +124,7 @@ describe('LocationPicker', () => {
       const onChange = vi.fn()
       render(<LocationPicker value={null} onChange={onChange} />)
 
-      fireEvent.click(screen.getByText('📍 Usar mi ubicación'))
+      fireEvent.click(screen.getByText('Usar mi ubicación'))
 
       expect(onChange).not.toHaveBeenCalled()
       expect(screen.getByText('Este navegador no puede compartir tu ubicación.')).toBeTruthy()

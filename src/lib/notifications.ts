@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabaseClient'
 import { toFriendlyError } from './errors'
 import type { Tables, TablesInsert } from './database.types'
+import type { IconName } from '../components/iconGlyphs'
 
 export type NotificationRow = Tables<'notifications'>
 export type NotificationKind =
@@ -34,18 +35,19 @@ const FOLLOW_COLUMN = {
   part_purchase: 'part_purchase_id',
 } as const satisfies Record<FollowKind, keyof Tables<'content_follows'>>
 
-export const NOTIFICATION_ICON: Record<NotificationKind, string> = {
-  station_failure: '⚠️',
-  comment: '💬',
-  reaction: '👍',
-  vehicle_trip: '🚗',
-  vehicle_service: '🔧',
-  car_rollback: '↩️',
-  car_charge_draft: '🔌',
-  car_beta_request: '🧪',
-  car_beta: '🧪',
-  car_guest_mode: '🕶️',
-  car_chain_expiring: '⏳',
+// Line glyphs of `components/iconGlyphs.tsx` (site-ux-audit §3.3), drawn by `Icon`.
+export const NOTIFICATION_ICON: Record<NotificationKind, IconName> = {
+  station_failure: 'warning',
+  comment: 'chat',
+  reaction: 'thumbUp',
+  vehicle_trip: 'car',
+  vehicle_service: 'maintenance',
+  car_rollback: 'undo',
+  car_charge_draft: 'charge',
+  car_beta_request: 'flask',
+  car_beta: 'flask',
+  car_guest_mode: 'guest',
+  car_chain_expiring: 'clock',
 }
 
 // Where tapping a notification goes. Content has no per-item page yet, so
