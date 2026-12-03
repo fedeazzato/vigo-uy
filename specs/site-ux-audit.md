@@ -429,9 +429,35 @@ Nothing here is merged, deployed or opened as an issue; each answer changes one 
 
 ---
 
-## 8. Work item notes (what was built, and decisions made while building)
+## 8. SW-2 as built (issue #94)
 
-### SW-4 (issue #96): skip link and document titles
+The 17 glyphs of §3.3 are in `src/components/iconGlyphs.tsx` (55 → 72), with the audit's names, and `Icon.test.tsx` covers them (24 grid, 2-unit round stroke, `currentColor`, decorative, something to draw, no two names with one drawing, 72 in all). **No emoji was replaced and no screen changed**: the glyphs are unused until `SW-3a-d`. Picture: `specs/audit-images/icon-glyphs-72.png` (all 72, light and dark, 24 px gray, 48 px, and 20 px on the selected-tab tile; the new ones are in bold with «nuevo»; rendered in the harness of §0 with the tokens of `index.css`).
+
+| Glyph | Concept (one only) | Drawing | Told apart from |
+|---|---|---|---|
+| `plug` | connector type, V2L | two-pin plug with its cord | `charge` (the bolt: a charger, energy) |
+| `network` | charging network (field «Red») | three linked nodes | `community` (people), `link` (chain) |
+| `bellOff` | stop following | `bell` with a slash | `bell` |
+| `insurance` | an insurance policy | shield with a check | `shield` (moderation, privacy), `privacyKey` (shield with a keyhole), `success` (circle) |
+| `phone` | a network's phone app | upright handset | `tech` (the monitor) |
+| `calendar` | date, interval | page with two rings and a header line | `clock` |
+| `tip` | tip, idea | light bulb | `info` |
+| `distance` | distance, odometer, dimensions | diagonal ruler | `plate` (flat plate), `chart` |
+| `code` | our own code (Licencias) | `</>` | `tech`, `screen` |
+| `cart` | purchase | cart with two wheels | `accessories` (the bag) |
+| `package` | a release, a version | box with lid | `parts` (hexagon) |
+| `document` | coverage, licences, legal | page with a folded corner | `spec` (clipboard), `activity` (plain list) |
+| `flag` | ranking, destination | pennant on a pole | `pin` (a place) |
+| `thumbUp` | «Me sirvió» | thumb and cuff | — |
+| `building` | an insurer, a company | office block with windows and door | `home` |
+| `camera` | a photo | camera body with lens | `video` |
+| `star` | a rating | five-point outline star | — (a filled variant for a selected rating is `SW-3b`/`SW-6`'s to decide) |
+
+**Reading size and contrast** `[measured]` in the picture: every new glyph is recognisable at 20 px on the selected tile and at 24 px in gray, in both themes. Glyphs take `currentColor`, so they sit in the text roles that `designTokens.test.ts` already guards (`--text-secondary` on `--surface`, `--text-title` on `--selected-bg`); **no new background was introduced and no pair was added**. The 3:1 rule for icons was not measured on the final screens (none uses them yet) `[unverified]`.
+
+---
+
+## 9. SW-4 as built (issue #96): skip link and document titles
 
 - **Skip link** (Q10): `Layout.tsx` renders «Saltar al contenido» as the first element of the shell, a `<button>` (not a `#contenido` anchor: the app routes on the URL hash) in the car's primary button look, visible only while it has keyboard focus. It focuses `<main tabIndex={-1}>`, which has no focus ring of its own.
 - **Titles** (Q9, changed by the lead on 2026-12-03): the format is **«Página · WikiVigo»**, not «Página · Wiki Vigo Uruguay»; no emoji; `index.html` says «WikiVigo» until the app starts. One mapping, `src/lib/routeTitles.ts`, one hook, `src/lib/useDocumentTitle.ts` (mounted in `Layout`). `routeTitles.test.ts` reads `App.tsx` and fails when a page route has no title (or a title has no route), so a new page needs one line there.
