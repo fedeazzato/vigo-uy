@@ -9,8 +9,6 @@ export const LOGIN_PASSKEY = {
   /** The list of the account's devices that can do it. */
   devicesTitle: 'Aparatos que entran sin código',
   icon: 'fingerprint',
-  /** The login page's button still starts with the emoji: only Mi Vigo changed to line glyphs (W6), the rest of the site did not. */
-  emoji: '👆',
   /** The «no es lo mismo que…» line shown with it. */
   notTheSame: 'No es lo mismo que la llave de la Bóveda: esta solo sirve para entrar a tu cuenta y no abre tus secretos.',
 } as const

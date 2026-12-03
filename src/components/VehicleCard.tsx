@@ -11,6 +11,7 @@ import { createFamilyInvite, formatInviteCode, INVITE_TTL_HOURS, inviteShareText
 import styles from './accountCards.module.css'
 import formStyles from '../styles/formControls.module.css'
 import { confirmDialog } from '../lib/confirmDialog'
+import { InlineIcon } from './InlineIcon'
 
 interface Member {
   id: string
@@ -224,7 +225,14 @@ export default function VehicleCard() {
                     </p>
                     <div className={styles.buttonRow}>
                       <button type="button" className={styles.secondaryBtn} onClick={() => void copyInvite()}>
-                        {copied ? 'Copiado ✓' : 'Copiar'}
+                        {copied ? (
+                          <>
+                            <InlineIcon name="check" />
+                            Copiado
+                          </>
+                        ) : (
+                          'Copiar'
+                        )}
                       </button>
                       <button type="button" className={styles.secondaryBtn} onClick={() => void shareInvite()}>
                         Compartir

@@ -24,6 +24,12 @@
   color: var(--text-secondary);
 }
 
+/* The chevron after a «Ver todo…» link (it replaced a typed «→»): sits on the text line, in the link's colour. */
+.linkChevron {
+  vertical-align: -0.2em;
+  margin-left: 2px;
+}
+
 .guideMore {
   margin-top: 10px;
   text-align: right;

@@ -9,6 +9,7 @@ import { LOGIN_PASSKEY } from '../lib/credentials'
 import styles from './LoginPage.module.css'
 import formStyles from '../styles/formControls.module.css'
 import GlossaryLink from '../components/GlossaryLink'
+import { InlineIcon } from '../components/InlineIcon'
 
 const RESEND_COOLDOWN_SECONDS = 60
 // How long the Cloudflare check may take before the page stops saying «Verificando…» and offers a retry (issue #87).
@@ -203,7 +204,14 @@ export default function LoginPage() {
               onClick={handlePasskeySignIn}
               disabled={passkeyPending || captchaPending}
             >
-              {passkeyPending ? 'Verificando…' : `${LOGIN_PASSKEY.emoji} ${LOGIN_PASSKEY.name}`}
+              {passkeyPending ? (
+                'Verificando…'
+              ) : (
+                <>
+                  <InlineIcon name={LOGIN_PASSKEY.icon} />
+                  {LOGIN_PASSKEY.name}
+                </>
+              )}
             </button>
             <p className={styles.loginHint}>
               <GlossaryLink term="entrar-sin-codigo">{LOGIN_PASSKEY.name}</GlossaryLink> usa tu huella, tu

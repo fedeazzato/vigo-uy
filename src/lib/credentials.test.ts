@@ -41,10 +41,9 @@ describe('credentials', () => {
   })
 
   it('no source hard-codes either credential icon: every screen takes it from lib/credentials', () => {
-    // The login passkey keeps its emoji only on the login page (outside Mi Vigo), read from credentials.emoji.
     const glyphs = [LOGIN_PASSKEY.icon, VAULT_KEY.icon].map((n) => new RegExp(`(icon|name)=["'{]+${n}\b`))
     const offenders = FILES.filter(([path]) => !path.endsWith('/credentials.ts'))
-      .filter(([, text]) => text.includes(LOGIN_PASSKEY.emoji) || text.includes('🗝') || glyphs.some((g) => g.test(text)))
+      .filter(([, text]) => text.includes('🗝') || glyphs.some((g) => g.test(text)))
       .map(([path]) => path)
     expect(offenders).toEqual([])
   })

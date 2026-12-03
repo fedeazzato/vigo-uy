@@ -97,7 +97,7 @@ older than a day are deleted by the next request. These functions read no vault 
   the area pages): `VaultPage` keeps its single `AreaHeader` (title «Bóveda», glyph `lock`); `CarRequestsCard` is the first card
   under it and takes the `screen` glyph (the car's screen), not an emoji. `VaultCarPage` is a page of its own under the Bóveda:
   one `AreaHeader` (`backTo` the Bóveda, «‹ Bóveda», glyph `lock`, title «Confirmar desde el auto») and a card with the `screen`
-  glyph; no `PageHeader`, no emoji (`miVigoIcons.test.ts` scans `VaultCarPage.tsx` too). The passkey is named from
+  glyph; no `PageHeader`, no emoji (`siteIcons.test.ts` scans every source, `VaultCarPage.tsx` too). The passkey is named from
   `lib/credentials` (`VAULT_KEY`: «llave de la Bóveda»), never «llave de acceso» (`credentials.test.ts`). The inbox key («Generar
   una llave nueva» on `VaultPage`) keeps its own wording and is not a «Llave de la Bóveda». The page needs nothing from
   `CarLinkProvider`: the request list already names the screen.

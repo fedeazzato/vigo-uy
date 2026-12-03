@@ -48,7 +48,7 @@ export const GLYPHS = {
       <path d="M9 4v13.5M15 6.5V20" />
     </>
   ),
-  // Compass: the trip planner (its pages use 🧭), distinct from Rutas' map.
+  // Compass: the trip planner (the planner pages and the 404), distinct from Rutas' map.
   planner: (
     <>
       <circle cx="12" cy="12" r="9" />

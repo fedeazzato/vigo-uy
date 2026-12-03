@@ -3,7 +3,6 @@ import { Link, NavLink, useLocation } from 'react-router'
 import styles from './UI.module.css'
 import { HeadingLevelContext, useCardHeading, type HeadingNumber } from './headingLevel'
 import { Icon } from './Icon'
-import { isIconName } from './iconGlyphs'
 import type { IconName } from './Icon'
 import type { TipItem, StatItem, BadgeColor } from '../types'
 import { fieldErrorId, type FieldInvalid } from '../lib/fieldErrors'
@@ -15,33 +14,16 @@ interface PageHeaderProps {
   as?: 'h1' | 'h2'
   /** Keep the heading for the outline and screen readers but not on screen: a tab page whose title repeats its tab. */
   hideTitle?: boolean
-  /** A line glyph before the title (Mi Vigo, #54); the other pages still start their title with an emoji. */
+  /** A line glyph of `iconGlyphs.tsx` before the title. Never an emoji (`siteIcons.test.ts`). */
   icon?: IconName
 }
 
-// Page titles start with a decorative emoji ("🚗 Mi Vigo"). Split it out so
-// screen readers don't announce "automobile Mi Vigo" on every page.
-// VS16 (️) and ZWJ (‍) keep multi-codepoint emoji sequences together.
-export const LEADING_EMOJI = /^(\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*)\s+/u
-
 export function PageHeader({ title, subtitle, as: Heading = 'h1', icon, hideTitle = false }: PageHeaderProps) {
-  const match = LEADING_EMOJI.exec(title)
   return (
     <div className={styles.pageHeader}>
       <Heading className={hideTitle ? `${styles.pageTitle} ${styles.visuallyHidden}` : styles.pageTitle}>
-        {icon ? (
-          <>
-            <Icon name={icon} size={22} className={styles.titleGlyph} />
-            {title}
-          </>
-        ) : match ? (
-          <>
-            <span aria-hidden="true">{match[1]} </span>
-            {title.slice(match[0].length)}
-          </>
-        ) : (
-          title
-        )}
+        {icon && <Icon name={icon} size={22} className={styles.titleGlyph} />}
+        {title}
       </Heading>
       {subtitle && <p className={styles.pageSubtitle}>{subtitle}</p>}
     </div>
@@ -63,8 +45,8 @@ export function HeadingLevel({ level, children }: { level: HeadingNumber; childr
 }
 
 interface CardTitleProps {
-  /** A line glyph of `Icon.tsx`. Any other string is an emoji, which only the pages outside Mi Vigo still pass (#54). */
-  icon?: IconName | (string & {})
+  /** A line glyph of `iconGlyphs.tsx`; the compiler refuses any other string (no emoji as an icon: `siteIcons.test.ts`). */
+  icon?: IconName
   /** A step number shown in a small ring instead of a glyph; the title text is unchanged. */
   step?: number
   children: ReactNode
@@ -81,7 +63,7 @@ export function CardTitle({ icon, step, children }: CardTitleProps) {
       ) : (
         icon && (
           <span className={styles.cardIcon} aria-hidden="true">
-            {isIconName(icon) ? <Icon name={icon} size={20} /> : icon}
+            <Icon name={icon} size={20} />
           </span>
         )
       )}

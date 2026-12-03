@@ -45,6 +45,7 @@ import type { Model } from '../types'
 import formStyles from '../styles/formControls.module.css'
 import styles from './RoutePlannerPage.module.css'
 import { Icon } from '../components/Icon'
+import { InlineIcon } from '../components/InlineIcon'
 import PointDot from '../components/PointDot'
 import { POINT_COLOR } from '../lib/pointKinds'
 
@@ -241,7 +242,10 @@ export default function RoutePlannerPage() {
         subtitle="Te decimos dónde cargar en el camino, con el consumo real de otros dueños."
       />
       <p className={styles.back}>
-        <Link to="/rutas">← Rutas</Link>
+        <Link to="/rutas">
+          <InlineIcon name="back" />
+          Rutas
+        </Link>
       </p>
 
       <Card>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { PageHeader, Card, CardTitle, StatGrid, SectionDivider } from '../components/UI'
+import { Icon } from '../components/Icon'
 import { GuideLinks, GUIDE_LINKS } from '../components/GuideLinks'
 import VehicleLeaderboard from '../components/VehicleLeaderboard'
 import { useAuth } from '../context/AuthContext'
@@ -76,7 +77,8 @@ export default function HomePage() {
               </Link>
             )}
             <Link to="/comunidad" className={styles.communityLink}>
-              Ver toda la comunidad →
+              Ver toda la comunidad
+              <Icon name="chevron" size={14} className={styles.linkChevron} />
             </Link>
           </div>
         </Card>
@@ -86,7 +88,8 @@ export default function HomePage() {
       <GuideLinks links={QUICK_GUIDE} />
       <div className={styles.guideMore}>
         <Link to="/aprender" className={styles.communityLink}>
-          Ver todo en Aprender →
+          Ver todo en Aprender
+          <Icon name="chevron" size={14} className={styles.linkChevron} />
         </Link>
       </div>
     </div>

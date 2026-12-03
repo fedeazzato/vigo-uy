@@ -95,7 +95,7 @@
   gap: 14px;
 }
 
-/* "← Volver" above the header replaces the old Cancelar button. Margin is
+/* The «Volver» button (a back glyph and the word) above the header replaces the old Cancelar button. Margin is
    left to the caller: the trip wizard's top bar spaces it itself. */
 .backBtn {
   display: inline-flex;
