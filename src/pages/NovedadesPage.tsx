@@ -26,6 +26,8 @@ export default function NovedadesPage() {
   const [bodies, setBodies] = useState<Record<string, string>>({})
   // what the list holds depends on who asks: read it again after signing in or out
   const userId = useAuth().user?.id
+  // «Reintentar» after a failed read bumps this to read again
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -35,7 +37,7 @@ export default function NovedadesPage() {
     return () => {
       cancelled = true
     }
-  }, [userId])
+  }, [userId, attempt])
 
   // GitHub is asked only when there is something to describe
   const any = !!notes?.length
@@ -58,8 +60,24 @@ export default function NovedadesPage() {
       />
       {/* Head-unit software versions seen in the community (moved from Mi Vigo, owner decision 2026-11-24 #7). */}
       <FirmwareCard />
-      {notes === undefined && <Skeleton lines={4} />}
-      {(notes === null || notes?.length === 0) && (
+      {notes === undefined && <Skeleton lines={4} label="Cargando las novedades…" />}
+      {/* A failed read is not an empty list: say so and offer to try again (null = the read failed, [] = nothing yet). */}
+      {notes === null && (
+        <>
+          <Alert type="danger">No pudimos cargar las novedades. Revisá tu conexión y probá de nuevo.</Alert>
+          <button
+            type="button"
+            className={formStyles.submitBtnCompact}
+            onClick={() => {
+              setNotes(undefined)
+              setAttempt((a) => a + 1)
+            }}
+          >
+            Reintentar
+          </button>
+        </>
+      )}
+      {notes?.length === 0 && (
         <Alert type="info">
           Todavía no hay novedades. Cuando salga una versión nueva de las mejoras, la vas a ver acá.
         </Alert>

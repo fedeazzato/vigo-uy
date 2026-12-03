@@ -274,16 +274,21 @@ export function StatGrid({ stats, compact = false }: StatGridProps) {
 
 interface SkeletonProps {
   lines?: number
+  /** What is loading, in words («Cargando…» by default): the one text every loading placeholder shows and announces. */
+  label?: string
 }
 
-// Loading placeholder: shimmer bars inside a card, shown instead of a blank
-// area while Supabase-backed content is being fetched.
-export function Skeleton({ lines = 3 }: SkeletonProps) {
+// Loading placeholder: shimmer bars inside a card, shown instead of a blank area while content is being fetched. It says
+// «Cargando…» in words (visible, and announced politely as a status): `aria-busy` alone tells a screen reader nothing.
+export function Skeleton({ lines = 3, label = 'Cargando…' }: SkeletonProps) {
   return (
-    <div className={styles.card} aria-busy="true">
-      {Array.from({ length: lines }, (_, i) => (
-        <div key={i} className={styles.skeletonBar} />
-      ))}
+    <div className={styles.card} role="status">
+      <p className={styles.skeletonLabel}>{label}</p>
+      <div>
+        {Array.from({ length: lines }, (_, i) => (
+          <div key={i} className={styles.skeletonBar} />
+        ))}
+      </div>
     </div>
   )
 }
