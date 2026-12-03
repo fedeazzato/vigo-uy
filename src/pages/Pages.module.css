@@ -381,6 +381,7 @@
 
 .faqQuestion {
   width: 100%;
+  min-height: 44px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -436,15 +437,8 @@
 }
 
 .faqCopyLink {
+  composes: textButton from '../styles/touch.module.css';
   align-self: flex-start;
-  font-size: 12px;
-  color: var(--text-secondary);
-  cursor: pointer;
-  padding: 4px 0;
-  transition: color 0.12s;
-}
-.faqCopyLink:hover {
-  color: var(--accent-text);
 }
 
 /* ── Ficha técnica / Mantenimiento pages ── */

@@ -3,6 +3,11 @@
   font-size: 14px;
 }
 
+/* «Rutas» with the back glyph: a back link on its own line, 44 px, never underlined. */
+.backLink {
+  composes: link from '../styles/touch.module.css';
+}
+
 .legs {
   list-style: none;
   margin: 12px 0;
@@ -69,11 +74,5 @@
 }
 
 .linkBtn {
-  background: none;
-  border: none;
-  min-height: 36px;
-  font-family: inherit;
-  font-size: 13px;
-  color: var(--accent);
-  cursor: pointer;
+  composes: textButton from '../styles/touch.module.css';
 }
