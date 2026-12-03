@@ -7,6 +7,8 @@ export type GuideGroup = 'viajar' | 'costos' | 'conoce'
 
 export interface GuideLinkItem {
   to: string
+  /** An address outside the site: the card is a plain link that opens in a new tab (`to` is then only its key). */
+  href?: string
   label: string
   icon: IconName
   description: string
@@ -95,15 +97,26 @@ interface GuideLinksProps {
 export function GuideLinks({ links = GUIDE_LINKS }: GuideLinksProps) {
   return (
     <div className={styles.grid}>
-      {links.map(({ to, label, icon, description }) => (
-        <Link key={to} to={to} className={styles.item}>
-          <Icon name={icon} size={22} className={styles.icon} />
-          <span className={styles.text}>
-            <span className={styles.linkLabel}>{label}</span>
-            <span className={styles.description}>{description}</span>
-          </span>
-        </Link>
-      ))}
+      {links.map(({ to, href, label, icon, description }) => {
+        const content = (
+          <>
+            <Icon name={icon} size={22} className={styles.icon} />
+            <span className={styles.text}>
+              <span className={styles.linkLabel}>{label}</span>
+              <span className={styles.description}>{description}</span>
+            </span>
+          </>
+        )
+        return href ? (
+          <a key={to} href={href} target="_blank" rel="noopener noreferrer" className={styles.item}>
+            {content}
+          </a>
+        ) : (
+          <Link key={to} to={to} className={styles.item}>
+            {content}
+          </Link>
+        )
+      })}
     </div>
   )
 }
