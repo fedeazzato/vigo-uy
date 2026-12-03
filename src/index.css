@@ -292,7 +292,7 @@ html .leaflet-container .leaflet-control-attribution a {
    layout at ~0.53 (see the scale table at the top), so zooming it by 1.875
    restores the car: 48 px rail rows -> 90, 16 px labels -> 30, 15 px -> 28,
    44-47 px buttons -> 82-88, 21 px card padding -> 40, and the 171 px rail ->
-   320. The viewport is then 1024 x 517 CSS px; >700 px rules keep the rail and
+   320. The viewport is then 1024 x 517 CSS px; the rules above 900 px keep the rail and
    hide the mobile bar. The pointer condition keeps ordinary 1080p desktop
    browsers (mouse, same width) on the normal layout. */
 @media (min-width: 1900px) and (orientation: landscape) and (pointer: coarse) {
