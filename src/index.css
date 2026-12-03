@@ -291,10 +291,15 @@ html .leaflet-container .leaflet-control-attribution a {
   color: var(--accent-text);
 }
 
-/* Wide desktop: cap body-copy line length so paragraphs on text-heavy pages
-   (guide, FAQ) don't stretch edge-to-edge in the widened content column. */
+/* Wide desktop: cap body-copy line length so text on text-heavy pages (guide, FAQ, licences, install guide) doesn't stretch
+   edge-to-edge in the widened content column (issue #109, specs/site-ux-audit.md SF-7): paragraphs, the text of prose list
+   items and the values of description lists reach 65 characters, not 110-140. Only the TEXT boxes are capped, so no layout moves:
+   a list item with a class is a row or a card of a component (a border, a fill, a flex row) and keeps its width, and so does a
+   table. The 980 px reading column stays (no two-column layout, lead 2026-12-03). */
 @media (min-width: 1100px) {
-  main p {
+  main p,
+  main li:not([class]),
+  main dd {
     max-width: 65ch;
   }
 }
