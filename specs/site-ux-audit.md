@@ -426,3 +426,31 @@ Every item is **issue-sized**, has a **severity** (the highest finding it fixes)
 | Q10 | Skip link | Yes, «Saltar al contenido», visible on keyboard focus only |
 
 Nothing here is merged, deployed or opened as an issue; each answer changes one item of §5.
+
+---
+
+## 8. SW-2 as built (issue #94)
+
+The 17 glyphs of §3.3 are in `src/components/iconGlyphs.tsx` (55 → 72), with the audit's names, and `Icon.test.tsx` covers them (24 grid, 2-unit round stroke, `currentColor`, decorative, something to draw, no two names with one drawing, 72 in all). **No emoji was replaced and no screen changed**: the glyphs are unused until `SW-3a-d`. Picture: `specs/audit-images/icon-glyphs-72.png` (all 72, light and dark, 24 px gray, 48 px, and 20 px on the selected-tab tile; the new ones are in bold with «nuevo»; rendered in the harness of §0 with the tokens of `index.css`).
+
+| Glyph | Concept (one only) | Drawing | Told apart from |
+|---|---|---|---|
+| `plug` | connector type, V2L | two-pin plug with its cord | `charge` (the bolt: a charger, energy) |
+| `network` | charging network (field «Red») | three linked nodes | `community` (people), `link` (chain) |
+| `bellOff` | stop following | `bell` with a slash | `bell` |
+| `insurance` | an insurance policy | shield with a check | `shield` (moderation, privacy), `privacyKey` (shield with a keyhole), `success` (circle) |
+| `phone` | a network's phone app | upright handset | `tech` (the monitor) |
+| `calendar` | date, interval | page with two rings and a header line | `clock` |
+| `tip` | tip, idea | light bulb | `info` |
+| `distance` | distance, odometer, dimensions | diagonal ruler | `plate` (flat plate), `chart` |
+| `code` | our own code (Licencias) | `</>` | `tech`, `screen` |
+| `cart` | purchase | cart with two wheels | `accessories` (the bag) |
+| `package` | a release, a version | box with lid | `parts` (hexagon) |
+| `document` | coverage, licences, legal | page with a folded corner | `spec` (clipboard), `activity` (plain list) |
+| `flag` | ranking, destination | pennant on a pole | `pin` (a place) |
+| `thumbUp` | «Me sirvió» | thumb and cuff | — |
+| `building` | an insurer, a company | office block with windows and door | `home` |
+| `camera` | a photo | camera body with lens | `video` |
+| `star` | a rating | five-point outline star | — (a filled variant for a selected rating is `SW-3b`/`SW-6`'s to decide) |
+
+**Reading size and contrast** `[measured]` in the picture: every new glyph is recognisable at 20 px on the selected tile and at 24 px in gray, in both themes. Glyphs take `currentColor`, so they sit in the text roles that `designTokens.test.ts` already guards (`--text-secondary` on `--surface`, `--text-title` on `--selected-bg`); **no new background was introduced and no pair was added**. The 3:1 rule for icons was not measured on the final screens (none uses them yet) `[unverified]`.
