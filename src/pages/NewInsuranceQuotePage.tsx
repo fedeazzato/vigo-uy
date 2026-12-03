@@ -1,11 +1,12 @@
 import { useState, useEffect, FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { FormError, Switch } from '../components/UI'
+import { FormError, FieldMessage, Switch } from '../components/UI'
 import EntryFormShell, { NotesField, ShareCheckbox } from '../components/EntryFormShell'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 import { formatCurrency, parseLocaleNumber, todayIsoDate, validateIsoDate } from '../lib/format'
 import { useEntrySubmit } from '../lib/useEntrySubmit'
+import { useFieldErrors } from '../lib/fieldErrors'
 import {
   fetchInsuranceAddons,
   fetchInsuranceProviders,
@@ -57,6 +58,7 @@ export default function NewInsuranceQuotePage() {
 
   const [loading, setLoading] = useState(isEdit)
   const { submitting, error, setError, submit } = useEntrySubmit('seguro')
+  const fields = useFieldErrors(setError)
   // Any change flips this on; Cancel then asks before discarding.
   const [dirty, setDirty] = useState(false)
 
@@ -141,37 +143,38 @@ export default function NewInsuranceQuotePage() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!supabase || !user) return
+    fields.clear()
 
     const dateError = validateIsoDate(hireDate)
     if (dateError) {
-      setError(dateError)
+      fields.fail('insurance-hire-date', dateError)
       return
     }
     if (!provider) {
-      setError('Elegí una aseguradora.')
+      fields.fail('insurance-provider', 'Elegí una aseguradora.')
       return
     }
     if (!coverageLevel) {
-      setError('Elegí un nivel de cobertura.')
+      fields.fail('insurance-coverage', 'Elegí un nivel de cobertura.')
       return
     }
     if (!zone) {
-      setError('Elegí la zona de circulación.')
+      fields.fail('insurance-zone', 'Elegí la zona de circulación.')
       return
     }
     const drivers = parseLocaleNumber(driverCount)
     if (drivers === undefined || !Number.isFinite(drivers) || drivers < 1 || drivers > 10) {
-      setError('La cantidad de conductores debe ser un número entre 1 y 10.')
+      fields.fail('insurance-driver-count', 'La cantidad de conductores debe ser un número entre 1 y 10.')
       return
     }
     const age = parseLocaleNumber(averageDriverAge)
     if (age === undefined || !Number.isFinite(age) || age < 16 || age > 99) {
-      setError('La edad promedio debe ser un número entre 16 y 99.')
+      fields.fail('insurance-average-age', 'La edad promedio debe ser un número entre 16 y 99.')
       return
     }
     const totalCost = parseLocaleNumber(totalCostUyu)
     if (totalCost === undefined || !Number.isFinite(totalCost) || totalCost < 0) {
-      setError('Escribí el costo total solo con números (por ejemplo 45000).')
+      fields.fail('insurance-total-cost', 'Escribí el costo total solo con números (por ejemplo 45000).')
       return
     }
 
@@ -179,7 +182,7 @@ export default function NewInsuranceQuotePage() {
     if (showDeductible && deductibleUyu.trim()) {
       deductible = parseLocaleNumber(deductibleUyu)
       if (deductible === undefined || !Number.isFinite(deductible) || deductible < 0) {
-        setError('Escribí el deducible solo con números, o dejalo vacío.')
+        fields.fail('insurance-deductible', 'Escribí el deducible solo con números, o dejalo vacío.')
         return
       }
     }
@@ -193,14 +196,18 @@ export default function NewInsuranceQuotePage() {
       if (addon.limit_kind === 'cost' && selection.limitValue.trim()) {
         const parsed = parseLocaleNumber(selection.limitValue)
         if (parsed === undefined || !Number.isFinite(parsed) || parsed < 0) {
-          setError(`El límite de ${addon.badge_label.toLowerCase()} debe ser un número válido.`)
+          fields.fail(
+            `insurance-addon-limit-${addon.slug}`,
+            `El límite de ${addon.badge_label.toLowerCase()} debe ser un número válido.`
+          )
           return
         }
         limitUyu = parsed
       } else if (addon.limit_kind === 'count' && selection.limitValue.trim()) {
         const parsed = parseLocaleNumber(selection.limitValue)
         if (parsed === undefined || !Number.isInteger(parsed) || parsed < 1) {
-          setError(
+          fields.fail(
+            `insurance-addon-limit-${addon.slug}`,
             `La cantidad de usos de ${addon.badge_label.toLowerCase()} debe ser un número entero válido.`
           )
           return
@@ -256,9 +263,16 @@ export default function NewInsuranceQuotePage() {
       submitting={submitting}
       onCancel={handleCancel}
     >
-      {error && <FormError>{error}</FormError>}
+      {error && <FormError scroll={!fields.invalid}>{error}</FormError>}
 
-      <form className={formStyles.form} onSubmit={handleSubmit} onChange={() => setDirty(true)}>
+      <form
+        className={formStyles.form}
+        onSubmit={handleSubmit}
+        onChange={(e) => {
+          setDirty(true)
+          fields.onFormChange(e)
+        }}
+      >
         <div className={formStyles.field}>
           <label className={formStyles.label} htmlFor="insurance-provider">
             🏢 Aseguradora
@@ -268,6 +282,7 @@ export default function NewInsuranceQuotePage() {
             className={formStyles.input}
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
+            {...fields.attrs('insurance-provider')}
           >
             <option value="" disabled>
               Seleccioná una aseguradora
@@ -278,6 +293,7 @@ export default function NewInsuranceQuotePage() {
               </option>
             ))}
           </select>
+          <FieldMessage id="insurance-provider" invalid={fields.invalid} />
         </div>
 
         <div className={formStyles.field}>
@@ -289,6 +305,7 @@ export default function NewInsuranceQuotePage() {
             className={formStyles.input}
             value={coverageLevel}
             onChange={(e) => setCoverageLevel(e.target.value as InsuranceCoverageLevel)}
+            {...fields.attrs('insurance-coverage')}
           >
             <option value="" disabled>
               Seleccioná una cobertura
@@ -299,6 +316,7 @@ export default function NewInsuranceQuotePage() {
               </option>
             ))}
           </select>
+          <FieldMessage id="insurance-coverage" invalid={fields.invalid} />
         </div>
 
         <div className={formStyles.row}>
@@ -315,7 +333,9 @@ export default function NewInsuranceQuotePage() {
               value={driverCount}
               onChange={(e) => setDriverCount(e.target.value)}
               placeholder="1"
+              {...fields.attrs('insurance-driver-count')}
             />
+            <FieldMessage id="insurance-driver-count" invalid={fields.invalid} />
           </div>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="insurance-average-age">
@@ -330,7 +350,9 @@ export default function NewInsuranceQuotePage() {
               value={averageDriverAge}
               onChange={(e) => setAverageDriverAge(e.target.value)}
               placeholder="35"
+              {...fields.attrs('insurance-average-age')}
             />
+            <FieldMessage id="insurance-average-age" invalid={fields.invalid} />
           </div>
         </div>
 
@@ -343,6 +365,7 @@ export default function NewInsuranceQuotePage() {
             className={formStyles.input}
             value={zone}
             onChange={(e) => setZone(e.target.value as InsuranceZone)}
+            {...fields.attrs('insurance-zone')}
           >
             <option value="" disabled>
               Seleccioná una zona
@@ -353,6 +376,7 @@ export default function NewInsuranceQuotePage() {
               </option>
             ))}
           </select>
+          <FieldMessage id="insurance-zone" invalid={fields.invalid} />
         </div>
 
         <div className={formStyles.row}>
@@ -367,7 +391,9 @@ export default function NewInsuranceQuotePage() {
               className={formStyles.input}
               value={hireDate}
               onChange={(e) => setHireDate(e.target.value)}
+              {...fields.attrs('insurance-hire-date')}
             />
+            <FieldMessage id="insurance-hire-date" invalid={fields.invalid} />
           </div>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="insurance-period">
@@ -402,7 +428,9 @@ export default function NewInsuranceQuotePage() {
             value={totalCostUyu}
             onChange={(e) => setTotalCostUyu(e.target.value)}
             placeholder="45000"
+            {...fields.attrs('insurance-total-cost')}
           />
+          <FieldMessage id="insurance-total-cost" invalid={fields.invalid} />
           {perYearPreview !== null && (
             <span className={formStyles.hint}>= {formatCurrency(perYearPreview)}/año</span>
           )}
@@ -421,7 +449,9 @@ export default function NewInsuranceQuotePage() {
               value={deductibleUyu}
               onChange={(e) => setDeductibleUyu(e.target.value)}
               placeholder="Opcional"
+              {...fields.attrs('insurance-deductible')}
             />
+            <FieldMessage id="insurance-deductible" invalid={fields.invalid} />
             <span className={formStyles.hint}>
               Lo que pagás vos en un choque antes de que pague el seguro.
             </span>
@@ -458,7 +488,9 @@ export default function NewInsuranceQuotePage() {
                     value={selection.limitValue}
                     onChange={(e) => handleAddonLimitChange(addon.slug, e.target.value)}
                     placeholder="Opcional"
+                    {...fields.attrs(`insurance-addon-limit-${addon.slug}`)}
                   />
+                  <FieldMessage id={`insurance-addon-limit-${addon.slug}`} invalid={fields.invalid} />
                   <span className={formStyles.hint}>
                     {addon.limit_kind === 'cost'
                       ? 'Dejalo vacío si es sin cargo / sin límite.'

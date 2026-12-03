@@ -41,9 +41,9 @@ describe('RequireAuth', () => {
     expect(screen.getByText('pairing page')).toBeTruthy()
   })
 
-  it('renders nothing while the session loads', () => {
+  it('shows the loading placeholder, not a blank area, while the session loads', () => {
     auth.current = { status: 'loading' }
     const { container } = renderAt('/mi-vigo/vincular')
-    expect(container.textContent).toBe('')
+    expect(container.textContent).toBe('Cargando…')
   })
 })

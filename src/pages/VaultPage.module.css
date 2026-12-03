@@ -155,9 +155,3 @@
   line-height: 1.5;
   color: var(--text-secondary);
 }
-
-/* A link inside a sentence or an alert. */
-.inlineLink {
-  color: inherit;
-  text-decoration: underline;
-}

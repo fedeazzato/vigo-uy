@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 
 const fetchReleaseNotes = vi.fn()
@@ -60,13 +60,42 @@ describe('NovedadesPage', () => {
     expect(screen.queryByText('Mi Vigo 2.32', { selector: 'li' })).toBeNull()
   })
 
-  it('says there is nothing yet before the migration', async () => {
-    fetchReleaseNotes.mockResolvedValue(null)
+  it('says there is nothing yet when the list is empty', async () => {
+    fetchReleaseNotes.mockResolvedValue([])
     render(
       <MemoryRouter>
         <NovedadesPage />
       </MemoryRouter>
     )
     expect(await screen.findByText(/Todavía no hay novedades/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+  })
+
+  it('a failed read is an error with a retry, never «no hay novedades» (audit SF-11)', async () => {
+    fetchReleaseNotes.mockResolvedValueOnce(null)
+    render(
+      <MemoryRouter>
+        <NovedadesPage />
+      </MemoryRouter>
+    )
+    expect(await screen.findByText(/No pudimos cargar las novedades/)).toBeTruthy()
+    expect(screen.queryByText(/Todavía no hay novedades/)).toBeNull()
+
+    fetchReleaseNotes.mockResolvedValueOnce([
+      { serial: 9, published_at: '2026-12-01T12:00:00Z', note: 'Nota.', apps: [], notices: [] },
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText(/Versión 9/)).toBeTruthy()
+    expect(screen.queryByText(/No pudimos cargar las novedades/)).toBeNull()
+  })
+
+  it('names what is loading', () => {
+    fetchReleaseNotes.mockReturnValue(new Promise(() => {}))
+    render(
+      <MemoryRouter>
+        <NovedadesPage />
+      </MemoryRouter>
+    )
+    expect(screen.getByRole('status').textContent).toBe('Cargando las novedades…')
   })
 })

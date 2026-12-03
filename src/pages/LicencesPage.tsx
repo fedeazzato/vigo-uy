@@ -49,12 +49,13 @@ export default function LicencesPage() {
   return (
     <div>
       <PageHeader
-        title="📜 Licencias y código fuente"
+        icon="document"
+        title="Licencias y código fuente"
         subtitle="Programas de otros que usan nuestras apps, con su licencia y su código."
       />
 
       <Card>
-        <CardTitle icon="ℹ️">Antes de leer</CardTitle>
+        <CardTitle icon="info">Antes de leer</CardTitle>
         <p className={styles.text}>
           Las mejoras que instalás desde <Link to="/mi-vigo/preparar">Preparar mi Vigo</Link> usan programas y
           datos de otros proyectos. Cada uno sigue bajo su propia licencia; acá están todos, con enlaces a la
@@ -82,7 +83,7 @@ export default function LicencesPage() {
       ))}
 
       <Card>
-        <CardTitle icon="⚖️">Voces Supertonic: restricciones de uso (Open RAIL-M)</CardTitle>
+        <CardTitle icon="document">Voces Supertonic: restricciones de uso (Open RAIL-M)</CardTitle>
         <p className={styles.text}>
           Los pesos de las voces Supertonic tienen la licencia BigScience Open RAIL-M. Se pueden usar y
           compartir gratis, pero quien los usa o los recibe acepta no usarlos para, entre otras cosas:
@@ -101,20 +102,20 @@ export default function LicencesPage() {
         </ul>
         <p className={styles.text}>
           Este resumen no reemplaza la licencia: el texto completo, que rige y que acompaña a la voz, está en{' '}
-          <ExternalLink href={OPEN_RAIL_M_URL}>{OPEN_RAIL_M_URL}</ExternalLink>. Si compartís la app con la voz,
-          tenés que pasar estas mismas restricciones y una copia de la licencia.
+          <ExternalLink href={OPEN_RAIL_M_URL}>{OPEN_RAIL_M_URL}</ExternalLink>. Si compartís la app con la
+          voz, tenés que pasar estas mismas restricciones y una copia de la licencia.
         </p>
       </Card>
 
       <Card>
-        <CardTitle icon="™️">Marcas</CardTitle>
+        <CardTitle icon="document">Marcas</CardTitle>
         <p className={styles.text}>
           YouTube y Chrome son marcas de Google LLC. Este proyecto no está afiliado a Google.
         </p>
       </Card>
 
       <Card>
-        <CardTitle icon="🧩">Nuestro propio código</CardTitle>
+        <CardTitle icon="code">Nuestro propio código</CardTitle>
         <p className={styles.text}>
           El código de este sitio (WikiVigo) tiene licencia MIT; sus dependencias están en{' '}
           <ExternalLink href="https://github.com/fedeazzato/vigo-uy/blob/main/THIRD-PARTY-NOTICES.md">
@@ -123,10 +124,12 @@ export default function LicencesPage() {
           .
         </p>
         <p className={styles.text}>
-          El código de las apps para el auto y del instalador también tiene licencia MIT. Las partes de terceros que
-          incluyen mantienen sus propias licencias (arriba).
+          El código de las apps para el auto y del instalador también tiene licencia MIT. Las partes de
+          terceros que incluyen mantienen sus propias licencias (arriba).
         </p>
-        {BUILD_LABEL && <p className={styles.text}>Versión del sitio: {BUILD_LABEL}. Si algo falla, decinos cuál es.</p>}
+        {BUILD_LABEL && (
+          <p className={styles.text}>Versión del sitio: {BUILD_LABEL}. Si algo falla, decinos cuál es.</p>
+        )}
       </Card>
     </div>
   )

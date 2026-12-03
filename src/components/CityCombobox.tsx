@@ -9,13 +9,24 @@ interface CityComboboxProps {
   onChange: (value: string) => void
   placeholder?: string
   required?: boolean
+  /** Set by `useFieldErrors().attrs(id)` when the field failed validation. */
+  'aria-invalid'?: boolean
+  'aria-describedby'?: string
 }
 
 // Touch-friendly replacement for the native <input list=...> + <datalist>
 // pattern (specs/city-combobox.md): datalist suggestions render
 // inconsistently on mobile, often invisible. Free text is always accepted —
 // the dropdown only ever suggests UY_CITIES matches, never restricts input.
-export default function CityCombobox({ id, value, onChange, placeholder, required }: CityComboboxProps) {
+export default function CityCombobox({
+  id,
+  value,
+  onChange,
+  placeholder,
+  required,
+  'aria-invalid': ariaInvalid,
+  'aria-describedby': ariaDescribedBy,
+}: CityComboboxProps) {
   const listboxId = useId()
   const [focused, setFocused] = useState(false)
   const [dismissed, setDismissed] = useState(false)
@@ -59,6 +70,8 @@ export default function CityCombobox({ id, value, onChange, placeholder, require
         aria-expanded={showDropdown}
         aria-controls={listboxId}
         aria-autocomplete="list"
+        aria-invalid={ariaInvalid}
+        aria-describedby={ariaDescribedBy}
         aria-activedescendant={activeIndex >= 0 ? `${listboxId}-option-${activeIndex}` : undefined}
         required={required}
         className={formStyles.input}

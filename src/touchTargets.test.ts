@@ -21,6 +21,7 @@ import remote from './components/CarRemoteCard.module.css?raw'
 import forms from './styles/formControls.module.css?raw'
 import touch from './styles/touch.module.css?raw'
 import buttons from './styles/buttons.module.css?raw'
+import textLink from './styles/textLink.module.css?raw'
 
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '')
 
@@ -35,7 +36,7 @@ function minHeight(body: string): number {
   return m ? Number(m[1]) : 0
 }
 
-const FILES: Record<string, string> = { buttons, touch }
+const FILES: Record<string, string> = { buttons, touch, textLink }
 
 /** Effective minimum height of a class: its own, or the largest of the classes it composes. */
 function height(css: string, name: string): number {

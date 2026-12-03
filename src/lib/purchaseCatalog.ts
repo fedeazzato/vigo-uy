@@ -30,17 +30,17 @@ export function purchaseCategoryTitle(id: string): string {
   return TITLE_BY_ID[id] ?? id
 }
 
+// A <select> option holds text only, so the category glyphs of the data files do not travel here.
 export interface CategoryOption {
   id: string
-  icon: string
   title: string
 }
 
 // Grouped for the <select>'s two <optgroup>s, in catalog order.
 export const PURCHASE_CATEGORY_GROUPS: { label: string; categories: CategoryOption[] }[] = [
-  { label: 'Repuestos', categories: partsCatalog.categories.map(({ id, icon, title }) => ({ id, icon, title })) },
+  { label: 'Repuestos', categories: partsCatalog.categories.map(({ id, title }) => ({ id, title })) },
   {
     label: 'Accesorios',
-    categories: accessoriesCatalog.categories.map(({ id, icon, title }) => ({ id, icon, title })),
+    categories: accessoriesCatalog.categories.map(({ id, title }) => ({ id, title })),
   },
 ]
