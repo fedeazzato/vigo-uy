@@ -66,7 +66,7 @@ export default function LinkCarPage() {
         icon="link"
 
         title="Conectar la pantalla"
-        subtitle="Conectá la pantalla de tu Vigo con tu vehículo en WikiVigo, sin escribir tu email en el auto."
+        subtitle="Conectá la pantalla de tu Vigo con WikiVigo, sin escribir tu email en el auto."
       />
 
       <Card>
@@ -76,7 +76,7 @@ export default function LinkCarPage() {
         {linked ? (
           <div className={styles.done}>
             <Alert type="success">
-              ¡Listo! <strong>{linked.name}</strong> quedó conectado a tu vehículo. En unos segundos la
+              ¡Listo! <strong>{linked.name}</strong> quedó conectado a tu Vigo. En unos segundos la
               pantalla del auto lo va a confirmar.
             </Alert>
             <Link to="/mi-vigo" className={styles.primaryLink}>
@@ -141,7 +141,7 @@ export default function LinkCarPage() {
 
             {members.length > 0 && (
               <p className={styles.target}>
-                Se va a conectar al vehículo de: <strong>{members.join(', ')}</strong>
+                Se va a conectar al Vigo de: <strong>{members.join(', ')}</strong>
               </p>
             )}
 
@@ -150,7 +150,7 @@ export default function LinkCarPage() {
             </button>
 
             <p className={formStyles.hint}>
-              El auto solo podrá enviar datos a este vehículo y nada se publica en la comunidad sin que lo
+              El auto solo podrá enviar datos a este Vigo y nada se publica en la comunidad sin que lo
               confirmes desde tu teléfono. Podés desconectarlo cuando quieras en{' '}
               <Link to="/mi-vigo">Mi Vigo</Link>.
             </p>

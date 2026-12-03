@@ -8,31 +8,18 @@ import 'leaflet/dist/leaflet.css'
 import { useUserPrefs } from '../context/UserPrefsContext'
 import { fetchChargingStations } from '../lib/communityData'
 import { resolveTripMapPoints } from '../lib/tripMap'
-import type { TripMapPoint, TripMapPointType } from '../lib/tripMap'
+import type { TripMapPoint } from '../lib/tripMap'
 import { fetchRoute } from '../lib/osrmRouting'
 import { geocodeCity } from '../lib/nominatimGeocoding'
 import { dotIcon } from '../lib/mapMarkerIcon'
 import MapModal from './MapModal'
 import FittedMapContainer from './FittedMapContainer'
 import SendToCarButton from './SendToCarButton'
+import PointDot from './PointDot'
+import { POINT_COLOR } from '../lib/pointKinds'
+import { InlineIcon } from './InlineIcon'
 import type { ChargingStation, TripLog } from '../types'
 import styles from './TripMap.module.css'
-
-// The car's chart series for the trip ends and its accent for charging
-// stops; the same colors mark the stops on TripCard's timeline.
-const POINT_COLOR: Record<TripMapPointType, string> = {
-  origin: 'var(--chart-1)',
-  charge: 'var(--accent)',
-  destination: 'var(--chart-2)',
-}
-
-// Match the marker dot colors (purple/amber/blue) instead of a formal
-// "Origen:"/"Destino:" text label.
-const POINT_EMOJI: Record<TripMapPointType, string> = {
-  origin: '🟣',
-  charge: '🟠',
-  destination: '🔵',
-}
 
 interface TripMapProps {
   trip: TripLog
@@ -157,9 +144,13 @@ export default function TripMap({ trip, open, onClose }: TripMapProps) {
         {allPoints.map((p, i) => (
           <Marker key={i} position={[p.lat, p.lng]} icon={dotIcon(POINT_COLOR[p.type])}>
             <Popup>
-              {POINT_EMOJI[p.type]} {p.label}
+              <PointDot kind={p.type} />
+              {p.label}
               {p.type === 'charge' && p.durationMinutes != null && (
-                <div>⏱️ {p.durationMinutes} min de carga</div>
+                <div>
+                  <InlineIcon name="clock" size={14} />
+                  {p.durationMinutes} min de carga
+                </div>
               )}
               <SendToCarButton destination={{ lat: p.lat, lon: p.lng, label: p.label }} />
             </Popup>

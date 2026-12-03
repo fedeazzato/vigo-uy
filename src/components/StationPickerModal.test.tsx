@@ -126,14 +126,14 @@ describe('StationPickerModal', () => {
 
   it('narrows the list by network', () => {
     renderPicker()
-    fireEvent.change(screen.getByLabelText('🌐 Red'), { target: { value: 'dmc' } })
+    fireEvent.change(screen.getByLabelText('Red'), { target: { value: 'dmc' } })
     expect(screen.queryByText('EONE Rocha centro')).toBeNull()
     expect(screen.getByText('DMC Rocha ruta 9')).toBeTruthy()
   })
 
   it('narrows the list by city (accent/case-insensitive)', () => {
     renderPicker()
-    fireEvent.change(screen.getByLabelText('📍 Ciudad'), { target: { value: 'montevideo' } })
+    fireEvent.change(screen.getByLabelText('Ciudad'), { target: { value: 'montevideo' } })
     expect(screen.getByText('EONE Montevideo')).toBeTruthy()
     expect(screen.queryByText('EONE Rocha centro')).toBeNull()
     expect(screen.queryByText('DMC Rocha ruta 9')).toBeNull()
@@ -141,7 +141,7 @@ describe('StationPickerModal', () => {
 
   it('shows the empty-filter message when nothing matches', () => {
     renderPicker()
-    fireEvent.change(screen.getByLabelText('📍 Ciudad'), { target: { value: 'Nowhereland' } })
+    fireEvent.change(screen.getByLabelText('Ciudad'), { target: { value: 'Nowhereland' } })
     expect(screen.getByText(/Ninguna estación coincide/)).toBeTruthy()
   })
 
@@ -155,16 +155,16 @@ describe('StationPickerModal', () => {
   describe('map view', () => {
     it('renders one marker per filtered station', () => {
       renderPicker()
-      fireEvent.click(screen.getByRole('radio', { name: '🗺️ Mapa' }))
+      fireEvent.click(screen.getByRole('radio', { name: 'Mapa' }))
       expect(screen.getAllByTestId('marker')).toHaveLength(3)
     })
 
     it('picking a marker\'s "Elegir esta estación" button calls onSelect and onClose', () => {
       const { onSelect, onClose } = renderPicker()
-      fireEvent.click(screen.getByRole('radio', { name: '🗺️ Mapa' }))
+      fireEvent.click(screen.getByRole('radio', { name: 'Mapa' }))
       // No geolocation set: entries are alphabetical, so the first pick
       // button belongs to "DMC Rocha ruta 9" (STATIONS[2]).
-      const pickButtons = screen.getAllByText('✅ Elegir esta estación')
+      const pickButtons = screen.getAllByText('Elegir esta estación')
       fireEvent.click(pickButtons[0])
       expect(onSelect).toHaveBeenCalledWith(STATIONS[2])
       expect(onClose).toHaveBeenCalled()
@@ -189,7 +189,7 @@ describe('StationPickerModal', () => {
       })
       const { container } = renderPicker()
 
-      fireEvent.click(screen.getByText('📍 Cerca mío'))
+      fireEvent.click(screen.getByText('Cerca mío'))
 
       const names = Array.from(container.querySelectorAll('li')).map((li) => li.textContent ?? '')
       expect(names[0]).toContain('EONE Montevideo')
@@ -204,7 +204,7 @@ describe('StationPickerModal', () => {
       )
       renderPicker()
 
-      fireEvent.click(screen.getByText('📍 Cerca mío'))
+      fireEvent.click(screen.getByText('Cerca mío'))
 
       expect(
         screen.getByText('No pudimos acceder a tu ubicación. Probá buscar por red o ciudad.')

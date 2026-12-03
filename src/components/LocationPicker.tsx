@@ -9,6 +9,7 @@ import 'leaflet/dist/leaflet.css'
 import { useUserPrefs } from '../context/UserPrefsContext'
 import { BaseMap } from './BaseMap'
 import { dotIcon } from '../lib/mapMarkerIcon'
+import { Icon } from './Icon'
 import { Alert } from './UI'
 import styles from './LocationPicker.module.css'
 
@@ -99,7 +100,8 @@ export default function LocationPicker({ value, onChange }: LocationPickerProps)
       </div>
       <div className={styles.controls}>
         <button type="button" className={styles.locateBtn} onClick={useMyLocation} disabled={locating}>
-          📍 {locating ? 'Buscando…' : 'Usar mi ubicación'}
+          <Icon name="pin" size={16} />
+          {locating ? 'Buscando…' : 'Usar mi ubicación'}
         </button>
         {value && (
           <span className={styles.coords}>

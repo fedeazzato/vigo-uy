@@ -140,7 +140,7 @@ describe('CommunityStations filters', () => {
     renderStations()
     await screen.findByText('Axion Carrasco')
 
-    fireEvent.change(screen.getByLabelText('🌐 Red'), {
+    fireEvent.change(screen.getByLabelText('Red'), {
       target: { value: 'dmc' },
     })
 
@@ -166,7 +166,7 @@ describe('CommunityStations filters', () => {
     renderStations()
     await screen.findByText('Axion Carrasco')
 
-    fireEvent.change(screen.getByLabelText('🌐 Red'), {
+    fireEvent.change(screen.getByLabelText('Red'), {
       target: { value: 'eone' },
     })
     fireEvent.change(screen.getByPlaceholderText('Rocha'), {
@@ -182,7 +182,7 @@ describe('CommunityStations filters', () => {
     renderStations()
     await screen.findByText('Axion Carrasco')
 
-    fireEvent.change(screen.getByLabelText('🔌 Conector'), {
+    fireEvent.change(screen.getByLabelText('Conector'), {
       target: { value: 'Tipo 2' },
     })
 
@@ -195,7 +195,7 @@ describe('CommunityStations filters', () => {
     renderStations()
     await screen.findByText('Axion Carrasco')
 
-    fireEvent.change(screen.getByLabelText('⚡ Potencia mínima'), {
+    fireEvent.change(screen.getByLabelText('Potencia mínima'), {
       target: { value: '60' },
     })
 
@@ -208,7 +208,7 @@ describe('CommunityStations filters', () => {
     renderStations()
     await screen.findByText('Axion Carrasco')
 
-    fireEvent.change(screen.getByLabelText('🌐 Red'), { target: { value: 'eone' } })
+    fireEvent.change(screen.getByLabelText('Red'), { target: { value: 'eone' } })
     fireEvent.change(screen.getByPlaceholderText('Rocha'), { target: { value: 'Salto' } })
 
     await screen.findByText(/Ninguna estación coincide con estos filtros/)
@@ -254,7 +254,7 @@ describe('CommunityStations map + add-station form', () => {
     renderStations()
     await screen.findByText('Axion Carrasco')
 
-    fireEvent.change(screen.getByLabelText('🌐 Red'), { target: { value: 'dmc' } })
+    fireEvent.change(screen.getByLabelText('Red'), { target: { value: 'dmc' } })
     fireEvent.click(screen.getByRole('button', { name: 'Ver todas las estaciones en el mapa' }))
 
     expect(screen.getByTestId('stations-map').textContent).toBe('Estación Mercedes')
@@ -278,8 +278,8 @@ describe('CommunityStations map + add-station form', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ver todas las estaciones en el mapa' }))
     expect(screen.getByTestId('stations-map').getAttribute('data-ocm')).toBe('{}')
 
-    fireEvent.change(screen.getByLabelText('🔌 Conector'), { target: { value: 'CCS2' } })
-    fireEvent.change(screen.getByLabelText('⚡ Potencia mínima'), { target: { value: '60' } })
+    fireEvent.change(screen.getByLabelText('Conector'), { target: { value: 'CCS2' } })
+    fireEvent.change(screen.getByLabelText('Potencia mínima'), { target: { value: '60' } })
     fireEvent.click(screen.getByRole('button', { name: 'Ver todas las estaciones en el mapa' }))
     expect(JSON.parse(screen.getByTestId('stations-map').getAttribute('data-ocm') ?? '')).toEqual({
       connectiontypeid: [33],
@@ -291,7 +291,7 @@ describe('CommunityStations map + add-station form', () => {
     renderStations()
     await screen.findByText('Axion Carrasco')
 
-    fireEvent.change(screen.getByLabelText('📍 Ciudad'), { target: { value: 'Rocha' } })
+    fireEvent.change(screen.getByLabelText('Ciudad'), { target: { value: 'Rocha' } })
     fireEvent.click(screen.getByRole('button', { name: 'Ver todas las estaciones en el mapa' }))
     expect(screen.getByTestId('stations-map').getAttribute('data-ocm')).toBe('null')
   })
@@ -301,7 +301,7 @@ describe('CommunityStations map + add-station form', () => {
     await screen.findByText('Axion Carrasco')
 
     fireEvent.click(screen.getByText('+ Agregar estación'))
-    fireEvent.change(screen.getByLabelText('📝 Nombre / ubicación'), {
+    fireEvent.change(screen.getByLabelText('Nombre / ubicación'), {
       target: { value: 'Nueva estación' },
     })
     fireEvent.click(screen.getByText('Guardar estación'))
@@ -319,7 +319,7 @@ describe('CommunityStations map + add-station form', () => {
     await screen.findByText('Axion Carrasco')
 
     fireEvent.click(screen.getByText('+ Agregar estación'))
-    fireEvent.change(screen.getByLabelText('📝 Nombre / ubicación'), {
+    fireEvent.change(screen.getByLabelText('Nombre / ubicación'), {
       target: { value: 'Nueva estación' },
     })
     fireEvent.click(screen.getByText('Marcar ubicación (test)'))

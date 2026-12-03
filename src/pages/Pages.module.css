@@ -70,7 +70,7 @@
 }
 
 .providerPriceNote {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-secondary);
 }
 
@@ -227,7 +227,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   background: var(--surface);
   color: var(--text-primary);
@@ -243,14 +243,14 @@
 }
 
 .chargeOptionNote {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-secondary);
   margin-top: 4px;
   line-height: 1.4;
 }
 
 .chargeBreakdown {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-secondary);
   margin-top: 3px;
 }
@@ -301,7 +301,7 @@
 }
 
 .realCaseStatLbl {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-secondary);
   margin-top: 2px;
 }

@@ -124,7 +124,7 @@ export const LOCATION_WAITING_TEXT = 'Activado. La primera ubicación llega cuan
 
 export function privacyNote(mode: CarLocationMode): string {
   return (
-    'Lo ven solo quien creó el vehículo y quienes tienen control. Se guarda solo la última ubicación' +
+    'Lo ven solo quien creó la familia y quienes tienen control. Se guarda solo la última ubicación' +
     (mode === 'spots' ? ' y los estacionamientos de 7 días' : '') +
     '. Se cambia en la pantalla del auto.'
   )

@@ -122,7 +122,7 @@ export default function VehicleCard() {
   async function joinVehicle(e: FormEvent) {
     e.preventDefault()
     if (!joinCode.trim()) return
-    if (!(await confirmDialog('Vas a dejar tu vehículo actual y sumarte al de otra persona. ¿Continuar?'))) return
+    if (!(await confirmDialog('Vas a dejar tu familia actual y sumarte a la de otra persona. ¿Continuar?'))) return
     await run(async () => {
       const { data, error } = await supabase!.rpc('join_vehicle_by_code', { code: joinCode.trim() })
       if (error) return { error }
@@ -130,20 +130,20 @@ export default function VehicleCard() {
       // record the failed attempt for rate limiting (migration 0021).
       if (!data) return { error: { message: 'Código no válido.' } }
       return { error: null }
-    }, 'Listo, ya compartís el vehículo con tu familia.')
+    }, 'Listo, ya compartís el auto con tu familia.')
     setJoinCode('')
   }
 
   async function resetVehicle() {
-    if (!(await confirmDialog('Vas a dejar el vehículo compartido y volver a uno propio. ¿Continuar?'))) return
-    void run(() => supabase!.rpc('reset_my_vehicle'), 'Volviste a tu propio vehículo.')
+    if (!(await confirmDialog('Vas a dejar la familia y volver a un Vigo propio. ¿Continuar?'))) return
+    void run(() => supabase!.rpc('reset_my_vehicle'), 'Volviste a tu propio Vigo.')
   }
 
   async function removeMember(member: Member) {
-    if (!(await confirmDialog(`¿Quitar a ${member.name} del vehículo? Va a quedar con un vehículo propio.`))) return
+    if (!(await confirmDialog(`¿Quitar a ${member.name} de la familia? Va a quedar con un Vigo propio.`))) return
     void run(
       () => supabase!.rpc('remove_vehicle_member', { target_user: member.id }),
-      `${member.name} ya no integra tu vehículo.`
+      `${member.name} ya no integra tu familia.`
     )
   }
 
@@ -158,11 +158,11 @@ export default function VehicleCard() {
 
   const card = (
     <Card>
-      <CardTitle icon="car">Mi vehículo</CardTitle>
+      <CardTitle icon="car">Mi familia</CardTitle>
       {error && <Alert type="danger">{error}</Alert>}
       {message && <Alert type="info">{message}</Alert>}
       {!vehicle ? (
-        <p className={formStyles.hint}>Cargando datos del vehículo…</p>
+        <p className={formStyles.hint}>Cargando datos de la familia…</p>
       ) : (
         <div className={formStyles.form}>
           <div className={formStyles.field}>
@@ -209,7 +209,7 @@ export default function VehicleCard() {
             <span className={styles.blockTitle}>Sumar a tu familia</span>
             <p className={styles.blockText}>
               ¿Manejan el mismo auto en familia? Creá un código y pasáselo a una persona: al escribirlo se suma a
-              este vehículo y los kilómetros de todos cuentan juntos. Ve el estado del auto y los avisos; para
+              esta familia y los kilómetros de todos cuentan juntos. Ve el estado del auto y los avisos; para
               mandarle órdenes, dale permiso de control en la lista de arriba.
             </p>
             {canControl(myRole) ? (
@@ -243,7 +243,7 @@ export default function VehicleCard() {
               </>
             ) : (
               <p className={formStyles.hint}>
-                Pedile el código a quien creó el vehículo o a alguien con permiso de control.
+                Pedile el código a quien creó la familia o a alguien con permiso de control.
               </p>
             )}
           </div>
@@ -251,8 +251,8 @@ export default function VehicleCard() {
           <form className={styles.block} onSubmit={joinVehicle}>
             <span className={styles.blockTitle}>¿Te pasaron un código?</span>
             <p className={styles.blockText}>
-              Escribilo acá para sumarte al vehículo de otra persona. Vas a dejar tu vehículo actual y tus
-              próximos viajes van a sumar al vehículo compartido.
+              Escribilo acá para sumarte a la familia de otra persona. Vas a dejar tu familia actual y tus
+              próximos viajes van a sumar a la nueva familia.
             </p>
             <div className={styles.inlineRow}>
               <input
@@ -275,8 +275,8 @@ export default function VehicleCard() {
     </Card>
   )
 
-  // «Dejar este vehículo»: a labeled sub-section of its own at the foot of «Familia» (specs/my-vigo-ia.md W3c). The action, its
-  // confirm dialog and the RPC are the old «Volver a mi propio vehículo» button, unchanged. The creator has nothing to leave.
+  // «Dejar esta familia»: a labeled sub-section of its own at the foot of «Familia» (specs/my-vigo-ia.md W3c). The action, its
+  // confirm dialog and the RPC are the old «Volver a mi propio Vigo» button, unchanged. The creator has nothing to leave.
   const canLeave = Boolean(user && vehicle && vehicle.created_by !== user.id)
 
   return (
@@ -284,13 +284,13 @@ export default function VehicleCard() {
       {card}
       {canLeave && (
         <Card>
-          <CardTitle icon="exit">Dejar este vehículo</CardTitle>
+          <CardTitle icon="exit">Dejar esta familia</CardTitle>
           <p className={styles.blockText}>
-            Si lo dejás, tus próximos viajes pasan a un vehículo propio y dejás de ver el estado del auto compartido.
-            Podés volver a sumarte si quien lo creó te pasa otro código.
+            Si la dejás, tus próximos viajes pasan a un Vigo propio y dejás de ver el estado del auto compartido.
+            Podés volver a sumarte si quien la creó te pasa otro código.
           </p>
           <button type="button" className={styles.dangerBtn} onClick={resetVehicle} disabled={busy}>
-            Volver a mi propio vehículo
+            Volver a mi propio Vigo
           </button>
         </Card>
       )}

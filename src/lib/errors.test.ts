@@ -21,12 +21,12 @@ describe('toFriendlyError', () => {
   it('rewrites car-link server messages that still say "vincular"', () => {
     expect(
       toFriendlyError({ code: 'P0001', message: 'Ese dispositivo no está vinculado a tu vehículo.' })
-    ).toBe('Esa pantalla no está conectada a tu vehículo.')
+    ).toBe('Esa pantalla no está conectada a tu Vigo.')
     const cap = toFriendlyError({
       code: 'P0001',
       message: 'Tu vehículo ya tiene 3 dispositivos vinculados. Desvinculá uno antes de agregar otro.',
     })
-    expect(cap).toBe('Tu vehículo ya tiene 3 pantallas conectadas. Desconectá una antes de conectar otra.')
+    expect(cap).toBe('Tu Vigo ya tiene 3 pantallas conectadas. Desconectá una antes de conectar otra.')
     expect(cap).not.toMatch(/vincul/i)
   })
 

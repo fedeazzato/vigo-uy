@@ -231,7 +231,7 @@ describe('MyVigoHub rows that are pages of their own (W3b, W3c, W3d)', () => {
     counts.members = 1
     renderSignedIn('Ana')
     await waitFor(() => expect(row('Familia').textContent).toMatch(/1 integrante · vos: creador/))
-    expect(screen.queryByRole('heading', { name: /Mi vehículo/ })).toBeNull()
+    expect(screen.queryByRole('heading', { name: /Mi familia/ })).toBeNull()
   })
 
   it('«Familia» keeps the role-only line when the members cannot be counted', async () => {

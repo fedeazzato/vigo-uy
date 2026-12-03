@@ -1,0 +1,26 @@
+/* A flat dot plus its word: the same look as the map's own marker dots (flat, a ring in the
+   card color and a hairline outline instead of a shadow). */
+.point {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  outline: 1px solid var(--border-strong);
+}
+
+.word {
+  line-height: 1;
+}
