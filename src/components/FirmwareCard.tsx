@@ -46,10 +46,10 @@ export default function FirmwareCard() {
 
   return (
     <Card>
-      <CardTitle icon="🧩">Versiones de software de la pantalla</CardTitle>
+      <CardTitle icon="screen">Versiones de software de la pantalla</CardTitle>
       <p className={styles.note}>
-        ¿Tu pantalla está al día? Comparamos con los otros autos conectados (sin decir de quién es cada
-        uno). En Uruguay la pantalla la actualiza el concesionario.
+        ¿Tu pantalla está al día? Comparamos con los otros autos conectados (sin decir de quién es cada uno).
+        En Uruguay la pantalla la actualiza el concesionario.
       </p>
       {mine && (
         <div className={styles.own} role="status">

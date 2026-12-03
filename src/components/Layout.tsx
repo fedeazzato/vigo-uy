@@ -157,7 +157,7 @@ export default function Layout() {
             <img src={BRAND_ICON} width={32} height={32} alt="" className={styles.brandIcon} />
             <div>
               <div className={styles.brandName}>Wiki Vigo</div>
-              <div className={styles.brandSub}>Uruguay 🇺🇾</div>
+              <div className={styles.brandSub}>Uruguay</div>
             </div>
           </div>
 
@@ -193,7 +193,9 @@ export default function Layout() {
             {GUIDE_GROUPS.map((g) => (
               <div key={g.id} role="group" aria-label={g.label}>
                 <div className={styles.navGroupLabel}>{g.label}</div>
-                {GUIDE_LINKS.filter((l) => l.group === g.id).map((item) => renderNavLink(item, styles.navLinkGuide))}
+                {GUIDE_LINKS.filter((l) => l.group === g.id).map((item) =>
+                  renderNavLink(item, styles.navLinkGuide)
+                )}
               </div>
             ))}
 
@@ -203,7 +205,8 @@ export default function Layout() {
           <div className={styles.sidebarFooter}>
             {status === 'signedIn' && (
               <NavLink to="/notificaciones" className={styles.footerLink} aria-label={bellLabel}>
-                🔔 Notificaciones
+                <Icon name="bell" size={16} className={styles.footerGlyph} />
+                Notificaciones
                 {unreadNotifications > 0 && <span className={styles.bellCount}>{unreadNotifications}</span>}
               </NavLink>
             )}
@@ -249,7 +252,7 @@ export default function Layout() {
             <div className={styles.footerText}>
               Basado en el grupo de WhatsApp
               <br />
-              Amantes de la Vigo 🇺🇾
+              Amantes de la Vigo
             </div>
           </div>
         </aside>
@@ -270,7 +273,12 @@ export default function Layout() {
                 <Icon name="search" size={22} />
               </button>
               {status === 'signedIn' && (
-                <Link to="/notificaciones" className={styles.headerButton} title="Notificaciones" aria-label={bellLabel}>
+                <Link
+                  to="/notificaciones"
+                  className={styles.headerButton}
+                  title="Notificaciones"
+                  aria-label={bellLabel}
+                >
                   <span className={styles.bellWrap}>
                     <Icon name="bell" size={22} />
                     {unreadNotifications > 0 && <span className={styles.bellDot} aria-hidden="true" />}
@@ -279,7 +287,12 @@ export default function Layout() {
               )}
               {/* Moderators reach Moderación in one tap on a phone (the sidebar link is desktop only). */}
               {profile?.is_moderator && (
-                <Link to={MODERATION_ITEM.to} className={styles.headerButton} title="Moderación" aria-label="Moderación">
+                <Link
+                  to={MODERATION_ITEM.to}
+                  className={styles.headerButton}
+                  title="Moderación"
+                  aria-label="Moderación"
+                >
                   <Icon name="shield" size={22} />
                 </Link>
               )}

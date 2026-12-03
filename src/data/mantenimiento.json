@@ -74,7 +74,7 @@
   "knownIssues": [
     {
       "id": "electrico",
-      "icon": "🔌",
+      "icon": "charge",
       "title": "Eléctrico",
       "items": [
         {
@@ -93,7 +93,7 @@
     },
     {
       "id": "carroceria",
-      "icon": "🚗",
+      "icon": "car",
       "title": "Carrocería e interior",
       "items": [
         {
@@ -104,7 +104,6 @@
     },
     {
       "id": "climatizacion",
-      "icon": "❄️",
       "title": "Climatización",
       "items": [
         {
@@ -115,7 +114,7 @@
     },
     {
       "id": "pantalla",
-      "icon": "🖥️",
+      "icon": "screen",
       "title": "Pantalla y sistema",
       "items": [
         {

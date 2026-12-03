@@ -3,7 +3,7 @@
   "categories": [
     {
       "id": "cubiertas",
-      "icon": "🛞",
+      "icon": "parts",
       "title": "Cubiertas",
       "spec": "El manual dice 205/55 R16 para las dos versiones. El grupo reporta otra cosa: E2 con llanta 17″ (215/60 R17) y E2+ con llanta 18″ (215/55 R18). Mirá la medida en tu cubierta antes de comprar.",
       "tips": [
@@ -19,7 +19,7 @@
     },
     {
       "id": "filtro-cabina",
-      "icon": "🌬️",
+      "icon": "parts",
       "title": "Filtro de cabina",
       "spec": "Filtro del aire que entra al habitáculo (polen). Como la Vigo es 100% eléctrica, no tiene filtro de aire del motor ni de aceite: este es el único filtro que se cambia seguido.",
       "tips": [
@@ -30,7 +30,7 @@
     },
     {
       "id": "escobillas",
-      "icon": "🌧️",
+      "icon": "parts",
       "title": "Escobillas limpiaparabrisas",
       "tips": [
         {
@@ -40,7 +40,7 @@
     },
     {
       "id": "bateria-12v",
-      "icon": "🔋",
+      "icon": "parts",
       "title": "Batería de 12V",
       "spec": "Batería chica que alimenta la electrónica. Si el testigo amarillo «Batería de 12V» se prende en el tablero, está baja o falla el conversor DC-DC (la pieza que la carga desde la batería grande).",
       "tips": [
@@ -51,7 +51,7 @@
     },
     {
       "id": "pastillas-freno",
-      "icon": "🛑",
+      "icon": "parts",
       "title": "Pastillas y discos de freno",
       "tips": [
         {
@@ -62,7 +62,7 @@
     },
     {
       "id": "parabrisas",
-      "icon": "🪟",
+      "icon": "parts",
       "title": "Parabrisas",
       "tips": [
         {
@@ -75,7 +75,7 @@
     },
     {
       "id": "vidrios-laterales",
-      "icon": "🚪",
+      "icon": "parts",
       "title": "Vidrios laterales",
       "tips": [
         {
@@ -85,7 +85,7 @@
     },
     {
       "id": "espejos",
-      "icon": "🪞",
+      "icon": "parts",
       "title": "Espejos retrovisores",
       "tips": [
         {
@@ -95,7 +95,7 @@
     },
     {
       "id": "carroceria",
-      "icon": "🚗",
+      "icon": "parts",
       "title": "Carrocería (guardabarros, paragolpes)",
       "tips": [
         {
@@ -105,7 +105,7 @@
     },
     {
       "id": "luces",
-      "icon": "💡",
+      "icon": "parts",
       "title": "Luces y ópticas",
       "tips": [
         {
@@ -115,7 +115,7 @@
     },
     {
       "id": "otros",
-      "icon": "📦",
+      "icon": "parts",
       "title": "Otros repuestos",
       "tips": [
         {

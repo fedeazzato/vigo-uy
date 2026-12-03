@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 import rawData from '../data/tech-faq.json'
 import { PageHeader } from '../components/UI'
+import { InlineIcon } from '../components/InlineIcon'
 import styles from './Pages.module.css'
 import type { TechFaqData, FaqEntry } from '../types'
 
@@ -34,17 +35,24 @@ function FaqItem({ item, isOpen, onToggle }: FaqItemProps) {
   return (
     <div ref={ref} className={`${styles.faqItem} ${isOpen ? styles.faqOpen : ''}`}>
       <button className={styles.faqQuestion} onClick={onToggle}>
-        <span className={styles.faqQuestionText}>
-          <span className={styles.faqIcon}>{item.icon}</span>
-          {item.q}
-        </span>
+        <span className={styles.faqQuestionText}>{item.q}</span>
         <span className={styles.faqChevron}>{isOpen ? '−' : '+'}</span>
       </button>
       {isOpen && (
         <div className={styles.faqAnswer}>
           <p>{item.a}</p>
           <button className={styles.faqCopyLink} onClick={copyLink}>
-            {copied ? '✓ Enlace copiado' : '🔗 Copiar enlace'}
+            {copied ? (
+              <>
+                <InlineIcon name="check" />
+                Enlace copiado
+              </>
+            ) : (
+              <>
+                <InlineIcon name="link" />
+                Copiar enlace
+              </>
+            )}
           </button>
         </div>
       )}
@@ -67,7 +75,8 @@ export default function FaqPage() {
   return (
     <div>
       <PageHeader
-        title="💬 Preguntas frecuentes"
+        icon="faq"
+        title="Preguntas frecuentes"
         subtitle="Las dudas más repetidas en el grupo, respondidas."
       />
 

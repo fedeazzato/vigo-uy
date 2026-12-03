@@ -233,7 +233,7 @@ export default function ModerationPage() {
 
   return (
     <div>
-      <PageHeader title="🛡️ Moderación" subtitle="Contenido público y usuarios de la comunidad." />
+      <PageHeader icon="shield" title="Moderación" subtitle="Contenido público y usuarios de la comunidad." />
 
       {error && <Alert type="danger">{error}</Alert>}
 
@@ -592,7 +592,7 @@ export default function ModerationPage() {
                           {[
                             u.city,
                             u.model,
-                            u.vehicle_member_count > 1 && `🚗 comparte el auto (${u.vehicle_member_count})`,
+                            u.vehicle_member_count > 1 && `comparte el auto (${u.vehicle_member_count})`,
                           ]
                             .filter(Boolean)
                             .join(' · ')}

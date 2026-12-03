@@ -101,19 +101,9 @@
 }
 
 .mapTrigger {
-  display: inline-flex;
-  align-items: center;
+  composes: textButton from '../styles/touch.module.css';
   gap: 6px;
   margin-top: 10px;
-  background: none;
-  border: none;
-  padding: 0;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--accent-text);
-}
-.mapTrigger:hover {
-  text-decoration: underline;
 }
 
 /* Trip-level sum of the recorded charge costs. */
@@ -237,6 +227,7 @@
   color: var(--accent-text);
 }
 
+/* Pointer over the row: the hint dims like the car's buttons (85 %), it never draws a line. */
 .summaryToggle:hover .summaryHint {
-  text-decoration: underline;
+  opacity: 0.85;
 }

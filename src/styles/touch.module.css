@@ -9,7 +9,10 @@
   min-height: 44px;
 }
 
-/* A text-style button (underlined, no fill) that sits in a row of other things: at least 44 px high and wide. */
+/* THE text-style button of the site (issue #106, specs/site-ux-audit.md section 2): accent colour, no fill, never underlined
+   (only a link inside a sentence is, index.css), at least 44 px high and wide. Pointer over it: the car's hover fill, like a
+   rail row. Keyboard focus: the global accent ring (index.css). Page modules compose it and add only placement
+   (margin, align-self, white-space), never their own colour, size or underline. It works on a `<button>` and on a link. */
 .textButton {
   display: inline-flex;
   align-items: center;
@@ -17,4 +20,21 @@
   min-height: 44px;
   min-width: 44px;
   padding: 0 8px;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--accent-text);
+  text-decoration: none;
+  cursor: pointer;
+}
+.textButton:hover:not(:disabled) {
+  background: var(--fill-hover);
+}
+.textButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

@@ -4,7 +4,6 @@
     {
       "id": "voz",
       "title": "Voz en español (motor de voz sin conexión)",
-      "icon": "🗣️",
       "intro": "La app «Voz en español» lee en voz alta con un motor de voz que funciona sin internet. Lleva estas piezas de terceros adentro de la app.",
       "components": [
         {
@@ -55,7 +54,6 @@
     {
       "id": "voz-alternativas",
       "title": "Voces alternativas (no van en el paquete por defecto)",
-      "icon": "🎙️",
       "intro": "Cada paquete lleva una sola voz. Estas otras se pueden elegir al armar el paquete; si alguna se incluye, rigen estas licencias.",
       "components": [
         {
@@ -96,7 +94,6 @@
     {
       "id": "copiloto",
       "title": "Copiloto (reconocimiento de voz sin conexión)",
-      "icon": "🎧",
       "intro": "Copiloto entiende lo que decís sin internet gracias a Vosk.",
       "components": [
         {
@@ -128,7 +125,7 @@
     {
       "id": "datos",
       "title": "Datos y mapas de terceros",
-      "icon": "🗺️",
+      "icon": "route",
       "intro": "Estas apps no llevan los datos adentro: los descargan al usarse y muestran la atribución que pide cada fuente.",
       "components": [
         {
@@ -152,7 +149,7 @@
     {
       "id": "instalador",
       "title": "Lo que el instalador descarga o te pide (no lo distribuimos)",
-      "icon": "💻",
+      "icon": "tech",
       "intro": "Estos programas son de Google. No van dentro del instalador ni de los paquetes: los bajás vos desde Google o desde donde elijas, y quedan bajo los términos de Google.",
       "components": [
         {
