@@ -350,6 +350,15 @@ describe('line glyphs in the title components (Mi Vigo, W6 #54)', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Qué podés deshacer' }).querySelector('svg[data-icon="undo"]')).toBeTruthy()
   })
 
+  it('PageHeader hideTitle keeps the heading in the outline but takes it off the screen', () => {
+    render(<PageHeader as="h2" hideTitle title="Mantenimiento" subtitle="Service oficial" />)
+    const h = screen.getByRole('heading', { level: 2, name: 'Mantenimiento' })
+    expect(h.className).toContain('visuallyHidden')
+    expect(screen.getByText('Service oficial')).toBeTruthy()
+    render(<PageHeader title="Otra" />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Otra' }).className).not.toContain('visuallyHidden')
+  })
+
   it('AreaRow draws its glyph and a chevron, both hidden, and no text arrow', () => {
     render(
       <MemoryRouter>
