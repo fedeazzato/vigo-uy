@@ -77,7 +77,7 @@ describe('VaultChecklist', () => {
     expect(await screen.findByText('1. Llave de la Bóveda')).toBeTruthy()
     expect(screen.getAllByText('Por hacer')).toHaveLength(3)
     // steps 2 and 3 need the passkey first
-    expect(screen.getByRole('button', { name: 'Generar una clave fuerte' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Generar una frase de respaldo fuerte' }).hasAttribute('disabled')).toBe(true)
     expect(screen.getByRole('button', { name: 'Escribir las 24 palabras' }).hasAttribute('disabled')).toBe(true)
     expect(screen.getByText(/Dashcam › Ajustes › Clave de privacidad/)).toBeTruthy()
 
@@ -85,7 +85,7 @@ describe('VaultChecklist', () => {
     await waitFor(() => expect(db.keys).toHaveLength(1))
     await screen.findByText(/agregá una segunda llave/)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Generar una clave fuerte' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Generar una frase de respaldo fuerte' }))
     const shown = await screen.findByLabelText('Clave de respaldo generada')
     expect(shown.textContent?.length).toBeGreaterThan(20)
     expect(db.items.map((i) => i.kind)).toEqual(['settings_backup_passphrase'])
@@ -113,7 +113,7 @@ describe('VaultChecklist', () => {
     await screen.findByText('3. Clave de privacidad del auto')
     expect(screen.getAllByText('Listo')).toHaveLength(2)
     expect(screen.queryByRole('button', { name: 'Activar con huella o rostro' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Generar una clave fuerte' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Generar una frase de respaldo fuerte' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Escribir las 24 palabras' }).hasAttribute('disabled')).toBe(false)
   })
 
@@ -171,7 +171,7 @@ describe('VaultChecklist', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Activar con huella o rostro' }))
     await waitFor(() => expect(db.keys).toHaveLength(1))
     await screen.findByText(/agregá una segunda llave/)
-    fireEvent.click(screen.getByRole('button', { name: 'Generar una clave fuerte' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Generar una frase de respaldo fuerte' }))
     await screen.findByLabelText('Clave de respaldo generada')
     act(() => {
       Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })

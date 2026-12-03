@@ -732,7 +732,7 @@ function PassphraseCard({ shared }: { shared: Shared }) {
     if (
       item &&
       !(await confirmDialog(
-        'Ya tenés una clave guardada. Si generás otra, la anterior se reemplaza y los respaldos cifrados con ella solo se abren con la anterior. ¿Generar una nueva?'
+        'Ya tenés una clave de respaldo guardada. Si generás otra, la anterior se reemplaza y los respaldos cifrados con ella solo se abren con la anterior. ¿Generar una nueva?'
       ))
     )
       return
@@ -742,7 +742,7 @@ function PassphraseCard({ shared }: { shared: Shared }) {
     if (await store(value, 'generated')) {
       // Shown once right away so it can be copied or written on paper.
       setRevealed({ v: 1, value, source: 'generated', savedAt: new Date().toISOString() })
-      fb.setMessage('Clave generada y guardada cifrada. Anotala también en papel.')
+      fb.setMessage('Clave de respaldo generada y guardada cifrada. Anotala también en papel.')
     }
   }
 
@@ -753,11 +753,11 @@ function PassphraseCard({ shared }: { shared: Shared }) {
       fb.setError(problem)
       return
     }
-    if (item && !(await confirmDialog('Ya tenés una clave guardada. ¿Reemplazarla por esta?'))) return
+    if (item && !(await confirmDialog('Ya tenés una clave de respaldo guardada. ¿Reemplazarla por esta?'))) return
     if (await store(draft, 'typed')) {
       setDraft('')
       setEditing(false)
-      fb.setMessage('Clave guardada cifrada en la Bóveda.')
+      fb.setMessage('Clave de respaldo guardada cifrada en la Bóveda.')
     }
   }
 
@@ -781,7 +781,7 @@ function PassphraseCard({ shared }: { shared: Shared }) {
   async function remove() {
     if (
       !(await confirmDialog(
-        '¿Borrar la clave de la Bóveda? Si no la tenés anotada, los respaldos cifrados con ella no se van a poder abrir.'
+        '¿Borrar la clave de respaldo de la Bóveda? Si no la tenés anotada, los respaldos cifrados con ella no se van a poder abrir.'
       ))
     )
       return
@@ -792,7 +792,7 @@ function PassphraseCard({ shared }: { shared: Shared }) {
     shared.setBusy(false)
     if (result.error) fb.setError(result.error)
     else {
-      fb.setMessage('La clave se borró de la Bóveda.')
+      fb.setMessage('La clave de respaldo se borró de la Bóveda.')
       await shared.reload()
     }
   }
@@ -801,14 +801,14 @@ function PassphraseCard({ shared }: { shared: Shared }) {
     <Card>
       <CardTitle icon="save">Clave de respaldo de ajustes</CardTitle>
       <p className={styles.text}>
-        La clave que pide <code>backup_car.ps1</code> en la notebook para cifrar la parte secreta del respaldo
+        La clave de respaldo que pide <code>backup_car.ps1</code> en la notebook para cifrar la parte secreta del respaldo
         de ajustes del auto (y para abrirla con <code>-Diff</code> o <code>-Restore</code>). Anotala también
         en papel: sin ella esos respaldos no se abren.
       </p>
       <p className={styles.status}>
         {item
           ? `Guardada · última actualización el ${formatTimestampDate(item.updated_at)}`
-          : 'Todavía no guardaste una clave.'}
+          : 'Todavía no guardaste una clave de respaldo.'}
       </p>
       <Feedback error={fb.error} message={fb.message} />
 
@@ -829,7 +829,7 @@ function PassphraseCard({ shared }: { shared: Shared }) {
             </button>
           </div>
           <span className={formStyles.hint}>
-            Copiar pone la clave en el portapapeles, donde otras apps pueden leerla.
+            Copiar pone la clave de respaldo en el portapapeles, donde otras apps pueden leerla.
           </span>
         </div>
       )}
@@ -837,7 +837,7 @@ function PassphraseCard({ shared }: { shared: Shared }) {
       {editing ? (
         <div className={formStyles.field}>
           <label className={formStyles.label} htmlFor="vault-passphrase">
-            Tu clave actual
+            Tu frase de respaldo actual
           </label>
           <input
             id="vault-passphrase"
@@ -880,7 +880,7 @@ function PassphraseCard({ shared }: { shared: Shared }) {
             onClick={() => void generate()}
             disabled={!canUse || shared.busy}
           >
-            Generar una clave fuerte
+            Generar una frase de respaldo fuerte
           </button>
           <button
             type="button"

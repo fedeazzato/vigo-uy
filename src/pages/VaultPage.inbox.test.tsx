@@ -217,7 +217,7 @@ describe('VaultPage inbox card', () => {
     renderPage()
     await screen.findByText('Recibir la clave desde el auto')
     const text = document.body.textContent ?? ''
-    expect(text).not.toMatch(/frase|[Cc]laves? de la dashcam/)
+    expect(text).not.toMatch(/frase(?! de respaldo)|[Cc]laves? de la dashcam/)
     expect(text).toContain('Permitir que el auto envíe la clave')
   })
 

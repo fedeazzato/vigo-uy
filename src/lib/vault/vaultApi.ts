@@ -169,7 +169,7 @@ export async function fetchInbox(): Promise<InboxSnapshot & { error: string | nu
 }
 
 const INBOX_FALLBACK =
-  'Mientras tanto podés guardarla igual: en la tarjeta «Claves de privacidad» de esta página, escribí las 24 palabras (en el auto: Dashcam › Ajustes › Clave de privacidad › Ver las palabras).'
+  'Mientras tanto podés guardarla igual: en la tarjeta «Claves de privacidad» de esta página, escribí las 24 palabras (en el auto: Dashcam › Ajustes › Clave de privacidad › «Ver las palabras»).'
 
 /** Shown when the server refuses the inbox key (42501): not the user's session, so "cerrá sesión" would not help. */
 export const INBOX_KEY_REFUSED_MESSAGE =

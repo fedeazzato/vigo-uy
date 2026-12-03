@@ -36,11 +36,11 @@ The project's end goal is to reach non-technical Vigo owners (`vigo-hack/wikivig
 After `claim_car_pairing` succeeds, `LinkCarPage` shows a short checklist instead of a dead end:
 1. **Llave de la Bóveda** (was «Llave de acceso»; if the user has none): "Activar con huella o rostro" inline (the Bóveda's enrollment), with the nudge to add a
    second device later.
-2. **Clave de respaldo de ajustes**: "Generar una clave fuerte" inline (same component as the Bóveda card), saved with the passkey
+2. **Clave de respaldo de ajustes**: "Generar una frase de respaldo fuerte" inline (same component as the Bóveda card), saved with the passkey
    prompt already open in step 1 when possible (one UV prompt per operation stays: R1 "no caching").
 3. **Frase de la dashcam**: two ways, in Rioplatense Spanish. "Que la envíe el auto" (only with the inbox enabled: «Permitir que el
-   auto envíe la frase» in the Bóveda, then «Guardar la clave en mi WikiVigo» / «Guardar en WikiVigo» on the car, then «Guardar en la
-   bóveda») and "Escribirla vos" (Dashcam › Ajustes › Frase de recuperación › «Ver las palabras»; «Escribir las 24 palabras» opens
+   auto envíe la frase» in the Bóveda, then «Guardar mi clave en la Bóveda» / «Guardar en WikiVigo» on the car, then «Guardar en la
+   bóveda») and "Escribirla vos" (Dashcam › Ajustes › Clave de privacidad › «Ver las palabras»; «Escribir las 24 palabras» opens
    the field here).
 Each step can be skipped ("Más tarde") and is then shown in the Bóveda. Nothing new is stored; it only re-arranges existing actions.
 
@@ -124,8 +124,8 @@ ciphertext), strict parsing, errors `no_inbox` 404 and `stale_key` 409. NOTE: th
 (reproduces the vector's ciphertext byte for byte), `Client.sendWords` (signed `inbox_key` -> encrypt -> signed `inbox_put`, one
 re-fetch on `stale_key`), `VaultReceiver` (explicit ordered broadcast `com.vigo.mivigo.VAULT_SEND`, signature permission
 `VAULT_SEND`, words never stored or logged), switch `vault_inbox=true` in mivigo.conf (default false). The Dashcam app's
-send button (then "Enviar a mi Bóveda"; since Dashcam 0.6 «Guardar la clave en mi WikiVigo» on the first run and
-«Guardar en WikiVigo» in the recovery-phrase dialog, after the PIN) exists only in a `VAULT_INBOX=1` build. Details and car checks:
+send button (then "Enviar a mi Bóveda"; since Dashcam 0.6 «Guardar mi clave en la Bóveda» on the first run and
+«Guardar en WikiVigo» in the Ajustes › Clave de privacidad dialog, after the PIN) exists only in a `VAULT_INBOX=1` build. Details and car checks:
 vigo-hack `accounts_proxy/MIVIGO.md` section 10.
 
 **Tests:** `inbox.test.ts` (vector, round trip, tamper/wrong user/wrong key_id/wrong key, labels, packing), `vaultInbox.test.ts`

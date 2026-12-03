@@ -174,7 +174,7 @@ describe('VaultPage', () => {
     await screen.findByText('Claves de privacidad')
     const text = document.body.textContent ?? ''
     expect(text).toMatch(/las grabaciones de la Dashcam y los recorridos de los viajes/)
-    expect(text).not.toMatch(/frase|[Cc]laves? de la dashcam/)
+    expect(text).not.toMatch(/frase(?! de respaldo)|[Cc]laves? de la dashcam/)
     expect(text).not.toMatch(/bóveda/)
   })
 
@@ -269,8 +269,8 @@ describe('VaultPage', () => {
   it('generates a strong settings-backup passphrase, stores it encrypted and shows it once', async () => {
     renderPage()
     await enrol()
-    fireEvent.click(screen.getByRole('button', { name: 'Generar una clave fuerte' }))
-    await screen.findByText(/Clave generada y guardada cifrada/)
+    fireEvent.click(screen.getByRole('button', { name: 'Generar una frase de respaldo fuerte' }))
+    await screen.findByText(/Clave de respaldo generada y guardada cifrada/)
     const shown = screen.getByLabelText('Clave de respaldo').textContent ?? ''
     expect(shown).toMatch(/^[a-z]{4,5}(-[a-z]{4,5}){9}$/)
     expect(db.items.map((i) => i.kind)).toEqual(['settings_backup_passphrase'])
@@ -279,18 +279,30 @@ describe('VaultPage', () => {
     expect(screen.queryByLabelText('Clave de respaldo')).toBeNull()
   })
 
+  // The settings-backup card never says «clave» alone (vigo-hack #491/#501, vocabulary 4.3): its buttons say «frase de respaldo».
+  it('names the settings-backup passphrase «clave de respaldo» or «frase de respaldo», never «clave» alone', async () => {
+    renderPage()
+    await enrol()
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar una que ya tengo' }))
+    let card = screen.getByText('Clave de respaldo de ajustes').parentElement as HTMLElement
+    while (!card.contains(screen.getByLabelText('Tu frase de respaldo actual'))) card = card.parentElement as HTMLElement
+    const text = card.textContent ?? ''
+    expect(text).toMatch(/Tu frase de respaldo actual/)
+    expect(text).not.toMatch(/[Cc]lave(?! de respaldo)/)
+  })
+
   it('keeps an existing passphrase only when it meets backup_car.ps1 rules', async () => {
     renderPage()
     await enrol()
     fireEvent.click(screen.getByRole('button', { name: 'Guardar una que ya tengo' }))
-    const input = screen.getByLabelText('Tu clave actual')
+    const input = screen.getByLabelText('Tu frase de respaldo actual')
     fireEvent.change(input, { target: { value: 'corta' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar en la Bóveda' }))
     await screen.findByText(/tiene que tener al menos 8 caracteres/)
     expect(db.items).toHaveLength(0)
     fireEvent.change(input, { target: { value: 'una clave larga de prueba' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar en la Bóveda' }))
-    await screen.findByText('Clave guardada cifrada en la Bóveda.')
+    await screen.findByText('Clave de respaldo guardada cifrada en la Bóveda.')
     expect(JSON.stringify(db.sent)).not.toContain('clave larga')
   })
 

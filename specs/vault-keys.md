@@ -3,7 +3,7 @@
 **Status:** implemented on the branch of #37; migration `0092` **not applied**, `car-device` **not deployed**, site **not deployed**.
 The pull request is held until the owner steps below. Step 1 of fedeazzato/vigo-hack#336.
 
-**Wording (fedeazzato/vigo-hack#501, held with the car release):** every text below that says «Claves de la dashcam», «frase» or «Generar una llave nueva» now says what the section «Wording: one name for the owner's key» lists. The behavior, the migrations and the database messages are unchanged.
+**Wording (fedeazzato/vigo-hack#501):** every text below that says «Claves de la dashcam», «frase» or «Generar una llave nueva» now says what the section «Wording: one name for the owner's key» lists. The behavior, the migrations and the database messages are unchanged.
 
 ## Context
 
@@ -76,13 +76,14 @@ and the code prefix `vigovault:dashcam:1:`: those are protocol names, not user t
 | What lets the car send a key into the Bóveda | **«Permitir que el auto envíe la clave»**; renewing it: **«Renovar el permiso»**; the card: «Recibir la clave desde el auto» | «…envíe la frase», «Generar una llave nueva», «Recibir la frase desde el auto» |
 | Not touched | «Llave de la Bóveda» (opens the Bóveda), «Entrar sin código» (signs in), «Clave de respaldo de ajustes» (the settings-backup passphrase) | |
 
-The car's controls the site quotes (one coordinated release with the car apps): «Guardar mi clave en la Bóveda» (first screen),
-Dashcam › Ajustes › «Clave de privacidad» › «Guardar en WikiVigo» / «Ver las palabras».
+The car's controls the site quotes, exactly: «Guardar mi clave en la Bóveda» (the car's first screen), the path
+Ajustes › Clave de privacidad › «Guardar en WikiVigo» (the Dashcam's dialog; also «Ver las palabras»), and «Renovar el permiso»
+(the web's own button). The settings-backup passphrase is a different thing: its card keeps the name «Clave de respaldo de
+ajustes» and its buttons say «frase de respaldo» («Generar una frase de respaldo fuerte», «Tu frase de respaldo actual»), so
+«clave» alone never names it.
 
 What the texts promise: the key and the 24 words protect the owner's private data from the car, across its apps (recordings and trip
-routes). They never promise that trips come back after a factory reset: only the recordings are named there. The sentences about
-routes are true only once the car ships the encrypted routes, so this wording is merged and deployed with that car release, not
-before.
+routes). They never promise that trips come back after a factory reset: only the recordings are named there.
 
 ## Files
 

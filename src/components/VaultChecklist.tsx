@@ -209,7 +209,7 @@ export default function VaultChecklist() {
           {!done.passphrase && !isSkipped('passphrase') && !unsupported && (
             <>
               <p className={styles.hint}>
-                La clave que pide el respaldo de ajustes del auto en la notebook. ¿Ya tenés una? Guardala desde la{' '}
+                La clave de respaldo que pide el respaldo de ajustes del auto en la notebook. ¿Ya tenés una? Guardala desde la{' '}
                 <Link to="/mi-vigo/boveda">Bóveda</Link>.
               </p>
               <div className={vaultStyles.actions}>
@@ -219,7 +219,7 @@ export default function VaultChecklist() {
                   onClick={() => void generate()}
                   disabled={busy || !done.key}
                 >
-                  Generar una clave fuerte
+                  Generar una frase de respaldo fuerte
                 </button>
                 <button type="button" className={vaultStyles.secondaryBtn} onClick={() => skip('passphrase')}>
                   Más tarde

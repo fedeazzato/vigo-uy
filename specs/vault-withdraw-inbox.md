@@ -78,7 +78,7 @@ No change to WebAuthn, encryption, stored keys or the vault rule (`src/vaultAcce
 - [x] The confirmation says what happens; saved keys are deleted only as before, never by the withdrawal itself.
 - [x] A failed withdrawal deletes nothing.
 - [x] Re-publishing after a new passkey works (existing «Permitir que el auto envíe la frase»).
-- [ ] Car check: with the vault emptied on the web, the car's «Guardar la clave en mi WikiVigo» says there is nothing to send to
+- [ ] Car check: with the vault emptied on the web, the car's «Guardar mi clave en la Bóveda» says there is nothing to send to
       (tracked in its own issue).
 
 ## Test plan
