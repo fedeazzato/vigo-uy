@@ -93,7 +93,7 @@ export default function InstallerFeaturesPage() {
 
       {groups.map((g) => (
         <section key={g.id} aria-label={g.title}>
-          <SectionDivider label={`${g.icon} ${g.title}`} />
+          <SectionDivider icon={g.icon} label={g.title} />
           <div className={styles.grid}>
             {g.features.map((f) => (
               <FeatureCard key={f.id} feature={f} />

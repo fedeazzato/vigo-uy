@@ -172,7 +172,11 @@ export default function LoginPage() {
 
   return (
     <div>
-      <PageHeader title="🔑 Iniciar sesión" subtitle="Sin contraseña: te enviamos un código por email." />
+      <PageHeader
+        icon="user"
+        title="Iniciar sesión"
+        subtitle="Sin contraseña: te enviamos un código por email."
+      />
 
       <Card>
         {from && status !== 'signedIn' && (

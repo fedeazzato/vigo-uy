@@ -35,13 +35,14 @@ export default function HomePage() {
   return (
     <div>
       <PageHeader
-        title="⚡ Wiki Vigo Uruguay"
+        icon="home"
+        title="Wiki Vigo Uruguay"
         subtitle="Todo para disfrutar tu Vigo: dónde cargar, cuánto gastás y qué dice la comunidad Amantes de la Vigo Uruguay."
       />
 
       {totals && (
         <Card>
-          <CardTitle icon="🌐">La comunidad en números</CardTitle>
+          <CardTitle icon="community">La comunidad en números</CardTitle>
           <StatGrid
             stats={[
               { value: totals.total_trips.toLocaleString('es-UY'), label: 'viajes compartidos' },
@@ -54,7 +55,7 @@ export default function HomePage() {
 
       {supabase && (
         <Card>
-          <CardTitle icon="🏁">Ranking de kilómetros</CardTitle>
+          <CardTitle icon="flag">Ranking de kilómetros</CardTitle>
           <VehicleLeaderboard rows={leaderboard} compact />
           <div className={styles.communityCta}>
             {status === 'signedIn' ? (

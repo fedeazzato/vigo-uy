@@ -28,6 +28,12 @@
 .input:focus-visible {
   outline-offset: 0;
 }
+/* a field that failed validation (useFieldErrors): the danger border, also while hovered or focused */
+.input[aria-invalid='true'],
+.input[aria-invalid='true']:hover,
+.input[aria-invalid='true']:focus {
+  border-color: var(--danger);
+}
 
 .textarea {
   min-height: 90px;

@@ -8,6 +8,7 @@ import { preferCommunity, useCommunityContent, verifiedFirst } from '../lib/comm
 import styles from '../components/TripCard.module.css'
 import type { BadgeColor, RoutesData } from '../types'
 import GlossaryLink from '../components/GlossaryLink'
+import { InlineIcon } from '../components/InlineIcon'
 
 const data = rawData as RoutesData
 
@@ -38,7 +39,7 @@ export default function RoutesPage() {
           <div className={styles.routeTitle}>{route.title}</div>
           <div className={styles.routeMeta}>
             <span className={styles.routeDistance}>
-              <span aria-hidden="true">📍</span> {route.distance}
+              <InlineIcon name="pin" /> {route.distance}
             </span>
             <Badge color="blue">Oficial</Badge>
             <Badge color={DIFFICULTY_COLOR[route.difficulty]}>{route.difficulty}</Badge>
@@ -53,7 +54,7 @@ export default function RoutesPage() {
           <div className={styles.routeTipsTitle}>Consejos del grupo</div>
           {route.tips.map((tip, i) => (
             <p key={i} className={styles.routeTip}>
-              <span aria-hidden="true">💡</span> {tip}
+              <InlineIcon name="tip" /> {tip}
             </p>
           ))}
         </div>
@@ -97,10 +98,14 @@ export default function RoutesPage() {
 
   return (
     <div>
-      <PageHeader title="🗺️ Rutas" subtitle="Guía de viajes con paradas de carga verificadas por el grupo." />
+      <PageHeader
+        icon="route"
+        title="Rutas"
+        subtitle="Guía de viajes con paradas de carga verificadas por el grupo."
+      />
 
       <Alert type="info">
-        🧭 <Link to="/rutas/planificar">Planificá tu viaje</Link>: te sugerimos dónde cargar según el consumo
+        <Link to="/rutas/planificar">Planificá tu viaje</Link>: te sugerimos dónde cargar según el consumo
         real de la comunidad.
       </Alert>
 
@@ -120,14 +125,14 @@ export default function RoutesPage() {
       <SectionDivider label="Consejos generales en ruta" />
 
       <Card>
-        <CardTitle icon="🧠">Tips para optimizar la autonomía</CardTitle>
+        <CardTitle icon="tip">Tips para optimizar la autonomía</CardTitle>
         <TipList items={data.generalTips} />
       </Card>
 
       <Card>
         <p className={styles.routeStopNote}>
-          Las rutas <GlossaryLink term="oficial">«Oficial»</GlossaryLink> las revisó el grupo. ¿Querés ver más? Todos los viajes con sus paradas están en{' '}
-          <Link to="/comunidad">Comunidad</Link>.
+          Las rutas <GlossaryLink term="oficial">«Oficial»</GlossaryLink> las revisó el grupo. ¿Querés ver
+          más? Todos los viajes con sus paradas están en <Link to="/comunidad">Comunidad</Link>.
         </p>
       </Card>
     </div>
