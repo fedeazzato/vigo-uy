@@ -6,6 +6,7 @@ import { Icon } from './Icon'
 import { isIconName } from './iconGlyphs'
 import type { IconName } from './Icon'
 import type { TipItem, StatItem, BadgeColor } from '../types'
+import { fieldErrorId, type FieldInvalid } from '../lib/fieldErrors'
 
 interface PageHeaderProps {
   title: string
@@ -207,20 +208,39 @@ export function FactList({ children }: { children: ReactNode }) {
 
 interface FormErrorProps {
   children: ReactNode
+  /** Scroll the banner into view (default). A form that focuses the invalid field (`useFieldErrors`) passes false: the focus scrolls. */
+  scroll?: boolean
 }
 
 // Submit-validation error for forms whose button sits below the fold: same
 // look as a danger Alert, but scrolls itself into view so the user actually
 // sees why nothing happened.
-export function FormError({ children }: FormErrorProps) {
+export function FormError({ children, scroll = true }: FormErrorProps) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  }, [children])
+    if (scroll) ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [children, scroll])
   return (
     <div ref={ref}>
       <Alert type="danger">{children}</Alert>
     </div>
+  )
+}
+
+interface FieldMessageProps {
+  /** The id of the control this message belongs to. */
+  id: string
+  /** `useFieldErrors().invalid`: the message shows only under the field that failed. */
+  invalid: FieldInvalid | null
+}
+
+// The message under an invalid field: what `aria-describedby` of the control points at (`useFieldErrors().attrs`).
+export function FieldMessage({ id, invalid }: FieldMessageProps) {
+  if (invalid?.id !== id) return null
+  return (
+    <span id={fieldErrorId(id)} className={styles.fieldMessage}>
+      {invalid.message}
+    </span>
   )
 }
 
@@ -344,6 +364,10 @@ interface SegmentedProps<T extends string> {
   // Stretch to the container width instead of sizing to the widest option.
   block?: boolean
   className?: string
+  /** The group's element id, to focus it when it fails validation (`useFieldErrors`). */
+  id?: string
+  'aria-invalid'?: boolean
+  'aria-describedby'?: string
 }
 
 // The car's radio-group "pill" (SelectionRadioGroup): equal-width options on
@@ -356,6 +380,9 @@ export function Segmented<T extends string>({
   label,
   block = false,
   className = '',
+  id,
+  'aria-invalid': ariaInvalid,
+  'aria-describedby': ariaDescribedBy,
 }: SegmentedProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const index = options.findIndex((o) => o.value === value)
@@ -385,8 +412,11 @@ export function Segmented<T extends string>({
 
   return (
     <div
+      id={id}
       role="radiogroup"
       aria-label={label}
+      aria-invalid={ariaInvalid}
+      aria-describedby={ariaDescribedBy}
       className={`${styles.segmented} ${block ? styles.segmentedBlock : ''} ${className}`}
       style={style}
     >
