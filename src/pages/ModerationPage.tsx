@@ -592,7 +592,7 @@ export default function ModerationPage() {
                           {[
                             u.city,
                             u.model,
-                            u.vehicle_member_count > 1 && `🚗 comparte vehículo (${u.vehicle_member_count})`,
+                            u.vehicle_member_count > 1 && `🚗 comparte el auto (${u.vehicle_member_count})`,
                           ]
                             .filter(Boolean)
                             .join(' · ')}

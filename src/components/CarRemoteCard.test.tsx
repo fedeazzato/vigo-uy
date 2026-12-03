@@ -321,7 +321,7 @@ describe('CarRemoteCard', () => {
     mocks.fetchMyCarRole.mockResolvedValue('view')
     given(data())
     render(<CarRemoteCard />)
-    expect(await screen.findByText(/Tu permiso en este vehículo es solo ver/)).toBeTruthy()
+    expect(await screen.findByText(/Tu permiso en esta familia es solo ver/)).toBeTruthy()
     expect(screen.queryByText('Abrir todas las ventanas')).toBeNull()
     expect(screen.queryByText('Aplicar')).toBeNull()
     expect(screen.queryByText('Cancelar')).toBeNull()

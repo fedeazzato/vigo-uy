@@ -75,7 +75,7 @@ export async function fetchCarOrders(): Promise<CarOrdersData | null> {
 }
 
 const CREATE_ERRORS: Record<string, string> = {
-  no_car: 'Tu vehículo todavía no tiene la pantalla del auto conectada.',
+  no_car: 'Todavía no hay una pantalla del auto conectada.',
   rate_limited: 'Mandaste muchas órdenes seguidas. Esperá un minuto y probá de nuevo.',
   bad_request: 'Esa orden no es válida.',
 }

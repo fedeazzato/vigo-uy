@@ -34,7 +34,7 @@ export const SHARING_KEYS: SharingKey[] = [
 export const SHARING_TEXT: Record<SharingKey, { title: string; hint: string }> = {
   verified_km_public: {
     title: 'Mostrar mis km verificados en el ranking',
-    hint: 'Publica el odómetro que informa el auto y los km recorridos desde la primera lectura, con los nombres de los miembros del vehículo.',
+    hint: 'Publica el odómetro que informa el auto y los km recorridos desde la primera lectura, con los nombres de los integrantes de la familia.',
   },
   battery_community: {
     title: 'Sumar mi batería a la curva de la comunidad',
@@ -46,7 +46,7 @@ export const SHARING_TEXT: Record<SharingKey, { title: string; hint: string }> =
   },
   eco_league: {
     title: 'Participar en la liga de manejo eficiente',
-    hint: 'Publica cada mes tu % de energía recuperada al frenar, km y viajes, con los nombres de los miembros del vehículo.',
+    hint: 'Publica cada mes tu % de energía recuperada al frenar, km y viajes, con los nombres de los integrantes de la familia.',
   },
   fault_matching: {
     title: 'Contar mis avisos en “otros dueños vieron esto”',

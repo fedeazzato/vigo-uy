@@ -246,7 +246,7 @@ export default function CommunityFeedPage() {
         <>
           <SectionDivider label="Ranking de kilómetros" />
           <Card>
-            <h2 className={listStyles.sectionTitle}>🏁 Vehículos con más km compartidos</h2>
+            <h2 className={listStyles.sectionTitle}>🏁 Autos con más km compartidos</h2>
             <VehicleLeaderboard rows={leaderboard} verified={verifiedKm} />
           </Card>
         </>
