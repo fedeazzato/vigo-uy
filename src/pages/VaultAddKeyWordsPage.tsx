@@ -9,6 +9,7 @@ import { PRF_UNSUPPORTED_MESSAGE } from '../lib/vault/webauthn'
 import { saveDashcamKey } from '../lib/vault/vault'
 import styles from './VaultPage.module.css'
 import formStyles from '../styles/formControls.module.css'
+import textLink from '../styles/textLink.module.css'
 import { Feedback } from './vault/Feedback'
 import { NeedsPasskeyNotice } from './vault/NeedsPasskeyNotice'
 import { ADD_KEY_PATH } from './vault/paths'
@@ -77,7 +78,7 @@ function WordsCard({ shared }: { shared: Shared }) {
             onCancel={() => navigate(choicePath, { replace: true })}
           />
           <p className={styles.hint}>
-            <Link to={VAULT_PATH} className={styles.inlineLink}>
+            <Link to={VAULT_PATH} className={textLink.inline}>
               Ver las claves guardadas
             </Link>
           </p>
