@@ -141,6 +141,8 @@ export type CarRequest =
       deviceId: string
       report: CarUpdateReport
       haveSerial: number | null
+      /** Data manifests (specs/car-data-manifests.md): the data serial the car already has. Null when it sent none. */
+      haveDataSerial: number | null
     }
   | {
       action: 'update_report'
@@ -791,6 +793,8 @@ export const UPDATE_MAX_FORMATS = 8
 const FORMAT_TOKEN = /^[a-z][a-z0-9_-]{0,31}$/
 /** The format name of steps (updater core Manifest.FORMAT_AFTER). */
 export const FORMAT_AFTER = 'after'
+/** The format name of data manifests (updater core DataManifest.FORMAT): a car that sends it may be handed a "vigo-data 1" manifest. */
+export const FORMAT_DATA = 'data'
 
 function optSerial(v: unknown): number | null | undefined {
   if (v === undefined || v === null) return null
@@ -916,7 +920,11 @@ export async function rolloutBucket(salt: string, deviceId: string): Promise<num
 }
 
 /** May this car take the release? A kill manifest always applies; a beta car takes any percent (owner O4). */
-async function mayTake(c: ReleaseCandidate, deviceId: string, beta: boolean): Promise<boolean> {
+async function mayTake(
+  c: Pick<ReleaseCandidate, 'is_kill' | 'percent' | 'salt'>,
+  deviceId: string,
+  beta: boolean
+): Promise<boolean> {
   if (c.is_kill || beta || c.percent >= 100) return true
   return c.percent > 0 && (await rolloutBucket(c.salt, deviceId)) < c.percent
 }
@@ -971,6 +979,56 @@ export async function pickRelease(
   return null
 }
 
+// ---- Data manifests (specs/car-data-manifests.md): a second signed stream next to the releases
+
+/** A data manifest as car_data_candidates returns it. */
+export interface DataCandidate {
+  serial: number
+  channel: string
+  manifest: string
+  signature: string
+  is_kill: boolean
+  percent: number
+  salt: string
+}
+
+function dataCandidates(v: unknown): DataCandidate[] | null {
+  if (!Array.isArray(v)) return null
+  const out: DataCandidate[] = []
+  for (const item of v) {
+    const r = asRecord(item)
+    if (
+      !r ||
+      typeof r.serial !== 'number' ||
+      typeof r.channel !== 'string' ||
+      typeof r.manifest !== 'string' ||
+      typeof r.signature !== 'string' ||
+      typeof r.is_kill !== 'boolean' ||
+      typeof r.percent !== 'number' ||
+      typeof r.salt !== 'string'
+    )
+      return null
+    out.push(r as unknown as DataCandidate)
+  }
+  return out
+}
+
+/**
+ * The data manifest this car should see, null = none: the newest one it may take. A data manifest always lists the complete
+ * current set (no steps), so there is no chain: the rollout rule of a release applies, and a kill manifest always applies, so
+ * a car never reaches anything older than a kill manifest.
+ */
+export async function pickData(
+  candidates: DataCandidate[],
+  deviceId: string,
+  beta: boolean
+): Promise<DataCandidate | null> {
+  for (const c of [...candidates].sort((a, b) => b.serial - a.serial)) {
+    if (await mayTake(c, deviceId, beta)) return c
+  }
+  return null
+}
+
 const PENDING_MAX = 99
 
 /**
@@ -1019,6 +1077,7 @@ const UPDATE_CHECK_KEYS = [
   'have_serial',
   'applied',
   'formats',
+  'have_data_serial',
 ]
 
 export function isP256Spki(key: unknown): key is string {
@@ -1233,8 +1292,16 @@ export function parseCarRequest(text: string): CarRequest | null {
       if (Object.keys(o).some((k) => !UPDATE_CHECK_KEYS.includes(k))) return null
       const report = parseUpdateReport(o)
       const have = optSerial(o.have_serial)
-      if (!report || have === undefined) return null
-      return { action: 'update_check', ts, deviceId: o.device_id.toLowerCase(), report, haveSerial: have }
+      const haveData = optSerial(o.have_data_serial)
+      if (!report || have === undefined || haveData === undefined) return null
+      return {
+        action: 'update_check',
+        ts,
+        deviceId: o.device_id.toLowerCase(),
+        report,
+        haveSerial: have,
+        haveDataSerial: haveData,
+      }
     }
     case 'update_report': {
       if (typeof o.device_id !== 'string' || !UUID.test(o.device_id)) return null
@@ -1593,14 +1660,39 @@ export async function handleCarDevice(req: Request, deps: HandlerDeps): Promise<
       const applied = report.formats?.includes(FORMAT_AFTER) && report.applied !== undefined ? report.applied : null
       const beta = row.beta === true
       const pick = await pickRelease(candidates, parsed.deviceId, beta, applied)
-      if (!pick) return reply(200, { ok: true, none: true }, now)
+      // Data manifests (specs/car-data-manifests.md): only a car that says "data" in its formats gets a "data" answer, next to the
+      // usual one. Every other car makes no extra call and its reply has no new key. A failure here never touches the APK answer.
+      let dataPart: { data?: Record<string, unknown> } = {}
+      if (report.formats?.includes(FORMAT_DATA)) {
+        const dres = await deps.rpc('car_data_candidates', { p_device_id: parsed.deviceId })
+        const drow = dres.error ? null : asRecord(dres.data)
+        const dcands = drow && typeof drow.error !== 'string' ? dataCandidates(drow.data) : null
+        if (!dcands) {
+          log(`update_check: no data answer (${dres.error ?? 'malformed or refused'})`)
+        } else {
+          const dpick = await pickData(dcands, parsed.deviceId, beta)
+          dataPart = {
+            data: !dpick
+              ? { none: true }
+              : parsed.haveDataSerial === dpick.serial
+                ? { same: true, serial: dpick.serial }
+                : {
+                    serial: dpick.serial,
+                    channel: dpick.channel,
+                    manifest: dpick.manifest,
+                    signature: dpick.signature,
+                  },
+          }
+        }
+      }
+      if (!pick) return reply(200, { ok: true, none: true, ...dataPart }, now)
       const offered = await deps.rpc('car_update_offered', {
         p_device_id: parsed.deviceId,
         p_serial: pick.serial,
       })
       if (offered.error) log(`car_update_offered failed: ${offered.error}`) // bookkeeping only
       if (parsed.haveSerial === pick.serial)
-        return reply(200, { ok: true, same: true, serial: pick.serial }, now)
+        return reply(200, { ok: true, same: true, serial: pick.serial, ...dataPart }, now)
       return reply(
         200,
         {
@@ -1615,6 +1707,7 @@ export async function handleCarDevice(req: Request, deps: HandlerDeps): Promise<
             : {
                 pending: await pendingInstalls(candidates, parsed.deviceId, beta, applied, report.installed),
               }),
+          ...dataPart,
         },
         now
       )

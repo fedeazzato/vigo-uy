@@ -256,6 +256,80 @@ export type Database = {
           },
         ]
       }
+      car_data_manifests: {
+        Row: {
+          channel: string
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          id: string
+          is_kill: boolean
+          manifest: string
+          note: string | null
+          rollout_percent: number
+          rollout_salt: string
+          serial: number
+          signature: string
+          withdrawn_at: string | null
+          withdrawn_by: string | null
+        }
+        Insert: {
+          channel: string
+          created_at?: string
+          created_by?: string | null
+          expires_at: string
+          id?: string
+          is_kill: boolean
+          manifest: string
+          note?: string | null
+          rollout_percent: number
+          rollout_salt: string
+          serial: number
+          signature: string
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          is_kill?: boolean
+          manifest?: string
+          note?: string | null
+          rollout_percent?: number
+          rollout_salt?: string
+          serial?: number
+          signature?: string
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+        }
+        Relationships: []
+      }
+      car_data_status: {
+        Row: {
+          checked_at: string
+          vehicle_id: string
+        }
+        Insert: {
+          checked_at?: string
+          vehicle_id: string
+        }
+        Update: {
+          checked_at?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "car_data_status_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: true
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       car_devices: {
         Row: {
           app_version: string | null
@@ -2775,6 +2849,13 @@ export type Database = {
       }
     }
     Functions: {
+      admin_car_data_counts: {
+        Args: never
+        Returns: {
+          cars: number
+          with_data: number
+        }[]
+      }
       admin_decide_car_beta_request: {
         Args: { p_approve: boolean; p_request: string }
         Returns: undefined
@@ -2826,6 +2907,15 @@ export type Database = {
           vehicle_member_count: number
         }[]
       }
+      admin_publish_car_data: {
+        Args: {
+          p_channel: string
+          p_manifest: string
+          p_note?: string
+          p_signature: string
+        }
+        Returns: string
+      }
       admin_publish_car_release: {
         Args: {
           p_after?: number
@@ -2853,6 +2943,10 @@ export type Database = {
       }
       admin_set_user_moderator: {
         Args: { make_moderator: boolean; target_user: string }
+        Returns: undefined
+      }
+      admin_withdraw_car_data: {
+        Args: { p_id: string }
         Returns: undefined
       }
       admin_withdraw_car_release: {
@@ -2900,6 +2994,20 @@ export type Database = {
       cancel_car_order: { Args: { p_id: string }; Returns: Json }
       car_claim_diag_issue: { Args: { p_upload_id: string }; Returns: Json }
       car_clean_text: { Args: { max_len: number; t: string }; Returns: string }
+      car_data_candidates: { Args: { p_device_id: string }; Returns: Json }
+      car_data_manifest_header: {
+        Args: { p_manifest: string }
+        Returns: {
+          expires: number
+          files: number
+          is_kill: boolean
+          issued: number
+          kits: number
+          rollout_percent: number
+          rollout_salt: string
+          serial: number
+        }[]
+      }
       car_device_accept: {
         Args: { p_device_id: string; p_kind?: string; p_ts: number }
         Returns: Record<string, unknown>

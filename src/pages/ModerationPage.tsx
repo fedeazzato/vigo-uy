@@ -11,6 +11,7 @@ import ChargingNetworksAdmin from '../components/ChargingNetworksAdmin'
 import InsuranceProvidersAdmin from '../components/InsuranceProvidersAdmin'
 import InsuranceAddonsAdmin from '../components/InsuranceAddonsAdmin'
 import CarReleasesAdmin from '../components/CarReleasesAdmin'
+import CarDataAdmin from '../components/CarDataAdmin'
 import { INSURANCE_COVERAGE_LABELS } from '../types'
 import type {
   AdminUserRow,
@@ -264,7 +265,12 @@ export default function ModerationPage() {
         </button>
       </div>
 
-      {tab === 'versiones' && <CarReleasesAdmin />}
+      {tab === 'versiones' && (
+        <>
+          <CarReleasesAdmin />
+          <CarDataAdmin />
+        </>
+      )}
 
       {tab === 'contenido' &&
         (loading ? (
