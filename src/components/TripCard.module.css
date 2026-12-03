@@ -220,11 +220,21 @@
 }
 
 .summaryHint {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   margin-top: 4px;
   font-size: 12px;
   font-weight: 500;
   color: var(--accent-text);
+}
+
+/* «Ver detalle» points down; open, «Ocultar detalle» points up. */
+.summaryChevron {
+  transform: rotate(90deg);
+}
+.summaryChevronOpen {
+  transform: rotate(-90deg);
 }
 
 /* Pointer over the row: the hint dims like the car's buttons (85 %), it never draws a line. */

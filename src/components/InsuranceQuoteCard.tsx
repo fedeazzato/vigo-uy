@@ -1,4 +1,5 @@
 import { Card, Badge } from './UI'
+import { LabelGlyph } from './LabelGlyph'
 import { formatCurrency, formatDate } from '../lib/format'
 import { addonBadgeText } from '../lib/communityData'
 import { INSURANCE_COVERAGE_LABELS, INSURANCE_ZONE_LABELS } from '../types'
@@ -38,12 +39,19 @@ export default function InsuranceQuoteCard({ quote, providerName, addons }: Insu
         </span>
       </div>
       <p className={styles.realCaseConditions}>
-        📄 {INSURANCE_COVERAGE_LABELS[quote.coverage_level]} · 👥 {quote.driver_count} conductor
-        {quote.driver_count === 1 ? '' : 'es'} · 🎂 {quote.average_driver_age} años promedio · 📍{' '}
-        {INSURANCE_ZONE_LABELS[quote.zone]} · 📅 {formatDate(quote.hire_date)}
+        <LabelGlyph name="document" size={14} />
+        {INSURANCE_COVERAGE_LABELS[quote.coverage_level]} · <LabelGlyph name="community" size={14} />
+        {quote.driver_count} conductor
+        {quote.driver_count === 1 ? '' : 'es'} · <LabelGlyph name="user" size={14} />
+        {quote.average_driver_age} años promedio · <LabelGlyph name="pin" size={14} />
+        {INSURANCE_ZONE_LABELS[quote.zone]} · <LabelGlyph name="calendar" size={14} />
+        {formatDate(quote.hire_date)}
       </p>
       {quote.deductible_uyu != null && (
-        <p className={styles.realCaseConditions}>💸 Deducible {formatCurrency(quote.deductible_uyu, 2)}</p>
+        <p className={styles.realCaseConditions}>
+          <LabelGlyph name="costs" size={14} />
+          Deducible {formatCurrency(quote.deductible_uyu, 2)}
+        </p>
       )}
       {addons.length > 0 && (
         <p className={styles.realCaseConditions}>
@@ -55,7 +63,12 @@ export default function InsuranceQuoteCard({ quote, providerName, addons }: Insu
           ))}
         </p>
       )}
-      {quote.notes && <p className={styles.realCaseConditions}>💬 {quote.notes}</p>}
+      {quote.notes && (
+        <p className={styles.realCaseConditions}>
+          <LabelGlyph name="chat" size={14} />
+          {quote.notes}
+        </p>
+      )}
     </Card>
   )
 }

@@ -5,8 +5,9 @@
 // itemNotes/itemCostRight classes rather than duplicating them, matching how
 // AccessoriesPage already borrowed that stylesheet before this extraction.
 import { Link } from 'react-router'
-import { Card, Badge, StatGrid, SectionDivider } from './UI'
+import { Card, Badge, StatGrid, SectionDivider, RatingStars } from './UI'
 import ContentReactions from './ContentReactions'
+import { LabelGlyph } from './LabelGlyph'
 import PurchaseThumbnail from './PurchaseThumbnail'
 import { formatCurrency } from '../lib/format'
 import { purchaseCategoryTitle } from '../lib/purchaseCatalog'
@@ -14,7 +15,6 @@ import { supabase } from '../lib/supabaseClient'
 import styles from '../pages/PartsPage.module.css'
 import listStyles from '../styles/listPatterns.module.css'
 import type { PartPurchase, StatItem } from '../types'
-import { InlineIcon } from './InlineIcon'
 
 interface PurchaseCommunitySectionProps {
   // Singular noun feeding the CTA copy, e.g. "accesorio" / "repuesto".
@@ -81,7 +81,12 @@ export default function PurchaseCommunitySection({
                   <div className={listStyles.itemMeta}>
                     {p.purchase_date} · {p.store}
                     {p.city && ` · ${p.city}`}
-                    {p.rating != null && ` · ${'★'.repeat(p.rating)}`}
+                    {p.rating != null && (
+                      <>
+                        {' · '}
+                        <RatingStars value={p.rating} />
+                      </>
+                    )}
                     {p.link && (
                       <>
                         {' · '}
@@ -93,7 +98,7 @@ export default function PurchaseCommunitySection({
                   </div>
                   {p.notes && (
                     <div className={styles.itemNotes}>
-                      <InlineIcon name="chat" size={14} />
+                      <LabelGlyph name="chat" size={14} />
                       {p.notes}
                     </div>
                   )}
