@@ -196,11 +196,13 @@
 
 .summaryToggle {
   display: block;
-  width: 100%;
+  /* 8 px of room around the row for the hover fill, taken back with the negative margin so nothing moves */
+  width: calc(100% + 16px);
   background: none;
   border: none;
-  padding: 0;
-  margin: 0;
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+  margin: -6px -8px;
   text-align: left;
   font: inherit;
   color: inherit;
@@ -237,7 +239,10 @@
   transform: rotate(-90deg);
 }
 
-/* Pointer over the row: the hint dims like the car's buttons (85 %), it never draws a line. */
+/* Pointer over the row: it takes the car's hover fill, like a rail row, and the hint dims (85 %); it never draws a line. */
+.summaryToggle:hover {
+  background: var(--fill-hover);
+}
 .summaryToggle:hover .summaryHint {
   opacity: 0.85;
 }

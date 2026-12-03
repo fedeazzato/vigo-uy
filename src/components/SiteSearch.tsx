@@ -7,6 +7,7 @@ import { searchCommunityContent } from '../lib/communityData'
 import { searchCuratedContent } from '../lib/siteSearch'
 import { isAccessoryCategory } from '../lib/purchaseCatalog'
 import { useEscapeToClose } from '../lib/useEscapeToClose'
+import { useFocusTrap } from '../lib/useFocusTrap'
 import { Badge } from './UI'
 import { Icon } from './Icon'
 import type { IconName } from './Icon'
@@ -40,11 +41,15 @@ interface SiteSearchProps {
 export default function SiteSearch({ open, onClose }: SiteSearchProps) {
   const navigate = useNavigate()
   const inputRef = useRef<HTMLInputElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
   const [curatedResults, setCuratedResults] = useState<CuratedSearchResult[]>([])
   const [communityResults, setCommunityResults] = useState<CommunitySearchResult[]>([])
   const [loading, setLoading] = useState(false)
+
+  // Tab stays inside the dialog and the focus goes back to the search button on close. Before the effect below, so the opener is read first.
+  useFocusTrap(open, panelRef)
 
   useEffect(() => {
     if (open) inputRef.current?.focus()
@@ -97,7 +102,7 @@ export default function SiteSearch({ open, onClose }: SiteSearchProps) {
   return (
     <>
       <div className={styles.backdrop} onClick={onClose} aria-hidden="true" />
-      <div className={styles.panel} role="dialog" aria-label="Buscar en el sitio">
+      <div ref={panelRef} className={styles.panel} role="dialog" aria-modal="true" aria-label="Buscar en el sitio">
         <div className={styles.inputRow}>
           <Icon name="search" size={20} className={styles.inputIcon} />
           <input
