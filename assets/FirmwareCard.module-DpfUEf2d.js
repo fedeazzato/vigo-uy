@@ -1,0 +1,1 @@
+var e={note:`_note_1budi_2`,own:`_own_1budi_9`,version:`_version_1budi_16`,tableWrap:`_tableWrap_1budi_22`,table:`_table_1budi_22`,mine:`_mine_1budi_45`,big:`_big_1budi_49`,link:`_link_1budi_56 _primary_ror7b_48 _base_ror7b_10`};export{e as t};
