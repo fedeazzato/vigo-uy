@@ -28,21 +28,21 @@ describe('NewPartPurchasePage', () => {
   it('hides the odometer field for accessory categories and updates the placeholder', () => {
     renderPurchaseForm()
 
-    expect(screen.getByLabelText('📏 Kilometraje')).toBeTruthy()
+    expect(screen.getByLabelText('Kilometraje')).toBeTruthy()
 
-    fireEvent.change(screen.getByLabelText('🗂️ Categoría'), { target: { value: 'carlinkit' } })
+    fireEvent.change(screen.getByLabelText('Categoría'), { target: { value: 'carlinkit' } })
 
-    expect(screen.queryByLabelText('📏 Kilometraje')).toBeNull()
+    expect(screen.queryByLabelText('Kilometraje')).toBeNull()
     expect(screen.getByPlaceholderText('Ej: Adaptador inalámbrico para Android Auto')).toBeTruthy()
   })
 
   it('prefills the store field from a recognized link', () => {
     renderPurchaseForm()
 
-    fireEvent.change(screen.getByLabelText('🔗 Link a la publicación (opcional)'), {
+    fireEvent.change(screen.getByLabelText('Link a la publicación (opcional)'), {
       target: { value: 'https://www.amazon.com/dp/B08N5WRWNW' },
     })
 
-    expect(screen.getByLabelText('🏪 ¿Dónde?').getAttribute('value')).toBe('Amazon')
+    expect(screen.getByLabelText('¿Dónde?').getAttribute('value')).toBe('Amazon')
   })
 })

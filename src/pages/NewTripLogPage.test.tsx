@@ -154,9 +154,9 @@ function mockViewport(mobile: boolean) {
 // Wizard helpers: fill the required basics and advance with the single
 // primary button ("Siguiente" until the last step).
 function fillBasics() {
-  fireEvent.change(screen.getByLabelText('📍 Origen'), { target: { value: 'Montevideo' } })
-  fireEvent.change(screen.getByLabelText('🏁 Destino'), { target: { value: 'Rocha' } })
-  fireEvent.change(screen.getByLabelText('📏 Distancia (km)'), { target: { value: '210' } })
+  fireEvent.change(screen.getByLabelText('Origen'), { target: { value: 'Montevideo' } })
+  fireEvent.change(screen.getByLabelText('Destino'), { target: { value: 'Rocha' } })
+  fireEvent.change(screen.getByLabelText('Distancia (km)'), { target: { value: '210' } })
 }
 
 function clickNext() {
@@ -178,22 +178,22 @@ describe('NewTripLogPage wizard (mobile)', () => {
   it('starts on "Lo básico" with only the basics on screen', () => {
     renderNewTrip()
     expect(screen.getByText('Paso 1 de 3')).toBeTruthy()
-    expect(screen.getByLabelText('📍 Origen')).toBeTruthy()
-    expect(screen.getByLabelText('📏 Distancia (km)')).toBeTruthy()
+    expect(screen.getByLabelText('Origen')).toBeTruthy()
+    expect(screen.getByLabelText('Distancia (km)')).toBeTruthy()
     // No title field: it's derived from origin/destination on save.
     expect(screen.queryByLabelText(/Título/)).toBeNull()
     // Later-step fields are not mounted yet.
-    expect(screen.queryByText('⭐ ¿Cómo estuvo el viaje?')).toBeNull()
+    expect(screen.queryByText('¿Cómo estuvo el viaje?')).toBeNull()
     expect(screen.queryByRole('button', { name: 'E2' })).toBeNull()
-    expect(screen.queryByLabelText('🔋 Batería al salir (%)')).toBeNull()
+    expect(screen.queryByLabelText('Batería al salir (%)')).toBeNull()
   })
 
   it('validates the basics before advancing', () => {
     renderNewTrip()
     // Whitespace passes native required but not the trim check.
-    fireEvent.change(screen.getByLabelText('📍 Origen'), { target: { value: '   ' } })
-    fireEvent.change(screen.getByLabelText('🏁 Destino'), { target: { value: 'Rocha' } })
-    fireEvent.change(screen.getByLabelText('📏 Distancia (km)'), { target: { value: '210' } })
+    fireEvent.change(screen.getByLabelText('Origen'), { target: { value: '   ' } })
+    fireEvent.change(screen.getByLabelText('Destino'), { target: { value: 'Rocha' } })
+    fireEvent.change(screen.getByLabelText('Distancia (km)'), { target: { value: '210' } })
     clickNext()
     expect(screen.getByText('Completá origen, destino y distancia.')).toBeTruthy()
     expect(screen.getByText('Paso 1 de 3')).toBeTruthy()
@@ -202,7 +202,7 @@ describe('NewTripLogPage wizard (mobile)', () => {
   it('rejects a non-numeric distance on step 1', () => {
     renderNewTrip()
     fillBasics()
-    fireEvent.change(screen.getByLabelText('📏 Distancia (km)'), { target: { value: 'abc' } })
+    fireEvent.change(screen.getByLabelText('Distancia (km)'), { target: { value: 'abc' } })
     clickNext()
     expect(screen.getByText('Escribí la distancia solo con números (por ejemplo 120).')).toBeTruthy()
     expect(screen.getByText('Paso 1 de 3')).toBeTruthy()
@@ -213,7 +213,7 @@ describe('NewTripLogPage wizard (mobile)', () => {
     fillBasics()
     clickNext()
     expect(screen.getByText('Paso 2 de 3')).toBeTruthy()
-    expect(screen.getByText('⭐ ¿Cómo estuvo el viaje?')).toBeTruthy()
+    expect(screen.getByText('¿Cómo estuvo el viaje?')).toBeTruthy()
     clickNext()
     expect(screen.getByText('Paso 3 de 3')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Guardar viaje' })).toBeTruthy()
@@ -221,24 +221,24 @@ describe('NewTripLogPage wizard (mobile)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Atrás/ }))
     fireEvent.click(screen.getByRole('button', { name: /Atrás/ }))
     expect(screen.getByText('Paso 1 de 3')).toBeTruthy()
-    expect(screen.getByLabelText<HTMLInputElement>('📍 Origen').value).toBe('Montevideo')
+    expect(screen.getByLabelText<HTMLInputElement>('Origen').value).toBe('Montevideo')
   })
 
   it('hides the battery/charge details behind the disclosure on the share step', () => {
     renderNewTrip()
     goToShareStep()
-    expect(screen.queryByLabelText('🔋 Batería al salir (%)')).toBeNull()
+    expect(screen.queryByLabelText('Batería al salir (%)')).toBeNull()
     expect(screen.queryByText('+ Agregar parada')).toBeNull()
 
     const toggle = screen.getByRole('button', { name: /Agregar detalles de batería y carga/ })
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
 
     fireEvent.click(toggle)
-    expect(screen.getByLabelText('🔋 Batería al salir (%)')).toBeTruthy()
+    expect(screen.getByLabelText('Batería al salir (%)')).toBeTruthy()
     expect(screen.getByText('+ Agregar parada')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: /Ocultar detalles de batería y carga/ }))
-    expect(screen.queryByLabelText('🔋 Batería al salir (%)')).toBeNull()
+    expect(screen.queryByLabelText('Batería al salir (%)')).toBeNull()
   })
 
   it('lets stops be added and removed inside the expanded section', () => {
@@ -258,7 +258,7 @@ describe('NewTripLogPage wizard (mobile)', () => {
     fireEvent.click(screen.getByText('+ Agregar parada'))
 
     // Picker trigger present (stations mocked), name visible while nothing picked.
-    const openPicker = await screen.findByText('🔎 Buscar cargador…')
+    const openPicker = await screen.findByText('Buscar cargador…')
     expect(screen.getByPlaceholderText('Nombre del cargador')).toBeTruthy()
 
     // Picking a listed charger hides the free-text name and shows a chip.
@@ -279,7 +279,7 @@ describe('NewTripLogPage wizard (mobile)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Agregar detalles de batería y carga/ }))
     fireEvent.click(screen.getByText('+ Agregar parada'))
 
-    fireEvent.click(await screen.findByText('🔎 Buscar cargador…'))
+    fireEvent.click(await screen.findByText('Buscar cargador…'))
     fireEvent.click(screen.getByText('EONE Punta Shopping'))
 
     fireEvent.click(screen.getByText('Cambiar'))
@@ -296,7 +296,7 @@ describe('NewTripLogPage wizard (mobile)', () => {
       goToShareStep()
       fireEvent.click(screen.getByRole('button', { name: /Agregar detalles de batería y carga/ }))
       fireEvent.click(screen.getByText('+ Agregar parada'))
-      await screen.findByText('🔎 Buscar cargador…')
+      await screen.findByText('Buscar cargador…')
 
       // No name yet: no invitation to formalize a station.
       expect(screen.queryByText(/Agregar esta parada como estación/)).toBeNull()
@@ -307,7 +307,7 @@ describe('NewTripLogPage wizard (mobile)', () => {
       expect(screen.getByText(/Agregar esta parada como estación/)).toBeTruthy()
 
       // Picking a listed station instead removes the free-text name and the offer.
-      fireEvent.click(screen.getByText('🔎 Buscar cargador…'))
+      fireEvent.click(screen.getByText('Buscar cargador…'))
       fireEvent.click(screen.getByText('EONE Punta Shopping'))
       expect(screen.queryByText(/Agregar esta parada como estación/)).toBeNull()
     })
@@ -341,7 +341,7 @@ describe('NewTripLogPage wizard (mobile)', () => {
       goToShareStep()
       fireEvent.click(screen.getByRole('button', { name: /Agregar detalles de batería y carga/ }))
       fireEvent.click(screen.getByText('+ Agregar parada'))
-      await screen.findByText('🔎 Buscar cargador…')
+      await screen.findByText('Buscar cargador…')
 
       fireEvent.change(screen.getByPlaceholderText('Nombre del cargador'), {
         target: { value: 'Terminal Punta del Diablo' },
@@ -373,7 +373,7 @@ describe('NewTripLogPage wizard (mobile)', () => {
       goToShareStep()
       fireEvent.click(screen.getByRole('button', { name: /Agregar detalles de batería y carga/ }))
       fireEvent.click(screen.getByText('+ Agregar parada'))
-      await screen.findByText('🔎 Buscar cargador…')
+      await screen.findByText('Buscar cargador…')
 
       fireEvent.change(screen.getByPlaceholderText('Nombre del cargador'), {
         target: { value: 'Terminal Punta del Diablo' },
@@ -392,7 +392,7 @@ describe('NewTripLogPage wizard (mobile)', () => {
       goToShareStep()
       fireEvent.click(screen.getByRole('button', { name: /Agregar detalles de batería y carga/ }))
       fireEvent.click(screen.getByText('+ Agregar parada'))
-      await screen.findByText('🔎 Buscar cargador…')
+      await screen.findByText('Buscar cargador…')
 
       fireEvent.change(screen.getByPlaceholderText('Nombre del cargador'), {
         target: { value: 'Terminal Punta del Diablo' },
@@ -437,20 +437,20 @@ describe('NewTripLogPage single page (desktop)', () => {
     expect(screen.getByRole('button', { name: 'Guardar viaje' })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Volver/ })).toBeTruthy()
     // Fields from every wizard step are on screen together.
-    expect(screen.getByLabelText('📍 Origen')).toBeTruthy()
-    expect(screen.getByText('⭐ ¿Cómo estuvo el viaje?')).toBeTruthy()
+    expect(screen.getByLabelText('Origen')).toBeTruthy()
+    expect(screen.getByText('¿Cómo estuvo el viaje?')).toBeTruthy()
     expect(screen.getByRole('radio', { name: 'E2' })).toBeTruthy()
     // Battery details stay behind the inline disclosure.
-    expect(screen.queryByLabelText('🔋 Batería al salir (%)')).toBeNull()
+    expect(screen.queryByLabelText('Batería al salir (%)')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Agregar detalles de batería y carga/ }))
-    expect(screen.getByLabelText('🔋 Batería al salir (%)')).toBeTruthy()
+    expect(screen.getByLabelText('Batería al salir (%)')).toBeTruthy()
   })
 
   it('validates the basics on direct submit', () => {
     renderNewTrip()
-    fireEvent.change(screen.getByLabelText('📍 Origen'), { target: { value: '  ' } })
-    fireEvent.change(screen.getByLabelText('🏁 Destino'), { target: { value: 'Rocha' } })
-    fireEvent.change(screen.getByLabelText('📏 Distancia (km)'), { target: { value: '210' } })
+    fireEvent.change(screen.getByLabelText('Origen'), { target: { value: '  ' } })
+    fireEvent.change(screen.getByLabelText('Destino'), { target: { value: 'Rocha' } })
+    fireEvent.change(screen.getByLabelText('Distancia (km)'), { target: { value: '210' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar viaje' }))
     expect(screen.getByText('Completá origen, destino y distancia.')).toBeTruthy()
   })
@@ -476,7 +476,7 @@ describe('NewTripLogPage draft autosave (specs/trip-draft-autosave.md)', () => {
   it('renders the normal blank form when nothing is stored', () => {
     renderNewTrip()
     expect(screen.queryByText(/Tenés un viaje sin terminar/)).toBeNull()
-    expect(screen.getByLabelText<HTMLInputElement>('📍 Origen').value).toBe('')
+    expect(screen.getByLabelText<HTMLInputElement>('Origen').value).toBe('')
   })
 
   it('does not show "Descartar viaje" on an untouched form', () => {
@@ -486,8 +486,8 @@ describe('NewTripLogPage draft autosave (specs/trip-draft-autosave.md)', () => {
 
   it('autosaves after editing, and offers to resume on the next mount', async () => {
     const { unmount } = renderNewTrip()
-    fireEvent.change(screen.getByLabelText('📍 Origen'), { target: { value: 'Montevideo' } })
-    fireEvent.change(screen.getByLabelText('🏁 Destino'), { target: { value: 'Rocha' } })
+    fireEvent.change(screen.getByLabelText('Origen'), { target: { value: 'Montevideo' } })
+    fireEvent.change(screen.getByLabelText('Destino'), { target: { value: 'Rocha' } })
     await advanceDebounce()
 
     expect(loadDraft<{ origin: string }>()?.state.origin).toBe('Montevideo')
@@ -501,51 +501,51 @@ describe('NewTripLogPage draft autosave (specs/trip-draft-autosave.md)', () => {
 
   it('"Continuar viaje" restores the saved fields', async () => {
     const { unmount } = renderNewTrip()
-    fireEvent.change(screen.getByLabelText('📍 Origen'), { target: { value: 'Montevideo' } })
-    fireEvent.change(screen.getByLabelText('🏁 Destino'), { target: { value: 'Rocha' } })
-    fireEvent.change(screen.getByLabelText('📏 Distancia (km)'), { target: { value: '210' } })
+    fireEvent.change(screen.getByLabelText('Origen'), { target: { value: 'Montevideo' } })
+    fireEvent.change(screen.getByLabelText('Destino'), { target: { value: 'Rocha' } })
+    fireEvent.change(screen.getByLabelText('Distancia (km)'), { target: { value: '210' } })
     await advanceDebounce()
     unmount()
 
     renderNewTrip()
     fireEvent.click(screen.getByRole('button', { name: 'Continuar viaje' }))
-    expect(screen.getByLabelText<HTMLInputElement>('📍 Origen').value).toBe('Montevideo')
-    expect(screen.getByLabelText<HTMLInputElement>('🏁 Destino').value).toBe('Rocha')
-    expect(screen.getByLabelText<HTMLInputElement>('📏 Distancia (km)').value).toBe('210')
+    expect(screen.getByLabelText<HTMLInputElement>('Origen').value).toBe('Montevideo')
+    expect(screen.getByLabelText<HTMLInputElement>('Destino').value).toBe('Rocha')
+    expect(screen.getByLabelText<HTMLInputElement>('Distancia (km)').value).toBe('210')
   })
 
   it('"Empezar de nuevo" discards the stored draft and starts blank', async () => {
     const { unmount } = renderNewTrip()
-    fireEvent.change(screen.getByLabelText('📍 Origen'), { target: { value: 'Montevideo' } })
+    fireEvent.change(screen.getByLabelText('Origen'), { target: { value: 'Montevideo' } })
     await advanceDebounce()
     unmount()
 
     renderNewTrip()
     fireEvent.click(screen.getByRole('button', { name: 'Empezar de nuevo' }))
-    expect(screen.getByLabelText<HTMLInputElement>('📍 Origen').value).toBe('')
+    expect(screen.getByLabelText<HTMLInputElement>('Origen').value).toBe('')
     expect(loadDraft()).toBeNull()
   })
 
   it('the explicit "Descartar viaje" action clears the draft after confirming', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     renderNewTrip()
-    fireEvent.change(screen.getByLabelText('📍 Origen'), { target: { value: 'Montevideo' } })
+    fireEvent.change(screen.getByLabelText('Origen'), { target: { value: 'Montevideo' } })
     await advanceDebounce()
 
     fireEvent.click(screen.getByText('Descartar viaje'))
     await act(async () => {})
-    expect(screen.getByLabelText<HTMLInputElement>('📍 Origen').value).toBe('')
+    expect(screen.getByLabelText<HTMLInputElement>('Origen').value).toBe('')
     expect(loadDraft()).toBeNull()
   })
 
   it('leaves the draft in place when the discard confirmation is declined', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(false)
     renderNewTrip()
-    fireEvent.change(screen.getByLabelText('📍 Origen'), { target: { value: 'Montevideo' } })
+    fireEvent.change(screen.getByLabelText('Origen'), { target: { value: 'Montevideo' } })
     await advanceDebounce()
 
     fireEvent.click(screen.getByText('Descartar viaje'))
-    expect(screen.getByLabelText<HTMLInputElement>('📍 Origen').value).toBe('Montevideo')
+    expect(screen.getByLabelText<HTMLInputElement>('Origen').value).toBe('Montevideo')
     expect(loadDraft<{ origin: string }>()?.state.origin).toBe('Montevideo')
   })
 })
@@ -558,9 +558,9 @@ describe('NewTripLogPage draft submit/edit interaction (real timers)', () => {
 
   it('clears the draft once the trip is actually saved', async () => {
     renderNewTrip()
-    fireEvent.change(screen.getByLabelText('📍 Origen'), { target: { value: 'Montevideo' } })
-    fireEvent.change(screen.getByLabelText('🏁 Destino'), { target: { value: 'Rocha' } })
-    fireEvent.change(screen.getByLabelText('📏 Distancia (km)'), { target: { value: '210' } })
+    fireEvent.change(screen.getByLabelText('Origen'), { target: { value: 'Montevideo' } })
+    fireEvent.change(screen.getByLabelText('Destino'), { target: { value: 'Rocha' } })
+    fireEvent.change(screen.getByLabelText('Distancia (km)'), { target: { value: '210' } })
     fireEvent.click(screen.getByRole('radio', { name: 'E2' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Guardar viaje' }))

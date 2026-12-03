@@ -5,8 +5,9 @@
 // itemNotes/itemCostRight classes rather than duplicating them, matching how
 // AccessoriesPage already borrowed that stylesheet before this extraction.
 import { Link } from 'react-router'
-import { Card, Badge, StatGrid, SectionDivider } from './UI'
+import { Card, Badge, StatGrid, SectionDivider, RatingStars } from './UI'
 import ContentReactions from './ContentReactions'
+import { LabelGlyph } from './LabelGlyph'
 import PurchaseThumbnail from './PurchaseThumbnail'
 import { formatCurrency } from '../lib/format'
 import { purchaseCategoryTitle } from '../lib/purchaseCatalog'
@@ -80,7 +81,12 @@ export default function PurchaseCommunitySection({
                   <div className={listStyles.itemMeta}>
                     {p.purchase_date} · {p.store}
                     {p.city && ` · ${p.city}`}
-                    {p.rating != null && ` · ${'★'.repeat(p.rating)}`}
+                    {p.rating != null && (
+                      <>
+                        {' · '}
+                        <RatingStars value={p.rating} />
+                      </>
+                    )}
                     {p.link && (
                       <>
                         {' · '}
@@ -90,7 +96,12 @@ export default function PurchaseCommunitySection({
                       </>
                     )}
                   </div>
-                  {p.notes && <div className={styles.itemNotes}>💬 {p.notes}</div>}
+                  {p.notes && (
+                    <div className={styles.itemNotes}>
+                      <LabelGlyph name="chat" size={14} />
+                      {p.notes}
+                    </div>
+                  )}
                   <PurchaseThumbnail src={p.image_url} alt={p.item} link={p.link} />
                   <ContentReactions content={{ kind: 'part_purchase', id: p.id }} />
                 </div>

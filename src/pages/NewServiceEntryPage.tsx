@@ -2,6 +2,7 @@ import { useState, useEffect, FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { FormError } from '../components/UI'
 import EntryFormShell, { NotesField, ShareCheckbox } from '../components/EntryFormShell'
+import { LabelGlyph } from '../components/LabelGlyph'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 import { parseLocaleNumber, todayIsoDate, validateIsoDate } from '../lib/format'
@@ -116,7 +117,8 @@ export default function NewServiceEntryPage() {
 
   return (
     <EntryFormShell
-      title={isEdit ? '🛠️ Editar costo de service' : '🛠️ Nuevo costo de service'}
+      icon="maintenance"
+      title={isEdit ? 'Editar costo de service' : 'Nuevo costo de service'}
       subtitle="Registrá una visita al taller para llevar tu historial y aportar a la comunidad."
       // fallow-ignore-next-line code-duplication -- both simple entry forms open with the same shell props and date field
       loading={loading}
@@ -129,7 +131,8 @@ export default function NewServiceEntryPage() {
         <div className={formStyles.row}>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="service-date">
-              📅 Fecha
+              <LabelGlyph name="calendar" />
+              Fecha
             </label>
             <input
               id="service-date"
@@ -142,7 +145,8 @@ export default function NewServiceEntryPage() {
           </div>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="service-km">
-              📏 Kilometraje
+              <LabelGlyph name="distance" />
+              Kilometraje
             </label>
             <input
               id="service-km"
@@ -159,7 +163,8 @@ export default function NewServiceEntryPage() {
 
         <div className={formStyles.field}>
           <label className={formStyles.label} htmlFor="service-dealer">
-            🔧 Taller
+            <LabelGlyph name="building" />
+            Taller
           </label>
           <input
             id="service-dealer"
@@ -175,7 +180,8 @@ export default function NewServiceEntryPage() {
 
         <div className={formStyles.field}>
           <label className={formStyles.label} htmlFor="service-type">
-            🛠️ Tipo de service
+            <LabelGlyph name="maintenance" />
+            Tipo de service
           </label>
           <input
             id="service-type"
@@ -191,7 +197,8 @@ export default function NewServiceEntryPage() {
         <div className={formStyles.row}>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="service-cost">
-              💰 Costo (UYU)
+              <LabelGlyph name="costs" />
+              Costo (UYU)
             </label>
             <input
               id="service-cost"
@@ -206,7 +213,8 @@ export default function NewServiceEntryPage() {
           </div>
           <div className={formStyles.field}>
             <label className={formStyles.label} htmlFor="service-city">
-              📍 Ciudad
+              <LabelGlyph name="pin" />
+              Ciudad
             </label>
             <CityCombobox id="service-city" value={city} onChange={setCity} placeholder="Montevideo" />
           </div>

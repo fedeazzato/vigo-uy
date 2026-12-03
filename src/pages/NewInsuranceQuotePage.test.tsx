@@ -99,8 +99,8 @@ describe('NewInsuranceQuotePage', () => {
     // provider check ever runs -- only "provider" is left unset, and it's
     // not marked `required` in the DOM precisely because, being a closed
     // select, an empty selection would otherwise be unreachable dead code.
-    fireEvent.change(screen.getByLabelText('🎂 Edad promedio'), { target: { value: '35' } })
-    fireEvent.change(screen.getByLabelText('💰 Costo total del período (UYU)'), {
+    fireEvent.change(screen.getByLabelText('Edad promedio'), { target: { value: '35' } })
+    fireEvent.change(screen.getByLabelText('Costo total del período (UYU)'), {
       target: { value: '45000' },
     })
 
@@ -113,8 +113,8 @@ describe('NewInsuranceQuotePage', () => {
     renderForm()
     await waitForProvidersToLoad()
 
-    fireEvent.change(screen.getByLabelText('⏳ Período contratado'), { target: { value: '3' } })
-    fireEvent.change(screen.getByLabelText('💰 Costo total del período (UYU)'), {
+    fireEvent.change(screen.getByLabelText('Período contratado'), { target: { value: '3' } })
+    fireEvent.change(screen.getByLabelText('Costo total del período (UYU)'), {
       target: { value: '150000' },
     })
 
@@ -132,28 +132,28 @@ describe('NewInsuranceQuotePage', () => {
     renderForm()
     await waitForProvidersToLoad()
 
-    expect(screen.getByLabelText('💸 Deducible (UYU)')).toBeTruthy()
+    expect(screen.getByLabelText('Deducible (UYU)')).toBeTruthy()
 
-    fireEvent.change(screen.getByLabelText('📄 Nivel de cobertura'), {
+    fireEvent.change(screen.getByLabelText('Nivel de cobertura'), {
       target: { value: 'todo_riesgo_sin_franquicia' },
     })
-    expect(screen.queryByLabelText('💸 Deducible (UYU)')).toBeNull()
+    expect(screen.queryByLabelText('Deducible (UYU)')).toBeNull()
 
-    fireEvent.change(screen.getByLabelText('📄 Nivel de cobertura'), { target: { value: 'terceros' } })
-    expect(screen.getByLabelText('💸 Deducible (UYU)')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Nivel de cobertura'), { target: { value: 'terceros' } })
+    expect(screen.getByLabelText('Deducible (UYU)')).toBeTruthy()
   })
 
   it('highlights a missing deductible without blocking submission, on coverage levels that expect one', async () => {
     renderForm()
     await waitForProvidersToLoad()
 
-    fireEvent.change(screen.getByLabelText('📄 Nivel de cobertura'), { target: { value: 'terceros' } })
+    fireEvent.change(screen.getByLabelText('Nivel de cobertura'), { target: { value: 'terceros' } })
     expect(screen.getByText(/Esta cobertura suele tenerlo/)).toBeTruthy()
 
-    fireEvent.change(screen.getByLabelText('💸 Deducible (UYU)'), { target: { value: '5000' } })
+    fireEvent.change(screen.getByLabelText('Deducible (UYU)'), { target: { value: '5000' } })
     expect(screen.queryByText(/Esta cobertura suele tenerlo/)).toBeNull()
 
-    fireEvent.change(screen.getByLabelText('💸 Deducible (UYU)'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Deducible (UYU)'), { target: { value: '' } })
     expect(screen.getByText(/Esta cobertura suele tenerlo/)).toBeTruthy()
   })
 
@@ -206,12 +206,12 @@ describe('NewInsuranceQuotePage', () => {
     await waitForProvidersToLoad()
     await waitForAddonsToLoad()
 
-    fireEvent.change(screen.getByLabelText('🏢 Aseguradora'), { target: { value: 'bse' } })
-    fireEvent.change(screen.getByLabelText('📄 Nivel de cobertura'), { target: { value: 'terceros' } })
-    fireEvent.change(screen.getByLabelText('👥 Conductores'), { target: { value: '1' } })
-    fireEvent.change(screen.getByLabelText('🎂 Edad promedio'), { target: { value: '35' } })
-    fireEvent.change(screen.getByLabelText('📍 Zona de circulación'), { target: { value: 'montevideo' } })
-    fireEvent.change(screen.getByLabelText('💰 Costo total del período (UYU)'), {
+    fireEvent.change(screen.getByLabelText('Aseguradora'), { target: { value: 'bse' } })
+    fireEvent.change(screen.getByLabelText('Nivel de cobertura'), { target: { value: 'terceros' } })
+    fireEvent.change(screen.getByLabelText('Conductores'), { target: { value: '1' } })
+    fireEvent.change(screen.getByLabelText('Edad promedio'), { target: { value: '35' } })
+    fireEvent.change(screen.getByLabelText('Zona de circulación'), { target: { value: 'montevideo' } })
+    fireEvent.change(screen.getByLabelText('Costo total del período (UYU)'), {
       target: { value: '45000' },
     })
 

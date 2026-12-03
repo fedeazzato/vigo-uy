@@ -601,6 +601,24 @@
   color: var(--accent);
 }
 
+/* The star is an outline glyph; a chosen one is filled with the button's colour. */
+.starBtn svg {
+  display: block;
+}
+.starBtn.starFilled svg {
+  fill: currentColor;
+}
+
+/* A read-only rating (RatingStars): filled stars in the text colour around them. */
+.ratingStars {
+  display: inline-flex;
+  gap: 1px;
+  vertical-align: -2px;
+}
+.ratingStars svg {
+  fill: currentColor;
+}
+
 .clearRating {
   background: none;
   border: none;
