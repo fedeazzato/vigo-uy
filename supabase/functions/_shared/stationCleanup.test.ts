@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
-import { cleanStationName, labelsForOperator, townFor, withoutCounter } from './stationCleanup'
+import { cleanStationName, labelsForOperator, operatorBase, operatorKey, townFor, withoutCounter } from './stationCleanup'
 import { canonicalUyCity, UY_CITIES } from './uyCities'
 import { NAME_PAIRS, UNTOUCHED } from './fixtures/nameCleanupPairs'
+import { LIVE_NAMES } from './fixtures/liveOperatorNames'
 
 // The operator title OCM carries for each network of the seed (specs/charging-stations-seed.md). `otro` rows had no operator.
 const OPERATOR: Record<string, string | null> = {
@@ -151,5 +152,89 @@ describe('townFor', () => {
   it('canonicalUyCity knows the whole list', () => {
     for (const city of UY_CITIES) expect(canonicalUyCity(city)).toBe(city)
     expect(canonicalUyCity('Atlantis')).toBeNull()
+  })
+})
+
+describe('real OCM operator titles (the live function, 2026-12-03)', () => {
+  it('has names from every area and the titles that failed first', () => {
+    expect(LIVE_NAMES.length).toBeGreaterThan(80)
+    const titles = new Set(LIVE_NAMES.map((n) => n.operator))
+    for (const t of ['DMC Mobility', 'eOne (UY)', 'UTE (Uruguay)', 'YPF (AR)', 'Chargebox (AR)', 'ETIA Charge (AR)', 'Shell Recharge (AR)', 'Zletric']) {
+      expect(titles.has(t), t).toBe(true)
+    }
+    expect(new Set(LIVE_NAMES.map((n) => n.area)).size).toBeGreaterThanOrEqual(4)
+  })
+
+  it.each(LIVE_NAMES.map((n) => [n.operator ?? 'no operator', n.raw, n.expected]))('%s: "%s" -> "%s"', (operator, raw, expected) => {
+    expect(clean(raw, operator === 'no operator' ? null : operator)).toBe(expected)
+  })
+
+  it('the cases that were missed live now work', () => {
+    expect(clean('[DMC] Estación Camino Carrasco', 'DMC Mobility')).toBe('Estación Camino Carrasco')
+    expect(clean('[eOne] Disa General Artigas', 'eOne (UY)')).toBe('Disa General Artigas')
+    expect(clean('[eOne] Alberdi/Cooper', 'eOne (UY)')).toBe('Alberdi/Cooper')
+    expect(clean('[eOne] Café Tenis San Nicolás', 'eOne (UY)')).toBe('Café Tenis San Nicolás')
+    expect(clean('[UTE] Estación Valencia', 'UTE (Uruguay)')).toBe('Estación Valencia')
+    expect(clean('[YPF] Autopista La Plata - Buenos Aires - Norte', 'YPF (AR)')).toBe('Autopista La Plata - Buenos Aires - Norte')
+    expect(clean("[ChargeBox] McDonald's Berazategui", 'Chargebox (AR)')).toBe("McDonald's Berazategui")
+    expect(clean('[ETIA] Parque Avellaneda Shopping', 'ETIA Charge (AR)')).toBe('Parque Avellaneda Shopping')
+  })
+})
+
+describe('labels from the operator title as OCM carries it', () => {
+  it('drops a trailing (UY) / (AR) / (Uruguay) and a legal form', () => {
+    expect(operatorBase('eOne (UY)')).toBe('eOne')
+    expect(operatorBase('UTE (Uruguay)')).toBe('UTE')
+    expect(operatorBase('YPF (AR)')).toBe('YPF')
+    expect(operatorBase('Evergo S.A. (UY)')).toBe('Evergo')
+    expect(operatorBase(null)).toBe('')
+    expect(operatorKey('YPF (AR)')).toBe(operatorKey('YPF'))
+    expect(operatorKey('Chargebox (AR)')).toBe(operatorKey('ChargeBox'))
+    expect(operatorKey('YPF')).not.toBe(operatorKey('Shell Recharge (AR)'))
+    expect(operatorKey(null)).toBeNull()
+  })
+
+  it('adds the base title, the title without its generic trailing words, and a leading acronym', () => {
+    expect(labelsForOperator('DMC Mobility')).toEqual(expect.arrayContaining(['DMC Mobility', 'DMC']))
+    expect(labelsForOperator('ETIA Charge (AR)')).toEqual(expect.arrayContaining(['ETIA Charge', 'ETIA']))
+    expect(labelsForOperator('UMT EV Charge')).toEqual(expect.arrayContaining(['UMT EV Charge', 'UMT EV', 'UMT']))
+    expect(labelsForOperator('Shell Recharge (AR)')).toEqual(expect.arrayContaining(['Shell Recharge', 'Shell']))
+    expect(labelsForOperator('Enel X Way Energía')).toEqual(expect.arrayContaining(['Enel X Way Energía', 'Enel X Way']))
+    expect(labelsForOperator('DMC Mobility Uruguay')).toContain('DMC')
+    expect(labelsForOperator('eOne (UY)')).toEqual(expect.arrayContaining(['eOne', 'eOne Uruguay']))
+  })
+
+  it('never makes a label of an ordinary leading word, nor one shorter than 2 characters', () => {
+    expect(labelsForOperator('Zeta Uno (BR)')).not.toContain('Zeta')
+    expect(labelsForOperator('Plug Verde')).not.toContain('Plug')
+    expect(labelsForOperator('X Charge')).toEqual(expect.not.arrayContaining(['X']))
+  })
+
+  it('compares case-insensitively with accents folded', () => {
+    expect(clean('[ENERGIA NORTE] Plaza', 'Energía Norte')).toBe('Plaza')
+    expect(clean('[energía norte] Plaza', 'Energia Norte')).toBe('Plaza')
+    expect(clean('ÉTIA Plaza', 'Etia Charge')).toBe('Plaza')
+  })
+
+  it('takes a separator after a plain label with it, and only a separator followed by a space', () => {
+    expect(clean('YPF - Figueroa Alcorta', 'YPF (AR)')).toBe('Figueroa Alcorta')
+    expect(clean('Shell Recharge | Shopping Recoleta', 'Shell Recharge (AR)')).toBe('Shopping Recoleta')
+    expect(clean('YPF: Ruta 9', 'YPF')).toBe('Ruta 9')
+    expect(clean('YPF-Ruta 9', 'YPF')).toBe('YPF-Ruta 9')
+    expect(clean('YPF -', 'YPF')).toBe('YPF -')
+    expect(clean('Zletric - Posto SIM Retro', 'Zletric')).toBe('Posto SIM Retro')
+  })
+
+  it("keeps every safety rule with real titles: only the POI's own operator, brands and hosts, no operator", () => {
+    expect(clean('[YPF] Autopista Norte', 'ETIA Charge (AR)')).toBe('[YPF] Autopista Norte')
+    expect(clean('Electrolinera UTE Plaza Jackson', 'UTE (Uruguay)')).toBe('Electrolinera UTE Plaza Jackson')
+    for (const brand of ['Estación Mercedes', 'Terminal Piriápolis', 'Ancap Rocha', 'TaTa Tacuarembó', 'Ta-Ta Rocha']) {
+      expect(clean(brand, 'DMC Mobility')).toBe(brand)
+      expect(clean(brand, 'eOne (UY)')).toBe(brand)
+      expect(clean(brand, 'UTE (Uruguay)')).toBe(brand)
+    }
+    expect(clean('[DMC] Estación Camino Carrasco', null)).toBe('[DMC] Estación Camino Carrasco')
+    expect(clean('DMC Mobility', 'DMC Mobility')).toBe('DMC Mobility') // only the label: kept
+    expect(clean('[DMC] Estación  Camino   Carrasco', 'DMC Mobility')).toBe('Estación Camino Carrasco')
   })
 })

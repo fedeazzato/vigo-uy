@@ -165,6 +165,20 @@ describe('prepareStations: several POIs of one site', () => {
   })
 })
 
+describe('prepareStations: one operator, two spellings of its title', () => {
+  it('groups the POIs of "YPF" and "YPF (AR)" at one site and cleans both names', () => {
+    const r = prepareStations(
+      [
+        station({ id: 1, name: 'YPF - Figueroa Alcorta', operator: 'YPF (AR)', country: 'AR', town: 'CABA' }),
+        station({ id: 2, name: 'YPF Figueroa Alcorta', operator: 'YPF', country: 'AR', town: 'CABA', lat: north(15) }),
+      ],
+      NONE
+    )
+    expect(r.stations).toHaveLength(1)
+    expect(r.stations[0]).toMatchObject({ id: 1, ids: [1, 2], name: 'Figueroa Alcorta' })
+  })
+})
+
 describe('prepareStations: stations WikiVigo already has', () => {
   it('drops a POI whose id is linked by charging_stations.ocm_id, and the whole site with it', () => {
     const r = prepareStations(

@@ -10,7 +10,7 @@
 // Pure TypeScript, no I/O: the handler passes the linked ids and the WikiVigo coordinates in, and the tile cache keeps the raw
 // OCM data, so a change here applies to everything already cached.
 import type { OcmConnector, OcmStation, StationStatus } from './ocmStations.ts'
-import { cleanStationName, townFor, withoutCounter } from './stationCleanup.ts'
+import { cleanStationName, operatorKey, townFor, withoutCounter } from './stationCleanup.ts'
 
 /** Same radius as the web's duplicate rule (src/lib/ocmStations.ts hideNearWiki, specs/ocm-proxy.md D4). */
 export const NEAR_WIKI_RADIUS_M = 50
@@ -73,17 +73,6 @@ export function distanceM(a: WikiPoint, b: WikiPoint): number {
 /** Degrees of latitude that cover `m` metres, for cheap pre-filtering. */
 const degFor = (m: number) => m / 111_000 + 1e-6
 
-function foldOperator(s: string | null): string | null {
-  if (!s) return null
-  const f = s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-  return f || null
-}
-
 function maxKw(connectors: readonly OcmConnector[]): number | null {
   const kws = connectors.map((c) => c.kw).filter((k): k is number => k !== null)
   return kws.length > 0 ? Math.max(...kws) : null
@@ -112,8 +101,9 @@ function clean(s: OcmStation): Cleaned | null {
 
 function sameSite(a: Cleaned, b: Cleaned): boolean {
   if (Math.abs(a.s.lat - b.s.lat) > degFor(SITE_RADIUS_M)) return false
-  const oa = foldOperator(a.s.operator)
-  const ob = foldOperator(b.s.operator)
+  // "YPF" and "YPF (AR)" are one operator.
+  const oa = operatorKey(a.s.operator)
+  const ob = operatorKey(b.s.operator)
   // Without an operator nothing proves two POIs are one site but a numbered name («Car One 1/4», «Car One 2/4»).
   const related = oa !== null && ob !== null ? oa === ob : oa === null && ob === null && a.stripped === b.stripped
   return related && distanceM(a.s, b.s) <= SITE_RADIUS_M
