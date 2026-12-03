@@ -11,6 +11,7 @@ import { CAR_CODE_LENGTH, findCarRequest, isCarCode, normalizeCarCode } from '..
 import { confirmCarInbox } from '../lib/vault/vault'
 import { detectPrfSupport, PRF_UNSUPPORTED_MESSAGE, type PrfSupport } from '../lib/vault/webauthn'
 import type { VaultCarConfirmRow, VaultInboxKeyRow, VaultItemRow, VaultKeyRow } from '../types'
+import { ADD_KEY_CAR_PATH } from './vault/paths'
 import styles from './VaultPage.module.css'
 import formStyles from '../styles/formControls.module.css'
 
@@ -173,7 +174,11 @@ export default function VaultCarPage() {
               ? `Primero activá la Bóveda con una ${VAULT_KEY.nameInSentence} y tocá «Permitir que el auto envíe la clave». Después pedí un código nuevo en el auto.`
               : 'Primero tocá «Permitir que el auto envíe la clave» en la Bóveda. Después pedí un código nuevo en el auto.'}
           </p>
-          {bovedaLink}
+          <div className={styles.actions}>
+            <Link to={ADD_KEY_CAR_PATH} className={styles.primaryLink}>
+              Ir a recibir la clave
+            </Link>
+          </div>
         </>
       )
     if (codeComplete && request)

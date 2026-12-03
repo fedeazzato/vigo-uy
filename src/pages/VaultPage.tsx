@@ -1,20 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Alert } from '../components/UI'
 import AreaHeader from '../components/AreaHeader'
-import { useAuth } from '../context/AuthContext'
-import { fetchVault, type VaultSnapshot } from '../lib/vault/vaultApi'
 import { VAULT_INBOX_ENABLED } from '../lib/vault/inboxFlag'
-import { detectPrfSupport, PRF_UNSUPPORTED_MESSAGE, type PrfSupport } from '../lib/vault/webauthn'
-import type { VaultUser } from '../lib/vault/vault'
+import { PRF_UNSUPPORTED_MESSAGE } from '../lib/vault/webauthn'
 import styles from './VaultPage.module.css'
 import formStyles from '../styles/formControls.module.css'
-import type { Shared } from './vault/shared'
 import { KeysCard } from './vault/KeysCard'
 import { DashcamCard } from './vault/DashcamCard'
-import { CarRequestsCard } from './vault/CarRequestsCard'
-import { InboxCard } from './vault/InboxCard'
+import { VaultInboxTop } from './vault/CarTopCards'
 import { PassphraseCard } from './vault/PassphraseCard'
+import { useVaultShared } from './vault/useVaultShared'
 
 // "Bóveda" (specs/secret-vault.md R6, specs/vault-keys.md): the privacy keys
 // (24 words each) and the settings-backup passphrase, end-to-end encrypted with a key that only
@@ -26,51 +21,7 @@ import { PassphraseCard } from './vault/PassphraseCard'
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 export default function VaultPage() {
-  const { user } = useAuth()
-  const [support, setSupport] = useState<PrfSupport>('unknown')
-  const [snapshot, setSnapshot] = useState<VaultSnapshot | null>(null)
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-
-  const reload = useCallback(async () => {
-    const result = await fetchVault()
-    setSnapshot({ keys: result.keys, items: result.items })
-    setLoadError(result.error)
-  }, [])
-
-  useEffect(() => {
-    void reload()
-  }, [reload])
-
-  useEffect(() => {
-    let cancelled = false
-    void detectPrfSupport().then((s) => {
-      if (!cancelled) setSupport(s)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  const vaultUser = useMemo<VaultUser | null>(
-    () => (user ? { id: user.id, name: user.email ?? 'WikiVigo' } : null),
-    [user]
-  )
-  const markUnsupported = useCallback(() => setSupport('unsupported'), [])
-
-  const shared: Shared | null =
-    vaultUser && snapshot
-      ? {
-          user: vaultUser,
-          keys: snapshot.keys,
-          items: snapshot.items,
-          prfUsable: support !== 'unsupported',
-          busy,
-          setBusy,
-          reload,
-          markUnsupported,
-        }
-      : null
+  const { shared, support, loadError } = useVaultShared()
 
   return (
     <div>
@@ -88,10 +39,9 @@ export default function VaultPage() {
         !loadError && <p className={formStyles.hint}>Cargando la Bóveda…</p>
       ) : (
         <>
-          {VAULT_INBOX_ENABLED && <CarRequestsCard />}
+          {VAULT_INBOX_ENABLED && <VaultInboxTop shared={shared} />}
           <KeysCard shared={shared} />
           <DashcamCard shared={shared} />
-          {VAULT_INBOX_ENABLED && <InboxCard shared={shared} />}
           <PassphraseCard shared={shared} />
           <p className={styles.footnote}>
             Si perdés <strong>todas</strong> tus llaves, nadie puede abrir la Bóveda, tampoco WikiVigo: así

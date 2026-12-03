@@ -1,51 +1,41 @@
 import { useState } from 'react'
-import { Card, CardTitle, Alert } from '../../components/UI'
-import RecoveryWordsForm from '../../components/RecoveryWordsForm'
+import { Link } from 'react-router'
+import { Card, CardTitle } from '../../components/UI'
 import RecoveryWordsGrid from '../../components/RecoveryWordsGrid'
 import { deleteDashcamKey } from '../../lib/vault/vaultApi'
 import { VAULT_INBOX_ENABLED } from '../../lib/vault/inboxFlag'
 import { MAX_DASHCAM_KEYS } from '../../lib/vault/limits'
-import { revealSecret, saveDashcamKey } from '../../lib/vault/vault'
+import { revealSecret } from '../../lib/vault/vault'
 import { formatTimestampDate } from '../../lib/carLink'
 import type { VaultItemRow } from '../../types'
 import styles from '../VaultPage.module.css'
 import formStyles from '../../styles/formControls.module.css'
 import { confirmDialog } from '../../lib/confirmDialog'
 import { Feedback } from './Feedback'
-import { COPY_WARNING, copySecret, savedKeyMessage, timeOfDay, useFeedback, useRevealed, type Shared } from './shared'
+import { MaxKeysNotice } from './MaxKeysNotice'
+import { addKeyEntryPath } from './paths'
+import { COPY_WARNING, copySecret, savedCountText, savedKeysOf, timeOfDay, useFeedback, useRevealed, type Shared } from './shared'
 
 // ── Claves de privacidad (specs/vault-keys.md) ──────────────────────────────
 
 export function DashcamCard({ shared }: { shared: Shared }) {
-  const saved = shared.items
-    .filter((i) => i.kind === 'dashcam_recovery')
-    .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))
-  const [typing, setTyping] = useState(false)
+  const saved = savedKeysOf(shared.items)
   const [revealed, setRevealed, hide] = useRevealed()
   /** The row the revealed words belong to (a row's IV never changes). */
   const [openIv, setOpenIv] = useState<string | null>(null)
   const fb = useFeedback()
   const canUse = shared.prfUsable && shared.keys.length > 0
+  const hint = canUse
+    ? VAULT_INBOX_ENABLED
+      ? 'Podés recibirla desde el auto o escribir las 24 palabras.'
+      : null
+    : 'Para agregar una clave, primero activá la Bóveda en «Llaves de la Bóveda».'
 
   /** "30 nov", with the time when another key was saved the same day. */
   function savedOn(item: VaultItemRow): string {
     const date = formatTimestampDate(item.updated_at)
     const sameDay = saved.filter((i) => formatTimestampDate(i.updated_at) === date).length > 1
     return sameDay ? `${date} a las ${timeOfDay(item.updated_at)}` : date
-  }
-
-  async function onSaveTyped(text: string) {
-    fb.reset()
-    shared.setBusy(true)
-    const result = await saveDashcamKey(shared.user, shared.keys, text, 'typed')
-    shared.setBusy(false)
-    if (result.error) fb.setError(result.error)
-    else {
-      hide()
-      setTyping(false)
-      fb.setMessage(savedKeyMessage(result))
-    }
-    await shared.reload()
   }
 
   async function reveal(item: VaultItemRow) {
@@ -95,27 +85,16 @@ export function DashcamCard({ shared }: { shared: Shared }) {
         Cada clave de privacidad abre lo que el auto cifró con ella: las grabaciones de la Dashcam y los recorridos de
         los viajes. Guardar otra no borra las anteriores. Una clave son 24 palabras: guardala, porque si el auto vuelve
         a fábrica hace falta para abrir las grabaciones anteriores. Por ahora no se puede cargar de nuevo desde la
-        pantalla del auto; las copias que hagas en una memoria USB o en Google Drive se ven sin ella. Las palabras de la
-        clave que usa el auto están en Dashcam › Ajustes › Clave de privacidad › «Ver las palabras». Si la Dashcam
-        todavía no está instalada en el auto, aún no hay clave.
+        pantalla del auto; las copias que hagas en una memoria USB o en Google Drive se ven sin ella.
       </p>
       <p className={styles.status}>
         {saved.length === 0
-          ? `Todavía no guardaste ninguna clave de privacidad. Tocá «Escribir las 24 palabras» y copialas de la pantalla del auto.${
-              VAULT_INBOX_ENABLED
-                ? ' O dejá que el auto la envíe solo: mirá «Recibir la clave desde el auto», acá abajo.'
-                : ''
-            }`
-          : saved.length === 1
-            ? '1 clave guardada.'
-            : `${saved.length} claves guardadas.`}
+          ? VAULT_INBOX_ENABLED
+            ? 'Todavía no guardaste ninguna clave de privacidad. Tocá «Agregar una clave a la Bóveda»: podés recibirla desde el auto o escribir las 24 palabras.'
+            : 'Todavía no guardaste ninguna clave de privacidad. Tocá «Agregar una clave a la Bóveda» y copiá las 24 palabras de la pantalla del auto.'
+          : savedCountText(saved.length)}
       </p>
-      {saved.length >= MAX_DASHCAM_KEYS && (
-        <Alert type="info">
-          Tu Bóveda ya tiene {MAX_DASHCAM_KEYS} claves de privacidad, el máximo. Para guardar otra, borrá antes
-          una.
-        </Alert>
-      )}
+      {saved.length >= MAX_DASHCAM_KEYS && <MaxKeysNotice />}
       <Feedback error={fb.error} message={fb.message} />
 
       {saved.length > 0 && (
@@ -171,27 +150,18 @@ export function DashcamCard({ shared }: { shared: Shared }) {
         </ul>
       )}
 
-      {typing ? (
-        <RecoveryWordsForm
-          busy={shared.busy}
-          onSave={(text) => void onSaveTyped(text)}
-          onCancel={() => setTyping(false)}
-        />
-      ) : (
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.primaryBtn}
-            onClick={() => {
-              fb.reset()
-              setTyping(true)
-            }}
-            disabled={!canUse || shared.busy}
-          >
-            Escribir las 24 palabras
+      <div className={styles.actions}>
+        {canUse && !shared.busy ? (
+          <Link to={addKeyEntryPath()} className={styles.primaryLink}>
+            Agregar una clave a la Bóveda
+          </Link>
+        ) : (
+          <button type="button" className={styles.primaryBtn} disabled>
+            Agregar una clave a la Bóveda
           </button>
-        </div>
-      )}
+        )}
+      </div>
+      {hint && <p className={styles.hint}>{hint}</p>}
     </Card>
   )
 }

@@ -8,6 +8,7 @@ import hubTodo from './components/HubTodo.module.css?raw'
 import areaHeader from './components/AreaHeader.module.css?raw'
 import ui from './components/UI.module.css?raw'
 import carStatus from './components/CarStatusCard.module.css?raw'
+import addKey from './pages/VaultAddKey.module.css?raw'
 import vehiclePage from './pages/VehiclePage.module.css?raw'
 import editor from './components/VehicleEditor.module.css?raw'
 import identity from './components/VehicleIdentityCard.module.css?raw'
@@ -63,6 +64,7 @@ const CASES: [string, string, string[]][] = [
   ['CarLocationCard.module.css', location, ['link', 'spotsTitle']],
   ['CarRemoteCard.module.css', remote, ['listTitle']],
   ['CarDevicesCard.module.css', devices, ['touchLink', 'linkBtn', 'revokeBtn']],
+  ['VaultAddKey.module.css', addKey, ['option']],
   ['formControls.module.css', forms, ['input']],
   ['touch.module.css', touch, ['link', 'textButton']],
 ]

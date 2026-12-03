@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from 'vitest'
-import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { screen, fireEvent, waitFor, act, within } from '@testing-library/react'
+import { renderVaultAt } from '../test/renderVault'
 import { FakeAuthenticator, uninstallFakeAuthenticator } from '../test/fakeAuthenticator'
-import { RECOVERY_VECTORS, SAMPLE_PAYLOAD } from '../lib/vault/testVectors'
+import { RECOVERY_VECTORS } from '../lib/vault/testVectors'
 import { PRF_UNSUPPORTED_MESSAGE } from '../lib/vault/webauthn'
 import { saveDashcamKey } from '../lib/vault/vault'
 import type { VaultItemRow, VaultKeyRow } from '../types'
@@ -49,7 +49,6 @@ vi.mock('../lib/vault/vaultApi', async () => ({
   }),
 }))
 
-import VaultPage from './VaultPage'
 import { LOGIN_PASSKEY, VAULT_KEY } from '../lib/credentials'
 
 // The site's confirm dialog (lib/confirmDialog) is answered through the window.confirm spy below.
@@ -59,12 +58,10 @@ let fake: FakeAuthenticator
 let confirmSpy: MockInstance<(message?: string) => boolean>
 let writeText: ReturnType<typeof vi.fn>
 
+// The Bóveda at its address, with the «Agregar una clave» screens beside it (the flag of the car way is off in these tests, so the
+// button leads straight to typing: the choice and the car way have their own test files).
 function renderPage() {
-  return render(
-    <MemoryRouter>
-      <VaultPage />
-    </MemoryRouter>
-  )
+  return renderVaultAt()
 }
 
 async function enrol(label = 'Pixel de Ana') {
@@ -73,12 +70,15 @@ async function enrol(label = 'Pixel de Ana') {
   await screen.findByText('¡Listo! La Bóveda quedó activada con esta llave.')
 }
 
+/** The button of the «Claves de privacidad» card, then the words on the typing screen, then back to the keys. */
 async function typeAndSave(text: string, said = 'Clave guardada cifrada en la Bóveda.') {
-  fireEvent.click(screen.getByRole('button', { name: 'Escribir las 24 palabras' }))
-  fireEvent.change(screen.getByLabelText('Las 24 palabras'), { target: { value: text } })
+  fireEvent.click(screen.getByRole('link', { name: 'Agregar una clave a la Bóveda' }))
+  fireEvent.change(await screen.findByLabelText('Las 24 palabras'), { target: { value: text } })
   await screen.findByText('Las 24 palabras pasan el control.')
   fireEvent.click(screen.getByRole('button', { name: 'Guardar en la Bóveda' }))
   await screen.findByText(said)
+  fireEvent.click(screen.getByRole('link', { name: 'Ir a las claves' }))
+  await screen.findByRole('list', { name: 'Claves de privacidad guardadas' })
 }
 
 const savedKeys = () =>
@@ -129,9 +129,9 @@ describe('VaultPage', () => {
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Activar con huella o rostro' })).toBeNull()
     )
-    expect(screen.getByRole('button', { name: 'Escribir las 24 palabras' }).hasAttribute('disabled')).toBe(
-      true
-    )
+    // the entry to adding a key waits too: a disabled button, not a link (a disabled link would still navigate)
+    expect(screen.getByRole('button', { name: 'Agregar una clave a la Bóveda' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.queryByRole('link', { name: 'Agregar una clave a la Bóveda' })).toBeNull()
     expect(screen.queryByLabelText(/contraseña/i)).toBeNull()
   })
 
@@ -153,18 +153,21 @@ describe('VaultPage', () => {
     expect(db.keys[0].label).toBe('Pixel de Ana')
   })
 
-  it('tells where the dashcam words are when none is saved (specs/vault-onboarding.md R-A1/R-A2)', async () => {
+  it('says how to add the first key when none is saved, in one entry button (specs/vault-add-key-flow.md 3.3)', async () => {
     renderPage()
     await enrol()
     const hint = await screen.findByText(/Todavía no guardaste ninguna clave de privacidad./)
-    expect(hint.textContent).toContain('«Escribir las 24 palabras»')
-    // flag off in tests: no pointer to the car-send card (see VaultPage.inbox.test.tsx)
+    expect(hint.textContent).toContain('«Agregar una clave a la Bóveda»')
+    // flag off in tests: no pointer to the car way, and the words' place is on the typing screen (VaultAddKeyWords.test.tsx)
     expect(hint.textContent).not.toContain('Recibir la clave desde el auto')
-    expect(
-      screen.getByText(/Dashcam › Ajustes › Clave de privacidad › «Ver las palabras»/)
-    ).toBeTruthy()
+    expect(hint.textContent).toContain('copiá las 24 palabras de la pantalla del auto')
+    expect(screen.queryByText(/Dashcam › Ajustes › Clave de privacidad › «Ver las palabras»/)).toBeNull()
     expect(document.body.textContent).not.toMatch(/escane|QR del auto/i)
-    expect(screen.getByText(/todavía no está instalada en el auto/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Escribir las 24 palabras' })).toBeNull()
+    expect(screen.queryByLabelText('Las 24 palabras')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Agregar una clave a la Bóveda' }).getAttribute('href')).toBe(
+      '/mi-vigo/boveda/agregar/palabras'
+    )
   })
 
   // One concept, one name (vigo-hack #491/#501): the owner's key is «clave de privacidad» and its words «las 24 palabras».
@@ -176,44 +179,6 @@ describe('VaultPage', () => {
     expect(text).toMatch(/las grabaciones de la Dashcam y los recorridos de los viajes/)
     expect(text).not.toMatch(/frase(?! de respaldo)|[Cc]laves? de la dashcam/)
     expect(text).not.toMatch(/bóveda/)
-  })
-
-  it('validates pasted words live and saves only ciphertext', async () => {
-    renderPage()
-    await enrol()
-    fireEvent.click(screen.getByRole('button', { name: 'Escribir las 24 palabras' }))
-    const box = screen.getByLabelText('Las 24 palabras')
-    expect(box.getAttribute('spellcheck')).toBe('false')
-    expect(box.getAttribute('autocomplete')).toBe('off')
-    const list = WORDS.split(' ')
-    fireEvent.change(box, { target: { value: list.slice(0, 5).join(' ') } })
-    await screen.findByText('5 de 24 palabras.')
-    const swapped = [...list]
-    ;[swapped[0], swapped[1]] = [swapped[1], swapped[0]]
-    fireEvent.change(box, { target: { value: swapped.join(' ') } })
-    await screen.findByText(/no pasan el control/)
-    expect(screen.getByRole('button', { name: 'Guardar en la Bóveda' }).hasAttribute('disabled')).toBe(true)
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
-
-    await typeAndSave(list.map((w, i) => `${i + 1}. ${w.toUpperCase()}`).join('\n'))
-    expect(db.items.map((i) => i.kind)).toEqual(['dashcam_recovery'])
-    for (const w of list) expect(JSON.stringify(db.sent)).not.toContain(w)
-    // the draft is gone after saving
-    expect(screen.queryByLabelText('Las 24 palabras')).toBeNull()
-    expect(screen.getByText('1 clave guardada.')).toBeTruthy()
-    expect(savedKeys()).toHaveLength(1)
-  })
-
-  it('refuses a prefixed payload of another version and saves nothing', async () => {
-    renderPage()
-    await enrol()
-    fireEvent.click(screen.getByRole('button', { name: 'Escribir las 24 palabras' }))
-    fireEvent.change(screen.getByLabelText('Las 24 palabras'), {
-      target: { value: SAMPLE_PAYLOAD.replace(':1:', ':2:') },
-    })
-    await screen.findByText(/es de una versión más nueva/)
-    expect(screen.getByRole('button', { name: 'Guardar en la Bóveda' }).hasAttribute('disabled')).toBe(true)
-    expect(db.items).toHaveLength(0)
   })
 
   it('still opens a phrase saved by the removed QR scan (source "qr")', async () => {
@@ -396,7 +361,7 @@ describe('VaultPage dashcam keys: every key is kept (specs/vault-keys.md)', () =
     expect(savedKeys()).toHaveLength(1)
   })
 
-  it('says when the vault holds six keys and refuses a seventh', async () => {
+  it('says when the vault holds six keys, and the entry button stays enabled (the database refuses a seventh)', async () => {
     const first = renderPage()
     await enrol()
     for (const v of RECOVERY_VECTORS.slice(0, 6)) await saveDashcamKey(USER, db.keys, v.words, 'typed')
@@ -404,14 +369,7 @@ describe('VaultPage dashcam keys: every key is kept (specs/vault-keys.md)', () =
     renderPage()
     expect(await screen.findByText(/ya tiene 6 claves de privacidad, el máximo/)).toBeTruthy()
     expect(savedKeys()).toHaveLength(6)
-    fireEvent.click(screen.getByRole('button', { name: 'Escribir las 24 palabras' }))
-    fireEvent.change(screen.getByLabelText('Las 24 palabras'), { target: { value: RECOVERY_VECTORS[6].words } })
-    await screen.findByText('Las 24 palabras pasan el control.')
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar en la Bóveda' }))
-    await screen.findByText(/Borrá una antes de guardar otra\.$/)
-    // the typed words stay in the form
-    expect(screen.getByLabelText('Las 24 palabras')).toBeTruthy()
-    expect(db.items).toHaveLength(6)
+    expect(screen.getByRole('link', { name: 'Agregar una clave a la Bóveda' })).toBeTruthy()
   })
 })
 
