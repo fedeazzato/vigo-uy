@@ -1,5 +1,6 @@
 import { Card, Badge } from './UI'
 import ContentReactions from './ContentReactions'
+import { LabelGlyph } from './LabelGlyph'
 import { formatCurrency } from '../lib/format'
 import type { ServiceEntry } from '../types'
 // The realCase* classes live in Pages.module.css because CostsPage's curated
@@ -24,10 +25,16 @@ export default function ServiceEntryCard({ entry, authorName }: ServiceEntryCard
         <span className={styles.realCaseCost}>{formatCurrency(entry.cost_uyu)}</span>
       </div>
       <p className={styles.realCaseConditions}>
-        ⚙️ {entry.service_date} · {entry.odometer_km.toLocaleString('es-UY')} km · {entry.dealer}
+        <LabelGlyph name="maintenance" size={14} />
+        {entry.service_date} · {entry.odometer_km.toLocaleString('es-UY')} km · {entry.dealer}
         {entry.city && ` · ${entry.city}`} · por {authorName ?? 'un usuario'}
       </p>
-      {entry.notes && <p className={styles.realCaseConditions}>💬 {entry.notes}</p>}
+      {entry.notes && (
+        <p className={styles.realCaseConditions}>
+          <LabelGlyph name="chat" size={14} />
+          {entry.notes}
+        </p>
+      )}
       <ContentReactions content={{ kind: 'service_entry', id: entry.id }} />
     </Card>
   )

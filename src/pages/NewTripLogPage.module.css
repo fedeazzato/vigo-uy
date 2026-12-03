@@ -122,6 +122,9 @@
 /* ── Progressive disclosure (battery/charge details) ── */
 
 .disclosureBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   align-self: flex-start;
   min-height: 44px;
   background: none;
@@ -134,6 +137,14 @@
   cursor: pointer;
   font-family: inherit;
 }
+/* The chevron points down to open the details and up to close them. */
+.disclosureChevron {
+  transform: rotate(90deg);
+}
+.disclosureChevronOpen {
+  transform: rotate(-90deg);
+}
+
 .disclosureBtn:hover {
   color: var(--text-primary);
   background: var(--fill-hover);
