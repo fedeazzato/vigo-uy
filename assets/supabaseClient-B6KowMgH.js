@@ -1,0 +1,1 @@
+import{t as e}from"./vendor-supabase-6KmeoU35.js";var t=`https://zwsqutvwusujvozrlyxc.supabase.co`,n=`sb_publishable_0_PJ1drk5e3sczXSamvk1Q_-zeDQvn3`,r=null;r=e(t,n,{auth:{detectSessionInUrl:!1,persistSession:!0,autoRefreshToken:!0,experimental:{passkey:!0}}});var i=r;export{i as t};
