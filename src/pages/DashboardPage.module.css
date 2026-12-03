@@ -72,7 +72,7 @@
 }
 
 /* Float above the mobile tab bar. */
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   .saveToast {
     bottom: calc(88px + env(safe-area-inset-bottom));
   }

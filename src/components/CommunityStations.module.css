@@ -94,9 +94,8 @@
 }
 
 /* ── Station list ── */
-/* Single column on mobile; two per row from the app's own desktop
-   breakpoint (Layout.module.css switches sidebar nav in at the same
-   700px). Each item keeps its own bottom divider — on desktop that means
+/* Single column on mobile; two per row from 700px (the layout's own
+   breakpoint is 900px since SW-5, so this one is independent of it). Each item keeps its own bottom divider — on desktop that means
    .lastRow's items lose theirs instead of just :last-child. */
 
 .stationList {
