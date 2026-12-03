@@ -12,6 +12,8 @@ interface PageHeaderProps {
   subtitle?: ReactNode
   /** h2 when the page sits under a parent page title (tabbed pages). */
   as?: 'h1' | 'h2'
+  /** Keep the heading for the outline and screen readers but not on screen: a tab page whose title repeats its tab. */
+  hideTitle?: boolean
   /** A line glyph before the title (Mi Vigo, #54); the other pages still start their title with an emoji. */
   icon?: IconName
 }
@@ -21,11 +23,11 @@ interface PageHeaderProps {
 // VS16 (️) and ZWJ (‍) keep multi-codepoint emoji sequences together.
 export const LEADING_EMOJI = /^(\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*)\s+/u
 
-export function PageHeader({ title, subtitle, as: Heading = 'h1', icon }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, as: Heading = 'h1', icon, hideTitle = false }: PageHeaderProps) {
   const match = LEADING_EMOJI.exec(title)
   return (
     <div className={styles.pageHeader}>
-      <Heading className={styles.pageTitle}>
+      <Heading className={hideTitle ? `${styles.pageTitle} ${styles.visuallyHidden}` : styles.pageTitle}>
         {icon ? (
           <>
             <Icon name={icon} size={22} className={styles.titleGlyph} />
@@ -274,16 +276,21 @@ export function StatGrid({ stats, compact = false }: StatGridProps) {
 
 interface SkeletonProps {
   lines?: number
+  /** What is loading, in words («Cargando…» by default): the one text every loading placeholder shows and announces. */
+  label?: string
 }
 
-// Loading placeholder: shimmer bars inside a card, shown instead of a blank
-// area while Supabase-backed content is being fetched.
-export function Skeleton({ lines = 3 }: SkeletonProps) {
+// Loading placeholder: shimmer bars inside a card, shown instead of a blank area while content is being fetched. It says
+// «Cargando…» in words (visible, and announced politely as a status): `aria-busy` alone tells a screen reader nothing.
+export function Skeleton({ lines = 3, label = 'Cargando…' }: SkeletonProps) {
   return (
-    <div className={styles.card} aria-busy="true">
-      {Array.from({ length: lines }, (_, i) => (
-        <div key={i} className={styles.skeletonBar} />
-      ))}
+    <div className={styles.card} role="status">
+      <p className={styles.skeletonLabel}>{label}</p>
+      <div>
+        {Array.from({ length: lines }, (_, i) => (
+          <div key={i} className={styles.skeletonBar} />
+        ))}
+      </div>
     </div>
   )
 }

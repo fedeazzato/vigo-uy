@@ -1,5 +1,6 @@
 import { Component, ReactNode } from 'react'
 import { Card } from './UI'
+import { Icon } from './Icon'
 import styles from './ErrorBoundary.module.css'
 import { markAutoReload, shouldAutoReload } from '../lib/reloadGuard'
 
@@ -48,7 +49,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
         <div className={styles.wrapper}>
           <Card>
             <div className={styles.content}>
-              <div className={styles.icon}>🔄</div>
+              <Icon name="refresh" size={40} className={styles.icon} />
               <h2 className={styles.title}>Hay una versión nueva</h2>
               <p className={styles.text}>Actualizando la página...</p>
             </div>
@@ -60,7 +61,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
       <div className={styles.wrapper}>
         <Card>
           <div className={styles.content}>
-            <div className={styles.icon}>😵</div>
+            <Icon name="danger" size={40} className={styles.icon} />
             <h2 className={styles.title}>Uy, algo falló.</h2>
             <p className={styles.text}>
               No pudimos mostrar esta página. Recargala; si sigue pasando, avisanos en la Comunidad.

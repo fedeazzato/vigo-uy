@@ -16,7 +16,11 @@ export default function GuidePage() {
 
   return (
     <div>
-      <PageHeader title="📖 Aprender" subtitle="Todo lo que querés saber de tu Vigo, en un solo lugar." />
+      <PageHeader
+        icon="guide"
+        title="Aprender"
+        subtitle="Todo lo que querés saber de tu Vigo, en un solo lugar."
+      />
       {GUIDE_GROUPS.map((g) => (
         <section key={g.id} aria-label={g.label}>
           <SectionDivider label={g.label} />

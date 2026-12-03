@@ -137,13 +137,6 @@
 
 .clearBtn {
   composes: textButton from '../styles/touch.module.css';
-  font-size: 13px;
-  color: var(--text-secondary);
-  text-decoration: underline;
-  cursor: pointer;
-}
-.clearBtn:hover {
-  color: var(--danger-text);
 }
 
 /* Desktop: a narrow model column (the two models stacked, filling its height) beside the color card, whose car picture

@@ -3,6 +3,24 @@
   min-height: calc(100 * var(--vh));
 }
 
+/* Skip link: the first focusable element of the page. Hidden until the keyboard reaches it, then the car's primary
+   button over the top-left corner, above the rail and the phone header. */
+.skipLink {
+  composes: primary from '../styles/buttons.module.css';
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 300;
+}
+.skipLink:not(:focus) {
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
 /* ── Rail (desktop) ──
    The car's left tab rail (Energy / Settings frame): it sits on the window
    background with a 2 px divider on its right, full-width rows, no boxes. */
@@ -211,14 +229,21 @@
   text-decoration: none;
   background: none;
   border: none;
-  padding: 0;
+  border-radius: var(--radius-sm);
+  padding: 4px 6px;
   cursor: pointer;
   font-family: inherit;
 }
 
+/* Pointer over it: the surface changes, like a rail row (never an underline). */
 .footerLink:hover {
   color: var(--text-primary);
-  text-decoration: underline;
+  background: var(--fill-hover);
+}
+
+.footerGlyph {
+  vertical-align: -3px;
+  margin-right: 6px;
 }
 
 .accountRow {
@@ -248,6 +273,10 @@
   flex: 1;
   min-width: 0;
   min-height: calc(100 * var(--vh));
+}
+/* The skip link's target takes focus from a script only: no ring around the whole content. */
+.main:focus {
+  outline: none;
 }
 
 .content {
@@ -378,7 +407,7 @@
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   .shell {
     flex-direction: column;
   }

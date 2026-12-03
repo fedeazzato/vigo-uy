@@ -203,13 +203,26 @@ body {
   min-height: calc(100 * var(--vh));
 }
 
+/* Links. Nothing is ever underlined except a link INSIDE running text (lead, 2026-12-03, issue #106,
+   specs/site-ux-audit.md section 2): rows, tabs, chips, cards, back links, sidebar links and text buttons change their surface
+   under the pointer, like the car's own list rows, and never draw a line. There is deliberately no `a:hover` underline: a global
+   one beats every class that says `text-decoration: none` and leaked into every link styled as a control.
+   A link in a sentence is told apart from the text by more than its colour (WCAG 1.4.1): a 1 px line, 2 px under the pointer.
+   `:where()` adds no specificity; a link with a class is a control and keeps `none`, except the ones that take
+   `styles/textLink.module.css` (a link in a sentence that has a class for another reason). `linkUnderline.test.ts` keeps it so. */
 a {
   color: var(--accent-text);
   text-decoration: none;
 }
 
-a:hover {
+:where(p, li, dd, td, figcaption, span) a:not([class]) {
   text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+:where(p, li, dd, td, figcaption, span) a:not([class]):hover {
+  text-decoration-thickness: 2px;
 }
 
 button {
@@ -292,7 +305,7 @@ html .leaflet-container .leaflet-control-attribution a {
    layout at ~0.53 (see the scale table at the top), so zooming it by 1.875
    restores the car: 48 px rail rows -> 90, 16 px labels -> 30, 15 px -> 28,
    44-47 px buttons -> 82-88, 21 px card padding -> 40, and the 171 px rail ->
-   320. The viewport is then 1024 x 517 CSS px; >700 px rules keep the rail and
+   320. The viewport is then 1024 x 517 CSS px; the rules above 900 px keep the rail and
    hide the mobile bar. The pointer condition keeps ordinary 1080p desktop
    browsers (mouse, same width) on the normal layout. */
 @media (min-width: 1900px) and (orientation: landscape) and (pointer: coarse) {

@@ -1,0 +1,11 @@
+/* A link inside a sentence that cannot be a class-less `<a>` because it has a class for another reason (it is a touch link, or it
+   sits in a slot that is not a paragraph): the same look as the class-less links in running text (index.css), thin at rest and
+   thicker under the pointer. This and that rule are the ONLY places the site underlines anything (`linkUnderline.test.ts`). */
+.inline {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+.inline:hover {
+  text-decoration-thickness: 2px;
+}

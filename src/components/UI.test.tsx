@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import {
+  Skeleton,
   Segmented,
   Switch,
   Badge,
@@ -350,6 +351,15 @@ describe('line glyphs in the title components (Mi Vigo, W6 #54)', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Qué podés deshacer' }).querySelector('svg[data-icon="undo"]')).toBeTruthy()
   })
 
+  it('PageHeader hideTitle keeps the heading in the outline but takes it off the screen', () => {
+    render(<PageHeader as="h2" hideTitle title="Mantenimiento" subtitle="Service oficial" />)
+    const h = screen.getByRole('heading', { level: 2, name: 'Mantenimiento' })
+    expect(h.className).toContain('visuallyHidden')
+    expect(screen.getByText('Service oficial')).toBeTruthy()
+    render(<PageHeader title="Otra" />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Otra' }).className).not.toContain('visuallyHidden')
+  })
+
   it('AreaRow draws its glyph and a chevron, both hidden, and no text arrow', () => {
     render(
       <MemoryRouter>
@@ -360,5 +370,17 @@ describe('line glyphs in the title components (Mi Vigo, W6 #54)', () => {
     expect(link.querySelector('svg[data-icon="lock"]')).toBeTruthy()
     expect(link.querySelector('svg[data-icon="chevron"]')?.getAttribute('aria-hidden')).toBe('true')
     expect(link.textContent).not.toContain('›')
+  })
+})
+
+describe('Skeleton (site UX audit SF-13)', () => {
+  it('says «Cargando…» in words, as a status, so it is read and announced', () => {
+    render(<Skeleton lines={2} />)
+    expect(screen.getByRole('status').textContent).toBe('Cargando…')
+  })
+
+  it('takes a more specific label', () => {
+    render(<Skeleton label="Cargando las novedades…" />)
+    expect(screen.getByRole('status').textContent).toBe('Cargando las novedades…')
   })
 })

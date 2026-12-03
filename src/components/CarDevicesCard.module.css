@@ -65,7 +65,9 @@
   composes: secondary from '../styles/buttons.module.css';
 }
 
-/* A link on its own line under the list: a 44 px touch target (the site's rule, index.css). */
+/* The link at the end of a one-line hint («¿Otro auto? Conectar la pantalla»): a 44 px touch target (the site's rule, index.css)
+   and a link in a sentence, so it keeps the running-text underline. */
 .touchLink {
   composes: link from '../styles/touch.module.css';
+  composes: inline from '../styles/textLink.module.css';
 }

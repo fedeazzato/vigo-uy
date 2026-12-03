@@ -9,7 +9,7 @@
   composes: secondary from '../styles/buttons.module.css';
 }
 
+/* A link at the end of a sentence in a note: the running-text underline (styles/textLink.module.css). */
 .inlineLink {
-  color: var(--accent-text);
-  text-decoration: underline;
+  composes: inline from '../styles/textLink.module.css';
 }
