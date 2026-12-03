@@ -24,7 +24,7 @@ export default function CarDevicesCard() {
   async function revoke(device: CarDevice) {
     if (
       !(await confirmDialog(
-        `¿Desconectar «${device.name}»? El auto deja de poder enviar datos a tu vehículo. Para volver a usarlo hay que conectar la pantalla de nuevo.`
+        `¿Desconectar «${device.name}»? El auto deja de poder enviar datos a tu Vigo. Para volver a usarlo hay que conectar la pantalla de nuevo.`
       ))
     )
       return
