@@ -268,6 +268,11 @@ export type Database = {
           poll_window_count: number
           poll_window_started_at: string | null
           public_key: string
+          reported_at: string | null
+          reported_color: string | null
+          reported_color_index: number | null
+          reported_model: string | null
+          reported_trim: number | null
           revoked_at: string | null
           revoked_by: string | null
           vehicle_id: string
@@ -285,6 +290,11 @@ export type Database = {
           poll_window_count?: number
           poll_window_started_at?: string | null
           public_key: string
+          reported_at?: string | null
+          reported_color?: string | null
+          reported_color_index?: number | null
+          reported_model?: string | null
+          reported_trim?: number | null
           revoked_at?: string | null
           revoked_by?: string | null
           vehicle_id: string
@@ -302,6 +312,11 @@ export type Database = {
           poll_window_count?: number
           poll_window_started_at?: string | null
           public_key?: string
+          reported_at?: string | null
+          reported_color?: string | null
+          reported_color_index?: number | null
+          reported_model?: string | null
+          reported_trim?: number | null
           revoked_at?: string | null
           revoked_by?: string | null
           vehicle_id?: string
@@ -2920,7 +2935,12 @@ export type Database = {
         Returns: Json
       }
       car_heartbeat: {
-        Args: { p_app_version?: string; p_device_id: string; p_ts: number }
+        Args: {
+          p_app_version?: string
+          p_device_id: string
+          p_profile?: Json
+          p_ts: number
+        }
         Returns: Json
       }
       car_manifest_after: { Args: { p_manifest: string }; Returns: number }

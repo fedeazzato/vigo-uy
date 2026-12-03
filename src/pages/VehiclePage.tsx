@@ -65,7 +65,14 @@ export default function VehiclePage() {
         </Card>
       )}
 
-      <VehicleEditor carModel={facts?.reportedModel ?? null} hasCar={hasCar} signedIn={signedIn} />
+      <VehicleEditor
+        carModel={facts?.reportedModel ?? null}
+        carColor={facts?.reportedColor ?? null}
+        reported={facts?.reported ?? null}
+        now={now}
+        hasCar={hasCar}
+        signedIn={signedIn}
+      />
 
       {signedIn && (
         <>

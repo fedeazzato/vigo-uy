@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { UserPrefsProvider } from '../context/UserPrefsContext'
-import type { VehicleFacts } from '../lib/vehicleFacts'
+import { NO_REPORT, type VehicleFacts } from '../lib/vehicleFacts'
 import VehicleIdentityCard from './VehicleIdentityCard'
 import OwnFirmwareLine from './OwnFirmwareLine'
 
@@ -22,6 +22,8 @@ const CAR: VehicleFacts = {
   appVersion: '2.38',
   updateSerial: 12,
   reportedModel: null,
+  reportedColor: null,
+  reported: NO_REPORT,
 }
 
 const wrap = (ui: React.ReactNode) =>

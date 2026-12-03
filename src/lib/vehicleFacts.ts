@@ -4,18 +4,94 @@
 // `factsFromLink` plus the two reads that do not come with it (`fetchFactsExtras`). `fetchVehicleFacts` is the same read for a
 // page outside the provider. Callers only use `useVehicleFacts`.
 import { supabase } from './supabaseClient'
-import { CAR_DEVICE_COLUMNS } from './carLink'
+import { selectCarDevices } from './carLink'
 import type { CarLinkSnapshot } from './carLinkStore'
 import { fetchMyCarUpdate } from './carReleases'
 import { capacityEstimate, capacityPoints, fetchMyCarData, fmt } from './carData'
 import { formatRelativeTime } from './format'
 import { isOnline } from './carRemote'
-import type { CarDevice, Model } from '../types'
+import { COLORS, MODELS } from '../context/UserPrefsContext'
+import type { CarDevice, Color, Model } from '../types'
 
 /** What each model is (the nominal battery is a fact about the model, not about the owner's car). */
 export const MODEL_INFO: Record<Model, { nominalKwh: number; extra: string }> = {
   E2: { nominalKwh: 44.94, extra: 'Autonomía estándar' },
   'E2+': { nominalKwh: 51.87, extra: 'Mayor autonomía · Pack ADAS' },
+}
+
+/**
+ * What the connected screens report about the car's model and paint (migration 0094, specs/car-model-color.md): the newest
+ * report among the ACTIVE screens, per pair. The trim and the paint index are kept as numbers so a model or a color the site
+ * does not know yet can be named later. Two active screens that disagree set the conflict flag: the newest is still named, but
+ * nothing is applied automatically.
+ */
+export interface ReportedCar {
+  /** The site's model (E2 / E2+), when the car reported one. */
+  model: Model | null
+  /** The trim number the car reported (any number, known to the site or not). */
+  trim: number | null
+  modelAt: string | null
+  modelConflict: boolean
+  /** The site's color, when the car reported a name the site has. */
+  color: Color | null
+  /** The paint index the car reported (any number, named by the site or not). */
+  colorIndex: number | null
+  colorAt: string | null
+  colorConflict: boolean
+}
+
+export const NO_REPORT: ReportedCar = {
+  model: null,
+  trim: null,
+  modelAt: null,
+  modelConflict: false,
+  color: null,
+  colorIndex: null,
+  colorAt: null,
+  colorConflict: false,
+}
+
+function oneOf<T extends string>(list: readonly T[], v: unknown): T | null {
+  return typeof v === 'string' && (list as readonly string[]).includes(v) ? (v as T) : null
+}
+
+/**
+ * The car's report from the screens' rows: per pair (model + trim, color + paint index) the newest `reported_at` among the
+ * active (not revoked) screens that reported it. A revoked screen is ignored.
+ */
+export function reportedFromDevices(devices: readonly CarDevice[] | null | undefined): ReportedCar {
+  const reporting = (devices ?? [])
+    .filter((d) => !d.revoked_at && d.reported_at)
+    .sort((a, b) => (b.reported_at ?? '').localeCompare(a.reported_at ?? ''))
+  const withModel = reporting.filter((d) => d.reported_model != null || d.reported_trim != null)
+  const withColor = reporting.filter((d) => d.reported_color != null || d.reported_color_index != null)
+  const modelKey = (d: CarDevice) => `${d.reported_model ?? ''}|${d.reported_trim ?? ''}`
+  const colorKey = (d: CarDevice) => `${d.reported_color ?? ''}|${d.reported_color_index ?? ''}`
+  const m = withModel[0]
+  const c = withColor[0]
+  return {
+    model: m ? oneOf(MODELS, m.reported_model) : null,
+    trim: m?.reported_trim ?? null,
+    modelAt: m?.reported_at ?? null,
+    modelConflict: m ? withModel.some((d) => modelKey(d) !== modelKey(m)) : false,
+    color: c ? oneOf(COLORS, c.reported_color) : null,
+    colorIndex: c?.reported_color_index ?? null,
+    colorAt: c?.reported_at ?? null,
+    colorConflict: c ? withColor.some((d) => colorKey(d) !== colorKey(c)) : false,
+  }
+}
+
+/** The model the site may apply by itself: one the car reported and every active screen agrees on. */
+export function autoModel(r: ReportedCar): Model | null {
+  return r.model && !r.modelConflict ? r.model : null
+}
+
+/**
+ * The color the site may apply by itself: one the car reported, every active screen agrees on, and that is not white. White
+ * (paint index 1) is also what a car nobody ever set reports, so it is shown with «Usar el del auto» but never applied silently.
+ */
+export function autoColor(r: ReportedCar): Color | null {
+  return r.color && !r.colorConflict && r.color !== 'Blanco' && r.colorIndex !== 1 ? r.color : null
 }
 
 export interface VehicleFacts {
@@ -31,11 +107,12 @@ export interface VehicleFacts {
   appVersion: string | null
   /** The community upgrades' version the car's updater installed. */
   updateSerial: number | null
-  /**
-   * The model the car says it is. The site reads none today (`car_status` has no such column), so this is always null; the
-   * model editor already compares it with the owner's choice, so a future column only has to fill this in.
-   */
+  /** The model the car says it is (`car_devices.reported_model`, newest active screen); null before 0094 or when it reports none. */
   reportedModel: Model | null
+  /** The color the car says it is (`car_devices.reported_color`); null when it reports none or one the site has no name for. */
+  reportedColor: Color | null
+  /** The whole report: the trim and paint numbers, when, and whether the screens disagree. */
+  reported: ReportedCar
 }
 
 const NONE: VehicleFacts = {
@@ -46,6 +123,8 @@ const NONE: VehicleFacts = {
   appVersion: null,
   updateSerial: null,
   reportedModel: null,
+  reportedColor: null,
+  reported: NO_REPORT,
 }
 
 const CACHE_MS = 5_000
@@ -62,10 +141,11 @@ async function loadVehicleFacts(): Promise<VehicleFacts> {
   try {
     // RLS: members read their own vehicle's rows only. Every read is optional: a failure only leaves its facts out.
     const [devices, status, update] = await Promise.all([
-      client.from('car_devices').select(CAR_DEVICE_COLUMNS),
+      selectCarDevices(),
       client.from('car_status').select('odometer_km, observed_at, fw_version').maybeSingle(),
       fetchMyCarUpdate(),
     ])
+    const reported = reportedFromDevices(devices.error ? [] : devices.data)
     const active = (devices.error ? [] : (devices.data ?? []))
       .filter((d) => !d.revoked_at)
       .sort((a, b) => (b.last_seen_at ?? '').localeCompare(a.last_seen_at ?? ''))
@@ -88,7 +168,9 @@ async function loadVehicleFacts(): Promise<VehicleFacts> {
       firmware: st?.fw_version ?? null,
       appVersion: active.find((d) => d.app_version)?.app_version ?? null,
       updateSerial: update?.serial ?? null,
-      reportedModel: null,
+      reportedModel: reported.model,
+      reportedColor: reported.color,
+      reported,
     }
   } catch {
     return NONE
@@ -154,6 +236,7 @@ export function factsFromLink(
     .filter((d) => !d.revoked_at)
     .sort((a, b) => (b.last_seen_at ?? '').localeCompare(a.last_seen_at ?? ''))
   const st = link.status
+  const reported = reportedFromDevices(link.devices)
   let odometer: VehicleFacts['odometer'] = null
   if (st?.odometer_km != null) odometer = { km: st.odometer_km, at: st.observed_at }
   else if (active.length > 0 && extras.odometerLog != null) odometer = { km: extras.odometerLog, at: null }
@@ -164,8 +247,32 @@ export function factsFromLink(
     firmware: st?.fw_version ?? null,
     appVersion: active.find((d) => d.app_version)?.app_version ?? null,
     updateSerial: extras.updateSerial,
-    reportedModel: null,
+    reportedModel: reported.model,
+    reportedColor: reported.color,
+    reported,
   }
+}
+
+const REPORTED_CACHE_MS = 5_000
+let reportedCache: { at: number; value: Promise<ReportedCar> } | null = null
+
+/** Test hook: forget the cached report. */
+export function resetReportedCarCache(): void {
+  reportedCache = null
+}
+
+/**
+ * Only the car's report (one read of the screens), for the one place that is not a card: the rule that applies the car's model
+ * once (ProfilePrefsSync). Any failure is «nothing reported». Cached for 5 s.
+ */
+export function fetchReportedCar(now: number = Date.now()): Promise<ReportedCar> {
+  if (!reportedCache || now - reportedCache.at > REPORTED_CACHE_MS) {
+    const value = selectCarDevices()
+      .then((r) => (r.error ? NO_REPORT : reportedFromDevices(r.data)))
+      .catch(() => NO_REPORT)
+    reportedCache = { at: now, value }
+  }
+  return reportedCache.value
 }
 
 /** The caller's facts, cached for 5 s so cards mounted together share one read. */
@@ -246,19 +353,26 @@ export function batteryFact(model: Model | null, estimateKwh: number | null): Ba
   }
 }
 
-export type ModelComparison =
+export type Comparison<T extends string> =
   | { kind: 'none' }
-  | { kind: 'user-only'; chosen: Model }
-  | { kind: 'car-only'; reported: Model }
-  | { kind: 'agree'; chosen: Model }
-  | { kind: 'differs'; chosen: Model; reported: Model }
+  | { kind: 'user-only'; chosen: T }
+  | { kind: 'car-only'; reported: T }
+  | { kind: 'agree'; chosen: T }
+  | { kind: 'differs'; chosen: T; reported: T }
+export type ModelComparison = Comparison<Model>
+export type ColorComparison = Comparison<Color>
 
 /**
- * The owner's model against the one the car reports (if it ever does). The car's value is applied only when the owner taps
- * «Usar el del auto»: nothing is overwritten silently.
+ * The owner's choice (model or color) against the one the car reports. Past the one-time rule of ProfilePrefsSync the car's value
+ * is applied only when the owner taps «Usar el del auto»: a choice is never overwritten silently.
  */
-export function compareModel(chosen: Model | null, reported: Model | null): ModelComparison {
+export function compareReported<T extends string>(chosen: T | null, reported: T | null): Comparison<T> {
   if (!reported) return chosen ? { kind: 'user-only', chosen } : { kind: 'none' }
   if (!chosen) return { kind: 'car-only', reported }
   return chosen === reported ? { kind: 'agree', chosen } : { kind: 'differs', chosen, reported }
 }
+
+export const compareModel = (chosen: Model | null, reported: Model | null): ModelComparison =>
+  compareReported(chosen, reported)
+export const compareColor = (chosen: Color | null, reported: Color | null): ColorComparison =>
+  compareReported(chosen, reported)

@@ -41,7 +41,8 @@ vi.mock('./supabaseClient', () => ({
 }))
 vi.mock('./carReleases', () => ({ fetchMyCarUpdate: () => Promise.resolve(db.update) }))
 
-import { fetchVehicleFacts, resetVehicleFactsCache } from './vehicleFacts'
+import { NO_REPORT, fetchReportedCar, fetchVehicleFacts, resetReportedCarCache, resetVehicleFactsCache } from './vehicleFacts'
+import { resetCarDeviceReportedColumns } from './carLink'
 
 const device = (over: Record<string, unknown>) => ({
   id: 'd',
@@ -55,6 +56,8 @@ const device = (over: Record<string, unknown>) => ({
 describe('fetchVehicleFacts', () => {
   beforeEach(() => {
     resetVehicleFactsCache()
+    resetReportedCarCache()
+    resetCarDeviceReportedColumns()
     db.tables = []
     db.devices = { data: [], error: null }
     db.status = { data: null, error: null }
@@ -81,9 +84,40 @@ describe('fetchVehicleFacts', () => {
       firmware: '1.4.2',
       appVersion: '2.38',
       updateSerial: 12,
-      reportedModel: null, // the site reads no model from the car: nothing is invented
+      reportedModel: null, // nothing reported: nothing is invented
+      reportedColor: null,
+      reported: NO_REPORT,
     })
     expect(db.tables).not.toContain('car_odometer_log') // the status had the odometer
+  })
+
+  it("reports the car's model and color from the newest active screen", async () => {
+    db.devices = {
+      data: [
+        device({ id: 'a', last_seen_at: '2026-12-02T10:00:00Z', reported_model: 'E2', reported_trim: 2, reported_at: '2026-12-01T10:00:00Z' }),
+        device({
+          id: 'b',
+          reported_model: 'E2+',
+          reported_trim: 3,
+          reported_color: 'Verde',
+          reported_color_index: 8,
+          reported_at: '2026-12-02T08:00:00Z',
+        }),
+        device({ id: 'gone', reported_model: 'E2', reported_trim: 2, reported_at: '2026-12-03T08:00:00Z', revoked_at: '2026-12-03T09:00:00Z' }),
+      ],
+      error: null,
+    }
+    const f = await fetchVehicleFacts()
+    expect(f.reportedModel).toBe('E2+')
+    expect(f.reportedColor).toBe('Verde')
+    expect(f.reported).toMatchObject({ trim: 3, colorIndex: 8, modelConflict: true, colorConflict: false })
+    // The report alone, for the rule that applies it once.
+    expect(await fetchReportedCar()).toMatchObject({ model: 'E2+', color: 'Verde' })
+  })
+
+  it('a failed devices read is «nothing reported»', async () => {
+    db.devices = { data: null, error: { message: 'boom' } }
+    expect(await fetchReportedCar()).toEqual(NO_REPORT)
   })
 
   it('falls back to the newest daily odometer reading when the status has none', async () => {

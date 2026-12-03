@@ -145,6 +145,27 @@ describe('parseCarRequest', () => {
     )
   })
 
+  it('reads the optional car profile of a heartbeat, leniently: a wrong type or range is dropped, never a 400', () => {
+    const hb = (extra: string) => `{"v":1,"action":"heartbeat","device_id":"${DEVICE}","ts":5${extra}}`
+    // The pinned body above has no profile: the parsed request has no `profile` key at all.
+    expect(Object.keys(parseCarRequest(BODY)!)).not.toContain('profile')
+    expect(parseCarRequest(hb(',"model":"E2","trim":2,"color":"Verde","color_index":8'))).toMatchObject({
+      action: 'heartbeat',
+      profile: { model: 'E2', trim: 2, color: 'Verde', color_index: 8 },
+    })
+    // Only the trim and the index (a trim the site does not know, a color it has no name for).
+    expect(parseCarRequest(hb(',"trim":4,"color_index":4'))).toMatchObject({ profile: { trim: 4, color_index: 4 } })
+    // Each bad value is dropped on its own; the good ones stay.
+    expect(parseCarRequest(hb(',"model":"E3","trim":"3","color":"Blanco","color_index":100'))).toMatchObject({
+      profile: { color: 'Blanco' },
+    })
+    for (const bad of [',"model":null', ',"trim":16', ',"trim":-1', ',"trim":2.5', ',"color":"verde"', ',"color_index":1.5', ',"model":["E2"]']) {
+      const r = parseCarRequest(hb(bad))
+      expect(r).not.toBeNull()
+      expect(Object.keys(r!)).not.toContain('profile')
+    }
+  })
+
   it('rejects malformed requests', () => {
     for (const bad of [
       'not json',
@@ -383,6 +404,38 @@ describe('handleCarDevice: heartbeat and unpair', () => {
     const { rpc, calls } = fakeRpc({ car_device_public_key: ok(fresh.spki), car_heartbeat: hbOk })
     expect((await call(post(body, await fresh.sign(body)), rpc)).status).toBe(200)
     expect(calls[1].args.p_app_version).toBeNull()
+  })
+
+  it('a heartbeat that carries the car profile passes it on as p_profile, and an old body sends none', async () => {
+    const body = `{"v":1,"action":"heartbeat","device_id":"${DEVICE}","ts":${VECTOR_NOW},"app_version":"2.0","model":"E2+","trim":3,"color":"Beige","color_index":3}`
+    const { rpc, calls } = fakeRpc({ car_device_public_key: ok(fresh.spki), car_heartbeat: hbOk })
+    expect((await call(post(body, await fresh.sign(body)), rpc)).status).toBe(200)
+    expect(calls[1]).toEqual({
+      fn: 'car_heartbeat',
+      args: {
+        p_device_id: DEVICE,
+        p_ts: VECTOR_NOW,
+        p_app_version: '2.0',
+        p_profile: { model: 'E2+', trim: 3, color: 'Beige', color_index: 3 },
+      },
+    })
+    const old = fakeRpc({ car_device_public_key: ok(SPKI), car_heartbeat: hbOk })
+    expect((await call(post(BODY, SIG), old.rpc)).status).toBe(200)
+    expect(Object.keys(old.calls[1].args)).toEqual(['p_device_id', 'p_ts', 'p_app_version'])
+  })
+
+  it('a bad profile value never refuses the heartbeat: it is dropped, and a profile with nothing left sends none', async () => {
+    const body = `{"v":1,"action":"heartbeat","device_id":"${DEVICE}","ts":${VECTOR_NOW},"model":7,"trim":99,"color":"Azul","color_index":"3"}`
+    const { rpc, calls } = fakeRpc({ car_device_public_key: ok(fresh.spki), car_heartbeat: hbOk })
+    expect((await call(post(body, await fresh.sign(body)), rpc)).status).toBe(200)
+    expect(Object.keys(calls[1].args)).toEqual(['p_device_id', 'p_ts', 'p_app_version'])
+  })
+
+  it('an unknown extra key of a heartbeat is ignored', async () => {
+    const body = `{"v":1,"action":"heartbeat","device_id":"${DEVICE}","ts":${VECTOR_NOW},"something_new":{"a":1}}`
+    const { rpc, calls } = fakeRpc({ car_device_public_key: ok(fresh.spki), car_heartbeat: hbOk })
+    expect((await call(post(body, await fresh.sign(body)), rpc)).status).toBe(200)
+    expect(Object.keys(calls[1].args)).toEqual(['p_device_id', 'p_ts', 'p_app_version'])
   })
 
   it('an empty guard result or a thrown rpc is a 500', async () => {

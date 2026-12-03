@@ -14,6 +14,8 @@ vi.mock('./supabaseClient', () => ({
 
 import {
   CAR_DEVICE_COLUMNS,
+  CAR_DEVICE_REPORTED_COLUMNS,
+  resetCarDeviceReportedColumns,
   INVALID_PAIRING_CODE_MESSAGE,
   claimCarPairing,
   fetchCarDevices,
@@ -123,6 +125,8 @@ describe('claimCarPairing', () => {
 })
 
 describe('fetchCarDevices / revokeCarDevice', () => {
+  beforeEach(() => resetCarDeviceReportedColumns())
+
   it('selects explicit columns (never *) and sorts active first', async () => {
     selectMock.mockResolvedValue({
       data: [
@@ -135,10 +139,38 @@ describe('fetchCarDevices / revokeCarDevice', () => {
     })
     const r = await fetchCarDevices()
     expect(fromMock).toHaveBeenCalledWith('car_devices')
-    expect(selectMock).toHaveBeenCalledWith(CAR_DEVICE_COLUMNS)
+    expect(selectMock).toHaveBeenCalledWith(`${CAR_DEVICE_COLUMNS}, ${CAR_DEVICE_REPORTED_COLUMNS}`)
     expect(CAR_DEVICE_COLUMNS).not.toContain('*')
     expect(CAR_DEVICE_COLUMNS).not.toContain('public_key')
+    expect(CAR_DEVICE_REPORTED_COLUMNS).not.toContain('public_key')
     expect(r.devices.map((d) => d.id)).toEqual(['new', 'old', 'new-revoked', 'old-revoked'])
+  })
+
+  it('before migration 0094 the reported columns do not exist: it reads the base columns, and stops asking for the others', async () => {
+    selectMock
+      .mockResolvedValueOnce({ data: null, error: { code: '42703', message: 'column reported_model does not exist' } })
+      .mockResolvedValue({ data: [device({ id: 'a' })], error: null })
+    const r = await fetchCarDevices()
+    expect(r.error).toBeNull()
+    expect(r.devices.map((d) => d.id)).toEqual(['a'])
+    expect(selectMock.mock.calls.map((c: unknown[]) => c[0] as string)).toEqual([
+      `${CAR_DEVICE_COLUMNS}, ${CAR_DEVICE_REPORTED_COLUMNS}`,
+      CAR_DEVICE_COLUMNS,
+    ])
+    selectMock.mockClear()
+    await fetchCarDevices()
+    expect(selectMock.mock.calls.map((c: unknown[]) => c[0] as string)).toEqual([CAR_DEVICE_COLUMNS]) // not asked again
+  })
+
+  it('any other failure keeps asking for the reported columns', async () => {
+    selectMock
+      .mockResolvedValueOnce({ data: null, error: { code: '57014', message: 'timeout' } })
+      .mockResolvedValueOnce({ data: [device({ id: 'a' })], error: null })
+      .mockResolvedValue({ data: [device({ id: 'a' })], error: null })
+    await fetchCarDevices()
+    selectMock.mockClear()
+    await fetchCarDevices()
+    expect(selectMock.mock.calls.map((c: unknown[]) => c[0] as string)).toEqual([`${CAR_DEVICE_COLUMNS}, ${CAR_DEVICE_REPORTED_COLUMNS}`])
   })
 
   it('reports a friendly error', async () => {

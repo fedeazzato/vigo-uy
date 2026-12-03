@@ -466,7 +466,15 @@ export type CarDevice = Pick<
   | 'last_seen_at'
   | 'revoked_at'
   | 'revoked_by'
->
+> &
+  // What the screen reports about the car (0094, specs/car-model-color.md). Absent from a read made before that migration is
+  // applied (the site then falls back to the columns above), so each is optional here.
+  Partial<
+    Pick<
+      Tables['car_devices']['Row'],
+      'reported_model' | 'reported_trim' | 'reported_color' | 'reported_color_index' | 'reported_at'
+    >
+  >
 
 // Bóveda (specs/secret-vault.md, 0046): ciphertext only, own rows only.
 export type VaultItemKind = 'dashcam_recovery' | 'settings_backup_passphrase' | 'vault_inbox_private_key'

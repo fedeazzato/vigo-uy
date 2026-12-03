@@ -113,7 +113,7 @@ Severity: **High** hurts most owners every visit or touches security; **Medium**
 
 | Fact | Where it appears | Sources | Problem |
 |---|---|---|---|
-| Model / colour | Pickers (636 px), strip «Tu Vigo es E2+ Blanco», desktop sidebar tag, header button tint, saved on each trip (`TripCard`), `profiles.model/color` **and** unused `vehicles.model/color` columns (`database.types.ts:2547`) | USER (device + account) | Three renderings of one choice; per **account**, so two family members of one car can pick different models (`ProfilePrefsSync.tsx`). **The site reads no model from the car today**: `car_status` has no such column (`database.types.ts:1040-1056`), so the «user-entered vs car-read model» conflict the lead describes is not on screen yet; the design below makes room for it before it appears. |
+| Model / colour | Pickers (636 px), strip «Tu Vigo es E2+ Blanco», desktop sidebar tag, header button tint, saved on each trip (`TripCard`), `profiles.model/color` **and** unused `vehicles.model/color` columns (`database.types.ts:2547`) | USER (device + account) | Three renderings of one choice; per **account**, so two family members of one car can pick different models (`ProfilePrefsSync.tsx`). **The site read no model from the car until #82** (`specs/car-model-color.md`: the screen reports its model and color in the heartbeat, `car_devices.reported_*`, migration 0094); the «user-entered vs car-read model» conflict the design below makes room for is shown from then on. |
 | Battery capacity | Model button «51,87 kWh» (nominal, from the chosen model) vs «≈ 51,1 kWh útiles» (estimated from the car's charges) in Datos del auto | USER-derived vs CAR-derived | Never related; the second silently depends on the first being the model the owner actually has. |
 | Odometer | «Kilómetros verificados 17.520 km» (signed readings, Datos), «Odómetro del auto: 18.420 km» (Próximo service note), km typed in each service entry and trip | CAR, CAR, USER | Three numbers under three names, different timestamps. |
 | Online / last seen | «Tu auto ahora» dot line, «Última conexión» in Pantalla conectada, «el auto lo informó hace 5 min» in Modo invitado, «hace 1 h» in Dónde está, «Último dato» | CAR (different devices or events) | Five time statements, no hint which is which. |
@@ -325,13 +325,13 @@ Order matters where noted. Every item follows the methodology (issue with type a
    - area names «Controles · Datos · Pantalla y mejoras · Familia · Bóveda · Cuenta», and «Entrar sin código» for the login passkey;
    - line icons instead of emoji in Mi Vigo only (needs the lead's OK on `stock-head-unit-look.md` open question 5 before W6 starts);
    - landing after sign-in: the hub, except right after saving a record (back to Registros, as now);
-   - model and colour stay per account; when a car reports its model the car's value wins only through an explicit «Usar el del auto» button;
+   - model and colour stay per account; when a car reports its model the car's value wins only through an explicit «Usar el del auto» button (**amended 2026-12-03**, lead: «agree, do it, and go with heartbeat» on the study of fedeazzato/vigo-hack#480: the button stays the only way to change a choice, with one added case, **the owner has not chosen**: then the car's model and color are applied once, never white, never when active screens disagree. The facts travel in the heartbeat, stored per screen. `specs/car-model-color.md`);
    - the hub is read-only (no quick remote buttons);
    - «vehículo» is dropped from visible text where it means the shared group.
 
 ## 8. W2 as built (issue #47)
 
-What shipped, so the next work items know where the pieces are. Everything below is `[code]` on the W2 branch; the site reads no model from the car (`car_status` has no such column), so the car's model is designed for but never shown.
+What shipped, so the next work items know where the pieces are. Everything below is `[code]` on the W2 branch; at the time of W2 the site read no model from the car, so the car's model was designed for but never shown; #82 (`specs/car-model-color.md`) fills it in.
 
 - **Primitives** (`UI.tsx`): `SourceChip` («Lo cargaste vos» outline, «Lo informa tu auto» filled with the car glyph and an optional «hace N min», «Estimado» dashed outline; the words always carry the meaning), `FactRow` (label, value, one chip, one note, an optional control) and `FactList` (a `<dl>`).
 - **Facts** (`src/lib/vehicleFacts.ts`, `useVehicleFacts.ts`): `fetchVehicleFacts()` groups the per-card reads that existed (devices, status row, updater row, newest odometer day) behind one call with a 5 s share, so a shared car-link provider (#48) replaces one function; pure wording helpers (`softwareSummary`, `connectionView`, `batteryFact`, `compareModel`) are tested.
