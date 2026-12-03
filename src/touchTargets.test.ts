@@ -178,6 +178,7 @@ const EXEMPT: Record<string, string> = {
   'components/Layout.module.css:footerLink': 'the sidebar footer: desktop only (the sidebar is hidden below 900 px) and a mouse pointer; on the car screen it is zoomed 1.875x',
   'components/ShotViewer.module.css:thumb': 'a picture to zoom (hundreds of px high), not a text control',
   'components/ShotViewer.module.css:big': 'the zoomed picture itself',
+  'styles/textLink.module.css:inline': 'by definition a link inside a sentence (the class exists for that): inline links are exempt from the 44 px rule (WCAG 2.5.8); a link on its own line takes touch.module.css .link instead',
   'pages/VehiclePage.module.css:inlineLink': 'a link at the end of a sentence in a note: inline links are exempt (WCAG 2.5.8)',
 }
 
