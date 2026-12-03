@@ -38,10 +38,10 @@ After `claim_car_pairing` succeeds, `LinkCarPage` shows a short checklist instea
    second device later.
 2. **Clave de respaldo de ajustes**: "Generar una frase de respaldo fuerte" inline (same component as the Bóveda card), saved with the passkey
    prompt already open in step 1 when possible (one UV prompt per operation stays: R1 "no caching").
-3. **Frase de la dashcam**: two ways, in Rioplatense Spanish. "Que la envíe el auto" (only with the inbox enabled: «Permitir que el
-   auto envíe la frase» in the Bóveda, then «Guardar mi clave en la Bóveda» / «Guardar en WikiVigo» on the car, then «Guardar en la
-   bóveda») and "Escribirla vos" (Dashcam › Ajustes › Clave de privacidad › «Ver las palabras»; «Escribir las 24 palabras» opens
-   the field here).
+3. **Clave de privacidad del auto**: one summary and one button (#99, `specs/vault-add-key-flow.md` 3.8): «Recibila desde el auto o escribí las
+   24 palabras.» and **«Agregar una clave a la Bóveda»**, a link to `/mi-vigo/boveda/agregar` that waits as a disabled button until step 1 is
+   done. The two ways (and the typing form) are described and done in that flow, not here. (Before #99 this step described both ways and held
+   the typing field.)
 Each step can be skipped ("Más tarde") and is then shown in the Bóveda. Nothing new is stored; it only re-arranges existing actions.
 
 As built (2026-11-21): `src/components/VaultChecklist.tsx` rendered by `LinkCarPage` after a successful claim. The car does not report
