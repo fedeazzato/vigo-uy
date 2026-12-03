@@ -27,7 +27,7 @@ import { decideBetaRequest, fetchBetaRequests, type BetaRequestAdminRow } from '
 import { confirmDialog } from '../lib/confirmDialog'
 import formStyles from '../styles/formControls.module.css'
 import listStyles from '../styles/listPatterns.module.css'
-import { Icon } from './Icon'
+import { InlineIcon } from './InlineIcon'
 
 // Moderation › "Versiones del auto" (specs/car-updates.md R7): publish a signed release (manifest + signature pasted from
 // SignManifest.java; files already on GitHub Releases), kill switch (a pre-signed kill manifest goes through the same
@@ -155,7 +155,7 @@ function PublishForm({ onDone }: { onDone: () => void }) {
         />
         {parsed && 'error' in parsed && (
           <p className={formStyles.hintWarning}>
-            <Icon name="warning" size={14} className={formStyles.labelGlyph} />
+            <InlineIcon name="warning" size={14} />
             {parsed.error}
           </p>
         )}
@@ -226,7 +226,7 @@ function PublishForm({ onDone }: { onDone: () => void }) {
       {question && (
         <div className={formStyles.field}>
           <p className={formStyles.hintWarning}>
-            <Icon name="warning" size={14} className={formStyles.labelGlyph} />
+            <InlineIcon name="warning" size={14} />
             Falta confirmar: {question}
           </p>
           <label className={formStyles.hint}>
@@ -237,7 +237,7 @@ function PublishForm({ onDone }: { onDone: () => void }) {
       )}
       {message && (
         <p className={formStyles.hintWarning}>
-          <Icon name="warning" size={14} className={formStyles.labelGlyph} />
+          <InlineIcon name="warning" size={14} />
           {message}
         </p>
       )}
@@ -262,7 +262,7 @@ function StepInfo({ rows, row }: { rows: CarReleaseRow[]; row: CarReleaseRow }) 
       <div className={listStyles.itemMeta}>Cadena: {releaseChain(rows, row.serial).serials.join(' → ')}</div>
       {warning && (
         <p className={formStyles.hintWarning}>
-          <Icon name="warning" size={14} className={formStyles.labelGlyph} />
+          <InlineIcon name="warning" size={14} />
           {warning}
         </p>
       )}
@@ -321,7 +321,7 @@ export default function CarReleasesAdmin() {
     <>
       <Card>
         <h2 className={listStyles.sectionTitle}>
-          <Icon name="package" size={18} className={listStyles.titleGlyph} />
+          <InlineIcon name="package" size={18} />
           Versiones del auto
         </h2>
         <p className={formStyles.hint}>
@@ -331,7 +331,7 @@ export default function CarReleasesAdmin() {
         </p>
         {error && (
           <p className={formStyles.hintWarning}>
-            <Icon name="warning" size={14} className={formStyles.labelGlyph} />
+            <InlineIcon name="warning" size={14} />
             {error}
           </p>
         )}
@@ -441,7 +441,7 @@ export default function CarReleasesAdmin() {
       {requests.length > 0 && (
         <Card>
           <h2 className={listStyles.sectionTitle}>
-            <Icon name="flask" size={18} className={listStyles.titleGlyph} />
+            <InlineIcon name="flask" size={18} />
             Pedidos para probar beta
           </h2>
           <ul className={listStyles.list} aria-label="Pedidos para probar beta">
@@ -478,7 +478,7 @@ export default function CarReleasesAdmin() {
 
       <Card>
         <h2 className={listStyles.sectionTitle}>
-          <Icon name="car" size={18} className={listStyles.titleGlyph} />
+          <InlineIcon name="car" size={18} />
           Autos conectados
         </h2>
         {cars.length === 0 ? (

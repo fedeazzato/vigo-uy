@@ -15,6 +15,7 @@ import { Alert, Badge, Segmented } from './UI'
 import MapModal from './MapModal'
 import FittedMapContainer from './FittedMapContainer'
 import { Icon } from './Icon'
+import { InlineIcon } from './InlineIcon'
 import type { ChargingNetwork, ChargingStation } from '../types'
 import styles from './StationPickerModal.module.css'
 import formStyles from '../styles/formControls.module.css'
@@ -31,7 +32,7 @@ const VIEW_OPTIONS = [
     value: 'map',
     label: (
       <>
-        <Icon name="route" size={16} className={formStyles.labelGlyph} />
+        <InlineIcon name="route" size={16} />
         Mapa
       </>
     ),
@@ -171,7 +172,7 @@ export default function StationPickerModal({
         <div className={styles.filterRow}>
           <div className={`${formStyles.field} ${styles.filterField}`}>
             <label className={styles.filterLabel} htmlFor="station-picker-network">
-              <Icon name="network" size={16} className={formStyles.labelGlyph} />
+              <InlineIcon name="network" size={16} />
               Red
             </label>
             <select
@@ -186,7 +187,7 @@ export default function StationPickerModal({
           </div>
           <div className={`${formStyles.field} ${styles.filterField}`}>
             <label className={styles.filterLabel} htmlFor="station-picker-city">
-              <Icon name="pin" size={16} className={formStyles.labelGlyph} />
+              <InlineIcon name="pin" size={16} />
               Ciudad
             </label>
             <input

@@ -15,6 +15,7 @@ import type { ContentComment, ReactableContent } from '../types'
 import formStyles from '../styles/formControls.module.css'
 import FollowButton from './FollowButton'
 import { Icon } from './Icon'
+import { InlineIcon } from './InlineIcon'
 import styles from './ContentReactions.module.css'
 import { confirmDialog } from '../lib/confirmDialog'
 
@@ -127,7 +128,7 @@ export default function ContentReactions({ content }: ContentReactionsProps) {
           {likeCount > 0 ? `Me sirvió (${likeCount})` : 'Me sirvió'}
         </button>
         <button type="button" className={styles.commentsToggle} onClick={() => setShowComments((v) => !v)}>
-          <Icon name="chat" size={16} className={styles.glyph} />
+          <InlineIcon name="chat" size={16} />
           {showComments ? 'Ocultar comentarios' : 'Comentarios'}
         </button>
         <FollowButton target={{ kind: content.kind, id: content.id }} />

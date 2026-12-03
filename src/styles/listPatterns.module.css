@@ -65,17 +65,8 @@
 }
 
 .actionLink {
-  background: none;
-  border: none;
-  padding: 0;
-  font-size: 12px;
-  color: var(--text-secondary);
-  text-decoration: underline;
-  cursor: pointer;
+  composes: textButton from './touch.module.css';
   white-space: nowrap;
-}
-.actionLink:hover {
-  color: var(--accent-text);
 }
 
 /* "Register yours too" call-to-action card. */
@@ -108,10 +99,4 @@
     display: inline-flex;
     align-items: center;
   }
-}
-
-/* A line glyph before a section title. */
-.titleGlyph {
-  vertical-align: -3px;
-  margin-right: 8px;
 }

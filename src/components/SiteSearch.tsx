@@ -118,7 +118,12 @@ export default function SiteSearch({ open, onClose }: SiteSearchProps) {
             <div className={styles.group}>
               <div className={styles.groupLabel}>Aprender</div>
               {curatedResults.map((r, i) => (
-                <button key={`${r.path}-${i}`} type="button" className={styles.resultRow} onClick={() => goTo(r.path)}>
+                <button
+                  key={`${r.path}-${i}`}
+                  type="button"
+                  className={styles.resultRow}
+                  onClick={() => goTo(r.path)}
+                >
                   <span className={styles.resultTitle}>{r.title}</span>
                   {r.subtitle && <span className={styles.resultSubtitle}>{r.subtitle}</span>}
                 </button>
@@ -137,7 +142,7 @@ export default function SiteSearch({ open, onClose }: SiteSearchProps) {
                   onClick={() => goTo(communityResultPath(r))}
                 >
                   <span className={styles.resultIcon} aria-hidden="true">
-                    <Icon name={KIND_ICON[r.kind]} size={20} />
+                    <Icon name={KIND_ICON[r.kind]} size={18} />
                   </span>
                   <span className={styles.resultText}>
                     <span className={styles.resultTitle}>{r.title}</span>

@@ -17,7 +17,7 @@ import FittedMapContainer from './FittedMapContainer'
 import SendToCarButton from './SendToCarButton'
 import PointDot from './PointDot'
 import { POINT_COLOR } from '../lib/pointKinds'
-import { Icon } from './Icon'
+import { InlineIcon } from './InlineIcon'
 import type { ChargingStation, TripLog } from '../types'
 import styles from './TripMap.module.css'
 
@@ -148,7 +148,7 @@ export default function TripMap({ trip, open, onClose }: TripMapProps) {
               {p.label}
               {p.type === 'charge' && p.durationMinutes != null && (
                 <div>
-                  <Icon name="clock" size={14} className={styles.glyph} />
+                  <InlineIcon name="clock" size={14} />
                   {p.durationMinutes} min de carga
                 </div>
               )}

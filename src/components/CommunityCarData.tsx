@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Card } from './UI'
+import { InlineIcon } from './InlineIcon'
 import {
   ATLAS_DIMENSIONS,
   atlasRows,
@@ -14,7 +15,6 @@ import {
 } from '../lib/carData'
 import listStyles from '../styles/listPatterns.module.css'
 import styles from './CarDataCard.module.css'
-import { Icon } from './Icon'
 
 function memberLabel(names: string[]): string {
   if (names.length <= 1) return names[0] ?? 'Vigo'
@@ -49,7 +49,7 @@ export default function CommunityCarData() {
       {atlas.length > 0 && (
         <Card>
           <h2 className={listStyles.sectionTitle}>
-            <Icon name="charge" size={18} className={listStyles.titleGlyph} />
+            <InlineIcon name="charge" size={18} />
             Consumo real de la comunidad
           </h2>
           <p className={styles.small}>
@@ -97,7 +97,7 @@ export default function CommunityCarData() {
       {battery.length > 0 && (
         <Card>
           <h2 className={listStyles.sectionTitle}>
-            <Icon name="battery" size={18} className={listStyles.titleGlyph} />
+            <InlineIcon name="battery" size={18} />
             Salud de batería de la comunidad
           </h2>
           <p className={styles.small}>

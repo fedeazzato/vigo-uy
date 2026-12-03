@@ -14,7 +14,7 @@ import { supabase } from '../lib/supabaseClient'
 import styles from '../pages/PartsPage.module.css'
 import listStyles from '../styles/listPatterns.module.css'
 import type { PartPurchase, StatItem } from '../types'
-import { Icon } from './Icon'
+import { InlineIcon } from './InlineIcon'
 
 interface PurchaseCommunitySectionProps {
   // Singular noun feeding the CTA copy, e.g. "accesorio" / "repuesto".
@@ -93,7 +93,7 @@ export default function PurchaseCommunitySection({
                   </div>
                   {p.notes && (
                     <div className={styles.itemNotes}>
-                      <Icon name="chat" size={14} className={listStyles.titleGlyph} />
+                      <InlineIcon name="chat" size={14} />
                       {p.notes}
                     </div>
                   )}

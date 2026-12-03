@@ -27,9 +27,10 @@
   margin: 0;
 }
 
-/* The link at the end of a one-line note, on its own tap area. */
+/* The link at the end of a one-line note, on its own tap area: a link in a sentence, so it keeps the running-text underline. */
 .touchLink {
   composes: link from '../styles/touch.module.css';
+  composes: inline from '../styles/textLink.module.css';
 }
 
 .memberList {
@@ -61,16 +62,7 @@
 
 .removeLink {
   composes: textButton from '../styles/touch.module.css';
-  background: none;
-  border: none;
-  font-size: 12px;
-  color: var(--text-secondary);
-  text-decoration: underline;
-  cursor: pointer;
   white-space: nowrap;
-}
-.removeLink:hover {
-  color: var(--danger-text);
 }
 
 .joinCode {

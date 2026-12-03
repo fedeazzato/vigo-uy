@@ -33,6 +33,7 @@ import type { LatLng } from './LocationPicker'
 import StationsMap from './StationsMap'
 import FollowButton from './FollowButton'
 import { Icon } from './Icon'
+import { InlineIcon } from './InlineIcon'
 import { invalidateStationAlerts, useStationAlerts } from '../lib/stationAlerts'
 import { formatRelativeTime } from '../lib/format'
 import { ocmFilterFor, type OcmFilter } from '../lib/ocmStations'
@@ -293,7 +294,7 @@ export default function CommunityStations() {
           <div className={styles.filterFields}>
             <div className={styles.stationField}>
               <label className={styles.stationLabel} htmlFor="station-filter-network">
-                <Icon name="network" size={16} className={formStyles.labelGlyph} />
+                <InlineIcon name="network" size={16} />
                 Red
               </label>
               <select
@@ -308,7 +309,7 @@ export default function CommunityStations() {
             </div>
             <div className={styles.stationField}>
               <label className={styles.stationLabel} htmlFor="station-filter-city">
-                <Icon name="pin" size={16} className={formStyles.labelGlyph} />
+                <InlineIcon name="pin" size={16} />
                 Ciudad
               </label>
               <input
@@ -322,7 +323,7 @@ export default function CommunityStations() {
             </div>
             <div className={styles.stationField}>
               <label className={styles.stationLabel} htmlFor="station-filter-connector">
-                <Icon name="plug" size={16} className={formStyles.labelGlyph} />
+                <InlineIcon name="plug" size={16} />
                 Conector
               </label>
               <select
@@ -341,7 +342,7 @@ export default function CommunityStations() {
             </div>
             <div className={styles.stationField}>
               <label className={styles.stationLabel} htmlFor="station-filter-power">
-                <Icon name="charge" size={16} className={formStyles.labelGlyph} />
+                <InlineIcon name="charge" size={16} />
                 Potencia mínima
               </label>
               <select
@@ -386,7 +387,7 @@ export default function CommunityStations() {
             <div className={styles.formRow}>
               <div className={styles.stationField}>
                 <label className={styles.stationLabel} htmlFor="station-network">
-                  <Icon name="network" size={16} className={formStyles.labelGlyph} />
+                  <InlineIcon name="network" size={16} />
                   Red
                 </label>
                 <select
@@ -400,7 +401,7 @@ export default function CommunityStations() {
               </div>
               <div className={styles.stationField}>
                 <label className={styles.stationLabel} htmlFor="station-city">
-                  <Icon name="pin" size={16} className={formStyles.labelGlyph} />
+                  <InlineIcon name="pin" size={16} />
                   Ciudad
                 </label>
                 <CityCombobox id="station-city" value={city} onChange={setCity} placeholder="Rocha" />
@@ -409,7 +410,7 @@ export default function CommunityStations() {
 
             <div className={styles.stationField}>
               <label className={styles.stationLabel} htmlFor="station-name">
-                <Icon name="pencil" size={16} className={formStyles.labelGlyph} />
+                <InlineIcon name="pencil" size={16} />
                 Nombre / ubicación
               </label>
               <input
@@ -425,7 +426,7 @@ export default function CommunityStations() {
 
             <div className={styles.stationField}>
               <span className={styles.stationLabel}>
-                <Icon name="route" size={16} className={formStyles.labelGlyph} />
+                <InlineIcon name="route" size={16} />
                 Ubicación en el mapa
               </span>
               <LocationPicker value={location} onChange={setLocation} />
@@ -434,7 +435,7 @@ export default function CommunityStations() {
             <div className={styles.formRow}>
               <div className={styles.stationField}>
                 <label className={styles.stationLabel} htmlFor="station-current">
-                  <Icon name="charge" size={16} className={formStyles.labelGlyph} />
+                  <InlineIcon name="charge" size={16} />
                   Corriente
                 </label>
                 <select
@@ -452,7 +453,7 @@ export default function CommunityStations() {
               </div>
               <div className={styles.stationField}>
                 <label className={styles.stationLabel} htmlFor="station-connector">
-                  <Icon name="plug" size={16} className={formStyles.labelGlyph} />
+                  <InlineIcon name="plug" size={16} />
                   Conector
                 </label>
                 <select
@@ -489,7 +490,7 @@ export default function CommunityStations() {
 
             <div className={styles.stationField}>
               <label className={styles.stationLabel} htmlFor="station-notes">
-                <Icon name="chat" size={16} className={formStyles.labelGlyph} />
+                <InlineIcon name="chat" size={16} />
                 Notas del lugar
               </label>
               <textarea
@@ -526,7 +527,7 @@ export default function CommunityStations() {
               per-station — every post of the network works the same way. */}
           {net.instructions && (
             <p className={styles.intro}>
-              <Icon name="phone" size={14} className={styles.inlineGlyph} />
+              <InlineIcon name="phone" size={14} />
               {net.instructions}
             </p>
           )}
@@ -574,7 +575,7 @@ export default function CommunityStations() {
                     aria-label={`Ver ${station.name} en el mapa`}
                     onClick={() => setMapView({ stations: [station], ocm: null })}
                   >
-                    <Icon name="route" size={14} className={styles.inlineGlyph} />
+                    <InlineIcon name="route" size={14} />
                     Ver en mapa
                   </button>
                   {price && (
@@ -586,14 +587,14 @@ export default function CommunityStations() {
                   )}
                   {alert && (
                     <div className={styles.stationNotes}>
-                      <Icon name="warning" size={14} className={styles.inlineGlyph} />
+                      <InlineIcon name="warning" size={14} />
                       Reportada fuera de servicio {formatRelativeTime(new Date(alert.lastFailureAt))}
                       {alert.failures > 1 ? ` (${alert.failures} reportes)` : ''}
                     </div>
                   )}
                   {station.access_notes && (
                     <div className={styles.stationNotes}>
-                      <Icon name="tip" size={14} className={styles.inlineGlyph} />
+                      <InlineIcon name="tip" size={14} />
                       {station.access_notes}
                     </div>
                   )}

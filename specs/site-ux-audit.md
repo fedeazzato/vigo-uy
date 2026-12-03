@@ -175,6 +175,8 @@ a { color: var(--accent-text); text-decoration: none; }          /* no global :h
 
 `:where()` adds no specificity, so a class can still turn it off. The text buttons of C become one shared look (`touch.module.css .textButton`: accent colour, no underline, `--fill-hover` on hover, the ring on focus). **A test to keep it so**, in the style of `touchTargets.test.ts` (it reads the style sheets as text): fail on a global `a:hover`, on `text-decoration: underline` outside the allow-listed running-text rule, and on any `:hover` rule that sets an underline (`SW-1`). jsdom cannot hover, so the stylesheet is the thing to test.
 
+**As built (SW-1, issue #106, lead decision Q1 = a, 2026-12-03).** `a:hover` is gone; `index.css` underlines only `:where(p, li, dd, td, figcaption, span) a:not([class])` (1 px, 2 px under the pointer; `span` was added because four class-less links in the audit routes sit in a `span`: «Planificá tu viaje» on `/carga` and `/rutas`, «Aforo» on `/costos`, the issues link on `/licencias`). A link in a sentence that has a class for another reason takes `styles/textLink.module.css .inline` (the two «¿Hay una más nueva?» notes and «Conectar la pantalla»; the 13th at-rest rule, `VehiclePage .inlineLink`, moved there instead of being deleted). The other 12 at-rest rules (C) and the 6 hover rules (B) are deleted: the text buttons compose `touch.module.css .textButton` (accent colour, 14 px, no underline, `--fill-hover` under the pointer, 44 px), the sidebar footer links get the hover fill, and the trip row hint dims to 85 %. `src/linkUnderline.test.ts` fails on a global `a:hover` text decoration, on an underline outside those two places and on any `:hover` that sets one.
+
 ### 2.4 Focus, keyboard and the other states
 
 - **Focus ring.** One rule, `:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }` (`index.css:229`) `[code]`; the first 14 Tab stops of each of the 50 routes all showed a 2 px solid outline `[measured]`. Controls with their own ring: `.pageTab`, `.areaRow`, `.area`, `.action`, switches and segmented options (`UI.module.css`, `AreaHeader.module.css:75`, `HubTodo.module.css:35`) `[code]`. **Gap:** the site-search field has `outline: none` and no replacement on the field or its row (`SiteSearch.module.css:40`) `[code]`: the focused field shows only the caret (SF-14).
@@ -475,9 +477,37 @@ The 17 glyphs of §3.3 are in `src/components/iconGlyphs.tsx` (55 → 72), with 
 
 ---
 
-## 11. SW-3c as built (issue #113)
+## 11. SW-3a as built (issue #114)
 
-The community, station, reaction and admin views wear line glyphs from `iconGlyphs.tsx` (no new glyph was needed). **91 emoji removed** from 20 source files: 75 became a glyph, 9 became a CSS dot with its word, 3 became a number badge, 4 were dropped (🍃 in «Liga de manejo eficiente del mes», 🛑 in «KILL SWITCH ·», and the two emoji quoted inside the empty-notifications sentence, which now quotes the button labels as they read). **2 left on purpose** (audit §3.3 «OK to keep»): the `🧊` placeholder of the moderators' add-on icon field (an example of what a person types) and the `↗` after «Ver publicación» (typography). `src/siteEmojiCommunity.test.ts` reads the converted files and fails on any other emoji, and on a glyph name that does not exist (`SW-3d` widens it to every file).
+The public wiki pages, the curated data, the sidebar, the crash screen and the 404 wear line glyphs. **165 emoji removed** from 36 source and data files (in the files this item owns) `[measured]` with the scan of §3 (re-run on this branch): **102 became a glyph** of `iconGlyphs.tsx`, **27 became a CSS status dot** (the warning lights) and **36 were dropped** with nothing in their place (below). 20 emoji remain in files that `SW-3b` and `SW-3c` own (below).
+
+**What changed**
+
+| Place | Before | After |
+|---|---|---|
+| Page titles (`PageHeader`) | 21 titles started with an emoji | the `icon` prop (`charge`, `route`, `costs`, `faq`, `spec`, `guide`, `home`, `community`, `maintenance`, `parts`, `accessories`, `tech`, `bell`, `shield`, `user`, `document`, `info`, `planner`...) |
+| Card titles, section headings | emoji strings | glyph names; a heading that is not a `CardTitle` (`CommunityCarData`, the community ranking) uses the new `InlineIcon` |
+| Lines of text (tips, disclaimers, route distance, «Copiar enlace», the cost conditions) | emoji before the sentence | `InlineIcon` (16 px, `currentColor`, decorative) |
+| `src/data/*.json` `icon` fields (56) | emoji | 32 glyph names (`IconName` in `types.ts`), 24 removed (below); `src/data/iconFields.test.ts` checks that every `icon` is a glyph and that no data file has an emoji |
+| `ficha-tecnica.json` warning lights (27) | 🔴 🟡 🟢 | `icon` field removed; `StatusDot` (a CSS circle in `--danger` / `--warning` / `--success`) before the name, **with the severity word in the badge of the same row** (the data already had `severity`) |
+| Sidebar | `🔔 Notificaciones`, `Uruguay 🇺🇾`, `Amantes de la Vigo 🇺🇾` | the `bell` glyph; both flags deleted (the brand line says «Uruguay») |
+| `ErrorBoundary`, 404 | 🔄 😵 🧭 | `refresh`, `danger`, `planner` |
+| `SiteSearch` result rows, `PhotoPlaceholder` | 🛠️ 🗺️ 🔩, 📷 | `maintenance`, `route`, `parts`; `camera` |
+| «Copiar enlace» (FAQ) | `✓` and 🔗 | `check` and `link` glyphs |
+
+**Decisions applied (the audit's defaults, §7 Q2 and Q3):** the 11 part categories all use `parts`; the FAQ question emoji are dropped (the `icon` field is removed from `FaqEntry` and from the 19 questions, and the empty `faqIcon` rule); the weather and food-like data emoji are dropped.
+
+**Dropped, not replaced (36):** the 19 FAQ question emoji; the `icon` of «Otros accesorios» (✨), «Climatización» (❄️) and the three voice groups of Licencias (🗣️ 🎙️ 🎧: there is no glyph for voice); 🍃 (efficiency league heading), 🔥 (comparison with fuel), 🌡️ («Uso en condiciones severas»); the flags (3); the `⚠️` inside a text of `accessories.json` («Ojo:» in its place); `🚗` in a moderation line; the 🔔 inside two quoted button names of «Notificaciones», the `🧭` before the planner links of «Carga» and «Rutas» (the `Alert` already draws an info glyph). `CardTitle` shows a title with no glyph when the `icon` is absent, so these cards have a title with no picture next to cards that have one: if the lead wants each of them to have one, the candidates are `chat` (voice), `accessories` (Otros), `sliders` (conditions), `info` (Climatización); they were left out because the audit lists them as «none».
+
+**Not touched, on purpose (other items):** `NewTripLogPage`, `NewServiceEntryPage`, `NewPartPurchasePage`, `NewInsuranceQuotePage`, `TripCard`, `ServiceEntryCard`, `InsuranceQuoteCard`, `EntryFormShell` (`SW-3b`); `CommunityStations`, `StationPickerModal`, `ContentReactions`, `FollowButton`, `notifications.ts` and the fallback bell at `NotificationsPage` line 81, the legend and the buttons of `RoutePlannerPage`, `TripMap`, `VehicleLeaderboard`, the admin components (`SW-3c`, #113). One line in `NewPartPurchasePage` changes (the category `<option>` printed `{c.icon} {c.title}`, which would now print a glyph name; an `<option>` holds text only, so `purchaseCatalog.ts` no longer carries the icon). **Not owned by any item yet**, for `SW-3d`: `LocationPicker` (📍), `PurchaseCommunitySection` (💬), `SendToCarButton` (🚗), `InsuranceProvidersAdmin` (🏢 ⚠️), the dead `LOGIN_PASSKEY.emoji` of `credentials.ts`, and the typographic marks (`→ ← ✓ ★ ▾ ▴`).
+
+**Verified** in WSL: `npm run type-check`, `npm run lint`, `npx vitest run` (160 files, 1914 tests, after merging main with SW-4, SW-5 and SW-14), `npx vite build`; and 18 routes rendered with the audit harness at 390 and 1280 px, dark theme, fictional data: no emoji in the text of any page except the ones owned by `SW-3b`/`SW-3c`. Picture: `specs/audit-images/sw3a-emoji-wiki-390.png` (home, Carga, the warning lights, Accesorios, the 404 at 390 px). **Not verified:** light theme, 768 px, the screen reader announcement (decorative glyphs are `aria-hidden`; the dot is `aria-hidden` and the word is in the badge) `[unverified]`.
+
+---
+
+## 12. SW-3c as built (issue #113)
+
+The community, station, reaction and admin views wear line glyphs from `iconGlyphs.tsx` (no new glyph was needed). **77 emoji removed** from 16 source files (counted against `main` after `SW-3a`, which had already converted `CommunityCarData`, `SiteSearch`, `PhotoPlaceholder`, `FirmwareCard` and the page titles): 64 became a glyph, 9 became a CSS dot with its word, 3 became a number badge, 1 was dropped (🛑 in «KILL SWITCH ·», the words stay). **2 left on purpose** (audit §3.3 «OK to keep»): the `🧊` placeholder of the moderators' add-on icon field (an example of what a person types) and the `↗` after «Ver publicación» (typography). `src/siteEmojiCommunity.test.ts` reads the converted files and fails on any other emoji, and on a glyph name that does not exist (`SW-3d` widens it to every file).
 
 | View | Was | Is |
 |---|---|---|
@@ -487,11 +517,11 @@ The community, station, reaction and admin views wear line glyphs from `iconGlyp
 | `notifications.ts` (`NOTIFICATION_ICON` is now a record of `IconName`) | 11 emoji | `warning` `chat` `thumbUp` `car` `maintenance` `undo` `charge` `flask` `flask` `guest` `clock`; the fallback is `bell` |
 | Route legend (`RoutePlannerPage`) and the map popups (`TripMap`) | 🟣 🟠 🔵 | `PointDot`: a flat CSS dot in `--chart-1` / `--accent` / `--chart-2` **and the word** «Origen» / «Carga» / «Destino» (`lib/pointKinds.ts` holds the tokens and words; the Leaflet markers use the same tokens) |
 | `VehicleLeaderboard` | 🥇 🥈 🥉 | a 28 px number badge for every place; the first three on the selected fill |
-| Admin: `CarReleasesAdmin`, `ChargingNetworksAdmin`, `InsuranceAddonsAdmin`, `InsuranceProvidersAdmin`, `CommunityCarData` | section titles and `⚠️` hints | `package`, `flask`, `car`, `charge`, `plus`, `building`, `battery`, `warning` |
-| `SiteSearch` kinds, `SendToCarButton`, `PhotoPlaceholder`, `FirmwareCard` | 🛠️ 🗺️ 🔩 🚗 📷 🧩 | `maintenance`, `route`, `parts`, `car`, `camera`, `screen` |
+| Admin: `CarReleasesAdmin`, `ChargingNetworksAdmin`, `InsuranceAddonsAdmin`, `InsuranceProvidersAdmin` | section titles and `⚠️` hints | `package`, `flask`, `car`, `charge`, `plus`, `building`, `warning` |
+| `SendToCarButton` | 🚗 | `car` |
 
 **Reactions: decided to convert.** The audit's default for this item was to keep a reaction's emoji when it is the content people pick. It is not: `content_reactions` holds one row per user and content item with no emoji or kind column (`supabase/migrations/0027_content_reactions.sql`), and the button is the fixed label «Me sirvió», for which SW-2 drew `thumbUp`. Nothing a person typed or chose is replaced `[code]`.
 
-**Also converted, outside the list but in the files touched:** the titles of `NotificationsPage` and `RoutePlannerPage` and its card titles, and the planner's «Copiar enlace» / «Guardar plan» buttons. `SW-3a` owns page titles: if both land, keep either side (the same glyphs). `lib/credentials.ts` (`LOGIN_PASSKEY.emoji`, read only by the login page) was **not** touched: it goes with the login page.
+**Merged with `SW-3a`:** it landed first and converted the page titles, `SiteSearch`, `PhotoPlaceholder`, `CommunityCarData` and `FirmwareCard`; on conflict the `main` side was kept and this item's own glyph helpers were replaced by its `InlineIcon`. This item also converted the planner's «Copiar enlace» / «Guardar plan» buttons. `lib/credentials.ts` (`LOGIN_PASSKEY.emoji`, read only by the login page) is `SW-3a`/login's, not this item's.
 
 Pictures (rendered in the harness of §0 with fictional data): `specs/audit-images/sw3c-stations-1280.png` (filters, cards, reports, follow), `sw3c-station-picker-390.png`, `sw3c-route-legend-390.png` (a map popup with the dot and its word) and `sw3c-notifications-390.png`.

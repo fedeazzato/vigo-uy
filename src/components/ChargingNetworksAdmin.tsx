@@ -8,7 +8,7 @@ import { useCatalogAdmin } from '../lib/useCatalogAdmin'
 import formStyles from '../styles/formControls.module.css'
 import listStyles from '../styles/listPatterns.module.css'
 import type { ChargingNetwork, NetworkCountry } from '../types'
-import { Icon } from './Icon'
+import { InlineIcon } from './InlineIcon'
 
 const SLUG_PATTERN = /^[a-z0-9-]{2,30}$/
 const COUNTRIES: NetworkCountry[] = ['UY', 'AR', 'BR', 'otro']
@@ -163,12 +163,12 @@ export default function ChargingNetworksAdmin() {
   return (
     <Card>
       <h2 className={listStyles.sectionTitle}>
-        <Icon name="charge" size={18} className={listStyles.titleGlyph} />
+        <InlineIcon name="charge" size={18} />
         Redes de carga
       </h2>
       {error && (
         <p className={formStyles.hintWarning}>
-          <Icon name="warning" size={14} className={formStyles.labelGlyph} />
+          <InlineIcon name="warning" size={14} />
           {error}
         </p>
       )}

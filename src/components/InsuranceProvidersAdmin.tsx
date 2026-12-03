@@ -8,7 +8,7 @@ import { useCatalogAdmin } from '../lib/useCatalogAdmin'
 import formStyles from '../styles/formControls.module.css'
 import listStyles from '../styles/listPatterns.module.css'
 import type { InsuranceProvider } from '../types'
-import { Icon } from './Icon'
+import { InlineIcon } from './InlineIcon'
 
 // slug ~ '^[a-z0-9-]{2,30}$', matching the insurance_providers CHECK
 // constraint -- validated here too so a bad slug surfaces a friendly
@@ -95,12 +95,12 @@ export default function InsuranceProvidersAdmin() {
   return (
     <Card>
       <h2 className={listStyles.sectionTitle}>
-        <Icon name="building" size={18} className={listStyles.titleGlyph} />
+        <InlineIcon name="building" size={18} />
         Aseguradoras
       </h2>
       {error && (
         <p className={formStyles.hintWarning}>
-          <Icon name="warning" size={14} className={formStyles.labelGlyph} />
+          <InlineIcon name="warning" size={14} />
           {error}
         </p>
       )}
