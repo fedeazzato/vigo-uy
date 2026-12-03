@@ -1,0 +1,14 @@
+{
+  "name": "vigo-uy-audit-harness",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Rendering harness for the site UX audits (specs/site-ux-audit.md). Not part of the site build.",
+  "type": "module",
+  "scripts": {
+    "routes": "node check-routes.mjs",
+    "audit": "node matrix.mjs --out out && node summary.mjs --out out"
+  },
+  "devDependencies": {
+    "playwright": "1.49.1"
+  }
+}

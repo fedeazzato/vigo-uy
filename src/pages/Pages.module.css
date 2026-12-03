@@ -167,11 +167,16 @@
   flex: 1;
 }
 
+/* A value may wrap inside 60 % of the row (the 63-character battery line of the spec sheet used to push the row 280 px wide at 768 px);
+   a short price stays on one line. min-width: 0 lets the flex item shrink below its text. */
 .priceValue {
   font-size: 16px;
   font-weight: 500;
   color: var(--text-primary);
-  white-space: nowrap;
+  min-width: 0;
+  max-width: 60%;
+  text-align: right;
+  overflow-wrap: break-word;
 }
 
 .priceUnit {
@@ -179,6 +184,7 @@
   font-weight: 400;
   color: var(--text-secondary);
   margin-left: 2px;
+  white-space: nowrap;
 }
 
 .chargeCompare {
@@ -527,6 +533,23 @@
   .scheduleTask {
     break-inside: avoid;
     padding-bottom: 5px; /* replaces the flex gap between items */
+  }
+}
+
+/* A phone: label above value, each on the full row, so «Casa — valle (00–07 hs) — estimación…» is not squeezed into a
+   70 px column beside its price (SF-6). */
+@media (max-width: 480px) {
+  .priceRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+  .priceLabel {
+    flex-wrap: wrap;
+  }
+  .priceValue {
+    max-width: none;
+    text-align: left;
   }
 }
 

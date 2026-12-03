@@ -31,6 +31,7 @@ export default function AccessoriesPage() {
     <div>
       <PageHeader
         as="h2"
+        hideTitle
         icon="accessories"
         title="Accesorios"
         subtitle="Mejoras, adaptaciones y compras recomendadas por la comunidad."
