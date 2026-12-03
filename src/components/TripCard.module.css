@@ -197,6 +197,7 @@
 .summaryToggle {
   display: block;
   width: 100%;
+  min-height: 44px;
   background: none;
   border: none;
   padding: 0;

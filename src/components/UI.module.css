@@ -538,7 +538,7 @@
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   max-width: 100%;
-  padding: 3px;
+  padding: 0;
   border-radius: var(--radius-md);
   background: var(--fill-secondary);
   vertical-align: middle;
@@ -551,12 +551,15 @@
 
 .segThumb {
   position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc((100% - 6px) / var(--seg-count));
-  border-radius: var(--radius-sm);
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(100% / var(--seg-count));
+  /* The 3 px inset around the selected fill is a transparent border, so the thumb box is exactly one 44 px option. */
+  border: 3px solid transparent;
+  border-radius: calc(var(--radius-sm) + 3px);
   background: var(--fill-selected);
+  background-clip: padding-box;
   transform: translateX(calc(var(--seg-index) * 100%));
   transition: transform 0.2s ease;
 }
@@ -564,7 +567,7 @@
 .segOption {
   position: relative;
   min-width: 0;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 14px;
   border: none;
   border-radius: var(--radius-sm);
@@ -608,10 +611,11 @@
 .starRow {
   display: flex;
   align-items: center;
-  gap: 4px;
 }
 
 .starBtn {
+  min-width: 44px;
+  min-height: 44px;
   background: none;
   border: none;
   padding: 0;
@@ -640,6 +644,7 @@
 
 .pageTab {
   flex: 0 0 auto;
+  min-height: 44px;
   padding: 10px 14px;
   font-size: 15px;
   font-weight: 500;

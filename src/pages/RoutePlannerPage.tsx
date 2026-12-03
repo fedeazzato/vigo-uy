@@ -237,7 +237,9 @@ export default function RoutePlannerPage() {
         subtitle="Te decimos dónde cargar en el camino, con el consumo real de otros dueños."
       />
       <p className={styles.back}>
-        <Link to="/rutas">← Rutas</Link>
+        <Link to="/rutas" className={styles.backLink}>
+          ← Rutas
+        </Link>
       </p>
 
       <Card>

@@ -123,6 +123,7 @@
 
 .disclosureBtn {
   align-self: flex-start;
+  min-height: 44px;
   background: none;
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-md);
