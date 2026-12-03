@@ -83,9 +83,9 @@ export function buildTodo({ drafts, service, vaultKeys, placeholderName }: HubTo
   else if (service === 'soon') items.push({ id: 'service', text: 'Se acerca el próximo service.', to: DATA_PATH })
   if (placeholderName)
     items.push({ id: 'name', text: 'Elegí cómo querés aparecer en la comunidad.', to: ACCOUNT_PATH })
-  if (vaultKeys === 0) items.push({ id: 'vault', text: 'Activá la bóveda para guardar tus claves.', to: VAULT_PATH })
+  if (vaultKeys === 0) items.push({ id: 'vault', text: 'Activá la Bóveda para guardar tu clave de privacidad.', to: VAULT_PATH })
   else if (vaultKeys === 1)
-    items.push({ id: 'vault-one', text: 'Tenés una sola llave en la bóveda: sumá otra por si perdés este aparato.', to: VAULT_PATH })
+    items.push({ id: 'vault-one', text: 'Tenés una sola llave en la Bóveda: sumá otra por si perdés este aparato.', to: VAULT_PATH })
   return items
 }
 
@@ -134,7 +134,7 @@ export function familyState(role: CarRole | null, members: number | null = null)
 }
 
 export function vaultState(keys: number | null): string {
-  if (keys == null) return 'Claves de la dashcam y de respaldo'
+  if (keys == null) return 'Claves de privacidad y de respaldo'
   if (keys === 0) return 'Sin activar'
   return keys === 1 ? 'Activada · 1 llave' : `Activada · ${keys} llaves`
 }

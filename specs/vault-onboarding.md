@@ -1,5 +1,7 @@
 # Bóveda onboarding: say where the dashcam words are, and a guided flow after pairing the car
 
+**Wording since the privacy-key change (fedeazzato/vigo-hack#491, #501):** the texts quoted below use the older names. Today's names are in `vault-keys.md` («Wording: one name for the owner's key»): «clave de privacidad», «las 24 palabras», «Bóveda», «Permitir que el auto envíe la clave», «Renovar el permiso».
+
 **Status:** Phase A implemented. Phase B implemented and deployed (owner 2026-11-21: "do as much as you can now"). Phase C: see its section.
 
 **2026-11-27 (owner decision): no QR for the words.** The car's Dashcam no longer shows a QR with the recovery words, so the web

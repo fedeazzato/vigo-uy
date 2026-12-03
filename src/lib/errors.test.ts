@@ -30,6 +30,19 @@ describe('toFriendlyError', () => {
     expect(cap).not.toMatch(/vincul/i)
   })
 
+  // The database still says «claves de la dashcam» (0092); the owner's name for them is «clave de privacidad».
+  it('rewrites the database messages about the privacy keys (0092)', () => {
+    expect(
+      toFriendlyError({ code: 'P0001', message: 'Las claves de la dashcam no se reemplazan. Actualizá la página y guardala de nuevo.' })
+    ).toBe('Las claves de privacidad no se reemplazan. Actualizá la página y guardala de nuevo.')
+    const cap = toFriendlyError({
+      code: 'P0001',
+      message: 'Tu bóveda ya tiene 6 claves de la dashcam. Borrá una antes de guardar otra.',
+    })
+    expect(cap).toBe('Tu Bóveda ya tiene 6 claves de privacidad. Borrá una antes de guardar otra.')
+    expect(cap).not.toMatch(/dashcam/i)
+  })
+
   it('maps network failures to the Spanish offline message', () => {
     expect(toFriendlyError(new TypeError('Failed to fetch'))).toBe(
       'Sin conexión. Revisá tu internet e intentá de nuevo.'

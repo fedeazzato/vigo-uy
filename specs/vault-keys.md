@@ -3,6 +3,8 @@
 **Status:** implemented on the branch of #37; migration `0092` **not applied**, `car-device` **not deployed**, site **not deployed**.
 The pull request is held until the owner steps below. Step 1 of fedeazzato/vigo-hack#336.
 
+**Wording (fedeazzato/vigo-hack#501, held with the car release):** every text below that says «Claves de la dashcam», «frase» or «Generar una llave nueva» now says what the section «Wording: one name for the owner's key» lists. The behavior, the migrations and the database messages are unchanged.
+
 ## Context
 
 A dashcam key is the 24 words that open the recordings made with it (`secret-vault.md`). A car that is reset gets a new key. Until
@@ -25,11 +27,11 @@ Not in this change: telling the car what the account holds, and sending a saved 
 - `ref` = the first 32 hex characters of `SHA-256(utf8("vigo-vault/dashcam-key-ref/v1") ‖ 0x00 ‖ utf8(canonical 24 words))`,
   computed in the browser (`dashcamKeyRef`). The words carry 256 random bits, so the hash does not reveal them `[inferred]`. It
   says only whether two items are the same key. Fixed vectors in `recoveryCode.test.ts`.
-- Trigger `vault_items_15_keep_dashcam_key`: any update of a dashcam row is refused («Las claves de la dashcam no se reemplazan.
-  Actualizá la página y guardala de nuevo.») unless it only adds the missing `ref`; the saved date does not move. It applies to
+- Trigger `vault_items_15_keep_dashcam_key`: any update of a dashcam row is refused (the database says «Las claves de la dashcam no se reemplazan.
+  Actualizá la página y guardala de nuevo.»; the site shows «Las claves de privacidad no se reemplazan…», `errors.ts`) unless it only adds the missing `ref`; the saved date does not move. It applies to
   every role.
-- Trigger `vault_items_05_dashcam_cap`: the 7th key is refused («Tu bóveda ya tiene 6 claves de la dashcam. Borrá una antes de
-  guardar otra.»); one user's concurrent saves are serialized; a refused key uses none of the 20 daily writes.
+- Trigger `vault_items_05_dashcam_cap`: the 7th key is refused (the database says «Tu bóveda ya tiene 6 claves de la dashcam. Borrá una antes de
+  guardar otra.»; the site shows «Tu Bóveda ya tiene 6 claves de privacidad…», `errors.ts`); one user's concurrent saves are serialized; a refused key uses none of the 20 daily writes.
 - Grants: `authenticated` may insert and update `ref`. Nothing else changes in who can read or write.
 
 ### R2. A sending never deletes another (same migration)
@@ -43,7 +45,7 @@ Not in this change: telling the car what the account holds, and sending a saved 
 
 ### R3. The page (`/mi-vigo/boveda` and the checklist after connecting a screen)
 
-- Card «Claves de la dashcam»: a list «Clave guardada el {date}» (with the time when two share a date), newest first, each with
+- Card «Claves de privacidad» (own glyph `privacyKey`; was «Claves de la dashcam»): a list «Clave guardada el {date}» (with the time when two share a date), newest first, each with
   «Ver» and «Borrar», and «Escribir las 24 palabras». With 6 keys it says the vault is full.
 - Saving (typed, checklist or from a sending) **adds**: one passkey prompt, the saved keys are read again, the page says «Clave
   guardada. Las anteriores se conservaron.» or «Esa clave ya estaba guardada.». No question about replacing anywhere.
@@ -53,12 +55,34 @@ Not in this change: telling the car what the account holds, and sending a saved 
 - «Borrar» deletes that one key (addressed by its IV, which never changes), after «¿Borrar esta clave? Las grabaciones hechas con
   ella, en cualquiera de tus autos, no se van a poder abrir después de un reinicio de fábrica, salvo que la tengas en papel.»
   («No borrar» focused).
-- A sending shows its screen's name, date and time. «Guardar en la bóveda» adds its key, deletes the sending and every other
+- A sending shows its screen's name, date and time («envió una clave de privacidad el …»). «Guardar en la Bóveda» adds its key, deletes the sending and every other
   waiting sending **that opens to the same key** (installed cars send nothing that identifies a key, so pressing the car's button
   twice leaves two). If the key cannot be saved, every sending stays.
-- «Descartar» now asks first. With sendings waiting, «Generar una llave nueva» says they will not open any more. A sending to an
+- «Descartar» now asks first. With sendings waiting, «Renovar el permiso» (was «Generar una llave nueva») says they will not open any more. A sending to an
   earlier inbox key is marked. With 6 waiting the card says the car cannot send another.
 - Removing the last passkey still empties the vault; its question names every dashcam key and the unsaved sendings.
+
+## Wording: one name for the owner's key (fedeazzato/vigo-hack#491, #501)
+
+One concept, one name, on every screen of the site (and the same on the car). The owner's key keeps the item kind `dashcam_recovery`
+and the code prefix `vigovault:dashcam:1:`: those are protocol names, not user text, and do not change.
+
+| Concept | Name on screen | Was |
+|---|---|---|
+| The owner's key that protects what the car records privately (recordings and trip routes) | **«clave de privacidad»** (short after the first mention on a screen: «la clave») | «clave de la dashcam», «clave de las grabaciones», «frase de recuperación», «la frase» |
+| Its words | **«las 24 palabras»** | «la frase» |
+| The place | **«Bóveda»** (capital B), «tu Bóveda» | «bóveda» |
+| The card that lists the keys | **«Claves de privacidad»**, glyph `privacyKey` (a shield with a keyhole; not `shield` = Datos › Privacidad, not `key` = Llave de la Bóveda) | «Claves de la dashcam», glyph `video` |
+| What lets the car send a key into the Bóveda | **«Permitir que el auto envíe la clave»**; renewing it: **«Renovar el permiso»**; the card: «Recibir la clave desde el auto» | «…envíe la frase», «Generar una llave nueva», «Recibir la frase desde el auto» |
+| Not touched | «Llave de la Bóveda» (opens the Bóveda), «Entrar sin código» (signs in), «Clave de respaldo de ajustes» (the settings-backup passphrase) | |
+
+The car's controls the site quotes (one coordinated release with the car apps): «Guardar mi clave en la Bóveda» (first screen),
+Dashcam › Ajustes › «Clave de privacidad» › «Guardar en WikiVigo» / «Ver las palabras».
+
+What the texts promise: the key and the 24 words protect the owner's private data from the car, across its apps (recordings and trip
+routes). They never promise that trips come back after a factory reset: only the recordings are named there. The sentences about
+routes are true only once the car ships the encrypted routes, so this wording is merged and deployed with that car release, not
+before.
 
 ## Files
 
@@ -70,7 +94,7 @@ recoveryCode,limits}.ts`, `src/pages/VaultPage.tsx` (and its CSS), `src/componen
 
 - The page deployed before this change keeps working, but its «Borrar» deletes **every** dashcam key (it deletes by kind), after
   its own confirmation. It cannot overwrite one. This is why the site is deployed right after the merge.
-- Two ways to lose a key stay, both by hand and both announced: «Generar una llave nueva» with sendings waiting, and removing the
+- Two ways to lose a key stay, both by hand and both announced: «Renovar el permiso» with sendings waiting, and removing the
   last passkey.
 - Removing the last passkey used to leave the inbox public key published, so a car could still send to a key nobody can open
   `[code]`; fixed in #39 (`vault-withdraw-inbox.md`): the key is withdrawn first.

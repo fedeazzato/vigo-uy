@@ -135,17 +135,17 @@ export async function dashcamKeyRef(canonical: string): Promise<string> {
 
 /** Spanish message for the page (never contains the words). */
 export function recoveryErrorMessage(error: unknown): string {
-  if (!(error instanceof RecoveryCodeError)) return 'No se pudo revisar la frase. Intentá de nuevo.'
+  if (!(error instanceof RecoveryCodeError)) return 'No se pudieron revisar las 24 palabras. Intentá de nuevo.'
   switch (error.kind) {
     case 'wrong_word_count':
       return error.position === 0
-        ? 'Escribí las 24 palabras de la frase de recuperación.'
-        : `La frase tiene 24 palabras y acá hay ${error.position}.`
+        ? 'Escribí las 24 palabras de la clave de privacidad.'
+        : `Hacen falta 24 palabras y acá hay ${error.position}.`
     case 'unknown_word':
-      return `La palabra ${error.position} no está en la lista de la dashcam. Revisá cómo está escrita.`
+      return `La palabra ${error.position} no está en la lista de palabras. Revisá cómo está escrita.`
     case 'bad_checksum':
       return 'Las palabras no pasan el control: alguna está mal escrita o fuera de orden.'
     case 'unsupported_payload':
-      return 'Ese código no es la frase de la dashcam (o es de una versión más nueva). Actualizá WikiVigo o escribí las 24 palabras.'
+      return 'Ese código no es una clave de privacidad de tu auto (o es de una versión más nueva). Actualizá WikiVigo o escribí las 24 palabras.'
   }
 }

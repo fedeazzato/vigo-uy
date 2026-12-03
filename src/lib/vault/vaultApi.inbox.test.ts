@@ -1,4 +1,4 @@
-// «Permitir que el auto envíe la frase» (owner car session 2026-11-26): the
+// «Permitir que el auto envíe la clave» (owner car session 2026-11-26): the
 // server's refusal must not read like a session problem.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
@@ -57,8 +57,8 @@ describe('inboxKeyErrorMessage', () => {
   })
 
   it('other errors keep the shared mapping (daily limit passes through)', () => {
-    expect(inboxKeyErrorMessage({ code: 'P0001', message: 'Límite diario de 20 cambios en la bóveda alcanzado.' })).toBe(
-      'Límite diario de 20 cambios en la bóveda alcanzado.'
+    expect(inboxKeyErrorMessage({ code: 'P0001', message: 'Límite diario de 20 cambios en la Bóveda alcanzado.' })).toBe(
+      'Límite diario de 20 cambios en la Bóveda alcanzado.'
     )
     expect(inboxKeyErrorMessage(new TypeError('Failed to fetch'))).toMatch(/Sin conexión/)
   })

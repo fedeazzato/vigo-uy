@@ -44,8 +44,8 @@ import styles from './VaultPage.module.css'
 import formStyles from '../styles/formControls.module.css'
 import { confirmDialog } from '../lib/confirmDialog'
 
-// "Bóveda" (specs/secret-vault.md R6, specs/vault-keys.md): the dashcam's keys
-// (24 recovery words each) and the settings-backup passphrase, end-to-end encrypted with a key that only
+// "Bóveda" (specs/secret-vault.md R6, specs/vault-keys.md): the privacy keys
+// (24 words each) and the settings-backup passphrase, end-to-end encrypted with a key that only
 // the owner's passkeys (WebAuthn PRF) can unwrap. Plaintext lives only in
 // this page's state, only while needed: revealed values disappear after two
 // minutes, when the page is hidden and on unmount; inputs are emptied after
@@ -128,7 +128,7 @@ function timeOfDay(timestamp: string): string {
 
 function savedKeyMessage(result: DashcamKeyResult): string {
   if (result.alreadySaved) return 'Esa clave ya estaba guardada.'
-  return result.hasOthers ? 'Clave guardada. Las anteriores se conservaron.' : 'Clave guardada cifrada en la bóveda.'
+  return result.hasOthers ? 'Clave guardada. Las anteriores se conservaron.' : 'Clave guardada cifrada en la Bóveda.'
 }
 
 // ── Llaves de la Bóveda ─────────────────────────────────────────────────────────
@@ -151,8 +151,8 @@ function KeysCard({ shared }: { shared: Shared }) {
     }
     fb.setMessage(
       keys.length === 0
-        ? '¡Listo! La bóveda quedó activada con esta llave.'
-        : 'Llave agregada: desde ahora también abre la bóveda.'
+        ? '¡Listo! La Bóveda quedó activada con esta llave.'
+        : 'Llave agregada: desde ahora también abre la Bóveda.'
     )
     await shared.reload()
   }
@@ -160,12 +160,12 @@ function KeysCard({ shared }: { shared: Shared }) {
   async function remove(key: VaultKeyRow) {
     const last = keys.length === 1
     const question = last
-      ? `¿Quitar «${key.label}», tu única llave? Sin llaves nadie puede abrir la bóveda, así que también se borra lo guardado (todas las claves de la dashcam y la clave de respaldo).${
+      ? `¿Quitar «${key.label}», tu única llave? Sin llaves nadie puede abrir la Bóveda, así que también se borra lo guardado (todas las claves de privacidad y la clave de respaldo).${
           VAULT_INBOX_ENABLED
-            ? ' Lo que el auto envió y no guardaste tampoco se va a poder abrir, y ningún auto podrá mandarte claves hasta que vuelvas a activar «Recibir la frase desde el auto».'
+            ? ' Lo que el auto envió y no guardaste tampoco se va a poder abrir, y ningún auto podrá mandarte claves de privacidad hasta que vuelvas a activar «Recibir la clave desde el auto».'
             : ''
-        } La clave que usa hoy la dashcam sigue en el auto; las anteriores, solo donde las hayas anotado.`
-      : `¿Quitar «${key.label}»? Ese dispositivo ya no va a poder abrir la bóveda; tus otras llaves siguen funcionando.`
+        } La clave de privacidad que usa hoy el auto sigue en él; las anteriores, solo donde las hayas anotado.`
+      : `¿Quitar «${key.label}»? Ese dispositivo ya no va a poder abrir la Bóveda; tus otras llaves siguen funcionando.`
     if (!(await confirmDialog(question))) return
     fb.reset()
     shared.setBusy(true)
@@ -175,7 +175,7 @@ function KeysCard({ shared }: { shared: Shared }) {
       fb.setError(result.error)
       return
     }
-    fb.setMessage(`«${key.label}» se quitó de la bóveda.`)
+    fb.setMessage(`«${key.label}» se quitó de la Bóveda.`)
     await shared.reload()
   }
 
@@ -190,7 +190,7 @@ function KeysCard({ shared }: { shared: Shared }) {
       fb.setError(result.error)
       return
     }
-    fb.setMessage('Se borró lo guardado. Ya podés activar la bóveda de nuevo.')
+    fb.setMessage('Se borró lo guardado. Ya podés activar la Bóveda de nuevo.')
     await shared.reload()
   }
 
@@ -202,8 +202,8 @@ function KeysCard({ shared }: { shared: Shared }) {
       {orphan ? (
         <>
           <Alert type="danger">
-            Hay datos guardados en la bóveda pero ninguna llave que los abra (se quitaron todas). No se pueden
-            recuperar: borralos para empezar de nuevo. La clave que usa hoy la dashcam sigue en el auto.
+            Hay datos guardados en la Bóveda pero ninguna llave que los abra (se quitaron todas). No se pueden
+            recuperar: borralos para empezar de nuevo. La clave de privacidad que usa hoy el auto sigue en él.
           </Alert>
           <button
             type="button"
@@ -246,7 +246,7 @@ function KeysCard({ shared }: { shared: Shared }) {
       {keys.length === 1 && (
         <Alert type="info">
           Tenés una sola llave. Agregá otra en otro dispositivo (otro teléfono, una tablet o una llave de
-          seguridad): si perdés este, es la única forma de volver a abrir la bóveda.
+          seguridad): si perdés este, es la única forma de volver a abrir la Bóveda.
         </Alert>
       )}
 
@@ -290,7 +290,7 @@ function KeysCard({ shared }: { shared: Shared }) {
   )
 }
 
-// ── Claves de la dashcam (specs/vault-keys.md) ──────────────────────────────
+// ── Claves de privacidad (specs/vault-keys.md) ──────────────────────────────
 
 function DashcamCard({ shared }: { shared: Shared }) {
   const saved = shared.items
@@ -360,25 +360,26 @@ function DashcamCard({ shared }: { shared: Shared }) {
     const result = await deleteDashcamKey(item.iv)
     shared.setBusy(false)
     if (result.error) fb.setError(result.error)
-    else fb.setMessage('La clave se borró de la bóveda.')
+    else fb.setMessage('La clave se borró de la Bóveda.')
     await shared.reload()
   }
 
   return (
     <Card>
-      <CardTitle icon="video">Claves de la dashcam</CardTitle>
+      <CardTitle icon="privacyKey">Claves de privacidad</CardTitle>
       <p className={styles.text}>
-        Cada clave abre las grabaciones hechas con ella, y guardar otra no borra las anteriores. Una clave son 24
-        palabras: guardala, porque si el auto vuelve a fábrica hace falta para abrir las grabaciones anteriores. Por
-        ahora no se puede cargar de nuevo desde la pantalla del auto; las copias que hagas en una memoria USB o en
-        Google Drive se ven sin ella. Las palabras de la clave que usa el auto están en Dashcam › Ajustes › Frase de
-        recuperación › «Ver las palabras». Si la Dashcam todavía no está instalada en el auto, aún no hay clave.
+        Cada clave de privacidad abre lo que el auto cifró con ella: las grabaciones de la Dashcam y los recorridos de
+        los viajes. Guardar otra no borra las anteriores. Una clave son 24 palabras: guardala, porque si el auto vuelve
+        a fábrica hace falta para abrir las grabaciones anteriores. Por ahora no se puede cargar de nuevo desde la
+        pantalla del auto; las copias que hagas en una memoria USB o en Google Drive se ven sin ella. Las palabras de la
+        clave que usa el auto están en Dashcam › Ajustes › Clave de privacidad › «Ver las palabras». Si la Dashcam
+        todavía no está instalada en el auto, aún no hay clave.
       </p>
       <p className={styles.status}>
         {saved.length === 0
-          ? `Todavía no guardaste ninguna clave. Tocá «Escribir las 24 palabras» y copialas de la pantalla del auto.${
+          ? `Todavía no guardaste ninguna clave de privacidad. Tocá «Escribir las 24 palabras» y copialas de la pantalla del auto.${
               VAULT_INBOX_ENABLED
-                ? ' O dejá que el auto la envíe solo: mirá «Recibir la frase desde el auto», acá abajo.'
+                ? ' O dejá que el auto la envíe solo: mirá «Recibir la clave desde el auto», acá abajo.'
                 : ''
             }`
           : saved.length === 1
@@ -387,14 +388,14 @@ function DashcamCard({ shared }: { shared: Shared }) {
       </p>
       {saved.length >= MAX_DASHCAM_KEYS && (
         <Alert type="info">
-          Tu bóveda ya tiene {MAX_DASHCAM_KEYS} claves de la dashcam, el máximo. Para guardar otra, borrá antes
+          Tu Bóveda ya tiene {MAX_DASHCAM_KEYS} claves de privacidad, el máximo. Para guardar otra, borrá antes
           una.
         </Alert>
       )}
       <Feedback error={fb.error} message={fb.message} />
 
       {saved.length > 0 && (
-        <ul className={styles.keyList} aria-label="Claves de la dashcam guardadas">
+        <ul className={styles.keyList} aria-label="Claves de privacidad guardadas">
           {saved.map((item) => (
             <li key={item.iv} className={styles.savedKey}>
               <div className={styles.savedKeyHead}>
@@ -504,8 +505,8 @@ function CarRequestsCard() {
       {requests.map((r) => (
         <div key={r.id} className={styles.revealed}>
           <p className={styles.text}>
-            {r.car_devices ? `La pantalla «${r.car_devices.name}»` : 'El auto'} pide que confirmes tu bóveda antes
-            de enviarle una clave. Escaneá el código que muestra, o escribilo acá.
+            {r.car_devices ? `La pantalla «${r.car_devices.name}»` : 'El auto'} pide que confirmes tu Bóveda antes
+            de enviarle una clave de privacidad. Escaneá el código que muestra, o escribilo acá.
           </p>
           <div className={styles.actions}>
             <Link to="/mi-vigo/boveda/auto" className={styles.primaryLink}>
@@ -521,7 +522,7 @@ function CarRequestsCard() {
   )
 }
 
-// ── Recibir la frase desde el auto (inbox, specs/vault-onboarding.md Phase C) ──
+// ── Recibir la clave desde el auto (inbox, specs/vault-onboarding.md Phase C) ──
 
 function InboxCard({ shared }: { shared: Shared }) {
   const [inbox, setInbox] = useState<InboxSnapshot | null>(null)
@@ -550,12 +551,12 @@ function InboxCard({ shared }: { shared: Shared }) {
     if (inbox?.key) {
       const unsaved =
         openable === 1
-          ? 'Hay 1 envío del auto sin guardar. Con una llave nueva ya no se puede abrir, y la clave que trae se puede perder: guardala antes.'
-          : `Hay ${openable} envíos del auto sin guardar. Con una llave nueva ya no se pueden abrir, y las claves que traen se pueden perder: guardalas antes.`
+          ? 'Hay 1 envío del auto sin guardar. Si renovás el permiso, ya no se puede abrir, y la clave de privacidad que trae se puede perder: guardala antes.'
+          : `Hay ${openable} envíos del auto sin guardar. Si renovás el permiso, ya no se pueden abrir, y las claves de privacidad que traen se pueden perder: guardalas antes.`
       const question =
         openable === 0
-          ? 'Ya está activado. Si generás una llave nueva, lo que el auto haya enviado con la anterior ya no se puede abrir. ¿Seguir?'
-          : `${unsaved} ¿Generar una llave nueva igual?`
+          ? 'Ya está activado. Si renovás el permiso, lo que el auto haya enviado con el anterior ya no se puede abrir. ¿Seguir?'
+          : `${unsaved} ¿Renovar el permiso igual?`
       if (!(await confirmDialog(question, { danger: openable > 0 }))) return
     }
     fb.reset()
@@ -566,7 +567,7 @@ function InboxCard({ shared }: { shared: Shared }) {
       fb.setError(r.error)
       return
     }
-    fb.setMessage('Listo: el auto ya puede enviar la frase de la dashcam a tu bóveda.')
+    fb.setMessage('Listo: el auto ya puede enviar tu clave de privacidad a tu Bóveda.')
     await shared.reload()
     await load()
   }
@@ -580,14 +581,14 @@ function InboxCard({ shared }: { shared: Shared }) {
     const r = await deleteInboxKey()
     shared.setBusy(false)
     if (r.error) fb.setError(r.error)
-    else fb.setMessage('Listo: ningún auto puede enviar claves a tu bóveda hasta que vuelvas a activarlo.')
+    else fb.setMessage('Listo: ningún auto puede enviar claves de privacidad a tu Bóveda hasta que vuelvas a activarlo.')
     await load()
   }
 
   async function importRow(row: VaultInboxRow) {
     if (!privateItem) {
       fb.setError(
-        'Falta la llave del envío: activá de nuevo «Recibir desde el auto» y pedile al auto que lo envíe otra vez.'
+        'Falta el permiso del envío: tocá de nuevo «Permitir que el auto envíe la clave» y pedile al auto que lo envíe otra vez.'
       )
       return
     }
@@ -617,22 +618,22 @@ function InboxCard({ shared }: { shared: Shared }) {
 
   return (
     <Card>
-      <CardTitle icon="download">Recibir la frase desde el auto</CardTitle>
+      <CardTitle icon="download">Recibir la clave desde el auto</CardTitle>
       <p className={styles.text}>
-        Así el auto envía la frase de la dashcam directo a tu bóveda, sin escribir nada. Viaja cifrada: WikiVigo
+        Así el auto envía tu clave de privacidad directo a tu Bóveda, sin escribir nada. Viaja cifrada: WikiVigo
         no puede leerla. Lo que llega se guarda junto a las claves que ya tenés: ninguna se reemplaza.
       </p>
       <ol className={styles.howTo}>
-        <li>Acá, una sola vez: «Permitir que el auto envíe la frase».</li>
+        <li>Acá, una sola vez: «Permitir que el auto envíe la clave».</li>
         <li>
-          En el auto: «Guardar la clave en mi WikiVigo» en la primera pantalla de la Dashcam, o Dashcam › Ajustes ›
-          Frase de recuperación › «Guardar en WikiVigo».
+          En el auto: «Guardar mi clave en la Bóveda» en la primera pantalla de la Dashcam, o Dashcam › Ajustes ›
+          Clave de privacidad › «Guardar en WikiVigo».
         </li>
         <li>
           Si el auto muestra un código QR, escanealo con este teléfono y tocá «Confirmar». Lo pide la primera vez y
-          cada vez que generes una llave nueva.
+          cada vez que renueves el permiso.
         </li>
-        <li>De vuelta acá: «Guardar en la bóveda» en el envío que aparece.</li>
+        <li>De vuelta acá: «Guardar en la Bóveda» en el envío que aparece.</li>
       </ol>
       <p className={styles.status}>
         {inbox === null
@@ -644,7 +645,7 @@ function InboxCard({ shared }: { shared: Shared }) {
       {stranded && (
         <>
           <Alert type="warning">
-            El envío desde el auto sigue activado, pero la bóveda ya no tiene ninguna llave que la abra: lo que el auto
+            El envío desde el auto sigue activado, pero la Bóveda ya no tiene ninguna llave que la abra: lo que el auto
             mande no se podría leer. Dejá de recibir desde el auto; no se borra nada y lo podés volver a activar cuando
             tengas una llave de la Bóveda.
           </Alert>
@@ -665,10 +666,10 @@ function InboxCard({ shared }: { shared: Shared }) {
       {inbox?.rows.map((row) => (
         <div key={row.id} className={styles.revealed}>
           <span className={styles.meta}>
-            {row.car_devices ? `La pantalla «${row.car_devices.name}»` : 'El auto'} envió una clave el{' '}
+            {row.car_devices ? `La pantalla «${row.car_devices.name}»` : 'El auto'} envió una clave de privacidad el{' '}
             {formatTimestampDate(row.created_at)} a las {timeOfDay(row.created_at)}.
             {inbox.key && row.key_id !== inbox.key.key_id
-              ? ' Es de antes de la última llave nueva: ya no se debería poder abrir.'
+              ? ' Es de antes de la última renovación del permiso: ya no se debería poder abrir.'
               : ''}
           </span>
           <div className={styles.actions}>
@@ -678,7 +679,7 @@ function InboxCard({ shared }: { shared: Shared }) {
               onClick={() => void importRow(row)}
               disabled={!canUse || shared.busy}
             >
-              Guardar en la bóveda
+              Guardar en la Bóveda
             </button>
             <button
               type="button"
@@ -698,7 +699,7 @@ function InboxCard({ shared }: { shared: Shared }) {
           onClick={() => void enable()}
           disabled={!canUse || shared.busy}
         >
-          {inbox?.key ? 'Generar una llave nueva' : 'Permitir que el auto envíe la frase'}
+          {inbox?.key ? 'Renovar el permiso' : 'Permitir que el auto envíe la clave'}
         </button>
       </div>
     </Card>
@@ -756,7 +757,7 @@ function PassphraseCard({ shared }: { shared: Shared }) {
     if (await store(draft, 'typed')) {
       setDraft('')
       setEditing(false)
-      fb.setMessage('Clave guardada cifrada en la bóveda.')
+      fb.setMessage('Clave guardada cifrada en la Bóveda.')
     }
   }
 
@@ -780,7 +781,7 @@ function PassphraseCard({ shared }: { shared: Shared }) {
   async function remove() {
     if (
       !(await confirmDialog(
-        '¿Borrar la clave de la bóveda? Si no la tenés anotada, los respaldos cifrados con ella no se van a poder abrir.'
+        '¿Borrar la clave de la Bóveda? Si no la tenés anotada, los respaldos cifrados con ella no se van a poder abrir.'
       ))
     )
       return
@@ -791,7 +792,7 @@ function PassphraseCard({ shared }: { shared: Shared }) {
     shared.setBusy(false)
     if (result.error) fb.setError(result.error)
     else {
-      fb.setMessage('La clave se borró de la bóveda.')
+      fb.setMessage('La clave se borró de la Bóveda.')
       await shared.reload()
     }
   }
@@ -857,7 +858,7 @@ function PassphraseCard({ shared }: { shared: Shared }) {
               onClick={() => void saveExisting()}
               disabled={shared.busy || draft.length === 0}
             >
-              Guardar en la bóveda
+              Guardar en la Bóveda
             </button>
             <button
               type="button"
@@ -980,7 +981,7 @@ export default function VaultPage() {
       {loadError && <Alert type="danger">{loadError}</Alert>}
 
       {!shared ? (
-        !loadError && <p className={formStyles.hint}>Cargando la bóveda…</p>
+        !loadError && <p className={formStyles.hint}>Cargando la Bóveda…</p>
       ) : (
         <>
           {VAULT_INBOX_ENABLED && <CarRequestsCard />}
@@ -989,9 +990,9 @@ export default function VaultPage() {
           {VAULT_INBOX_ENABLED && <InboxCard shared={shared} />}
           <PassphraseCard shared={shared} />
           <p className={styles.footnote}>
-            Si perdés <strong>todas</strong> tus llaves, nadie puede abrir la bóveda, tampoco WikiVigo: así
-            funciona el cifrado de punta a punta. La clave que usa hoy la dashcam sigue en el auto (Dashcam ›
-            Ajustes › Frase de recuperación); las anteriores y la clave de respaldo, solo donde las hayas
+            Si perdés <strong>todas</strong> tus llaves, nadie puede abrir la Bóveda, tampoco WikiVigo: así
+            funciona el cifrado de punta a punta. La clave de privacidad que usa hoy el auto sigue en él (Dashcam ›
+            Ajustes › Clave de privacidad); las anteriores y la clave de respaldo, solo donde las hayas
             anotado.{' '}
             <Link to="/mi-vigo">Volver a Mi Vigo</Link>
           </p>

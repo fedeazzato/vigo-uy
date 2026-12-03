@@ -70,10 +70,12 @@ describe('dashcam key calls', () => {
     await expect(addDashcamKey(row)).resolves.toEqual({ error: KEY_SAVED_ELSEWHERE_MESSAGE })
   })
 
-  it("the database's cap message reaches the owner", async () => {
+  it("the database's cap message reaches the owner, with the owner's name for the key", async () => {
     const message = 'Tu bóveda ya tiene 6 claves de la dashcam. Borrá una antes de guardar otra.'
     sent.result = { data: null, error: { code: 'P0001', message } }
-    await expect(addDashcamKey(row)).resolves.toEqual({ error: message })
+    await expect(addDashcamKey(row)).resolves.toEqual({
+      error: 'Tu Bóveda ya tiene 6 claves de privacidad. Borrá una antes de guardar otra.',
+    })
   })
 
   it('fills a reference in one row and sends nothing else', async () => {

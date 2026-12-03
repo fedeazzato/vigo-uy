@@ -40,7 +40,7 @@ export function fakeDashcamApi(db: FakeVaultDb) {
       db.sent?.push({ delete: iv })
       const before = db.items.length
       db.items = db.items.filter((i) => !(i.kind === 'dashcam_recovery' && i.iv === iv))
-      return done(db.items.length < before ? null : 'Esa clave ya no estaba en la bóveda.')
+      return done(db.items.length < before ? null : 'Esa clave ya no estaba en la Bóveda.')
     }),
   }
 }

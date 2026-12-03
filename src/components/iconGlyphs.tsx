@@ -250,6 +250,14 @@ export const GLYPHS = {
       <path d="m16 10 5-3v10l-5-3" />
     </>
   ),
+  // The owner's privacy key (Bóveda card «Claves de privacidad»): a shield with a keyhole. Not `shield` (Datos › Privacidad), not `key` (llave de la Bóveda).
+  privacyKey: (
+    <>
+      <path d="M12 3 20 6v6c0 4.8-3.4 8-8 9-4.6-1-8-4.2-8-9V6z" />
+      <circle cx="12" cy="10.5" r="2" />
+      <path d="M12 12.5V16" />
+    </>
+  ),
   download: <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14" />,
   upload: <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 20h14" />,
   save: (

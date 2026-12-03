@@ -46,7 +46,7 @@ async function typeAndSave(text: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Escribir las 24 palabras' }))
   fireEvent.change(screen.getByLabelText('Las 24 palabras'), { target: { value: text } })
   await screen.findByText('Las 24 palabras pasan el control.')
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar en la bóveda' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar en la Bóveda' }))
 }
 
 function renderIt() {
@@ -79,7 +79,7 @@ describe('VaultChecklist', () => {
     // steps 2 and 3 need the passkey first
     expect(screen.getByRole('button', { name: 'Generar una clave fuerte' }).hasAttribute('disabled')).toBe(true)
     expect(screen.getByRole('button', { name: 'Escribir las 24 palabras' }).hasAttribute('disabled')).toBe(true)
-    expect(screen.getByText(/Dashcam › Ajustes › Frase de recuperación/)).toBeTruthy()
+    expect(screen.getByText(/Dashcam › Ajustes › Clave de privacidad/)).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Activar con huella o rostro' }))
     await waitFor(() => expect(db.keys).toHaveLength(1))
@@ -110,7 +110,7 @@ describe('VaultChecklist', () => {
       { kind: 'settings_backup_passphrase', ref: '', version: 1, iv: 'i', ciphertext: 'c', updated_at: '2026-11-20T00:00:00Z' },
     ]
     renderIt()
-    await screen.findByText('3. Frase de recuperación de la dashcam')
+    await screen.findByText('3. Clave de privacidad del auto')
     expect(screen.getAllByText('Listo')).toHaveLength(2)
     expect(screen.queryByRole('button', { name: 'Activar con huella o rostro' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Generar una clave fuerte' })).toBeNull()
@@ -135,7 +135,7 @@ describe('VaultChecklist', () => {
     ;[list[0], list[1]] = [list[1], list[0]]
     fireEvent.change(screen.getByLabelText('Las 24 palabras'), { target: { value: list.join(' ') } })
     await screen.findByText(/no pasan el control/)
-    expect(screen.getByRole('button', { name: 'Guardar en la bóveda' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Guardar en la Bóveda' }).hasAttribute('disabled')).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
     expect(screen.queryByLabelText('Las 24 palabras')).toBeNull()
     expect(db.items).toHaveLength(0)
@@ -143,7 +143,7 @@ describe('VaultChecklist', () => {
 
   it('offers the car-send way only when the inbox is enabled, and never a QR scan', async () => {
     const view = renderIt()
-    await screen.findByText('3. Frase de recuperación de la dashcam')
+    await screen.findByText('3. Clave de privacidad del auto')
     expect(screen.queryByText('Que la envíe el auto:')).toBeNull()
     expect(screen.getByText('Escribirla vos:')).toBeTruthy()
     view.unmount()
@@ -151,8 +151,8 @@ describe('VaultChecklist', () => {
     flag.on = true
     renderIt()
     const car = await screen.findByText('Que la envíe el auto:')
-    expect(car.parentElement?.textContent).toContain('«Permitir que el auto envíe la frase»')
-    expect(car.parentElement?.textContent).toContain('«Guardar la clave en mi WikiVigo»')
+    expect(car.parentElement?.textContent).toContain('«Permitir que el auto envíe la clave»')
+    expect(car.parentElement?.textContent).toContain('«Guardar mi clave en la Bóveda»')
     expect(document.body.textContent).not.toMatch(/escane|QR/i)
   })
 
