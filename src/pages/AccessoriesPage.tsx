@@ -25,7 +25,7 @@ export default function AccessoriesPage() {
 
   return (
     <div>
-      <PageHeader as="h2"
+      <PageHeader as="h2" hideTitle
         title="🔧 Accesorios"
         subtitle="Mejoras, adaptaciones y compras recomendadas por la comunidad."
       />
