@@ -143,10 +143,10 @@ describe('CarDevicesCard', () => {
 
   it('shows a revoke error', async () => {
     mocks.fetchCarDevices.mockResolvedValue({ devices: [device({})], error: null })
-    mocks.revokeCarDevice.mockResolvedValue({ error: 'Esa pantalla no está conectada a tu vehículo.' })
+    mocks.revokeCarDevice.mockResolvedValue({ error: 'Esa pantalla no está conectada a tu Vigo.' })
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     renderCard()
     fireEvent.click(await screen.findByRole('button', { name: 'Desconectar' }))
-    await screen.findByText('Esa pantalla no está conectada a tu vehículo.')
+    await screen.findByText('Esa pantalla no está conectada a tu Vigo.')
   })
 })

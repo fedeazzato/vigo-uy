@@ -105,8 +105,8 @@ export async function fetchCarGuest(): Promise<CarGuestState | null> {
 
 const UNAVAILABLE = 'Sin conexión con el servidor.'
 const SET_ERRORS: Record<string, string> = {
-  not_allowed: 'Tu permiso en este vehículo es solo ver. Pedile a quien creó el vehículo que te dé control.',
-  no_car: 'Tu vehículo todavía no tiene la pantalla del auto conectada.',
+  not_allowed: 'Tu permiso en esta familia es solo ver. Pedile a quien creó la familia que te dé control.',
+  no_car: 'Todavía no hay una pantalla del auto conectada.',
   not_supported: 'Tu auto todavía no tiene el modo invitado. Actualizá las mejoras con el instalador.',
   rate_limited: 'Lo cambiaste muchas veces seguidas. Esperá un rato y probá de nuevo.',
   not_pending: 'Ese pedido ya no estaba pendiente.',
@@ -144,7 +144,7 @@ export const GUEST_EXPLAINER =
   'desde acá lo podés desactivar sin PIN, también si te lo olvidaste.'
 
 export const GUEST_FOOTER =
-  'Lo ven y lo cambian solo quien creó el vehículo y quienes tienen control. Todos los integrantes reciben un aviso cuando cambia.'
+  'Lo ven y lo cambian solo quien creó la familia y quienes tienen control. Todos los integrantes reciben un aviso cuando cambia.'
 
 const FAIL_WORDS: Record<string, string> = {
   unsupported: 'el auto no tiene el modo invitado instalado',

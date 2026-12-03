@@ -47,7 +47,7 @@ describe('carRole', () => {
     })
     const r = await setMemberCarRole('u1', 'control')
     expect(rpc).toHaveBeenCalledWith('set_vehicle_member_role', { p_user: 'u1', p_role: 'control' })
-    expect(r.error).toBe('Solo quien creó el vehículo puede cambiar los permisos.')
+    expect(r.error).toBe('Solo quien creó la familia puede cambiar los permisos.')
   })
 })
 
