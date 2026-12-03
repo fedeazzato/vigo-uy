@@ -1,0 +1,11 @@
+{
+  "_doc": "The passes of a full audit. A pass is a scenario (the mock's data: in, out, new, mod, err), the routes to visit (all, kind:..., tag:..., or a comma list of ids), the widths and themes, and what to record: shots (full-page PNGs), deep (hover scan of one control per kind, desktop widths only). `node matrix.mjs` runs every pass (or `--pass name`).",
+  "passes": [
+    { "name": "main", "scenario": "in", "routes": "kind:public,kind:redirect,kind:auth,kind:notfound", "widths": [390, 768, 1280, 1920], "themes": ["light", "dark"], "shots": true },
+    { "name": "deep", "scenario": "in", "routes": "kind:public,kind:redirect,kind:auth,kind:notfound", "widths": [1280, 1920], "themes": ["dark"], "deep": true },
+    { "name": "mod", "scenario": "mod", "routes": "kind:mod", "widths": [390, 1280], "themes": ["light", "dark"], "shots": true },
+    { "name": "signed-out", "scenario": "out", "routes": "kind:public,kind:auth,kind:notfound", "widths": [390, 1280], "themes": ["light", "dark"], "shots": true },
+    { "name": "new-account", "scenario": "new", "routes": "tag:hub", "widths": [390, 1280], "themes": ["dark"], "shots": true },
+    { "name": "errors", "scenario": "err", "routes": "tag:err", "widths": [390, 1280], "themes": ["dark"], "shots": true }
+  ]
+}
