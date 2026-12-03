@@ -6,12 +6,14 @@ export default function NotFoundPage() {
   return (
     <div>
       <PageHeader
-        title="🧭 No encontramos esa página"
+        icon="planner"
+        title="No encontramos esa página"
         subtitle="Puede que el enlace sea viejo o tenga un error."
       />
       <Card>
         <p>
-          Volvé al <Link to="/">inicio</Link> o buscá lo que necesitás en la <Link to="/aprender">Aprender</Link>.
+          Volvé al <Link to="/">inicio</Link> o buscá lo que necesitás en la{' '}
+          <Link to="/aprender">Aprender</Link>.
         </p>
       </Card>
     </div>

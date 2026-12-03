@@ -48,6 +48,23 @@ describe('ErrorBoundary', () => {
     expect(reloadSpy).not.toHaveBeenCalled()
   })
 
+  it('draws its picture with a glyph, not an emoji', () => {
+    const { container, unmount } = render(
+      <ErrorBoundary>
+        <Bomb />
+      </ErrorBoundary>
+    )
+    expect(container.querySelector('[data-icon=danger]')).toBeTruthy()
+    expect(container.textContent).not.toMatch(/\p{Extended_Pictographic}/u)
+    unmount()
+    const reloading = render(
+      <ErrorBoundary>
+        <ChunkBomb />
+      </ErrorBoundary>
+    )
+    expect(reloading.container.querySelector('[data-icon=refresh]')).toBeTruthy()
+  })
+
   it('auto-reloads once and shows a neutral message when a lazy chunk fails to load', () => {
     render(
       <ErrorBoundary>

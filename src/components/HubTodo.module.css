@@ -52,8 +52,4 @@
 .all {
   composes: textButton from '../styles/touch.module.css';
   margin-top: 4px;
-  font-size: 14px;
-  color: var(--accent-text);
-  text-decoration: underline;
-  cursor: pointer;
 }
