@@ -19,6 +19,7 @@ import {
 } from '../lib/carNavigate'
 import type { CarDestination } from '../lib/carRemote'
 import { Alert } from './UI'
+import { Icon } from './Icon'
 import styles from './SendToCarButton.module.css'
 
 interface SendToCarButtonProps {
@@ -78,7 +79,8 @@ function SendToCar({ destination }: { destination: CarDestination }) {
     <div className={styles.wrap}>
       {phase === 'idle' && (
         <button type="button" className={styles.button} onClick={() => setPhase('confirm')}>
-          🚗 Enviar al auto
+          <Icon name="car" size={16} />
+          Enviar al auto
         </button>
       )}
       {(phase === 'confirm' || phase === 'sending') && (

@@ -14,6 +14,7 @@ import {
 } from '../lib/carData'
 import listStyles from '../styles/listPatterns.module.css'
 import styles from './CarDataCard.module.css'
+import { Icon } from './Icon'
 
 function memberLabel(names: string[]): string {
   if (names.length <= 1) return names[0] ?? 'Vigo'
@@ -47,7 +48,10 @@ export default function CommunityCarData() {
     <>
       {atlas.length > 0 && (
         <Card>
-          <h2 className={listStyles.sectionTitle}>⚡ Consumo real de la comunidad</h2>
+          <h2 className={listStyles.sectionTitle}>
+            <Icon name="charge" size={18} className={listStyles.titleGlyph} />
+            Consumo real de la comunidad
+          </h2>
           <p className={styles.small}>
             Promedios anónimos de los autos que eligieron sumarse (al menos 5 autos por grupo), medidos por el
             auto.
@@ -76,7 +80,7 @@ export default function CommunityCarData() {
       )}
       {eco.length > 0 && (
         <Card>
-          <h2 className={listStyles.sectionTitle}>🍃 Liga de manejo eficiente del mes</h2>
+          <h2 className={listStyles.sectionTitle}>Liga de manejo eficiente del mes</h2>
           <p className={styles.small}>
             % de la energía de frenado que el auto recuperó. Solo autos que se anotaron.
           </p>
@@ -92,7 +96,10 @@ export default function CommunityCarData() {
       )}
       {battery.length > 0 && (
         <Card>
-          <h2 className={listStyles.sectionTitle}>🔋 Salud de batería de la comunidad</h2>
+          <h2 className={listStyles.sectionTitle}>
+            <Icon name="battery" size={18} className={listStyles.titleGlyph} />
+            Salud de batería de la comunidad
+          </h2>
           <p className={styles.small}>
             Capacidad útil estimada (mediana), anónima, con al menos 5 autos por tramo.
           </p>

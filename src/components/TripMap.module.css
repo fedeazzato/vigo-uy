@@ -9,3 +9,8 @@
   color: var(--text-secondary);
   border-top: 1px solid var(--border);
 }
+
+.glyph {
+  vertical-align: -3px;
+  margin-right: 6px;
+}

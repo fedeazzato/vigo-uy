@@ -454,3 +454,26 @@ The 17 glyphs of §3.3 are in `src/components/iconGlyphs.tsx` (55 → 72), with 
 | `star` | a rating | five-point outline star | — (a filled variant for a selected rating is `SW-3b`/`SW-6`'s to decide) |
 
 **Reading size and contrast** `[measured]` in the picture: every new glyph is recognisable at 20 px on the selected tile and at 24 px in gray, in both themes. Glyphs take `currentColor`, so they sit in the text roles that `designTokens.test.ts` already guards (`--text-secondary` on `--surface`, `--text-title` on `--selected-bg`); **no new background was introduced and no pair was added**. The 3:1 rule for icons was not measured on the final screens (none uses them yet) `[unverified]`.
+
+---
+
+## 9. SW-3c as built (issue #113)
+
+The community, station, reaction and admin views wear line glyphs from `iconGlyphs.tsx` (no new glyph was needed). **91 emoji removed** from 20 source files: 75 became a glyph, 9 became a CSS dot with its word, 3 became a number badge, 4 were dropped (🍃 in «Liga de manejo eficiente del mes», 🛑 in «KILL SWITCH ·», and the two emoji quoted inside the empty-notifications sentence, which now quotes the button labels as they read). **2 left on purpose** (audit §3.3 «OK to keep»): the `🧊` placeholder of the moderators' add-on icon field (an example of what a person types) and the `↗` after «Ver publicación» (typography). `src/siteEmojiCommunity.test.ts` reads the converted files and fails on any other emoji, and on a glyph name that does not exist (`SW-3d` widens it to every file).
+
+| View | Was | Is |
+|---|---|---|
+| `CommunityStations` (cards, filters, form) | 🗺️ 🌐 📍 🔌 ⚡ 📝 💬 📱 💡 ⚠️ ✅ ❌ ⏳ 🔔 🔕 | `route`, `network`, `pin`, `plug` (the connector), `charge` (power, current, a network's card), `pencil`, `chat`, `phone`, `tip`, `warning`, `success`, `danger`, `clock`, `bell`, `bellOff` |
+| `StationPickerModal`, `LocationPicker` | 🗺️ 🌐 📍 ✅ | `route`, `network`, `pin`, `success` |
+| `ContentReactions`, `FollowButton`, `PurchaseCommunitySection` | 👍 💬 🔔 🔕 | `thumbUp`, `chat`, `bell`, `bellOff` |
+| `notifications.ts` (`NOTIFICATION_ICON` is now a record of `IconName`) | 11 emoji | `warning` `chat` `thumbUp` `car` `maintenance` `undo` `charge` `flask` `flask` `guest` `clock`; the fallback is `bell` |
+| Route legend (`RoutePlannerPage`) and the map popups (`TripMap`) | 🟣 🟠 🔵 | `PointDot`: a flat CSS dot in `--chart-1` / `--accent` / `--chart-2` **and the word** «Origen» / «Carga» / «Destino» (`lib/pointKinds.ts` holds the tokens and words; the Leaflet markers use the same tokens) |
+| `VehicleLeaderboard` | 🥇 🥈 🥉 | a 28 px number badge for every place; the first three on the selected fill |
+| Admin: `CarReleasesAdmin`, `ChargingNetworksAdmin`, `InsuranceAddonsAdmin`, `InsuranceProvidersAdmin`, `CommunityCarData` | section titles and `⚠️` hints | `package`, `flask`, `car`, `charge`, `plus`, `building`, `battery`, `warning` |
+| `SiteSearch` kinds, `SendToCarButton`, `PhotoPlaceholder`, `FirmwareCard` | 🛠️ 🗺️ 🔩 🚗 📷 🧩 | `maintenance`, `route`, `parts`, `car`, `camera`, `screen` |
+
+**Reactions: decided to convert.** The audit's default for this item was to keep a reaction's emoji when it is the content people pick. It is not: `content_reactions` holds one row per user and content item with no emoji or kind column (`supabase/migrations/0027_content_reactions.sql`), and the button is the fixed label «Me sirvió», for which SW-2 drew `thumbUp`. Nothing a person typed or chose is replaced `[code]`.
+
+**Also converted, outside the list but in the files touched:** the titles of `NotificationsPage` and `RoutePlannerPage` and its card titles, and the planner's «Copiar enlace» / «Guardar plan» buttons. `SW-3a` owns page titles: if both land, keep either side (the same glyphs). `lib/credentials.ts` (`LOGIN_PASSKEY.emoji`, read only by the login page) was **not** touched: it goes with the login page.
+
+Pictures (rendered in the harness of §0 with fictional data): `specs/audit-images/sw3c-stations-1280.png` (filters, cards, reports, follow), `sw3c-station-picker-390.png`, `sw3c-route-legend-390.png` (a map popup with the dot and its word) and `sw3c-notifications-390.png`.

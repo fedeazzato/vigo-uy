@@ -218,3 +218,10 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* A line glyph in running text (a note, a warning). */
+.inlineGlyph {
+  vertical-align: -2px;
+  margin-right: 6px;
+  flex-shrink: 0;
+}

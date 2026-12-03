@@ -116,3 +116,9 @@
   color: var(--accent-text);
   font-weight: 500;
 }
+
+/* A line glyph before the text of the comments toggle. */
+.glyph {
+  vertical-align: -3px;
+  margin-right: 6px;
+}

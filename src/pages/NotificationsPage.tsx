@@ -15,6 +15,7 @@ import {
 import type { NotificationKind, NotificationRow } from '../lib/notifications'
 import { formatRelativeTime } from '../lib/format'
 import styles from './NotificationsPage.module.css'
+import { Icon } from '../components/Icon'
 
 export default function NotificationsPage() {
   const [rows, setRows] = useState<NotificationRow[] | null>(null)
@@ -51,7 +52,8 @@ export default function NotificationsPage() {
   return (
     <>
       <PageHeader
-        title="🔔 Notificaciones"
+        icon="bell"
+        title="Notificaciones"
         subtitle="Avisos de estaciones que seguís, comentarios en tus publicaciones y novedades de tu Vigo."
       />
       {error && <Alert type="danger">{error}</Alert>}
@@ -60,8 +62,8 @@ export default function NotificationsPage() {
           <Skeleton lines={4} />
         ) : rows.length === 0 ? (
           <p className={styles.empty}>
-            No tenés notificaciones. ¿Querés enterarte de algo? Tocá «🔔 Avisarme si falla» en una estación de{' '}
-            <Link to="/carga">Carga</Link> o «🔔 Seguir» en un aporte de la{' '}
+            No tenés notificaciones. ¿Querés enterarte de algo? Tocá «Avisarme si falla» en una estación de{' '}
+            <Link to="/carga">Carga</Link> o «Seguir» en un aporte de la{' '}
             <Link to="/comunidad">Comunidad</Link>.
           </p>
         ) : (
@@ -78,7 +80,7 @@ export default function NotificationsPage() {
               {rows.map((n) => (
                 <li key={n.id} className={`${styles.item} ${n.read_at === null ? styles.unread : ''}`}>
                   <span className={styles.icon} aria-hidden="true">
-                    {NOTIFICATION_ICON[n.kind as NotificationKind] ?? '🔔'}
+                    <Icon name={NOTIFICATION_ICON[n.kind as NotificationKind] ?? 'bell'} size={20} />
                   </span>
                   <Link to={notificationLink(n)} className={styles.body} onClick={() => void open(n)}>
                     <span className={styles.title}>{n.title}</span>

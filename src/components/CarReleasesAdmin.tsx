@@ -27,6 +27,7 @@ import { decideBetaRequest, fetchBetaRequests, type BetaRequestAdminRow } from '
 import { confirmDialog } from '../lib/confirmDialog'
 import formStyles from '../styles/formControls.module.css'
 import listStyles from '../styles/listPatterns.module.css'
+import { Icon } from './Icon'
 
 // Moderation › "Versiones del auto" (specs/car-updates.md R7): publish a signed release (manifest + signature pasted from
 // SignManifest.java; files already on GitHub Releases), kill switch (a pre-signed kill manifest goes through the same
@@ -152,10 +153,15 @@ function PublishForm({ onDone }: { onDone: () => void }) {
           value={manifest}
           onChange={(e) => setManifest(e.target.value)}
         />
-        {parsed && 'error' in parsed && <p className={formStyles.hintWarning}>⚠️ {parsed.error}</p>}
+        {parsed && 'error' in parsed && (
+          <p className={formStyles.hintWarning}>
+            <Icon name="warning" size={14} className={formStyles.labelGlyph} />
+            {parsed.error}
+          </p>
+        )}
         {summary && (
           <p className={formStyles.hint}>
-            {summary.kill ? '🛑 KILL SWITCH · ' : ''}Serial {summary.serial} · rollout{' '}
+            {summary.kill ? 'KILL SWITCH · ' : ''}Serial {summary.serial} · rollout{' '}
             {summary.rolloutPercent} % ·{' '}
             {summary.apps.map((a) => `${a.pkg} ${a.versionName}`).join(', ') || 'sin apps'}
             {summary.notices.length > 0 && ` · avisos: ${summary.notices.map((n) => n.label).join(', ')}`} ·
@@ -219,14 +225,22 @@ function PublishForm({ onDone }: { onDone: () => void }) {
       )}
       {question && (
         <div className={formStyles.field}>
-          <p className={formStyles.hintWarning}>⚠️ Falta confirmar: {question}</p>
+          <p className={formStyles.hintWarning}>
+            <Icon name="warning" size={14} className={formStyles.labelGlyph} />
+            Falta confirmar: {question}
+          </p>
           <label className={formStyles.hint}>
             <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> Es
             lo que declaré al preparar la versión: publicarla igual
           </label>
         </div>
       )}
-      {message && <p className={formStyles.hintWarning}>⚠️ {message}</p>}
+      {message && (
+        <p className={formStyles.hintWarning}>
+          <Icon name="warning" size={14} className={formStyles.labelGlyph} />
+          {message}
+        </p>
+      )}
       <button
         type="button"
         className={formStyles.submitBtnCompact}
@@ -246,7 +260,12 @@ function StepInfo({ rows, row }: { rows: CarReleaseRow[]; row: CarReleaseRow }) 
   return (
     <>
       <div className={listStyles.itemMeta}>Cadena: {releaseChain(rows, row.serial).serials.join(' → ')}</div>
-      {warning && <p className={formStyles.hintWarning}>⚠️ {warning}</p>}
+      {warning && (
+        <p className={formStyles.hintWarning}>
+          <Icon name="warning" size={14} className={formStyles.labelGlyph} />
+          {warning}
+        </p>
+      )}
     </>
   )
 }
@@ -301,13 +320,21 @@ export default function CarReleasesAdmin() {
   return (
     <>
       <Card>
-        <h2 className={listStyles.sectionTitle}>📦 Versiones del auto</h2>
+        <h2 className={listStyles.sectionTitle}>
+          <Icon name="package" size={18} className={listStyles.titleGlyph} />
+          Versiones del auto
+        </h2>
         <p className={formStyles.hint}>
           Los archivos van en GitHub Releases; acá solo se publica el manifiesto firmado. El auto verifica la
           firma y cada archivo. Para el kill switch, pegá el manifiesto de kill pre-firmado. Subir el
           porcentaje requiere firmar de nuevo; bajarlo o pausar se hace acá.
         </p>
-        {error && <p className={formStyles.hintWarning}>⚠️ {error}</p>}
+        {error && (
+          <p className={formStyles.hintWarning}>
+            <Icon name="warning" size={14} className={formStyles.labelGlyph} />
+            {error}
+          </p>
+        )}
         {releases === null ? (
           <p className={listStyles.empty}>Cargando…</p>
         ) : (
@@ -413,7 +440,10 @@ export default function CarReleasesAdmin() {
           there is something to decide. */}
       {requests.length > 0 && (
         <Card>
-          <h2 className={listStyles.sectionTitle}>🧪 Pedidos para probar beta</h2>
+          <h2 className={listStyles.sectionTitle}>
+            <Icon name="flask" size={18} className={listStyles.titleGlyph} />
+            Pedidos para probar beta
+          </h2>
           <ul className={listStyles.list} aria-label="Pedidos para probar beta">
             {requests.map((q) => (
               <li key={q.id} className={listStyles.item}>
@@ -447,7 +477,10 @@ export default function CarReleasesAdmin() {
       )}
 
       <Card>
-        <h2 className={listStyles.sectionTitle}>🚗 Autos conectados</h2>
+        <h2 className={listStyles.sectionTitle}>
+          <Icon name="car" size={18} className={listStyles.titleGlyph} />
+          Autos conectados
+        </h2>
         {cars.length === 0 ? (
           <p className={listStyles.empty}>Ningún auto conectado todavía.</p>
         ) : (

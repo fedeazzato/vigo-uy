@@ -8,6 +8,7 @@ import { useCatalogAdmin } from '../lib/useCatalogAdmin'
 import formStyles from '../styles/formControls.module.css'
 import listStyles from '../styles/listPatterns.module.css'
 import type { InsuranceAddon, InsuranceAddonLimitKind } from '../types'
+import { Icon } from './Icon'
 
 const SLUG_PATTERN = /^[a-z0-9-]{2,30}$/
 
@@ -183,8 +184,16 @@ export default function InsuranceAddonsAdmin() {
 
   return (
     <Card>
-      <h2 className={listStyles.sectionTitle}>➕ Adicionales de seguro</h2>
-      {error && <p className={formStyles.hintWarning}>⚠️ {error}</p>}
+      <h2 className={listStyles.sectionTitle}>
+        <Icon name="plus" size={18} className={listStyles.titleGlyph} />
+        Adicionales de seguro
+      </h2>
+      {error && (
+        <p className={formStyles.hintWarning}>
+          <Icon name="warning" size={14} className={formStyles.labelGlyph} />
+          {error}
+        </p>
+      )}
 
       {loading ? (
         <p className={listStyles.empty}>Cargando…</p>

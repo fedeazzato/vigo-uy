@@ -109,3 +109,9 @@
     align-items: center;
   }
 }
+
+/* A line glyph before a section title. */
+.titleGlyph {
+  vertical-align: -3px;
+  margin-right: 8px;
+}
