@@ -76,3 +76,15 @@ export function savedKeyMessage(result: DashcamKeyResult): string {
   if (result.alreadySaved) return 'Esa clave ya estaba guardada.'
   return result.hasOthers ? 'Clave guardada. Las anteriores se conservaron.' : 'Clave guardada cifrada en la Bóveda.'
 }
+
+/** «1 clave guardada.» / «N claves guardadas.» (moved from DashcamCard, #97: the typing and car screens say it too). */
+export function savedCountText(count: number): string {
+  return count === 1 ? '1 clave guardada.' : `${count} claves guardadas.`
+}
+
+/** The saved privacy keys, newest first. */
+export function savedKeysOf(items: VaultItemRow[]): VaultItemRow[] {
+  return items
+    .filter((i) => i.kind === 'dashcam_recovery')
+    .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))
+}

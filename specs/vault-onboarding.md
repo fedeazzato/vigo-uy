@@ -117,8 +117,10 @@ client-unreachable). The page now shows a specific message for this action (`inb
 ciphertext), strict parsing, errors `no_inbox` 404 and `stale_key` 409. NOTE: the car-status-e1 branch also changes `carDevice.ts`
 (action `status`); merging both needs a small manual merge of the parser/handler switch.
 
-**Web:** `InboxCard` in the Bóveda ("Recibir la frase desde el auto"), rendered only when `VITE_VAULT_INBOX=1`
-(`src/lib/vault/inboxFlag.ts`); with the flag off the inbox tables are never queried.
+**Web:** the car way, rendered only when `VITE_VAULT_INBOX=1` (`src/lib/vault/inboxFlag.ts`); with the flag off the inbox tables are never
+queried. **As built (#97):** it was `InboxCard`, a card of the Bóveda; it is now the screen `/mi-vigo/boveda/agregar/auto` («Recibir la clave
+desde el auto»: the steps and the permission, `CarWaySteps`) plus the card of what the car sent (`PendingKeysCard`, on top of the Bóveda and
+of that screen). See `specs/vault-add-key-flow.md`.
 
 **Car (vigo-hack 229e2d0, not pushed):** Mi Vigo 2.2 sends (it owns the device key and the signed client): core `InboxCrypto`
 (reproduces the vector's ciphertext byte for byte), `Client.sendWords` (signed `inbox_key` -> encrypt -> signed `inbox_put`, one

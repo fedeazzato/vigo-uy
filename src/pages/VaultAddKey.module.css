@@ -1,0 +1,105 @@
+/* «Agregar una clave a la Bóveda» (specs/vault-add-key-flow.md, #97): the choice between the two ways. Car look: flat cards,
+   4 px corners, no shadows; tokens only (light = car day, dark = car night). */
+
+.options {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+@media (min-width: 900px) {
+  .options {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* A whole-card link (or, without a passkey, a disabled button that is not a link). */
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 96px;
+  padding: 16px;
+  text-align: left;
+  font: inherit;
+  color: var(--text-primary);
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+.option:hover {
+  background: var(--fill-secondary);
+}
+.option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.option:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.option:disabled:hover {
+  background: var(--surface);
+}
+
+.tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  color: var(--text-secondary);
+  background: var(--fill-secondary);
+  border-radius: var(--radius-md);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-title);
+}
+
+.badge {
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--accent-text);
+  border: 1px solid var(--accent-text);
+  border-radius: var(--radius-md);
+}
+
+.line {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.who {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.chevron {
+  display: inline-flex;
+  align-self: center;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}

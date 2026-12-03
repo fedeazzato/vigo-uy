@@ -46,7 +46,9 @@ Not in this change: telling the car what the account holds, and sending a saved 
 ### R3. The page (`/mi-vigo/boveda` and the checklist after connecting a screen)
 
 - Card «Claves de privacidad» (own glyph `privacyKey`; was «Claves de la dashcam»): a list «Clave guardada el {date}» (with the time when two share a date), newest first, each with
-  «Ver» and «Borrar», and «Escribir las 24 palabras». With 6 keys it says the vault is full.
+  «Ver» and «Borrar», and the one button **«Agregar una clave a la Bóveda»** (`specs/vault-add-key-flow.md`, #97: it opens the choice between
+  «Recibir la clave desde el auto» and «Escribir las 24 palabras», each on its own page under `/mi-vigo/boveda/agregar`; the typing form is
+  no longer in this card). With 6 keys it says the vault is full.
 - Saving (typed, checklist or from a sending) **adds**: one passkey prompt, the saved keys are read again, the page says «Clave
   guardada. Las anteriores se conservaron.» or «Esa clave ya estaba guardada.». No question about replacing anywhere.
 - A key counts as saved only after its stored copy was opened and compared, never because of its `ref` alone. A `ref` held by
@@ -88,7 +90,7 @@ routes). They never promise that trips come back after a factory reset: only the
 ## Files
 
 `supabase/migrations/0092_vault_keys_kept.sql`, `supabase/functions/_shared/carDevice.ts`, `src/lib/vault/{vault,vaultApi,
-recoveryCode,limits}.ts`, `src/pages/VaultPage.tsx` (and its CSS), `src/components/VaultChecklist.tsx`, `src/pages/MyVigoPage.tsx`,
+recoveryCode,limits}.ts`, `src/pages/VaultPage.tsx` (and its CSS), `src/pages/vault/*` and `src/pages/VaultAddKey{,Car,Words}Page.tsx` (#95, #97), `src/components/VaultChecklist.tsx`, `src/pages/MyVigoPage.tsx`,
 `src/lib/errors.ts`, `src/types.ts`, `src/lib/database.types.ts` (**hand-edited** until `npm run gen:types`).
 
 ## Known limits
