@@ -37,8 +37,7 @@ const MESSAGES: Record<VaultAuthErrorCode, string> = {
   prf_unsupported: PRF_UNSUPPORTED_MESSAGE,
   webauthn_unavailable: `Este navegador no puede crear ni usar la ${VAULT_KEY.nameInSentence}.`,
   cancelled: `Se canceló la confirmación con la ${VAULT_KEY.nameInSentence} (o pasó el tiempo). Probá de nuevo.`,
-  already_registered:
-    `Este dispositivo ya tiene una ${VAULT_KEY.nameInSentence}. Para agregar otra, usá otro teléfono, una tablet o una llave de seguridad.`,
+  already_registered: `Este dispositivo ya tiene una ${VAULT_KEY.nameInSentence}. Para agregar otra, usá otro teléfono, una tablet o una llave de seguridad.`,
   insecure_context: 'La bóveda solo funciona en el sitio oficial de WikiVigo (https).',
   no_prf_result:
     'El dispositivo confirmó tu identidad pero no devolvió la clave de cifrado (PRF). Probá con otro navegador o dispositivo.',
@@ -175,8 +174,10 @@ export async function createVaultCredential(options: CreateVaultCredentialOption
         rp: { id: vaultRpId(), name: 'WikiVigo' },
         user: {
           id: uuidToBytes(options.userId),
-          name: options.userName,
-          displayName: `${options.userName} (Bóveda WikiVigo)`,
+          // How this key is listed in the phone's passkey manager, next to the site's separate login passkey (both are "WikiVigo"):
+          // the vault key says so first, so the two cannot be mistaken for each other (issue #43 follow-up; keys made before this keep their old name).
+          name: `Bóveda · ${options.userName}`,
+          displayName: `Bóveda WikiVigo (${options.userName})`,
         },
         challenge: randomBytes(32),
         pubKeyCredParams: [

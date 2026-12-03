@@ -86,7 +86,9 @@ describe('createVaultCredential', () => {
     expect(bytes(pk.user.id)).toEqual([
       0x6f, 0x1c, 0x2b, 0x4e, 0x8d, 0x3a, 0x4c, 0x5b, 0x9e, 0x7f, 0x0a, 0x1b, 0x2c, 0x3d, 0x4e, 0x5f,
     ])
-    expect(pk.user.name).toBe('ana@x.uy')
+    // the phone's passkey list shows this: the vault key is told apart from the login passkey by its name
+    expect(pk.user.name).toBe('Bóveda · ana@x.uy')
+    expect(pk.user.displayName).toBe('Bóveda WikiVigo (ana@x.uy)')
     expect(pk.authenticatorSelection).toMatchObject({
       residentKey: 'preferred',
       userVerification: 'required',
@@ -164,7 +166,13 @@ describe('createVaultCredential', () => {
       'failed',
     ]
     for (const code of codes) expect(vaultAuthErrorMessage(code)).not.toMatch(/llaves? de acceso|passkey/i)
-    for (const code of ['prf_unsupported', 'webauthn_unavailable', 'cancelled', 'already_registered', 'failed'] as const)
+    for (const code of [
+      'prf_unsupported',
+      'webauthn_unavailable',
+      'cancelled',
+      'already_registered',
+      'failed',
+    ] as const)
       expect(vaultAuthErrorMessage(code)).toContain(VAULT_KEY.nameInSentence)
   })
 
