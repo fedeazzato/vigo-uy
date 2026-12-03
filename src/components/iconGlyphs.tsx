@@ -281,6 +281,103 @@ export const GLYPHS = {
   ),
   undo: <path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />,
   refresh: <path d="M20 11a8 8 0 0 0-14-4.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.5L20 15M20 20v-5h-5" />,
+  // Site glyphs (SW-2 of the site UX audit, #94, specs/site-ux-audit.md §3.3): the 17 concepts that still drew an emoji. Same
+  // style, our own drawings; none is used for two concepts and none looks like a neighbour: `plug` is the connector (the charger
+  // is `charge`), `insurance` is a shield that is covered (`shield` is moderation and privacy), `bellOff` is `bell` struck out,
+  // `document` has the folded corner (`spec` is the clipboard, `activity` the plain list), `code` is the brackets (`tech` is the
+  // screen), `phone` is the handset (`tech` is the monitor).
+  plug: (
+    <>
+      <path d="M9 3v4M15 3v4" />
+      <path d="M6 7h12v4a6 6 0 0 1-12 0z" />
+      <path d="M12 17v4" />
+    </>
+  ),
+  network: (
+    <>
+      <circle cx="12" cy="5.5" r="2.5" />
+      <circle cx="5.5" cy="18" r="2.5" />
+      <circle cx="18.5" cy="18" r="2.5" />
+      <path d="M10.6 8.2 6.9 15.3M13.4 8.2l3.7 7.1M8 18h8" />
+    </>
+  ),
+  bellOff: (
+    <>
+      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+      <path d="M10 20.5a2 2 0 0 0 4 0" />
+      <path d="M4 4l16 16" />
+    </>
+  ),
+  insurance: (
+    <>
+      <path d="M12 3 20 6v6c0 4.8-3.4 8-8 9-4.6-1-8-4.2-8-9V6z" />
+      <path d="m8.5 12 2.5 2.5 4.5-4.5" />
+    </>
+  ),
+  phone: (
+    <>
+      <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
+      <path d="M12 18v.01" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="4" y="5" width="16" height="16" rx="2" />
+      <path d="M4 10h16M8 3v4M16 3v4" />
+    </>
+  ),
+  tip: (
+    <>
+      <path d="M9.5 17v-1.6c0-.8-.4-1.4-1-2A6 6 0 1 1 15.5 13.4c-.6.6-1 1.2-1 2V17z" />
+      <path d="M10 20.5h4" />
+    </>
+  ),
+  distance: (
+    <g transform="rotate(-45 12 12)">
+      <rect x="1.5" y="8.5" width="21" height="7" rx="1.5" />
+      <path d="M7 8.5v3M12 8.5v4M17 8.5v3" />
+    </g>
+  ),
+  code: <path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />,
+  cart: (
+    <>
+      <path d="M3 4h2.2l2.2 11h9.8l2.3-8.8H5.6" />
+      <path d="M9.5 19.5v.01M16 19.5v.01" />
+    </>
+  ),
+  package: (
+    <>
+      <path d="M3 4h18v3.5H3z" />
+      <path d="M4.5 7.5V19a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V7.5" />
+      <path d="M10 12h4" />
+    </>
+  ),
+  document: (
+    <>
+      <path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+      <path d="M14 3v5h5M9 13h6M9 17h6" />
+    </>
+  ),
+  flag: <path d="M5 21V4M5 4.5h12.5l-2.5 4 2.5 4H5" />,
+  thumbUp: (
+    <>
+      <path d="M3 10.5h4V20H3z" />
+      <path d="M7 11l3.5-6.5c1.4 0 2.5 1.1 2.5 2.5V10h5.2a2 2 0 0 1 2 2.4l-1.3 6a2 2 0 0 1-2 1.6H7" />
+    </>
+  ),
+  building: (
+    <>
+      <path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18" />
+      <path d="M9 8h.01M15 8h.01M9 12h.01M15 12h.01M10 21v-4h4v4" />
+    </>
+  ),
+  camera: (
+    <>
+      <path d="M3 8a2 2 0 0 1 2-2h2.5L9 4h6l1.5 2H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      <circle cx="12" cy="12.5" r="3.5" />
+    </>
+  ),
+  star: <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.5 2.9 1-6.1L3.1 9.5l6.1-.9z" />,
 } satisfies Record<string, ReactNode>
 
 export type IconName = keyof typeof GLYPHS
