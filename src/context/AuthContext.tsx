@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react'
 import type { AuthError, User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabaseClient'
+import { withLoginPasskeyName } from '../lib/loginPasskeyName'
 import type { Profile } from '../types'
 
 type AuthStatus = 'loading' | 'signedOut' | 'signedIn' | 'disabled'
@@ -100,7 +101,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function registerPasskey() {
     if (!supabase) return { error: new Error('Supabase no configurado') }
     try {
-      const { error } = await supabase.auth.registerPasskey()
+      const client = supabase
+      const { error } = await withLoginPasskeyName(() => client.auth.registerPasskey())
       return { error }
     } catch (e) {
       return { error: e instanceof Error ? e : new Error('No se pudo activar «Entrar sin código»') }
