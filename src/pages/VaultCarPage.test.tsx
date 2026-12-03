@@ -208,6 +208,9 @@ describe('VaultCarPage', () => {
     renderPage()
     expect(await screen.findByText(text)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Confirmar' })).toBeNull()
+    // the way on leads to where the permission is now (specs/vault-add-key-flow.md N13), not to the Bóveda
+    expect(screen.getByRole('link', { name: 'Ir a recibir la clave' }).getAttribute('href')).toBe('/mi-vigo/boveda/agregar/auto')
+    expect(screen.queryByRole('link', { name: 'Ir a la Bóveda' })).toBeNull()
   })
 
   it('shows what the server said when the requests cannot be read', async () => {

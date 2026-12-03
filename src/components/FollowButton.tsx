@@ -3,6 +3,7 @@
 // makes the database triggers send this user in-site notifications.
 import { useAuth } from '../context/AuthContext'
 import { useFollow } from '../lib/notifications'
+import { Icon } from './Icon'
 import type { FollowTarget } from '../lib/notifications'
 import styles from './ContentReactions.module.css'
 
@@ -12,7 +13,7 @@ interface FollowButtonProps {
   labels?: [string, string]
 }
 
-export default function FollowButton({ target, labels = ['🔔 Seguir', '🔕 Dejar de seguir'] }: FollowButtonProps) {
+export default function FollowButton({ target, labels = ['Seguir', 'Dejar de seguir'] }: FollowButtonProps) {
   const { user, status } = useAuth()
   const { following, toggle, error } = useFollow(target, user?.id ?? null)
   if (status !== 'signedIn') return null
@@ -24,6 +25,7 @@ export default function FollowButton({ target, labels = ['🔔 Seguir', '🔕 De
         onClick={() => void toggle()}
         aria-pressed={following}
       >
+        <Icon name={following ? 'bellOff' : 'bell'} size={16} />
         {following ? labels[1] : labels[0]}
       </button>
       {error && <span className={styles.signInHint}>{error}</span>}

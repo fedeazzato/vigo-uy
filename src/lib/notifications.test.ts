@@ -1,6 +1,7 @@
 // specs/community-notifications.md test plan.
 import { describe, expect, it } from 'vitest'
-import { countUnread, followsToKeys, isFollowing, notificationLink } from './notifications'
+import { NOTIFICATION_ICON, countUnread, followsToKeys, isFollowing, notificationLink } from './notifications'
+import { isIconName } from '../components/iconGlyphs'
 
 describe('notifications helpers', () => {
   it('links each kind to the page where its content lives', () => {
@@ -29,5 +30,18 @@ describe('notifications helpers', () => {
     expect(isFollowing(keys, { kind: 'station', id: 's1' })).toBe(true)
     expect(isFollowing(keys, { kind: 'trip_log', id: 't1' })).toBe(true)
     expect(isFollowing(keys, { kind: 'trip_log', id: 's1' })).toBe(false)
+  })
+})
+
+describe('NOTIFICATION_ICON', () => {
+  it('gives every notification kind a line glyph of the icon set, one concept each', () => {
+    const kinds = Object.keys(NOTIFICATION_ICON)
+    expect(kinds).toHaveLength(11)
+    for (const glyph of Object.values(NOTIFICATION_ICON)) expect(isIconName(glyph)).toBe(true)
+    // A beta request and a beta are the same concept (the flask); nothing else shares a glyph.
+    const shared = Object.entries(NOTIFICATION_ICON).filter(
+      ([, g], _i, all) => all.filter(([, other]) => other === g).length > 1
+    )
+    expect(shared.map(([k]) => k).sort()).toEqual(['car_beta', 'car_beta_request'])
   })
 })

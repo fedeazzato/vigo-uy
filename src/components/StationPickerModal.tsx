@@ -14,6 +14,8 @@ import { COUNTRIES, COUNTRY_LABELS } from '../lib/stations'
 import { Alert, Badge, Segmented } from './UI'
 import MapModal from './MapModal'
 import FittedMapContainer from './FittedMapContainer'
+import { Icon } from './Icon'
+import { InlineIcon } from './InlineIcon'
 import type { ChargingNetwork, ChargingStation } from '../types'
 import styles from './StationPickerModal.module.css'
 import formStyles from '../styles/formControls.module.css'
@@ -26,7 +28,15 @@ const meIcon = dotIcon(ME_COLOR)
 
 const VIEW_OPTIONS = [
   { value: 'list', label: 'Lista' },
-  { value: 'map', label: '🗺️ Mapa' },
+  {
+    value: 'map',
+    label: (
+      <>
+        <InlineIcon name="route" size={16} />
+        Mapa
+      </>
+    ),
+  },
 ] as const
 
 // Same grouped-by-country layout as CommunityStations' own network filter
@@ -162,7 +172,8 @@ export default function StationPickerModal({
         <div className={styles.filterRow}>
           <div className={`${formStyles.field} ${styles.filterField}`}>
             <label className={styles.filterLabel} htmlFor="station-picker-network">
-              🌐 Red
+              <InlineIcon name="network" size={16} />
+              Red
             </label>
             <select
               id="station-picker-network"
@@ -176,7 +187,8 @@ export default function StationPickerModal({
           </div>
           <div className={`${formStyles.field} ${styles.filterField}`}>
             <label className={styles.filterLabel} htmlFor="station-picker-city">
-              📍 Ciudad
+              <InlineIcon name="pin" size={16} />
+              Ciudad
             </label>
             <input
               id="station-picker-city"
@@ -188,7 +200,8 @@ export default function StationPickerModal({
             />
           </div>
           <button type="button" className={styles.nearMeBtn} onClick={useMyLocation} disabled={locating}>
-            📍 {locating ? 'Buscando…' : 'Cerca mío'}
+            <Icon name="pin" size={16} />
+            {locating ? 'Buscando…' : 'Cerca mío'}
           </button>
         </div>
 
@@ -246,7 +259,8 @@ export default function StationPickerModal({
                   )}
                   <div>{stationMeta(station, networkName(station.network))}</div>
                   <button type="button" className={styles.pickBtn} onClick={() => pick(station)}>
-                    ✅ Elegir esta estación
+                    <Icon name="success" size={16} />
+                    Elegir esta estación
                   </button>
                 </Popup>
               </Marker>

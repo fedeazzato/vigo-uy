@@ -31,3 +31,8 @@ export function useCarInbox(shared: Shared, setError: (error: string | null) => 
 
   return { inbox, load, privateItem, waiting, openable, stranded }
 }
+
+/** Whether the card has something to say: a key that waits, or a key published that nobody can open. */
+export function hasPendingKeys(carInbox: ReturnType<typeof useCarInbox>): boolean {
+  return (carInbox.inbox?.rows.length ?? 0) > 0 || carInbox.stranded
+}
