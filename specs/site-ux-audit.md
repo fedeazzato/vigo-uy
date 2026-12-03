@@ -21,6 +21,8 @@ This is the second audit. The first one covered Mi Vigo only (`specs/my-vigo-ia.
 
 ### 0.1 Harness
 
+**The harness is kept in `scripts/audit/`** (SW-14, issue #100): `bash scripts/audit/run.sh` builds the tree, serves it with the mock, renders the matrix below and prints the summary; its README says how to run it in WSL and how to add a route. The description that follows is what the audit used.
+
 - **Build.** The unmodified app of `main` at `a3fe98c`, built with `vite build` and the public flags `VITE_CAR_REMOTE=1 VITE_CAR_LOCATION=1 VITE_VAULT_INBOX=1`, pointed at a local mock of the Supabase REST and Auth APIs with **fictional fixtures** (people «Ana», «Beto», «Carla (ejemplo)», `example.invalid` e-mail, «Ciudad A…D», one city-centre coordinate, a fake session in `localStorage`). Windows blocks the build tool natively (Application Control on rolldown), so the copy of the worktree, `npm ci`, the build and the browsers all ran **in WSL**.
 - **Browser.** Playwright 1.49 with the Chromium headless shell 131, service workers blocked, `colorScheme` emulation for light and dark (the site follows the system until the owner picks), touch and mobile emulation at 390 px, `locale es-UY`.
 - **Matrix.** Widths **390 / 768 / 1280 / 1920** × **light / dark** × every route (§1). Scenarios: `in` (signed in, a car connected and online, data), `out` (signed out), `new` (new account: placeholder name, no car, no data), `mod` (moderator) and `err` (every REST call answers 500). About 620 full renders, plus a second pass at 1280 and 1920 that hovered one control of each kind per page and pressed Tab through it.
@@ -388,7 +390,7 @@ Every item is **issue-sized**, has a **severity** (the highest finding it fixes)
 | **SW-11** | **Copy**: one spelling of the product's name; the leftover «vehículo» strings; write the infinitive/voseo rule in `CLAUDE.md` | SF-16 | Low | strings | S | Needs §7 Q7 |
 | **SW-12** | **Licencias and the GitHub link reachable on a phone** | SF-15 | Low | `GuidePage` footer or Mi Vigo › Cuenta | S | Needs §7 Q8 |
 | **SW-13** | **Interaction polish**: ring on the search field, focus trap and focus return for the Registrar sheet and the search dialog (`aria-modal`), hover feedback on the four controls | SF-14 | Low | `Layout`, `SiteSearch`, cards | M | Verify with a real keyboard and screen reader (not done here) |
-| **SW-14** | **Keep the harness**: commit the mock and the capture scripts under `scripts/audit/` with a README, so the next audit starts from a command | all | Low | `scripts/` | S | `Task`, `Low`. The harness is small (about 400 lines) and uses only fictional data |
+| **SW-14** | **Keep the harness**: commit the mock and the capture scripts under `scripts/audit/` with a README, so the next audit starts from a command | all | Low | `scripts/` | S | `Task`, `Low`. **Done** (#100): `scripts/audit/` with its README; fictional data only, no screenshots or `node_modules` committed |
 
 `SW-1` and `SW-4` are independent of everything else and can go first and in parallel; `SW-2` before `SW-3*`; `SW-3a-c` are independent of each other (different files) and can be built by three workers at once; `SW-5` and `SW-6` touch many module files and should be merged one at a time.
 
@@ -454,3 +456,12 @@ The 17 glyphs of §3.3 are in `src/components/iconGlyphs.tsx` (55 → 72), with 
 | `star` | a rating | five-point outline star | — (a filled variant for a selected rating is `SW-3b`/`SW-6`'s to decide) |
 
 **Reading size and contrast** `[measured]` in the picture: every new glyph is recognisable at 20 px on the selected tile and at 24 px in gray, in both themes. Glyphs take `currentColor`, so they sit in the text roles that `designTokens.test.ts` already guards (`--text-secondary` on `--surface`, `--text-title` on `--selected-bg`); **no new background was introduced and no pair was added**. The 3:1 rule for icons was not measured on the final screens (none uses them yet) `[unverified]`.
+
+---
+
+## 10. SW-5 as built (issue #98): layout fixes
+
+- **Breakpoint** (Q4): the sidebar gives way to the phone header and tab bar at **900 px** (`@media (max-width: 900px)` in `Layout.module.css`; the sidebar shows from 901 px). Everything that sits above the tab bar moves with it: `OfflineBanner`, `UpdateCard` and the save toast of `DashboardPage`. The area buttons of Mi Vigo already waited for 900 px and stay. The car-screen query (`min-width: 1900px … pointer: coarse`) is untouched and its viewport is far above 900 px (rendered at 1920 x 970 with a touch screen: the rail stays). `MOBILE_QUERY` (the trip form's 3-step wizard) stays at 700 px: it is the form's own breakpoint, not the layout's. `layoutBreakpoint.test.ts` keeps the four rules in step.
+- **Price rows** (`/ficha-tecnica`, `/costos`): a value wraps inside 60 % of its row (`min-width: 0`, no `nowrap`) instead of pushing the row wider than its card; under 480 px the label sits above its value on a full-width row.
+- **Stat tiles**: the compact grid of the hub (`CarNowSummary`) stacks two and one under 480 px like the other grid, and its value no longer has `overflow-wrap: anywhere`, so «Desenchufado» keeps its whole line.
+- **Cuidar tu Vigo** (SF-18): the three tab pages keep their `h2` in the outline and for screen readers (`PageHeader hideTitle`) but it is not drawn: it repeated the tab above it.
