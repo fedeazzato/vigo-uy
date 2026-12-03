@@ -37,16 +37,7 @@
 }
 
 .commentsToggle {
-  background: none;
-  border: none;
-  padding: 0;
-  font-size: 13px;
-  color: var(--text-secondary);
-  cursor: pointer;
-  text-decoration: underline;
-}
-.commentsToggle:hover {
-  color: var(--accent-text);
+  composes: textButton from '../styles/touch.module.css';
 }
 
 .comments {
@@ -81,16 +72,7 @@
 }
 
 .commentDelete {
-  background: none;
-  border: none;
-  padding: 0;
-  font-size: 11px;
-  color: var(--text-secondary);
-  text-decoration: underline;
-  cursor: pointer;
-}
-.commentDelete:hover {
-  color: var(--danger-text);
+  composes: textButton from '../styles/touch.module.css';
 }
 
 .commentForm {
