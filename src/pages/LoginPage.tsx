@@ -34,6 +34,10 @@ export default function LoginPage() {
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const [turnstileKey, setTurnstileKey] = useState(0)
 
+  // One gate for «Entrar sin código» and «Enviar código» (issue #87): closed until the widget
+  // hands over a token; it closes again when the token expires or the widget errors.
+  const captchaPending = TURNSTILE_ENABLED && !captchaToken
+
   useEffect(() => {
     if (status === 'signedIn') void navigate(from ?? '/mi-vigo', { replace: true })
   }, [status, navigate, from])
@@ -139,6 +143,12 @@ export default function LoginPage() {
         {step === 'email' && TURNSTILE_ENABLED && (
           <TurnstileWidget key={turnstileKey} onToken={setCaptchaToken} />
         )}
+        {/* Say why the buttons below are disabled instead of leaving them mute (issue #87). */}
+        {step === 'email' && captchaPending && (
+          <p className={styles.loginHint} role="status">
+            Verificando que sos una persona…
+          </p>
+        )}
 
         {step === 'email' && passkeysSupported && (
           <>
@@ -146,7 +156,7 @@ export default function LoginPage() {
               type="button"
               className={`${formStyles.submitBtnCompact} ${styles.submitSpacing}`}
               onClick={handlePasskeySignIn}
-              disabled={passkeyPending}
+              disabled={passkeyPending || captchaPending}
             >
               {passkeyPending ? 'Verificando…' : `${LOGIN_PASSKEY.emoji} ${LOGIN_PASSKEY.name}`}
             </button>
@@ -178,7 +188,7 @@ export default function LoginPage() {
             <button
               type="submit"
               className={`${formStyles.submitBtnCompact} ${styles.submitSpacing}`}
-              disabled={submitting}
+              disabled={submitting || captchaPending}
             >
               {submitting ? 'Enviando…' : 'Enviar código'}
             </button>
@@ -215,7 +225,7 @@ export default function LoginPage() {
             </button>
             {TURNSTILE_ENABLED && <TurnstileWidget key={turnstileKey} onToken={setCaptchaToken} />}
             {/* Explain the disabled resend button instead of leaving it mute. */}
-            {TURNSTILE_ENABLED && !captchaToken && cooldown === 0 && (
+            {captchaPending && cooldown === 0 && (
               <p className={styles.loginHint}>
                 Para reenviar el código, primero completá la verificación de seguridad de arriba.
               </p>
@@ -225,7 +235,7 @@ export default function LoginPage() {
                 type="button"
                 className={styles.linkBtn}
                 onClick={handleResend}
-                disabled={submitting || cooldown > 0 || (TURNSTILE_ENABLED && !captchaToken)}
+                disabled={submitting || cooldown > 0 || captchaPending}
               >
                 {cooldown > 0 ? `Reenviar código (${cooldown}s)` : 'Reenviar código'}
               </button>

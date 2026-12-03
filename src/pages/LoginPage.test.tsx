@@ -55,8 +55,10 @@ describe('LoginPage CAPTCHA gating (A3)', () => {
   it('blocks the first send until the CAPTCHA is solved', async () => {
     renderLogin()
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ana@example.com' } })
+    // The button is disabled until the token arrives (#87); submitting the form anyway still hits the fallback error.
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Enviar código' }).disabled).toBe(true)
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Enviar código' }))
+      fireEvent.submit(screen.getByLabelText('Email').closest('form')!)
     })
     expect(screen.getByText(/Completá la verificación de seguridad/)).toBeTruthy()
     expect(sendOtp).not.toHaveBeenCalled()

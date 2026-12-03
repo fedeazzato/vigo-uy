@@ -21,6 +21,21 @@ vi.mock('../components/TurnstileWidget', () => ({
   TurnstileWidget: () => null,
 }))
 
+describe('LoginPage without Turnstile configured (#87)', () => {
+  it('leaves both buttons enabled and shows no check line', () => {
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>
+    )
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: new RegExp(LOGIN_PASSKEY.name) }).disabled
+    ).toBe(false)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Enviar código' }).disabled).toBe(false)
+    expect(screen.queryByText(/Verificando que sos una persona/)).toBeNull()
+  })
+})
+
 describe('LoginPage passkey sign-in failure (#43)', () => {
   it('shows the short error code with the failure message', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})

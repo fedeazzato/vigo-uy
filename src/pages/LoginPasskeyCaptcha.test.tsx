@@ -41,10 +41,11 @@ describe('LoginPage passkey sign-in needs the CAPTCHA (#43: captcha_failed)', ()
     vi.spyOn(console, 'error').mockImplementation(() => {})
   })
 
-  it('asks for the verification first and does not call the server without a token', () => {
+  it('is disabled without a token and does not call the server (#87)', () => {
     renderLogin()
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(LOGIN_PASSKEY.name) }))
-    expect(screen.getByText(/Completá la verificación de seguridad/)).toBeTruthy()
+    const btn = screen.getByRole<HTMLButtonElement>('button', { name: new RegExp(LOGIN_PASSKEY.name) })
+    expect(btn.disabled).toBe(true)
+    fireEvent.click(btn)
     expect(signInWithPasskey).not.toHaveBeenCalled()
   })
 
