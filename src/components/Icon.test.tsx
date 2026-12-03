@@ -10,8 +10,22 @@ const MI_VIGO_GLYPHS = [
   'refresh',
 ] as const
 
+// The glyphs added for the rest of the site (SW-2 of the site UX audit, #94, specs/site-ux-audit.md §3.3): the concepts that
+// still drew an emoji. Names as the audit proposes; the set grows from 55 to 72.
+const SITE_GLYPHS = [
+  'plug', 'network', 'bellOff', 'insurance', 'phone', 'calendar', 'tip', 'distance', 'code', 'cart', 'package', 'document',
+  'flag', 'thumbUp', 'building', 'camera', 'star',
+] as const
+
 describe('Icon', () => {
-  it.each(MI_VIGO_GLYPHS)('draws «%s» as a decorative 24-grid line glyph in currentColor', (name) => {
+  it('has the 17 site glyphs on top of the 55 that existed (72 in all, no name twice)', () => {
+    expect(SITE_GLYPHS).toHaveLength(17)
+    expect(new Set(SITE_GLYPHS).size).toBe(17)
+    for (const name of SITE_GLYPHS) expect(MI_VIGO_GLYPHS).not.toContain(name)
+    expect(ICON_NAMES).toHaveLength(72)
+  })
+
+  it.each([...MI_VIGO_GLYPHS, ...SITE_GLYPHS])('draws «%s» as a decorative 24-grid line glyph in currentColor', (name) => {
     expect(isIconName(name)).toBe(true)
     const { container } = render(<Icon name={name} />)
     const svg = container.querySelector('svg')!
