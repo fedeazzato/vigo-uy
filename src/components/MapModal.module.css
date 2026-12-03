@@ -15,7 +15,7 @@
   width: min(720px, calc(100 * var(--vw) - 32px));
   max-height: calc(84 * var(--vh));
   z-index: 305;
-  /* Car dialog: card colour, 4 px corners, no shadow (the dim does the work). */
+  /* Car dialog: card color, 4 px corners, no shadow (the dim does the work). */
   background: var(--surface);
   border-radius: var(--radius-lg);
   overflow: hidden;

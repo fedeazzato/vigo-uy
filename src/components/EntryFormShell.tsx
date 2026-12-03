@@ -56,7 +56,7 @@ interface RatingFieldProps {
   onChange: (value: number | null) => void
 }
 
-// A labelled star-rating row inside a form field.
+// A labeled star-rating row inside a form field.
 export function RatingField({ label, value, onChange }: RatingFieldProps) {
   return (
     <div className={formStyles.field}>

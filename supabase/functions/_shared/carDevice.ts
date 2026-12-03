@@ -263,7 +263,7 @@ export interface CarOrderOut {
   args: Record<string, unknown>
   created_at: number
   expires_at: number
-  /** First name of the member who sent it (sanitised by car_poll_orders); null when unknown. Always present on the wire. */
+  /** First name of the member who sent it (sanitized by car_poll_orders); null when unknown. Always present on the wire. */
   sender: string | null
 }
 
@@ -1408,7 +1408,7 @@ function memberNames(v: unknown): string[] {
 
 /**
  * The orders car_poll_orders handed over, field by field; null when anything is malformed. `sender` is a string or null
- * (missing = null); the database already sanitised it, the car re-sanitises it before showing it.
+ * (missing = null); the database already sanitized it, the car re-sanitizes it before showing it.
  */
 function ordersOut(v: unknown): CarOrderOut[] | null {
   if (!Array.isArray(v)) return null

@@ -71,7 +71,7 @@
   z-index: 250;
   padding: 10px 16px 10px 13px;
   border-radius: var(--radius-md);
-  /* Car toast/banner: card colour, a 3 px status bar, no shadow. */
+  /* Car toast/banner: card color, a 3 px status bar, no shadow. */
   background: var(--surface);
   border: 1px solid var(--border);
   border-left: 3px solid var(--success);

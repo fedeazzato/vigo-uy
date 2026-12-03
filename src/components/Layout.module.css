@@ -91,7 +91,7 @@
 }
 
 /* Rail tab: a 48 px row (car 90 dp) with a line icon and a 15 px label (car
-   30 sp) in the secondary text colour. Selected: the translucent tab
+   30 sp) in the secondary text color. Selected: the translucent tab
    highlight (car img_tab_bg, 3 px inset top and bottom) and a 3 px accent line
    on the RIGHT edge (car icon_tab_line); the highlight scales in over 300 ms
    and the line fades in over 200 ms, like the car's tab animation. */
@@ -159,7 +159,7 @@
   }
 }
 
-/* Icon: grey, white when selected at night; by day the selected glyph sits on
+/* Icon: gray, white when selected at night; by day the selected glyph sits on
    a tan square (the car's day rail icons). */
 .navIconBox {
   display: inline-flex;
@@ -274,7 +274,7 @@
 }
 
 /* ── Registrar sheet ──
-   The car dialog on desktop (card colour, 4 px, dim, close icon top-left);
+   The car dialog on desktop (card color, 4 px, dim, close icon top-left);
    the mobile media query below turns it into a bottom sheet above the tab
    bar. */
 .sheetBackdrop {
@@ -325,7 +325,7 @@
   background: var(--fill-hover);
 }
 
-/* Option rows: the car's option row (card fill, title + grey subtitle). */
+/* Option rows: the car's option row (card fill, title + gray subtitle). */
 .sheetLink {
   display: flex;
   align-items: center;
@@ -456,8 +456,8 @@
   }
 
   /* ── Bottom tab bar ──
-     Same selected treatment as the rail: grey items, the active one in the
-     title colour with an accent line under it (no filled chip). */
+     Same selected treatment as the rail: gray items, the active one in the
+     title color with an accent line under it (no filled chip). */
   .tabBar {
     display: flex;
     position: fixed;

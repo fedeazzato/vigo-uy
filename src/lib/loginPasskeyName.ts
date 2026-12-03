@@ -16,7 +16,7 @@ export function loginPasskeyLabels(original: string): { name: string; displayNam
   return { name: `${LOGIN_PASSKEY_PREFIX} · ${base}`, displayName: `Entrar sin código WikiVigo (${base})` }
 }
 
-/** Runs `run` with `navigator.credentials.create` relabelling the passkey's user; restores it afterwards. */
+/** Runs `run` with `navigator.credentials.create` relabeling the passkey's user; restores it afterwards. */
 export async function withLoginPasskeyName<T>(run: () => Promise<T>): Promise<T> {
   const container: Creator | undefined = typeof navigator !== 'undefined' ? navigator.credentials : undefined
   if (!container || typeof container.create !== 'function') return run()

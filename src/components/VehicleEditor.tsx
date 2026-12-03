@@ -30,7 +30,7 @@ interface Props {
   signedIn?: boolean
 }
 
-// The one editor of model and colour (UserPrefsContext, mirrored to the account by ProfilePrefsSync): it lives on «Tu Vigo»
+// The one editor of model and color (UserPrefsContext, mirrored to the account by ProfilePrefsSync): it lives on «Tu Vigo»
 // and nowhere else. Both are the owner's own choice, per account; the car's own model, if it ever reports one, wins only through
 // the explicit «Usar el del auto» button (specs/my-vigo-ia.md 3.1 and decision 7.2). The battery of each model is not repeated
 // here: «Tu Vigo» shows it once, as a fact.

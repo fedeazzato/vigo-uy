@@ -68,7 +68,7 @@ app de la pantalla de inicio y volvé a instalarla desde el sitio».
 - With `skipWaiting` the new worker takes over a running page; the old page's lazy chunks are gone from the precache, so a stale page can
   hit a failed chunk before it reloads: the chunk-load reload (same guard) covers that.
 - If the check or the reload keeps failing (offline, broken deploy) the owner sees the old version; nothing is lost.
-- Not verifiable offline: Chrome's WebAPK update timing, iOS behaviour, a real deploy-to-update cycle.
+- Not verifiable offline: Chrome's WebAPK update timing, iOS behavior, a real deploy-to-update cycle.
 
 ## Test plan
 

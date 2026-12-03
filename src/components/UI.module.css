@@ -22,8 +22,8 @@
   line-height: 1.5;
 }
 
-/* Card: the car's shape_energy_back (card colour, r 4, padding 40/32 at the
-   web scale). Flat at night (layered greys); a hairline outline by day. */
+/* Card: the car's shape_energy_back (card color, r 4, padding 40/32 at the
+   web scale). Flat at night (layered grays); a hairline outline by day. */
 .card {
   background: var(--surface);
   border: 1px solid var(--card-border);
@@ -74,7 +74,7 @@
   color: var(--text-secondary);
 }
 
-/* A line glyph before a page title or a section label (Mi Vigo): the grey of the car's icons. */
+/* A line glyph before a page title or a section label (Mi Vigo): the gray of the car's icons. */
 .titleGlyph,
 .dividerGlyph {
   flex-shrink: 0;
@@ -124,7 +124,7 @@
   }
 }
 
-/* Badge: flat 4 px chips. The colour names are kept because curated JSON
+/* Badge: flat 4 px chips. The color names are kept because curated JSON
    (badgeColor fields) uses them; each maps to a role:
    - blue      = curated / official / verified: secondary fill, body text
    - gray      = neutral tag: secondary fill, secondary text
@@ -266,7 +266,7 @@
   color: var(--text-secondary);
 }
 
-/* Alert / banner: card colour with a 3 px status bar on the left, no tinted
+/* Alert / banner: card color with a 3 px status bar on the left, no tinted
    background (car banners). */
 .alert {
   display: flex;
@@ -423,7 +423,7 @@
 
 /* ── Switch ──
    The car's DFSwitch (80 x 34 track r 4, 28 px knob r 2) at the web scale:
-   40 x 17 track r 2, 14 px knob r 1. Off = grey track, on = the accent; the
+   40 x 17 track r 2, 14 px knob r 1. Off = gray track, on = the accent; the
    knob slides in 200 ms. The whole row is the touch target (>= 44 px). */
 
 .switchRow {

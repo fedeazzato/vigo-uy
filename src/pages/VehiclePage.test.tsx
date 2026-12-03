@@ -59,7 +59,7 @@ describe('VehiclePage «Tu Vigo» (specs/my-vigo-ia.md W2)', () => {
     mocks.estimate = null
   })
 
-  it('is titled «Tu Vigo», links back to Mi Vigo and holds the model and colour editor', () => {
+  it('is titled «Tu Vigo», links back to Mi Vigo and holds the model and color editor', () => {
     signedIn()
     renderPage()
     expect(screen.getByRole('heading', { level: 1, name: 'Tu Vigo' })).toBeTruthy()
@@ -128,7 +128,7 @@ describe('VehiclePage «Tu Vigo» (specs/my-vigo-ia.md W2)', () => {
     expect(screen.queryByRole('heading', { name: 'Matrícula' })).toBeNull()
   })
 
-  it('lets a visitor choose a model and colour here, and invites them to sign in', () => {
+  it('lets a visitor choose a model and color here, and invites them to sign in', () => {
     auth.current = { status: 'signedOut', user: null, profile: null }
     renderPage()
     expect(screen.getByRole('link', { name: 'Iniciar sesión' }).getAttribute('href')).toBe('/login')

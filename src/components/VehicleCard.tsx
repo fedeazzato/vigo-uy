@@ -112,7 +112,7 @@ export default function VehicleCard() {
       try {
         await navigator.share({ text })
       } catch {
-        // cancelled by the user
+        // canceled by the user
       }
       return
     }
@@ -275,7 +275,7 @@ export default function VehicleCard() {
     </Card>
   )
 
-  // «Dejar este vehículo»: a labelled sub-section of its own at the foot of «Familia» (specs/my-vigo-ia.md W3c). The action, its
+  // «Dejar este vehículo»: a labeled sub-section of its own at the foot of «Familia» (specs/my-vigo-ia.md W3c). The action, its
   // confirm dialog and the RPC are the old «Volver a mi propio vehículo» button, unchanged. The creator has nothing to leave.
   const canLeave = Boolean(user && vehicle && vehicle.created_by !== user.id)
 

@@ -7,8 +7,8 @@ are at the end.
 ## Context
 
 Owner requirement (vigo-hack `wikivigo/DISTRIBUTION.md` section 9, 2026-11-21): every car app we ship keeps its own logs, and the
-user can send them to the maintainer so that an issue any Vigo owner reports can be analysed. Two problems on the car session of
-2026-11-21 were visible only through adb: Voz en español crashed at start, and Copiloto's recogniser failed to load.
+user can send them to the maintainer so that an issue any Vigo owner reports can be analyzed. Two problems on the car session of
+2026-11-21 were visible only through adb: Voz en español crashed at start, and Copiloto's recognizer failed to load.
 
 On the car (vigo-hack):
 - `common/vigolog` keeps a rotating log per app, redacted when written.
@@ -27,7 +27,7 @@ This spec is the server side.
 | D1 | Who starts it | The user, on the car: Mi Vigo › Enviar diagnóstico › Enviar. Nothing is ever sent automatically. |
 | D2 | Transport | The signed `car-device` action `diag_put` (protocol v1, the device key). The body limit stays at 32 KB, so the report travels as gzip + base64 in parts of at most 24 000 characters, up to 40 parts (< 1 MB). Note and per-app summary go with part 0 only. |
 | D3 | Privacy | Redaction happens on the car, twice: no keys, tokens, passwords (incl. the SU password pattern), e-mails, Wi-Fi names/keys, serials or VINs. Location only if the user turned it on. The server stores what it gets; it does not inspect the logs. |
-| D4 | Readers | The uploading vehicle's members, and non-banned moderators (the site owner and maintainers who analyse the logs). Members and moderators may delete. Nobody else, never anon. |
+| D4 | Readers | The uploading vehicle's members, and non-banned moderators (the site owner and maintainers who analyze the logs). Members and moderators may delete. Nobody else, never anon. |
 | D5 | Limits | `car_device_accept` (120 calls/hour per device, replay, freshness, revocation). At most 5 uploads per vehicle per 24 h. Parts > 0 only for an upload this vehicle started in the last 24 h, with the same `parts`. A repeated part replaces the same slice (a retry after a lost reply). |
 | D6 | Retention | When a vehicle starts a new upload, its incomplete uploads older than 24 h and every upload older than 90 days are deleted, and at most 20 are kept (the oldest go). |
 | D7 | Reading | The browser joins the parts, decodes base64 and gunzips with `DecompressionStream('gzip')`. The page shows each app's crashes and log, and "Descargar .txt" saves a plain-text version. The first 8 characters of the upload id are the "código del informe" the car shows, so the user can tell the maintainer which one. |

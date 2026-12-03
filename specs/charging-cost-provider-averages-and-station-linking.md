@@ -172,7 +172,7 @@ Manual/runtime verification (via the `verify` skill, mobile viewport):
 - [x] `networkCostStats` and `createChargingStation` implemented and unit
       tested.
 - [x] `/carga` renders a provider-ranked averages card when data supports it,
-      correctly gated by `MIN_COST_SAMPLES`, Spanish UI, provenance labelled
+      correctly gated by `MIN_COST_SAMPLES`, Spanish UI, provenance labeled
       ("promedio último año (n cargas)", wording consistent with the rest of
       the page).
 - [x] Trip form (new + edit) offers inline station creation for free-text

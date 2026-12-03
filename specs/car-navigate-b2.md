@@ -12,7 +12,7 @@ is awake and online: Mi Vigo polls every 10 s while ACC is on or charging, Copil
 ## R1. Order kind `navigate` (migration `0055_car_navigate.sql`)
 
 - `car_orders.kind` adds `navigate`; `args` exactly `{"lat": <number -90..90>, "lon": <number -180..180>, "label": <text 1..80>}`.
-  The table check pins the shape (`car_navigate_args_ok`, internal), `create_car_order` validates and normalises: unknown keys, text
+  The table check pins the shape (`car_navigate_args_ok`, internal), `create_car_order` validates and normalizes: unknown keys, text
   coordinates, (0, 0) and an empty label → `bad_request`; lat/lon rounded to 6 decimals; label through `car_clean_text(label, 80)`.
 - Same rate limits (6/min, 40/h per vehicle), same 2-minute expiry, same supersede rule (a new destination replaces a queued one).
 - New car result code `no_app` (Waze missing or the start refused): table check, `car_order_result`, Edge Function `ORDER_RESULT_CODES`.
@@ -25,7 +25,7 @@ is awake and online: Mi Vigo polls every 10 s while ACC is on or charging, Copil
   (a snapshot without it keeps the stored value).
 - Mi Vigo sends it: in `live` (the switch as asked at the start of the awake period / every 60 s while off) and in E1 snapshots (last
   answer in this process).
-- **Behaviour change (owner may revisit):** with the switch OFF, Mi Vigo now polls once per 60-s off re-check (only while awake, no new
+- **Behavior change (owner may revisit):** with the switch OFF, Mi Vigo now polls once per 60-s off re-check (only while awake, no new
   process): the poll carries `remote_on:false` and any waiting order is answered `remote_off` at once (Copiloto is not called), instead
   of expiring as "not picked up". At most 60 polls/hour, under the 600/hour poll cap.
 - The web shows "Los comandos remotos están apagados en el auto (Copiloto › Ajustes › Comandos remotos)…" in the send dialog when
@@ -78,7 +78,7 @@ Route planning with stops, sending a whole trip, other navigation apps, location
 - Edge Function (`carDevice.test.ts`): `no_app` accepted; status keys (R2) incl. the cross-language pin `ORDERS_BODY_W2`.
 - Web: `carNavigate.test.ts` (validation, RPC args, cache, missing column, list wording), `SendToCarButton.test.tsx` (hidden cases,
   confirm + send, remote-off warning, error), `nominatimGeocoding.test.ts` (`searchPlaces`).
-- SQL (PGlite harness, not in the repo, 37 assertions for 0054-0056): navigate validation and normalisation, other kinds unchanged, client
+- SQL (PGlite harness, not in the repo, 37 assertions for 0054-0056): navigate validation and normalization, other kinds unchanged, client
   insert refused, check refuses bad args, poll hands args + sender, `no_app` result, privileges.
 - vigo-hack: Mi Vigo `Wave2Tests` (navigate parse, remote-off executor, fallback), Copiloto `NavigateTests` (no gear/speed needed, switch,
   `no_app`, bad destination, rate limit, Waze URI).

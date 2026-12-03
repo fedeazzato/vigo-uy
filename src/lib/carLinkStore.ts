@@ -17,7 +17,7 @@ export interface CarLinkSnapshot {
   devicesError: string | null
   /** The newest status row; null when there is none or the read failed (the cards simply stay hidden). */
   status: CarLinkStatus | null
-  /** `my_car_role`; null while unknown or when the backend does not answer (callers then keep today's behaviour). */
+  /** `my_car_role`; null while unknown or when the backend does not answer (callers then keep today's behavior). */
   role: CarRole | null
   roleLoaded: boolean
   /** `my_car_beta`; null while unknown or on any failure. */
@@ -37,7 +37,7 @@ export interface CarLinkStore {
   acquire: (live: boolean) => () => void
   /** Re-reads devices + status now (coalesced with a read in flight). */
   refresh: () => Promise<void>
-  /** Re-reads the beta state now (after the owner asked, left or cancelled). */
+  /** Re-reads the beta state now (after the owner asked, left or canceled). */
   refreshBeta: () => Promise<void>
   /** Reads the beta state the first time somebody needs it (the hub and most areas never do, so they never ask for it). */
   ensureBeta: () => void

@@ -40,7 +40,7 @@ beforeEach(() => {
 })
 
 describe('LinkCarPage', () => {
-  it('prefills the code from ?c= (normalised)', async () => {
+  it('prefills the code from ?c= (normalized)', async () => {
     renderAt('/mi-vigo/vincular?c=k7q-2m9')
     expect(codeInput().value).toBe('K7Q2M9')
     expect(submit().disabled).toBe(false)

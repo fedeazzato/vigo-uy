@@ -10,7 +10,7 @@ const data = rawData as LicencesData
 const all = data.groups.flatMap((g) => g.components)
 
 describe('LicencesPage', () => {
-  it('every component has a version, a licence, https links and a changes note', () => {
+  it('every component has a version, a license, https links and a changes note', () => {
     expect(all.length).toBeGreaterThan(10)
     for (const c of all) {
       expect(c.version, c.name).not.toBe('')
@@ -30,7 +30,7 @@ describe('LicencesPage', () => {
     }
   })
 
-  it('renders the source offer, the use restrictions and the MIT own-code licence', () => {
+  it('renders the source offer, the use restrictions and the MIT own-code license', () => {
     render(
       <MemoryRouter>
         <LicencesPage />

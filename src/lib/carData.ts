@@ -1,4 +1,4 @@
-// Car data features (specs/car-data-a3-a9.md, PLAN A3/A5/A6/A7/A9): verified kilometres, battery health, consumption atlas,
+// Car data features (specs/car-data-a3-a9.md, PLAN A3/A5/A6/A7/A9): verified kilometers, battery health, consumption atlas,
 // eco-driving board and the dashboard warnings log. Every row is private to the vehicle's members; the community views only
 // include vehicles whose members switched the matching option on (vehicle_data_sharing, all off by default). Every fetch
 // degrades to null / [] before migration 0061 is applied.

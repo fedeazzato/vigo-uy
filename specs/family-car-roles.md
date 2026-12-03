@@ -26,7 +26,7 @@ owner decides who may act on it.
 - O-F2. Should `view` members also stop getting car notices (charge done etc.)? Built: they get them (E2 "see notices").
 
 ## Test plan
-- `src/lib/carRole.test.ts`: role parsing, `canControl` (unknown = today's behaviour), RPC names and error pass-through.
+- `src/lib/carRole.test.ts`: role parsing, `canControl` (unknown = today's behavior), RPC names and error pass-through.
 - `src/components/CarRemoteCard.test.tsx`: view-only member has no buttons/cancel and sees the notice; control keeps them.
 - After apply (manual, two accounts on one vehicle): joiner is `view`; `create_car_order` from it raises "Tu permiso en este
   vehículo es solo ver"; creator sets `control`; order works; `update vehicles set created_by = <me>` from a member is a no-op.

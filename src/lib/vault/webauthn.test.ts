@@ -63,7 +63,7 @@ describe('detectPrfSupport', () => {
     expect(await detectPrfSupport()).toBe('supported')
   })
 
-  it('is unknown when the browser cannot tell (decided at enrolment)', async () => {
+  it('is unknown when the browser cannot tell (decided at enrollment)', async () => {
     new FakeAuthenticator().install()
     expect(await detectPrfSupport()).toBe('unknown')
   })
@@ -123,7 +123,7 @@ describe('createVaultCredential', () => {
     )
   })
 
-  it('PRF not enabled → prf_unsupported, and the new credential is signalled as unknown', async () => {
+  it('PRF not enabled → prf_unsupported, and the new credential is signaled as unknown', async () => {
     const fake = new FakeAuthenticator('none').install()
     const code = await codeOf(
       createVaultCredential({

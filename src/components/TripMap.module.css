@@ -1,4 +1,4 @@
-/* Route polyline: neutral, so the coloured stop dots stay the focus. */
+/* Route polyline: neutral, so the colored stop dots stay the focus. */
 .routeLine {
   stroke: var(--text-secondary);
 }

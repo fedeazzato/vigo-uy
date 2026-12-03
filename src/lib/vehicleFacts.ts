@@ -1,5 +1,5 @@
 // The facts a Vigo owner sees about the car, each with its source (specs/my-vigo-ia.md 3.1, issue #47): what the connected
-// screen reported (odometer, software, online), what the owner chose (model, colour, plate) and what the site works out
+// screen reported (odometer, software, online), what the owner chose (model, color, plate) and what the site works out
 // from the car's data (battery capacity). Inside Mi Vigo the facts are worked out from the shared car link (CarLinkContext, #48):
 // `factsFromLink` plus the two reads that do not come with it (`fetchFactsExtras`). `fetchVehicleFacts` is the same read for a
 // page outside the provider. Callers only use `useVehicleFacts`.

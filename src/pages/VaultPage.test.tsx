@@ -119,7 +119,7 @@ describe('VaultPage', () => {
     expect(document.body.textContent).not.toMatch(/llaves? de acceso/i)
   })
 
-  it('on a browser without PRF shows the Spanish message and offers no enrolment (no password fallback)', async () => {
+  it('on a browser without PRF shows the Spanish message and offers no enrollment (no password fallback)', async () => {
     uninstallFakeAuthenticator()
     fake = new FakeAuthenticator('none')
     fake.capabilities = { 'extension:prf': false }
@@ -135,7 +135,7 @@ describe('VaultPage', () => {
     expect(screen.queryByLabelText(/contraseña/i)).toBeNull()
   })
 
-  it('an authenticator without PRF found at enrolment switches the page to the unsupported message', async () => {
+  it('an authenticator without PRF found at enrollment switches the page to the unsupported message', async () => {
     fake.prf = 'none'
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: 'Activar con huella o rostro' }))
@@ -143,7 +143,7 @@ describe('VaultPage', () => {
     expect(db.keys).toHaveLength(0)
   })
 
-  it('enrols the first passkey, then nudges for a second one', async () => {
+  it('enrolls the first passkey, then nudges for a second one', async () => {
     renderPage()
     expect(await screen.findByText(/No hay contraseña que recordar/)).toBeTruthy()
     await enrol()
@@ -245,7 +245,7 @@ describe('VaultPage', () => {
     expect(document.body.textContent).not.toContain('rivup')
   })
 
-  it('a cancelled confirmation shows nothing', async () => {
+  it('a canceled confirmation shows nothing', async () => {
     renderPage()
     await enrol()
     await typeAndSave(WORDS)

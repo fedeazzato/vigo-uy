@@ -1,6 +1,6 @@
 // «Familia» (specs/my-vigo-ia.md W3c): the members card moved from «Mi auto» to its own page. These actions move data (joining moves
 // the caller, removing ejects a member), so every one keeps its confirm dialog, its text and its RPC; the leave button now sits in
-// a labelled «Dejar este vehículo» section.
+// a labeled «Dejar este vehículo» section.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'

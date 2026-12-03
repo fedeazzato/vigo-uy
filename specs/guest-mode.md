@@ -10,7 +10,7 @@ mode support, the web card does not exist (no build flag needed, see R4).
 `vigo-hack/docs/GUEST_MODE.md` (plan + owner decisions 2026-11-26): guest mode hides the owner's personal info on the car screen
 while the car is left with someone else (car wash, parking garage). It is entered on the car (Mi Vigo button, Copiloto voice) and left on the
 car **only with the owner PIN** (Mi Vigo). Owner decision **D7**: WikiVigo is the second way to switch it on/off, and the recovery when
-the PIN is forgotten. Remote exit is authorised by the account role, not by the PIN; the PIN digits never leave the car (plan 2.3).
+the PIN is forgotten. Remote exit is authorized by the account role, not by the PIN; the PIN digits never leave the car (plan 2.3).
 
 Hard constraints (as E1/E3): the head unit sleeps when parked and has no SIM, so it learns anything only while awake and online. No
 new always-on process on the car; no new car call (guest mode rides on the existing `orders` poll).
@@ -82,7 +82,7 @@ new always-on process on the car; no new car call (guest mode rides on the exist
 {"ok":true,"orders":[…],"guest":null|{"id":"<uuid>","want":"on"|"off","at":<ms>,"expires_at":<ms>|null,"sender":"Fede"|null},"server_time":<ms>}
 ```
 
-- `guest` = the pending request (handed over on every poll until the car reports it handled), or `null`. `sender` sanitised like
+- `guest` = the pending request (handed over on every poll until the car reports it handled), or `null`. `sender` sanitized like
   remote orders (`car_order_sender`: first name, ≤ 20 chars). `expires_at` null for `off`.
 - Errors exactly as the `orders` action today (400 bad_request, 401, 409 replay, 410 revoked, 429, 500).
 
@@ -107,7 +107,7 @@ Key order in the body: `v, action, device_id, ts, live, guest`; inside `guest`: 
   orders to Copiloto only when its switch is on (a waiting order is still answered `remote_off`). **Car-side decision.**
 - **C3 Applying a request** (`reply.guest` non-null and `id` ≠ the stored `last_id`):
   - car clock past `expires_at` → `last_code = expired_on_car`, nothing changes;
-  - `want = off` → leave guest mode **without asking the PIN** (the account role authorised it), exactly as the PIN exit does; also
+  - `want = off` → leave guest mode **without asking the PIN** (the account role authorized it), exactly as the PIN exit does; also
     reset the PIN lockout counter (proposal);
   - `want = on` → enter guest mode as the Mi Vigo button does. If no owner PIN exists yet: recommended = enter anyway (leaving is
     then only possible from WikiVigo until a PIN is set, and the guest screen says so); alternative = refuse with `no_pin`. Owner

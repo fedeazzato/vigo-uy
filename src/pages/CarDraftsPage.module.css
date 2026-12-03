@@ -23,12 +23,12 @@
   margin-top: 14px;
 }
 
-/* Route polyline: neutral, so the coloured dots stay the focus (same as TripMap). */
+/* Route polyline: neutral, so the colored dots stay the focus (same as TripMap). */
 .routeLine {
   stroke: var(--text-secondary);
 }
 
-/* The accent dot of a charge in the map popup (the marker's colour), instead of an orange-circle emoji. */
+/* The accent dot of a charge in the map popup (the marker's color), instead of an orange-circle emoji. */
 .popupDot {
   display: inline-block;
   width: 10px;

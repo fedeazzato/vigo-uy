@@ -403,7 +403,7 @@ describe('MyVigoHub requests (issue #48, specs/my-vigo-ia.md F-13)', () => {
 })
 
 describe('MyVigoHub «Tu Vigo» identity card (specs/my-vigo-ia.md W2, F-2)', () => {
-  it('replaces the strip and the two pickers: no second model/colour editor on Mi auto', () => {
+  it('replaces the strip and the two pickers: no second model/color editor on Mi auto', () => {
     renderSignedIn('Ana')
     expect(screen.queryByRole('heading', { name: 'Modelo' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Color' })).toBeNull()
@@ -412,7 +412,7 @@ describe('MyVigoHub «Tu Vigo» identity card (specs/my-vigo-ia.md W2, F-2)', ()
     expect(screen.queryByRole('button', { name: 'E2+' })).toBeNull()
   })
 
-  it('shows the model and colour once, with the «Lo cargaste vos» chip, and links to the editor', () => {
+  it('shows the model and color once, with the «Lo cargaste vos» chip, and links to the editor', () => {
     localStorage.setItem('vigo-prefs', JSON.stringify({ model: 'E2+', color: 'Blanco', theme: null }))
     const { container } = renderSignedIn('Ana')
     expect(screen.getAllByText('Vigo E2+ Blanco')).toHaveLength(1)

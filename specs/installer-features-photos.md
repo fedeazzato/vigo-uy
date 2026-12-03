@@ -10,13 +10,13 @@ names, the plate, the WikiVigo pairing code / QR. Day theme unless noted; Spanis
 | # | Card (id) | Screen | State to capture | Blur |
 |---|---|---|---|---|
 | 1 | Modo invitado (`modo-invitado`) | Mi Vigo › Modo invitado + one app in guest mode | The card with «Activar» (or the confirmation pop-up), and e.g. Energía or the Gallery showing the «Modo invitado» placeholder instead of the data | Anything personal around the placeholder; never the PIN being typed |
-| 2 | Dashcam (`dashcam`) | Home screen + Dashcam app | Tile in its recording colour; the app searching by date | Map positions in the search; never the recovery words |
+| 2 | Dashcam (`dashcam`) | Home screen + Dashcam app | Tile in its recording color; the app searching by date | Map positions in the search; never the recovery words |
 | 3 | Dónde está tu auto (`ubicacion`) | Mi Vigo › Privacidad › Ubicación del auto | The pill on «Apagado» or «Última ubicación» | Never a map with a real place |
 | 4 | Copiloto: le hablás en español (`copiloto`) | Any app with Copiloto's floating panel open | Answering after «prendé el aire» (reply text visible) | Anything personal behind the panel |
 | 5 | Waze (`waze`) | Waze full screen | A route on the map, guidance visible | Origin/destination, home/work, account avatar |
 | 6 | Android Auto sin cable (`android-auto`) | Android Auto projected on the car screen | The Android Auto launcher with the phone's apps (maps, music, messages), connected without cable | Phone name, contacts, messages, map position |
 | 7 | Centro de Energía inteligente (`energia`) | Energía app: the new trips/charges tab + Cargadores cercanos | Some trips and charges; the chargers list sorted by distance | Trip places, personal dates; take the chargers list away from home |
-| 8 | Radio mejorada (`radio`) | Stock Radio | Frequency keypad open (from + in favourites edit) and the volume slider | — |
+| 8 | Radio mejorada (`radio`) | Stock Radio | Frequency keypad open (from + in favorites edit) and the volume slider | — |
 | 9 | Tus fotos, en el auto y de fondo (`fotos`) | Home screen + Gallery | An own picture as wallpaper; the Gallery «En el auto» tab | Use a neutral landscape, not a family photo |
 | 10 | YouTube y Chrome (`youtube-chrome`) | YouTube, car in P | A video playing (or the YouTube home) | Account avatar, watch history |
 | 11 | Spotify (`spotify`) | Spotify app | The app's home | Account name, named playlists |

@@ -4,7 +4,7 @@
 // two soft translucent circles from the top-right, a faint light band along the bottom, a white glyph.
 // Glyph: the Dongfeng Vigo seen straight from the front, traced from the owner's reference photo (800x450, front view; mapped with
 // X = 90 + (x-409)*0.285, Y = 88 + (y-237)*0.285): cabin with roof-rail stubs and mirrors, tall windshield, the full-width light bar
-// joining the two vertical headlights, the bumper line and grille slot, the tyres below, and a small lightning bolt (EV) on the face.
+// joining the two vertical headlights, the bumper line and grille slot, the tires below, and a small lightning bolt (EV) on the face.
 // Usage: node scripts/make-brand-icon.cjs            -> public/favicon.svg (source of the PWA icons: npx pwa-assets-generator)
 //        node scripts/make-brand-icon.cjs --preview DIR  -> also DIR/tile_day.png, tile_night.png (180x180 launcher-tile look),
 //                                                          DIR/preview_x3.png and DIR/favicon_night.svg, for reviewing a change
@@ -54,7 +54,7 @@ const WHITE = [
   { p: BODY },
   ...sym(41.8, 66.4, 51.2, 73.2, 2.2),                    // mirrors
   ...sym(49.6, 69.2, 55.4, 71.4, 0.4),                    // mirror arms
-  ...sym(48.6, 113, 62.6, 125.4, 2.6),                    // tyres seen from the front
+  ...sym(48.6, 113, 62.6, 125.4, 2.6),                    // tires seen from the front
 ];
 // windshield inset ~2.5 px inside the cabin outline (x = 63.5 - 0.339 * (y - 56.2) on the left): wide glass, thin but visible A-pillars
 const WIND = [[67.6, 56.6], [112.4, 56.6], [114.4, 57.8], [119.3, 71.2], [60.7, 71.2], [65.6, 57.8]];
@@ -67,7 +67,7 @@ const CUT = [
   rect(66.5, 105.2, 113.5, 109.4, 2.1),                   // lower grille slot
   ...(process.argv.includes('--no-bolt') ? [] : [{ p: BOLT, keepShape: true }]),   // lightning bolt on the face (EV)
 ];
-// Proportions (owner 2026-11-21: "less tall, or wider"): the whole glyph is stretched SX wide and SY tall around its centre
+// Proportions (owner 2026-11-21: "less tall, or wider"): the whole glyph is stretched SX wide and SY tall around its center
 // (90, GY); the bolt only moves with it (its own shape is kept).
 const SX = 1.10, SY = 0.94, GY = 87;
 const tx = x => +(90 + (x - 90) * SX).toFixed(2), ty = y => +(GY + (y - GY) * SY).toFixed(2);

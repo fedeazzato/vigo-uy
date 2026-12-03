@@ -15,7 +15,7 @@ import {
 describe('carRole', () => {
   beforeEach(() => rpc.mockReset())
 
-  it('recognises the three roles only', () => {
+  it('recognizes the three roles only', () => {
     expect(isCarRole('owner')).toBe(true)
     expect(isCarRole('control')).toBe(true)
     expect(isCarRole('view')).toBe(true)
@@ -23,7 +23,7 @@ describe('carRole', () => {
     expect(isCarRole(null)).toBe(false)
   })
 
-  it("only view blocks control; unknown keeps today's behaviour", () => {
+  it("only view blocks control; unknown keeps today's behavior", () => {
     expect(canControl('view')).toBe(false)
     expect(canControl('control')).toBe(true)
     expect(canControl('owner')).toBe(true)

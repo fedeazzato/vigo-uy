@@ -17,10 +17,10 @@ import {
 } from '../lib/vehicleFacts'
 import styles from './VehiclePage.module.css'
 
-// «Tu Vigo» (/mi-vigo/vehiculo, specs/my-vigo-ia.md W2): the one place where the owner's choices (model, colour, plate) and what
+// «Tu Vigo» (/mi-vigo/vehiculo, specs/my-vigo-ia.md W2): the one place where the owner's choices (model, color, plate) and what
 // the connected car reports (odometer, software, online) sit together, each fact once with the chip that says where it comes
-// from. The model and colour editor is the same one as ever (UserPrefsContext, mirrored by ProfilePrefsSync): there is no second.
-// Public on purpose, like Mi auto: a visitor can still pick a model and colour on this device.
+// from. The model and color editor is the same one as ever (UserPrefsContext, mirrored by ProfilePrefsSync): there is no second.
+// Public on purpose, like Mi auto: a visitor can still pick a model and color on this device.
 export default function VehiclePage() {
   const { status } = useAuth()
   const signedIn = status === 'signedIn'

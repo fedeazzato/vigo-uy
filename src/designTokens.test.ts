@@ -1,6 +1,6 @@
 // Guards for the head-unit design system (specs/stock-head-unit-look.md):
 // both themes define the same role tokens, nothing references the retired
-// colour scales or undefined tokens, the shape rules hold, and every
+// color scales or undefined tokens, the shape rules hold, and every
 // text/background pair of the palette meets WCAG AA in both themes.
 import { describe, it, expect } from 'vitest'
 import indexCss from './index.css?raw'
@@ -106,7 +106,7 @@ describe('theme tokens', () => {
 })
 
 describe('token usage across src/', () => {
-  it('no longer references the retired colour scales (--green-*, --blue-*, ...)', () => {
+  it('no longer references the retired color scales (--green-*, --blue-*, ...)', () => {
     const retired = /--(green|blue|amber|red|gray)-\d/
     for (const [path, text] of Object.entries(SOURCES)) {
       expect(retired.test(text), path).toBe(false)
@@ -181,10 +181,10 @@ function parseColor(value: string): Rgba {
   }
   const rgba = /^rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\s*\)$/.exec(value)
   if (rgba) return [Number(rgba[1]), Number(rgba[2]), Number(rgba[3]), rgba[4] ? Number(rgba[4]) : 1]
-  throw new Error(`unsupported colour: ${value}`)
+  throw new Error(`unsupported color: ${value}`)
 }
 
-// A translucent colour as it renders over an opaque one.
+// A translucent color as it renders over an opaque one.
 function over(top: Rgba, base: Rgba): Rgba {
   const a = top[3]
   return [0, 1, 2].map((i) => top[i] * a + base[i] * (1 - a)).concat(1) as Rgba

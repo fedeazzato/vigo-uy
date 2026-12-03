@@ -1,7 +1,7 @@
 /* Car buttons (specs/stock-head-unit-look.md R5): the head unit's dialog
    confirm/cancel buttons, recreated in CSS. Flat fill, 4 px corners, medium
    weight, no border, no ripple, no shadow. States follow the car: pressed =
-   60 % alpha, disabled = 30 % fill with grey text; hover is a web-only nudge
+   60 % alpha, disabled = 30 % fill with gray text; hover is a web-only nudge
    between the two.
 
    Page modules reuse these with `composes: primary from '…/buttons.module.css'`
@@ -66,8 +66,8 @@
   color: var(--text-secondary);
 }
 
-/* Destructive action: the error colour as text on the secondary fill. The
-   car has no red button; the error colour is its only "danger" signal. */
+/* Destructive action: the error color as text on the secondary fill. The
+   car has no red button; the error color is its only "danger" signal. */
 .danger {
   composes: base;
   background: var(--fill-secondary);

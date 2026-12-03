@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 // Line icons drawn for WikiVigo in the head unit's icon style (thin rounded
-// strokes in one colour, grey -> white when selected): 24-unit grid, 2-unit
+// strokes in one color, gray -> white when selected): 24-unit grid, 2-unit
 // stroke, round caps and joins, `currentColor`. Our own drawings, not copies
 // of the car's (firmware) icons or of an icon font (specs/stock-head-unit-look.md R6).
 export const GLYPHS = {

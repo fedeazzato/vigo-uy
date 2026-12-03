@@ -1,5 +1,5 @@
 // Open Charge Map proxy, wire protocol v1 (specs/ocm-proxy.md R1): request
-// parsing, the 0.5-degree tile grid, the OCM POI normaliser and the request
+// parsing, the 0.5-degree tile grid, the OCM POI normalizer and the request
 // handler of the `ocm-stations` Edge Function.
 //
 // Pure TypeScript (its only imports are the pure modules ocmSites.ts and
@@ -88,7 +88,7 @@ export function tileRange(a: Area): {
   return { iMin, iMax, jMin, jMax, count: (iMax - iMin + 1) * (jMax - jMin + 1) }
 }
 
-/** Tiles of an area, nearest to its centre first (ties: south to north, west to east). */
+/** Tiles of an area, nearest to its center first (ties: south to north, west to east). */
 export function tilesFor(a: Area): Tile[] {
   const r = tileRange(a)
   const ci = (a.south + a.north) / 2 / TILE_DEG - 0.5
@@ -398,7 +398,7 @@ function isoDate(v: unknown): string | null {
 }
 
 /**
- * Normalises an OCM /v3/poi response (a JSON array, compact=false or true) into the v1 tile payload. POIs without a valid id or
+ * Normalizes an OCM /v3/poi response (a JSON array, compact=false or true) into the v1 tile payload. POIs without a valid id or
  * coordinates are skipped. null when the document is not an array (an error page, a captive portal).
  */
 export function normalizeOcm(body: unknown): TilePayload | null {
@@ -511,7 +511,7 @@ export function applyFilter<T extends OcmStation>(stations: T[], f: StationFilte
   })
 }
 
-/** "Datos de Open Charge Map (CC BY 4.0)", plus every other data provider with its licence. */
+/** "Datos de Open Charge Map (CC BY 4.0)", plus every other data provider with its license. */
 export function attributionFor(providers: Record<string, OcmProvider>): string {
   const extra = Object.entries(providers)
     .filter(([id]) => id !== '1')

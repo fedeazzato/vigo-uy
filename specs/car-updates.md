@@ -93,7 +93,7 @@ Owners ask to join beta testing of car updates themselves instead of asking a mo
   connected screen): "Tu auto recibe las versiones nuevas de las mejoras antes que el resto. Pueden tener algún error chico, y
   podés salir cuando quieras." States: offer ("Quiero probar las versiones beta") → "Pedido enviado. Te avisamos cuando lo
   revisemos." + "Cancelar pedido" → beta ("Tu auto está en beta." + "Salir de beta") or rejected ("Tu último pedido no fue
-  aprobado esta vez. Podés volver a pedirlo." + the button again). Leaving / cancelling is immediate, nobody approves it.
+  aprobado esta vez. Podés volver a pedirlo." + the button again). Leaving / canceling is immediate, nobody approves it.
 - **Moderación › Versiones del auto:** card "🧪 Pedidos para probar beta" right above "Autos conectados", shown only when there
   are pending requests: car (member names), who asked, when, "sin pantalla conectada" / "Ya es beta", **Aprobar** /
   **Rechazar**. Approve = `admin_set_car_beta(vehicle, true)`, i.e. exactly "Marcar como beta", and like it only for car
