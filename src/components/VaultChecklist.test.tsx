@@ -1,13 +1,17 @@
-// specs/vault-onboarding.md Phase B: the post-pairing Bóveda checklist.
+// specs/vault-onboarding.md Phase B: the post-pairing Bóveda checklist. Step 3 is one button into the «Agregar una clave a la Bóveda»
+// flow (specs/vault-add-key-flow.md 3.8, #99): the words are typed on their own screen (VaultAddKeyWords.test.tsx).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { FakeAuthenticator, uninstallFakeAuthenticator } from '../test/fakeAuthenticator'
 import { RECOVERY_VECTORS } from '../lib/vault/testVectors'
+import { saveDashcamKey } from '../lib/vault/vault'
 import { PRF_UNSUPPORTED_MESSAGE } from '../lib/vault/webauthn'
 import type { VaultItemRow, VaultKeyRow } from '../types'
 
 const WORDS = RECOVERY_VECTORS[3].words
+const USER = { id: '6f1c2b4e-8d3a-4c5b-9e7f-0a1b2c3d4e5f', name: 'ana@x.uy' }
+const ADD_KEY_BUTTON = 'Agregar una clave a la Bóveda'
 
 const auth = vi.hoisted(() => ({ current: {} }))
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth.current }))
@@ -42,13 +46,6 @@ import VaultChecklist from './VaultChecklist'
 
 let fake: FakeAuthenticator
 
-async function typeAndSave(text: string) {
-  fireEvent.click(screen.getByRole('button', { name: 'Escribir las 24 palabras' }))
-  fireEvent.change(screen.getByLabelText('Las 24 palabras'), { target: { value: text } })
-  await screen.findByText('Las 24 palabras pasan el control.')
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar en la Bóveda' }))
-}
-
 function renderIt() {
   return render(
     <MemoryRouter>
@@ -72,14 +69,16 @@ afterEach(() => {
 })
 
 describe('VaultChecklist', () => {
-  it('walks the three steps in order with the real state, and finishes', async () => {
-    renderIt()
+  it('walks the steps in order with the real state; step 3 is one button that waits for step 1', async () => {
+    const first = renderIt()
     expect(await screen.findByText('1. Llave de la Bóveda')).toBeTruthy()
     expect(screen.getAllByText('Por hacer')).toHaveLength(3)
-    // steps 2 and 3 need the passkey first
+    // steps 2 and 3 need the passkey first; the entry to adding a key is a disabled button, not a link
     expect(screen.getByRole('button', { name: 'Generar una frase de respaldo fuerte' }).hasAttribute('disabled')).toBe(true)
-    expect(screen.getByRole('button', { name: 'Escribir las 24 palabras' }).hasAttribute('disabled')).toBe(true)
-    expect(screen.getByText(/Dashcam › Ajustes › Clave de privacidad/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: ADD_KEY_BUTTON }).hasAttribute('disabled')).toBe(true)
+    expect(screen.queryByRole('link', { name: ADD_KEY_BUTTON })).toBeNull()
+    expect(screen.getByText('Recibila desde el auto o escribí las 24 palabras.')).toBeTruthy()
+    expect(screen.getAllByText('Primero activá la llave de la Bóveda (paso 1).')).toHaveLength(2)
 
     fireEvent.click(screen.getByRole('button', { name: 'Activar con huella o rostro' }))
     await waitFor(() => expect(db.keys).toHaveLength(1))
@@ -92,16 +91,19 @@ describe('VaultChecklist', () => {
     // the stored value is ciphertext, never the shown passphrase
     expect(db.items[0].ciphertext).not.toContain(shown.textContent ?? '')
 
-    // the passphrase is still on screen; the words field appears next to it
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Escribir las 24 palabras' }).hasAttribute('disabled')).toBe(false)
-    )
-    await typeAndSave(WORDS)
+    // with the passkey the button is a link into the flow (the passphrase is still on screen)
+    const link = await screen.findByRole('link', { name: ADD_KEY_BUTTON })
+    expect(link.getAttribute('href')).toBe('/mi-vigo/boveda/agregar')
+    expect(screen.queryByRole('button', { name: ADD_KEY_BUTTON })).toBeNull()
+    expect(screen.queryByText('Todo listo', { exact: false })).toBeNull()
+    first.unmount()
+
+    // the key is saved on its own screen: the checklist reads it from the vault and finishes
+    expect(await saveDashcamKey(USER, db.keys, WORDS, 'typed')).toMatchObject({ error: null })
+    renderIt()
     await screen.findByText(/Todo listo/)
-    for (const w of WORDS.split(' ')) expect(JSON.stringify(db.items)).not.toContain(w)
-    expect(screen.queryByLabelText('Las 24 palabras')).toBeNull()
-    expect(db.items.map((i) => i.kind).sort()).toEqual(['dashcam_recovery', 'settings_backup_passphrase'])
     expect(screen.getAllByText('Listo')).toHaveLength(3)
+    expect(screen.queryByRole('link', { name: ADD_KEY_BUTTON })).toBeNull()
   })
 
   it('reflects what the vault already holds', async () => {
@@ -114,7 +116,7 @@ describe('VaultChecklist', () => {
     expect(screen.getAllByText('Listo')).toHaveLength(2)
     expect(screen.queryByRole('button', { name: 'Activar con huella o rostro' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Generar una frase de respaldo fuerte' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Escribir las 24 palabras' }).hasAttribute('disabled')).toBe(false)
+    expect(screen.getByRole('link', { name: ADD_KEY_BUTTON }).getAttribute('href')).toBe('/mi-vigo/boveda/agregar')
   })
 
   it('every step can be skipped and then points to the Bóveda', async () => {
@@ -127,33 +129,22 @@ describe('VaultChecklist', () => {
     expect(screen.getByRole('link', { name: 'Ir a la Bóveda' }).getAttribute('href')).toBe('/mi-vigo/boveda')
   })
 
-  it('words that fail the check cannot be saved', async () => {
+  it('says the same with or without the car way (the choice screen holds the detail), has no form and never a QR scan', async () => {
     db.keys = [{ credential_id: 'a', prf_salt: 's', wrapped_dk: 'w', label: 'Pixel', created_at: '2026-11-20T00:00:00Z' }]
-    renderIt()
-    fireEvent.click(await screen.findByRole('button', { name: 'Escribir las 24 palabras' }))
-    const list = WORDS.split(' ')
-    ;[list[0], list[1]] = [list[1], list[0]]
-    fireEvent.change(screen.getByLabelText('Las 24 palabras'), { target: { value: list.join(' ') } })
-    await screen.findByText(/no pasan el control/)
-    expect(screen.getByRole('button', { name: 'Guardar en la Bóveda' }).hasAttribute('disabled')).toBe(true)
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
-    expect(screen.queryByLabelText('Las 24 palabras')).toBeNull()
-    expect(db.items).toHaveLength(0)
-  })
-
-  it('offers the car-send way only when the inbox is enabled, and never a QR scan', async () => {
-    const view = renderIt()
-    await screen.findByText('3. Clave de privacidad del auto')
-    expect(screen.queryByText('Que la envíe el auto:')).toBeNull()
-    expect(screen.getByText('Escribirla vos:')).toBeTruthy()
-    view.unmount()
-
-    flag.on = true
-    renderIt()
-    const car = await screen.findByText('Que la envíe el auto:')
-    expect(car.parentElement?.textContent).toContain('«Permitir que el auto envíe la clave»')
-    expect(car.parentElement?.textContent).toContain('«Guardar mi clave en la Bóveda»')
-    expect(document.body.textContent).not.toMatch(/escane|QR/i)
+    for (const on of [false, true]) {
+      flag.on = on
+      const view = renderIt()
+      await screen.findByText('3. Clave de privacidad del auto')
+      expect(screen.getByText('Recibila desde el auto o escribí las 24 palabras.')).toBeTruthy()
+      expect(screen.getByRole('link', { name: ADD_KEY_BUTTON }).getAttribute('href')).toBe('/mi-vigo/boveda/agregar')
+      // the two ways are no longer described here, and the typing form is not inline
+      expect(screen.queryByText('Que la envíe el auto:')).toBeNull()
+      expect(screen.queryByText('Escribirla vos:')).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Escribir las 24 palabras' })).toBeNull()
+      expect(screen.queryByLabelText('Las 24 palabras')).toBeNull()
+      expect(document.body.textContent).not.toMatch(/escane|QR/i)
+      view.unmount()
+    }
   })
 
   it('without PRF shows the message and offers no step actions', async () => {

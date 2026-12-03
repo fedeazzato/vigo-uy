@@ -255,7 +255,7 @@ export default function CommunityFeedPage() {
           <Card>
             <h2 className={listStyles.sectionTitle}>
               <InlineIcon name="flag" size={18} />
-              Vehículos con más km compartidos
+              Autos con más km compartidos
             </h2>
             <VehicleLeaderboard rows={leaderboard} verified={verifiedKm} />
           </Card>

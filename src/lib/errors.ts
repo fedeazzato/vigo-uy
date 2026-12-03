@@ -36,11 +36,22 @@ const KNOWN_TRIGGER_MESSAGES = [
 // Older server messages that still use retired words ("vincular", owner decision 2026-11-24 #3). Rewritten here so no
 // migration is needed just for wording.
 const SERVER_WORDING: Record<string, string> = {
-  'Ese dispositivo no está vinculado a tu vehículo.': 'Esa pantalla no está conectada a tu vehículo.',
+  'Ese dispositivo no está vinculado a tu vehículo.': 'Esa pantalla no está conectada a tu Vigo.',
+  'Para salir del vehículo usá "Volver a mi propio vehículo".': 'Para salir de la familia usá "Volver a mi propio Vigo".',
+  'Primero creá tu vehículo o unite a uno en Mi Vigo.': 'Primero creá tu Vigo o unite a una familia en Mi Vigo.',
   // Bóveda keys (0092): the database says «claves de la dashcam»; the owner's name for them is «clave de privacidad».
   'Las claves de la dashcam no se reemplazan. Actualizá la página y guardala de nuevo.':
     'Las claves de privacidad no se reemplazan. Actualizá la página y guardala de nuevo.',
 }
+// The other server sentences that say «vehículo» (family roles 0070, invites 0082): the shared group is «la familia» (specs/my-vigo-ia.md
+// §7, site UX audit SW-11), so the words are replaced here, phrase by phrase, instead of in a migration. `serverWording.test.ts` reads the
+// migrations and fails when a message reaches the screen with the old word.
+const VEHICLE_WORDING: [RegExp, string][] = [
+  [/Tu permiso en este vehículo/g, 'Tu permiso en esta familia'],
+  [/quien creó el vehículo/g, 'quien creó la familia'],
+  [/Quien creó el vehículo/g, 'Quien creó la familia'],
+  [/integrante de tu vehículo/g, 'integrante de tu familia'],
+]
 // claim_car_pairing's device cap (0045) carries the number, so it can't be an exact key.
 const DEVICE_CAP = /^Tu vehículo ya tiene (\d+) dispositivos vinculados\./
 // save_dashcam_key's cap (0092) carries the number too.
@@ -49,8 +60,10 @@ const KEYS_CAP = /^Tu bóveda ya tiene (\d+) claves de la dashcam\. Borrá una a
 function rewordServerMessage(message: string): string {
   const exact = SERVER_WORDING[message]
   if (exact) return exact
+  const family = VEHICLE_WORDING.reduce((m, [from, to]) => m.replace(from, to), message)
+  if (family !== message) return family
   const cap = DEVICE_CAP.exec(message)
-  if (cap) return `Tu vehículo ya tiene ${cap[1]} pantallas conectadas. Desconectá una antes de conectar otra.`
+  if (cap) return `Tu Vigo ya tiene ${cap[1]} pantallas conectadas. Desconectá una antes de conectar otra.`
   const keys = KEYS_CAP.exec(message)
   if (keys) return `Tu Bóveda ya tiene ${keys[1]} claves de privacidad. Borrá una antes de guardar otra.`
   return message

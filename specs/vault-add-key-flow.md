@@ -1,7 +1,7 @@
 # Bóveda: one «Agregar una clave a la Bóveda» flow for the two ways (#91)
 
 **Status:** designed 2026-12-03 (#92); built with the defaults of section 12 in W1 (#95, the extraction) and W2 (#97, the flow); W3 (#99, the
-checklist) follows. Section 14 records what was built. The design text below is as it was written. Read at `a3fe98c` (`main` after #86). Evidence tags
+checklist). Section 14 records what was built. The design text below is as it was written. Read at `a3fe98c` (`main` after #86). Evidence tags
 are those of the methodology: `[code]` `path:line`, `[doc]`, `[inferred]`, `[unverified]`.
 
 Names follow `vault-keys.md` («Wording: one name for the owner's key»): **«clave de privacidad»** (short: «la clave»), **«Bóveda»**,
@@ -422,3 +422,7 @@ Details the design left open, decided while building (none changes a flow):
   are the shared stand-ins.
 
 Not verified (as in section 13): nothing was seen running on a phone or on the car's screen; the heights and wraps of the option cards come from CSS, not from a render.
+
+W3 (#99): `VaultChecklist` step 3 is the text N12, the button «Agregar una clave a la Bóveda» (a `Link` to `/mi-vigo/boveda/agregar` once step 1 is done and nothing is busy,
+otherwise the same text in a disabled `button`) and «Todavía no tengo la Dashcam». The inline form, `saveWords` and the car hint are gone from the checklist; with the car way
+off the link still goes to `/agregar`, which replaces itself with the typing screen. «Todo listo» is read from the vault as before.

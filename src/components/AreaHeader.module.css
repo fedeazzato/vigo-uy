@@ -71,6 +71,7 @@
 }
 .area:hover {
   background: var(--fill-selected);
+  color: var(--text-on-fill-selected);
 }
 .area:focus-visible {
   outline: 2px solid var(--accent);
@@ -78,5 +79,7 @@
 }
 .areaActive {
   background: var(--fill-selected);
+  /* Text on the selected fill takes its own role: --text-primary on it is 3.26:1 by day (#108); the car day uses the darker brown. */
+  color: var(--text-on-fill-selected);
   border-bottom-color: var(--accent);
 }
