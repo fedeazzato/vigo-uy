@@ -1,1 +1,0 @@
-var e={text:`_text_1e6mo_2`,link:`_link_1e6mo_8 _link_1bq9g_6`};export{e as t};

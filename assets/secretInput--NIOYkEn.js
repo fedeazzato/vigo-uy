@@ -1,0 +1,1 @@
+var e={autoComplete:`off`,autoCorrect:`off`,autoCapitalize:`none`,spellCheck:!1,"data-1p-ignore":!0,"data-lpignore":`true`};export{e as t};
