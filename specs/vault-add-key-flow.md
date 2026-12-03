@@ -77,7 +77,7 @@ Behavior of the two ways, kept as it is (`[code]`):
 4. **Nothing is added to the history that could hold a secret:** the words and the code never go into the address, the router state
    or storage (section 8, R2).
 5. Same chrome as every Mi Vigo sub-page: `AreaHeader` (`‹ parent` push link, one `h1`), cards, the car's confirm/cancel buttons, line
-   glyphs, no emoji (`miVigoIcons.test.ts`), 44 px targets (`touch.module.css`).
+   glyphs, no emoji (`siteIcons.test.ts`), 44 px targets (`touch.module.css`).
 
 ### 3.2 Where it lives (recommended: own pages under the Bóveda)
 
@@ -319,7 +319,7 @@ Agregar una clave »); until then N2 bridges it. The four labels themselves are 
 | R6 | Flag off must read nothing from the inbox | New pages call `fetchInbox` / `fetchCarConfirms` only with the flag; the existing «no queries» test is kept for each page |
 | R7 | A disabled option that still navigates (a link) bypasses the passkey gate | Disabled options are buttons with `disabled` / `aria-disabled` and no `href`; a test |
 | R8 | The new routes shadow or are shadowed by `/mi-vigo/boveda/auto` | Distinct segments (`agregar/...`); a route test for all five addresses and the login detour |
-| R9 | The removal question and other texts name «Recibir la clave desde el auto» | The name stays valid (the way keeps it as its title); `credentials.test.ts` («llave de acceso») and `miVigoIcons.test.ts` (no emoji) must list the new files |
+| R9 | The removal question and other texts name «Recibir la clave desde el auto» | The name stays valid (the way keeps it as its title); `credentials.test.ts` («llave de acceso») and `siteIcons.test.ts` (no emoji; it scans every source, so nothing to list) covers them |
 | R10 | The car's text is one level off (section 7) | Decision 6 and N2 |
 | R11 | The success buttons use `replace`; a wrong history entry traps the owner | Tested with a memory router: Back after «Ir a las claves» goes to the page before the form |
 
@@ -354,7 +354,7 @@ Counts of queries found with `grep` on `a3fe98c`; nothing was run. «Page» = `V
 | `VaultChecklist.test.tsx` | 46-49 typing helper, 81 and 97 and 117 the button «Escribir las 24 palabras» disabled / enabled, 82 the Dashcam path, 100 «Todo listo» after typing, 130-142 words that fail, 144-157 the car hint only with the flag, 125 skip | the button is «Agregar una clave a la Bóveda»: a disabled button before step 1, a **link** to `/mi-vigo/boveda/agregar` after; «Todo listo» is reached by seeding the vault, not typing; 82 and 130-142 move to the typing screen tests; 144-157 become «the same text with or without the flag»; skip unchanged |
 | `VaultCarPage.test.tsx` | no query of «Ir a la Bóveda» (checked) | add: the not-ready text's link is «Ir a recibir la clave» |
 | `App.miVigo.test.tsx` (132) | the route `/mi-vigo/boveda` with `VaultPage` mocked | add the three routes and the login detour of each |
-| `miVigoIcons.test.ts` (8-9), `touchTargets.test.ts`, `credentials.test.ts` | explicit file lists | list the new pages and components (R9); the option cards' class goes into the touch list |
+| `touchTargets.test.ts`, `credentials.test.ts` | explicit file lists | list the new pages and components (R9); the option cards' class goes into the touch list |
 | `hubSummary.test.ts`, `MyVigoHub.test.tsx`, `AreaPage.test.tsx`, `LinkCarPage.test.tsx` (mocks the checklist), `vaultAccess.test.ts`, `src/lib/vault/*.test.ts` | the route and the hub row; no card | unchanged |
 
 New tests: the choice (both options, badge, disabled without a passkey and not links, flag off redirects, 6-key notice); the three

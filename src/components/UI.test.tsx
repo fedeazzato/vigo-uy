@@ -148,7 +148,7 @@ describe('headings (UX audit F-12)', () => {
   it('a card title is an h2 by default and an h3 under a section header', () => {
     render(
       <>
-        <CardTitle icon="📍">Solo</CardTitle>
+        <CardTitle icon="pin">Solo</CardTitle>
         <HeadingLevel level={3}>
           <CardTitle>Dentro</CardTitle>
         </HeadingLevel>
@@ -326,11 +326,10 @@ describe('line glyphs in the title components (Mi Vigo, W6 #54)', () => {
     expect(h.querySelector('svg[data-icon="chart"]')?.getAttribute('aria-hidden')).toBe('true')
   })
 
-  it('CardTitle still prints a plain emoji for the pages outside Mi Vigo', () => {
-    render(<CardTitle icon="📍">Solo</CardTitle>)
+  it('CardTitle without an icon draws no glyph', () => {
+    render(<CardTitle>Solo</CardTitle>)
     const h = screen.getByRole('heading', { name: 'Solo' })
     expect(h.querySelector('svg')).toBeNull()
-    expect(h.textContent).toContain('📍')
   })
 
   it('CardTitle shows a step number in a ring instead of a glyph', () => {

@@ -3,7 +3,7 @@
   font-size: 14px;
 }
 
-/* «← Rutas»: a back link on its own line, 44 px, never underlined. */
+/* «Rutas» with the back glyph: a back link on its own line, 44 px, never underlined. */
 .backLink {
   composes: link from '../styles/touch.module.css';
 }

@@ -45,6 +45,7 @@ import type { Model } from '../types'
 import formStyles from '../styles/formControls.module.css'
 import styles from './RoutePlannerPage.module.css'
 import { Icon } from '../components/Icon'
+import { InlineIcon } from '../components/InlineIcon'
 import PointDot from '../components/PointDot'
 import { POINT_COLOR } from '../lib/pointKinds'
 
@@ -242,7 +243,8 @@ export default function RoutePlannerPage() {
       />
       <p className={styles.back}>
         <Link to="/rutas" className={styles.backLink}>
-          ← Rutas
+          <InlineIcon name="back" />
+          Rutas
         </Link>
       </p>
 

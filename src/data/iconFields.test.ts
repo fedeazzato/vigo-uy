@@ -1,11 +1,9 @@
-// The `icon` fields of the curated data are glyph names of Icon.tsx, never emoji (SW-3a of the site UX audit, issue #114).
+// The `icon` fields of the curated data are glyph names of iconGlyphs.tsx (SW-3a of the site UX audit, issue #114). That no data file
+// holds an emoji is checked with every other source by `src/siteIcons.test.ts` (SW-3d).
 import { describe, it, expect } from 'vitest'
 import { ICON_NAMES } from '../components/iconGlyphs'
 
 const FILES = import.meta.glob<unknown>('./*.json', { eager: true, import: 'default' })
-
-// ©, ® and ™ are letters of the legal text, not pictures.
-const PICTOGRAPH = /(?![©®™])\p{Extended_Pictographic}|\p{Regional_Indicator}/u
 
 function collect(value: unknown, path: string, out: { path: string; value: unknown }[]) {
   if (Array.isArray(value)) value.forEach((v, i) => collect(v, `${path}[${i}]`, out))
@@ -37,10 +35,4 @@ describe('curated data icons', () => {
     expect(bad).toEqual([])
   })
 
-  it('has no emoji anywhere in the curated data', () => {
-    const offenders = Object.entries(FILES)
-      .filter(([, data]) => PICTOGRAPH.test(JSON.stringify(data)))
-      .map(([file]) => file)
-    expect(offenders).toEqual([])
-  })
 })

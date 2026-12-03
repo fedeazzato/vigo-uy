@@ -1,6 +1,7 @@
 import type { VehicleLeaderboardEntry } from '../types'
 import styles from './VehicleLeaderboard.module.css'
 import listStyles from '../styles/listPatterns.module.css'
+import { InlineIcon } from './InlineIcon'
 
 // The first three places wear a filled number badge (no medals: site-ux-audit §3.3).
 const PODIUM = 3
@@ -46,7 +47,8 @@ export default function VehicleLeaderboard({ rows, compact = false, verified }: 
                   className={styles.verified}
                   title={`Odómetro informado por el auto: ${verified.get(row.vehicle_id)?.toLocaleString('es-UY')} km`}
                 >
-                  ✓ km verificados por el auto
+                  <InlineIcon name="check" size={12} />
+                  km verificados por el auto
                 </span>
               )}
             </div>

@@ -201,7 +201,7 @@ Full line-by-line list: `specs/site-ux-audit-emoji.md`. Scan: every `.ts`, `.tsx
 | Different pictographs | **108** |
 | Emoji only in code comments (not shown) | 3 |
 | Typographic marks counted separately (`→ ← ↗ ★ ✓ ▾ ▴`) | 52 |
-| Mi Vigo's hub and five area pages | **0** (the W6 scan test `miVigoIcons.test.ts` keeps it so); the only emoji on them are the sidebar's |
+| Mi Vigo's hub and five area pages | **0** (the W6 scan test, today `siteIcons.test.ts`, keeps it so); the only emoji on them are the sidebar's |
 
 By kind (an estimate from the shape of each line `[inferred]`): form labels and field names ≈ 83, other text (buttons, links, chips, status, popups) ≈ 59, card titles and `icon` fields ≈ 34, page titles ≈ 23, notices ≈ 10, section headings ≈ 10, strings in `lib/` ≈ 11 (the notification icons, the login passkey, the car-release admin texts).
 
@@ -280,7 +280,7 @@ Existing glyphs of `iconGlyphs.tsx` are reused whenever the concept already has 
 
 ### 3.4 How to keep it fixed
 
-`miVigoIcons.test.ts` (W6) reads a hand-listed set of Mi Vigo sources. Once the rest is converted, the same test should scan **every** `.tsx` under `src/` with a short allow-list (the four allowed cases above, each with its reason), so a new emoji fails CI (`SW-3d`). The glyph names are checked against `ICON_NAMES` already. `CardTitle` and `PageHeader` accept an emoji string today (`UI.tsx:57`, «Any other string is an emoji»); once nothing passes one, narrowing the prop type to `IconName` makes the compiler enforce it.
+`miVigoIcons.test.ts` (W6) reads a hand-listed set of Mi Vigo sources. Once the rest is converted, the same test should scan **every** `.tsx` under `src/` with a short allow-list (the four allowed cases above, each with its reason), so a new emoji fails CI (`SW-3d`). The glyph names are checked against `ICON_NAMES` already. `CardTitle` and `PageHeader` accept an emoji string today (`UI.tsx:57`, «Any other string is an emoji»); once nothing passes one, narrowing the prop type to `IconName` makes the compiler enforce it. **Done by `SW-3d`: §13.**
 
 ---
 
@@ -531,3 +531,19 @@ The community, station, reaction and admin views wear line glyphs from `iconGlyp
 **Merged with `SW-3a`:** it landed first and converted the page titles, `SiteSearch`, `PhotoPlaceholder`, `CommunityCarData` and `FirmwareCard`; on conflict the `main` side was kept and this item's own glyph helpers were replaced by its `InlineIcon`. This item also converted the planner's «Copiar enlace» / «Guardar plan» buttons. `lib/credentials.ts` (`LOGIN_PASSKEY.emoji`, read only by the login page) is `SW-3a`/login's, not this item's.
 
 Pictures (rendered in the harness of §0 with fictional data): `specs/audit-images/sw3c-stations-1280.png` (filters, cards, reports, follow), `sw3c-station-picker-390.png`, `sw3c-route-legend-390.png` (a map popup with the dot and its word) and `sw3c-notifications-390.png`.
+
+---
+
+## 13. SW-3d as built (issue #130)
+
+**One test for the whole interface, and the compiler for the title components.** No new glyph was needed (the set stays at 72).
+
+- `src/siteIcons.test.ts` reads **every** source under `src/` (`.ts .tsx .css .json .html`; not `*.test.*`, `src/test/` or `lib/database.types.ts`) and fails on an emoji (`Extended_Pictographic`, a regional-indicator flag, a keycap, a variation selector), on a typed mark that stands in for an icon (`← ✓ ✔ ✗ ✕ ★ ☆ ▴ ▾ ▸ ◂ ↗`) and on an `→` that starts or ends its text («Ver todo →»). An `→` between two things stays typography («Origen → Destino», «30% → 80%», the same in a comment), and so does the «›» of a menu path («Mi Vigo › Cuenta»). Comments are scanned too: an emoji in a comment fails as well. It replaces `miVigoIcons.test.ts`, `entryFormsIcons.test.ts` and `siteEmojiCommunity.test.ts` (their hand-listed sources, 8 + 10 + 21 files, are now all of `src/`) and the emoji check of `src/data/iconFields.test.ts` (that file keeps its check that every `icon` field is a glyph name). The glyph-name check of the old tests moved into it (`icon="…"` and `<Icon|InlineIcon|LabelGlyph name="…">` must exist). The test also plants strings to prove it catches what it should, and fails on an allow-list entry nothing uses any more.
+- **The allow-list** is `ALLOWED` at the top of `siteIcons.test.ts`, four entries, each with its reason: the `↗` after «Ver publicación» (typography after a link that leaves the site, §3.3 (b)); `placeholder="🧊"` in `InsuranceAddonsAdmin` (the example of what a moderator types, §3.3 (a)); `©` in `data/licences.json` (a letter of the legal text); the `──▶` of an ASCII diagram in a comment of `lib/vault/envelope.ts`. There is no entry for «text inside user-content fixtures»: the fixtures live in tests and `src/test/`, which the scan does not read, and no source file has one.
+- **`CardTitle` and `PageHeader` `icon` take only `IconName`** (`UI.tsx`): `CardTitle`'s `IconName | (string & {})` is now `IconName`, its emoji branch is gone, and so is `PageHeader`'s `LEADING_EMOJI` fallback (a title that started with an emoji). `tsc` refuses an emoji string at any call site; `siteIcons.test.ts` pins both prop types with `expectTypeOf`, and `UI.test.tsx` no longer tests the emoji path.
+- **Converted** (what the audit listed as left for this item, re-scanned on `main` after `SW-3c`): `LocationPicker`, `SendToCarButton` and `InsuranceProvidersAdmin` had already been converted by `SW-3c` (#126). `LOGIN_PASSKEY.emoji` (👆) was **not dead**: `LoginPage` printed it on «Entrar sin código»; the button now draws `fingerprint` (`LOGIN_PASSKEY.icon`) and the field is deleted. The typed marks still used as icons: «Copiado ✓» (`VehicleCard`), «✓ km verificados por el auto» (`VehicleLeaderboard`) and the four «… guardado ✓» toasts (`DashboardPage`) draw `check`; the `'★'.repeat(rating)` of `DashboardPage` and `CommunityFeedPage` is `RatingStars` (as in the purchase list since `SW-3b`); «Ver toda la comunidad →» and «Ver todo en Aprender →» (`HomePage`) end in the `chevron`; `← Rutas` (`RoutePlannerPage`) is the `back` glyph. Emoji in two comments (`iconGlyphs.tsx`, the removed `UI.tsx` one) and the `←` / `✓` in two CSS comments were reworded so the scan can read comments too.
+- **Rule written** in `CLAUDE.md` (one concept one glyph, no emoji and no typed mark as an icon, where `ALLOWED` is).
+
+**Not covered by the scan** `[code]`: an emoji built at run time (`String.fromCodePoint`, an escape such as `"\u{1F697}"`), text typed by users (content), and an arrow kept inside quotes at the edge of a string (`'Ver todo →'`; the edge rule looks at the text on the line, not at its quotes). The first two are not interface strings in the repository today `[unverified]` beyond this scan.
+
+**Verified** in WSL: `npm run type-check`, `npm run lint`, `npx vitest run` (177 files, 2043 tests, after merging main with SW-6, SW-7, SW-8, SW-11, SW-13 and the vault checklist), `npx vite build`; the new test was run against a planted emoji, a planted `✓` in a stylesheet and a planted «Ver todo →» and failed on each. **Not verified:** the converted lines were not rendered with the audit harness (the chevron on the Home links, the check in the copy button, the stars on the Dashboard and Community cards, the back glyph on the planner), so their size and alignment are unseen `[unverified]`.

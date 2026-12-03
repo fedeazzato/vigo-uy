@@ -39,7 +39,7 @@
   margin-bottom: 0;
 }
 
-/* ── Save toast ("Viaje guardado ✓") ── */
+/* ── Save toast ("Viaje guardado", with a check glyph) ── */
 
 @keyframes toastUp {
   from {

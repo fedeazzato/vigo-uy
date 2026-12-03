@@ -61,7 +61,7 @@ Where this differs from §3.3 (the lead can change any of them):
 
 ## Test plan and what keeps it fixed
 
-- `src/entryFormsIcons.test.ts`: the ten sources have no emoji and none of «← ▴ ▾ ★» in code (comments aside), with `↗` allowed; every `icon="…"` / `name="…"` they pass exists in the icon set. A stop-gap ratchet until the site-wide scan with its allow-list (`SW-3d`) replaces it.
+- `src/siteIcons.test.ts` (SW-3d) scans every source for emoji and for the marks «← ✓ ★ ▾ ▴ ↗» used as icons, with `↗` allowed after «Ver publicación», and checks that every glyph name passed exists. It replaced the stop-gap `entryFormsIcons.test.ts` that read only these ten sources.
 - `src/components/EntryFormIcons.test.tsx`: `LabelGlyph` is decorative; `EntryFormShell` shows its title glyph and the back glyph and the «Notas» label is named by its words; `RatingStars` and `StarRating`; the glyphs of `InsuranceQuoteCard`, `ServiceEntryCard` and the trip summary (stars, turning chevron).
 - The existing form tests query labels by their words now (the emoji prefix was removed from the strings).
 - Picture: `specs/audit-images/sw3b-forms.png` (the trip form with the battery and charging details open at 1280 px, the insurance form at 390 px, the trip summaries at 390 px; the dark theme, the audit harness with fictional data; the pictograph boxes in other parts of a page are the sidebar and reactions of `SW-3a`/`SW-3c`).

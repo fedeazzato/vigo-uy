@@ -9,6 +9,7 @@ import {
   SectionDivider,
   Skeleton,
   Segmented,
+  RatingStars,
 } from '../components/UI'
 import { TripDetail, TripSummaryButton } from '../components/TripCard'
 import VehicleLeaderboard from '../components/VehicleLeaderboard'
@@ -382,7 +383,12 @@ export default function CommunityFeedPage() {
                     {formatDate(purchase.purchase_date)} · {purchaseCategoryTitle(purchase.category)} ·{' '}
                     {purchase.store}
                     {purchase.city && ` · ${purchase.city}`}
-                    {purchase.rating != null && ` · ${'★'.repeat(purchase.rating)}`}
+                    {purchase.rating != null && (
+                      <>
+                        {' · '}
+                        <RatingStars value={purchase.rating} />
+                      </>
+                    )}
                     {purchase.link && (
                       <>
                         {' · '}

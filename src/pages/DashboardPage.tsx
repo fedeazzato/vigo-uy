@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { Card, Alert } from '../components/UI'
+import { Card, Alert, RatingStars } from '../components/UI'
 import { Icon } from '../components/Icon'
+import { InlineIcon } from '../components/InlineIcon'
 import TripCard, { TripSummaryButton } from '../components/TripCard'
 import { useAuth } from '../context/AuthContext'
 import { useRegisterSheet } from '../context/RegisterSheetContext'
@@ -35,12 +36,12 @@ import styles from './DashboardPage.module.css'
 import listStyles from '../styles/listPatterns.module.css'
 import { confirmDialog } from '../lib/confirmDialog'
 
-// What the forms put in location.state.saved → the toast text.
+// What the forms put in location.state.saved, and the toast text it shows (the check glyph is drawn beside it).
 const SAVED_MESSAGES: Record<string, string> = {
-  viaje: 'Viaje guardado ✓',
-  service: 'Service guardado ✓',
-  compra: 'Compra guardada ✓',
-  seguro: 'Seguro guardado ✓',
+  viaje: 'Viaje guardado',
+  service: 'Service guardado',
+  compra: 'Compra guardada',
+  seguro: 'Seguro guardado',
 }
 
 const SAVED_TOAST_MS = 2200
@@ -344,6 +345,7 @@ export default function DashboardPage() {
     <div>
       {savedMessage && (
         <div className={styles.saveToast} role="status">
+          <InlineIcon name="check" />
           {savedMessage}
         </div>
       )}
@@ -455,7 +457,12 @@ export default function DashboardPage() {
                       <div className={listStyles.itemMeta}>
                         {formatDate(purchase.purchase_date)} · {purchaseCategoryTitle(purchase.category)} ·{' '}
                         {purchase.store}
-                        {purchase.rating != null && ` · ${'★'.repeat(purchase.rating)}`}
+                        {purchase.rating != null && (
+                          <>
+                            {' · '}
+                            <RatingStars value={purchase.rating} />
+                          </>
+                        )}
                         {purchase.link && (
                           <>
                             {' · '}
