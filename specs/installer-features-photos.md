@@ -28,5 +28,6 @@ names, the plate, the WikiVigo pairing code / QR. Day theme unless noted; Spanis
 Dropped 2026-11-26 (owner feedback, cards removed or merged): Botón de voz del volante, Voz en español, Servicios de Google Play,
 Avisos de software de Google, Pantalla de inicio ordenada, Enviar diagnóstico, the separate Cargadores cercanos and Tus fotos de fondo shots.
 
-Also pending for «Preparar mi Vigo» (`specs/prepare-my-vigo.md` D5): «Acerca del IVI» (BLUR the PDSN), the software-version line with
-the password box, the engineering menu with «adb开启».
+Done 2026-12-04 (#148) for «Preparar mi Vigo» (`specs/prepare-my-vigo.md` D5): «Acerca del IVI» (example serial), the software-version
+line, the password box and the engineering page with «ADB» outlined. Also refreshed from the car that day: `avisos`, `fondo-elegir`,
+`mi-vigo` (owner name blurred) and `ubicacion`.

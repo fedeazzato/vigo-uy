@@ -102,3 +102,14 @@
   composes: secondary from '../styles/buttons.module.css';
   text-decoration: none;
 }
+
+/* A picture of the car's screen with its caption (Shot in PrepareCarPage.tsx). */
+.shot {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.shot figcaption {
+  margin-top: 4px;
+}

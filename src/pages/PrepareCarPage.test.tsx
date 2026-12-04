@@ -124,6 +124,61 @@ describe('PrepareCarPage (specs/prepare-my-vigo.md)', () => {
   })
 })
 
+describe('PrepareCarPage › pictures of the car (#148)', () => {
+  const FILES = ['preparar-ivi-pdsn.jpg', 'preparar-ivi-version-row.jpg', 'preparar-ivi-version.jpg', 'preparar-menu-adb.jpg']
+
+  it('shows the four pictures in step order, with Spanish alt texts, instead of placeholders', () => {
+    const { container } = renderPage()
+    expect(container.querySelectorAll('img')).toHaveLength(0)
+    accept()
+    const imgs = Array.from(container.querySelectorAll('img'))
+    expect(imgs.map((i) => (i.getAttribute('src') ?? '').split('/').pop())).toEqual(FILES)
+    for (const img of imgs) {
+      expect(img.getAttribute('alt')).toMatch(/^(La ventana|El cuadro|El menú)/)
+      expect(img.getAttribute('width')).toBe('1280')
+      expect(img.getAttribute('height')).toBe('720')
+    }
+    expect(screen.queryByText(/Foto \(próximamente\)/)).toBeNull()
+  })
+
+  it('does not repeat the example serial or Bluetooth address in the text', () => {
+    const { container } = renderPage()
+    accept()
+    const html = container.innerHTML
+    expect(html).not.toMatch(/H03000482|A2:3C:5B/)
+  })
+
+  it('has every picture file in public/installer', () => {
+    // keys only: the files are listed, not loaded
+    const present = Object.keys(import.meta.glob('../../public/installer/preparar-*.jpg')).map((k) => k.split('/').pop())
+    expect(present.sort()).toEqual([...FILES].sort())
+  })
+
+  it('captions match the pictures: the red outline marks the PDSN row, the version row and the ADB option', () => {
+    const { container } = renderPage()
+    accept()
+    const text = container.textContent ?? ''
+    expect(text).toMatch(/«Número de serie PDSN» está marcada en rojo/)
+    expect(text).toMatch(/número de ejemplo: el de tu pantalla es otro/)
+    expect(text).toMatch(/«Versión del software», marcada en rojo/)
+    expect(text).toMatch(/La opción «ADB» de la primera fila, marcada en rojo/)
+    expect(text).toMatch(/USB\/ADB切换/)
+  })
+
+  it('no longer names the adb开启 switch (the screen has a USB/ADB choice)', () => {
+    const { container } = renderPage()
+    accept()
+    expect(container.textContent).not.toContain('adb开启')
+  })
+
+  it('opens a picture large over the page with a tap', () => {
+    renderPage()
+    accept()
+    fireEvent.click(screen.getAllByRole('button', { name: /Número de serie PDSN/ })[0])
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+})
+
 describe('PrepareCarPage › Qué agrega el instalador', () => {
   it('links the features page before the disclaimer and again at the install step', () => {
     renderPage()

@@ -22,7 +22,7 @@ shown to the owner. This page guides the owner through the menu and computes the
 | D2 | Where the calculation runs | In the browser (`crypto.subtle` SHA-256). The PDSN is never sent anywhere and never stored: no Supabase call, no `localStorage`, component state only. |
 | D3 | Input normalization | Remove all whitespace; keep the case as typed (the algorithm hashes the exact characters). Letters and digits only. A hint appears if the PDSN has lowercase letters. The page echoes the PDSN it used so the owner can compare it with the screen before spending a try. |
 | D4 | Disclaimer | The "Bajo tu propio riesgo" text (`vigo-hack/wikivigo/DISCLAIMER_draft.md`) comes first. The steps, the codes and the download only show after the owner ticks "Leí y acepto". The acceptance is not stored. |
-| D5 | Photos | Placeholders (dashed box + caption) until the owner takes the photos. |
+| D5 | Photos | Placeholders (dashed box + caption) until the owner takes the photos. **Superseded 2026-12-04 (#148):** the three placeholders are pictures of the car (`public/installer/preparar-*.jpg`, 1280x720, shown with `ShotViewer` and a caption): «Acerca del IVI» with the PDSN row outlined in red, the same window with the «Versión del software» row outlined, the empty «Contraseña de modo fábrica» box, and the engineering page with the «ADB» option of «USB/ADB切换» outlined. The serial and the Bluetooth address in the first two are **invented example values** (the captions say so and the text never repeats them); no real identifier is ever published. Rule for guide pictures: info to read or a control to tap gets a red outline (#ff2d2d). |
 | D6 | Download | Disabled "Próximamente" button until the zip is hosted. The URL is one constant (`INSTALLER_URL`, `null` for now). |
 | D7 | Google files (2026-11-23) | Waze + Google Play services are a mandatory part of the install (vigo-hack `installer/README.md` "Waze y Google Play services"). New page `#/mi-vigo/preparar/archivos-google` ("Archivos de Google para el instalador", `GoogleFilesPage`) tells the owner which APKMirror variants to pick, mirroring the installer checks: Waze 5.28.x `.apkm`, arm64-v8a, minSdk <= Android 10, xxhdpi density split; Google Play services >= 26.45 `.apkm`, "arm64-v8a + arm-v7a", "Android 10+", a dpi range that includes the mdpi split; Google Services Framework, the Android 10 `.apk`. Links are APKMirror search pages only (no file URLs, no exact version numbers we cannot confirm). It says the installer verifies Waze/Google signatures, so a wrong file is refused. |
 | D9 | What the installer adds (2026-11-26) | Public page `#/mi-vigo/preparar/que-agrega`, linked before the disclaimer and at step 4: `specs/installer-features-page.md`. `PhotoPlaceholder` moved to `src/components/`. |
@@ -48,9 +48,9 @@ and keeps that code out of every screen and log.
   1. the header;
   2. the disclaimer with an "acepto" checkbox;
   3. once accepted: what you need (the car on and in P, a Windows PC, a USB-C cable to the LEFT console port);
-  4. step 1, find the PDSN (Ajustes > Información del vehículo > Acerca del IVI > "Número de serie PDSN"), with the input and a photo placeholder;
-  5. step 2, open the engineering menu (Ajustes > Sistema, tap the software-version line about 7 times), with the Factory code and a photo placeholder;
-  6. step 3, turn on the hidden `adb开启` switch, with the Master code and a photo placeholder;
+  4. step 1, find the PDSN (Ajustes > Información del vehículo > Acerca del IVI > "Número de serie PDSN"), with the input and its picture (D5);
+  5. step 2, open the engineering menu (Ajustes > Sistema, tap the software-version line about 7 times), with the Factory code and two pictures (the row to tap, the password box);
+  6. step 3, choose «ADB» in the first row («USB/ADB切换») of the engineering page, with the Master code and its picture (the picture from the car (2026-12-04) shows a USB / ADB choice, not an «adb开启» switch);
   7. step 4, download and run the installer;
   8. a note that ADB turns off by itself at the next restart, as from the factory.
 - R3. The "~5 tries" warning sits next to the codes. Codes show in a large monospace font with a hint on letter case (`DfCs` + lowercase letters and digits + `#!`).
