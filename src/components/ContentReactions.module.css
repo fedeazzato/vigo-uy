@@ -1,12 +1,15 @@
 .actionsRow {
   display: flex;
   align-items: center;
-  gap: 14px;
+  flex-wrap: wrap; /* on a phone the last button goes to a second line instead of squeezing the labels (#143) */
+  gap: 8px 14px;
   margin-top: 8px;
 }
 
 .likeBtn {
   display: inline-flex;
+  flex-shrink: 0;
+  white-space: nowrap;
   align-items: center;
   gap: 6px;
   background: var(--fill-secondary);
