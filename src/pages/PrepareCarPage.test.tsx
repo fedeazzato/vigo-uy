@@ -142,6 +142,13 @@ describe('PrepareCarPage › pictures of the car (#148)', () => {
     expect(screen.queryByText(/Foto (próximamente)/)).toBeNull()
   })
 
+  it('does not repeat the example serial or Bluetooth address in the text', () => {
+    const { container } = renderPage()
+    accept()
+    const html = container.innerHTML
+    expect(html).not.toMatch(/H03000482|A2:3C:5B/)
+  })
+
   it('has every picture file in public/installer', () => {
     for (const f of FILES) expect(existsSync(`public/installer/${f}`)).toBe(true)
   })
@@ -151,6 +158,7 @@ describe('PrepareCarPage › pictures of the car (#148)', () => {
     accept()
     const text = container.textContent ?? ''
     expect(text).toMatch(/«Número de serie PDSN» está marcada en rojo/)
+    expect(text).toMatch(/número de ejemplo: el de tu pantalla es otro/)
     expect(text).toMatch(/«Versión del software», marcada en rojo/)
     expect(text).toMatch(/La opción «ADB» de la primera fila, marcada en rojo/)
     expect(text).toMatch(/USB/ADB切换/)

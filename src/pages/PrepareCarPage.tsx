@@ -224,8 +224,8 @@ export default function PrepareCarPage() {
             </p>
             <Shot
               file="preparar-ivi-pdsn.jpg"
-              alt="La ventana «Acerca del IVI» de la pantalla del auto, con la línea «Número de serie PDSN» marcada con un recuadro rojo; el número está borroso"
-              caption="La línea «Número de serie PDSN» está marcada en rojo. En la foto el número está borroso a propósito; en tu pantalla lo ves completo."
+              alt="La ventana «Acerca del IVI» de la pantalla del auto, con la línea «Número de serie PDSN» marcada con un recuadro rojo; el número que se ve es de ejemplo"
+              caption="La línea «Número de serie PDSN» está marcada en rojo. El número de la foto es un número de ejemplo: el de tu pantalla es otro."
             />
             <div className={formStyles.field}>
               <label className={formStyles.label} htmlFor="pdsn">
@@ -266,7 +266,7 @@ export default function PrepareCarPage() {
             </p>
             <Shot
               file="preparar-ivi-version-row.jpg"
-              alt="La ventana «Acerca del IVI» con la línea «Versión del software» marcada con un recuadro rojo"
+              alt="La ventana «Acerca del IVI» con la línea «Versión del software» marcada con un recuadro rojo; los números de serie y de Bluetooth que se ven son de ejemplo"
               caption="La línea «Versión del software», marcada en rojo, es la que tocás unas 7 veces seguidas, rápido."
             />
             <Shot
