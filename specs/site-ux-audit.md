@@ -26,7 +26,7 @@ This is the second audit. The first one covered Mi Vigo only (`specs/my-vigo-ia.
 - **Build.** The unmodified app of `main` at `a3fe98c`, built with `vite build` and the public flags `VITE_CAR_REMOTE=1 VITE_CAR_LOCATION=1 VITE_VAULT_INBOX=1`, pointed at a local mock of the Supabase REST and Auth APIs with **fictional fixtures** (people «Ana», «Beto», «Carla (ejemplo)», `example.invalid` e-mail, «Ciudad A…D», one city-centre coordinate, a fake session in `localStorage`). Windows blocks the build tool natively (Application Control on rolldown), so the copy of the worktree, `npm ci`, the build and the browsers all ran **in WSL**.
 - **Browser.** Playwright 1.49 with the Chromium headless shell 131, service workers blocked, `colorScheme` emulation for light and dark (the site follows the system until the owner picks), touch and mobile emulation at 390 px, `locale es-UY`.
 - **Matrix.** Widths **390 / 768 / 1280 / 1920** × **light / dark** × every route (§1). Scenarios: `in` (signed in, a car connected and online, data), `out` (signed out), `new` (new account: placeholder name, no car, no data), `mod` (moderator) and `err` (every REST call answers 500). About 620 full renders, plus a second pass at 1280 and 1920 that hovered one control of each kind per page and pressed Tab through it.
-- **Per page the harness measured:** headings and landmarks, controls under 43.5 px (CSS px), accessible names, text contrast over the first opaque background (WCAG ratios, large-text rule applied), text under 12 px, horizontal overflow, content box and longest line, strings with an emoji, document title, console errors, computed `text-decoration` before and during hover, focus ring and Tab order. The recipe above is enough to rebuild it; the scripts are throwaway and are **not** in the repository (see `SW-14`).
+- **Per page the harness measured:** headings and landmarks, controls under 43.5 px (CSS px), accessible names, text contrast over the first opaque background (WCAG ratios, large-text rule applied), text under 12 px, horizontal overflow, content box and longest line, strings with an emoji, document title, console errors, computed `text-decoration` before and during hover, focus ring and Tab order. The scripts are in the repository (`scripts/audit/`, SW-14), so the recipe above is a description, not a procedure to rebuild.
 
 ### 0.2 What this audit did not do
 
@@ -380,6 +380,28 @@ The two themes differ only by tokens: the layouts, heights and hover sets were i
 
 ## 5. Prioritized work list
 
+**Status (2026-12-04):** every item below is merged. The re-check and what is left are in §19.
+
+| Item | Issue | Pull request | As built |
+|---|---|---|---|
+| SW-1 | #106 | #117 | §2.3 |
+| SW-2 | #94 | #111 | §8 |
+| SW-3a | #114 | #120 | §11 |
+| SW-3b | #115 | #127 | §14 |
+| SW-3c | #113 | #126 | §12 |
+| SW-3d | #130 | #133 | §13 |
+| SW-4 | #96 | #112 | §9 |
+| SW-5 | #98 | #118 | §10 |
+| SW-6 | #107 | #129 | SF-8 |
+| SW-7 | #108 | #122 | SF-9 |
+| SW-8 | #109 | #132 | SF-7 |
+| SW-9 | #101 | #116 | §15 |
+| SW-10 | #102 | #123 | §16 |
+| SW-11 | #103 | #128 | `CLAUDE.md` (names), `copy.test.ts` |
+| SW-12 | #104 | #125 | §17 |
+| SW-13 | #105 | #131 | §18 |
+| SW-14 | #100 | #119 | §0.1, `scripts/audit/README.md` |
+
 Every item is **issue-sized**, has a **severity** (the highest finding it fixes), the **area of the code** to name in the issue (this repository has no `area:*` labels; the methodology's labels would have to be created, or the area written in the body), and a **delivery** (all are web deploys, no migrations). Order = suggested order. Suggested issue type and Priority in brackets.
 
 | # | Item | Fixes | Severity | Area | Size | Notes |
@@ -411,7 +433,7 @@ Every item is **issue-sized**, has a **severity** (the highest finding it fixes)
 - Real-device and screen-reader checks (SF-3, SF-14 ask for them): the lead or a tester with a phone and VoiceOver / TalkBack.
 - The car-screen layout at 1920 x 970 with `pointer: coarse`: not rendered here; check it on the head unit or a touch tablet after `SW-5`, because the sidebar breakpoint is touched.
 - The live site was not browsed (production flags and real data volumes unknown).
-- No issues were opened. The work items above become issues with the lead's go, each with the form of `.github/ISSUE_TEMPLATE/work-item.md`.
+- (At the time of the audit no issues were opened; each work item has its issue now, see the table at the head of §5.)
 
 ---
 
@@ -549,3 +571,54 @@ Pictures (rendered in the harness of §0 with fictional data): `specs/audit-imag
 **Not covered by the scan** `[code]`: an emoji built at run time (`String.fromCodePoint`, an escape such as `"\u{1F697}"`), text typed by users (content), and an arrow kept inside quotes at the edge of a string (`'Ver todo →'`; the edge rule looks at the text on the line, not at its quotes). The first two are not interface strings in the repository today `[unverified]` beyond this scan.
 
 **Verified** in WSL: `npm run type-check`, `npm run lint`, `npx vitest run` (177 files, 2043 tests, after merging main with SW-6, SW-7, SW-8, SW-11, SW-13 and the vault checklist), `npx vite build`; the new test was run against a planted emoji, a planted `✓` in a stylesheet and a planted «Ver todo →» and failed on each. **Not verified:** the converted lines were not rendered with the audit harness (the chevron on the Home links, the check in the copy button, the stars on the Dashboard and Community cards, the back glyph on the planner), so their size and alignment are unseen `[unverified]`.
+
+---
+
+## 14. SW-3b as built (issue #115)
+
+The four entry forms (trip, service, insurance, purchase) and the cards that show their data wear line glyphs (PR #127). **74 emoji replaced** (73 on screen, 1 in a comment); 2 dropped where the concept has no glyph («Categoría», «¿Dónde?»). New `LabelGlyph` (the decorative glyph before a label or a card line, `aria-hidden`, so a label's accessible name is its words only) and `RatingStars` (read-only stars); the `StarRating` buttons draw the star filled when chosen (the choice SW-2 left to this item). Typed marks that stood in for icons on these screens became glyphs: 3 «←» → `back`, 4 «▴ ▾» → `chevron` (turned with CSS), 4 «★» → `star`. Left on purpose: the moderator-typed add-on emoji of the insurance form (content) and «↗» after «Ver publicación». Where the glyph differs from the §3.3 table (listed in `specs/site-emoji-forms.md`): «Taller» → `building`, a trip card's distance → `distance`, the service card's visit line → `maintenance`. Tests: the form tests query labels by their words; `EntryFormIcons.test.tsx`; the site-wide scan of SW-3d replaced the stop-gap `entryFormsIcons.test.ts`. Seen in the harness on 2026-12-04 (#139, #90): the back glyph, the label glyphs of the service form at 390 px, and the star ratings on the Mis registros and Comunidad cards render and align.
+
+## 15. SW-9 as built (issue #101)
+
+PR #116. **Novedades:** a failed read shows «No pudimos cargar las novedades. Revisá tu conexión y probá de nuevo.» with a «Reintentar» button; an empty list keeps «Todavía no hay novedades…» (SF-11). **`Skeleton`** (`UI.tsx`) is one component with a visible «Cargando…» (`role="status"`, optional `label`); `aria-busy`, which announced nothing, is gone (SF-13). **Gates:** `RequireAuth` and `RequireModerator` render the `Skeleton` while the session or profile loads instead of `null`; a signed-in non-moderator on `/moderacion` sees «Esta sección es solo para moderadores.» and an «Ir a Mi Vigo» link in place of the silent redirect, and the URL stays, so a bookmark explains itself (SF-17). A signed-out visitor still goes to `/login`. Tests: `NovedadesPage.test.tsx`, `RequireAuth.test.tsx`, `RequireModerator.test.tsx`, `UI.test.tsx`. Not verified: what a screen reader announces for the status `[inferred]`.
+
+## 16. SW-10 as built (issue #102)
+
+PR #123, SF-12. `src/lib/fieldErrors.ts` (`useFieldErrors(setError)` with `fail`, `clear`, `attrs`, `onFormChange`; `focusField`) is the one helper of the four entry forms; `FieldMessage` in `UI.tsx` is the message under the field and `FormError` keeps its `role="alert"` banner and takes `scroll` (off when a field takes the focus). The first failing field gets `aria-invalid`, `aria-describedby`, the danger border and the focus after the render; the mark clears when the field is edited and at the next submit. The message therefore appears twice (banner and under the field), by design. The trip form goes back to step 1 for a basics error and opens the folded battery section for a battery, speed or stop error. The convention is written in `CLAUDE.md`. Not verified: a real screen reader (the double announcement is `[inferred]`).
+
+## 17. SW-12 as built (issue #104)
+
+PR #125, SF-15, §7 Q8 default. `GuidePage` ends with a group «Sobre WikiVigo» with two cards: «Licencias y código fuente» (→ `/licencias`) and «Código en GitHub» (the repository, new tab, `rel="noopener noreferrer"`), shown at every width. `GuideLinkItem` gets an optional `href` for a card that leaves the site; `GUIDE_LINKS` (the home grid and the sidebar group) is unchanged, and so is the sidebar footer. Test: `GuidePage.test.tsx`.
+
+## 18. SW-13 as built (issue #105)
+
+PR #131, SF-14. The search field no longer says `outline: none`, so the global 2 px ring shows. `src/lib/useFocusTrap.ts`, used by the Registrar sheet and the search dialog: while open, Tab and Shift+Tab stay inside, the first control takes the focus (the search keeps its field), and on close the focus returns to the opener; both carry `aria-modal="true"`. Hover feedback with `--fill-hover` and no underline on the trip card's expand row, the switch rows and the rating stars (amber at 70 % as a preview); «¿Hay una más nueva?» needed none since SW-1 (a running-text link) and a test pins it. Checked with a real keyboard in Chromium (6 Tab and 3 Shift+Tab stayed inside both dialogs; Escape returned the focus). Not verified: a screen reader, iOS Safari / Android Chrome; the content behind the dialogs is not `inert` (outside the item).
+
+---
+
+## 19. Status on 2026-12-04, and what is left (issue #90)
+
+**The work list of §5 is merged**; the table at the head of §5 gives each item's issue and pull request. The harness (`scripts/audit/`) was re-run on `main` at `1a8d350` (750 renders, fictional data, WSL):
+
+| Check | Result |
+|---|---|
+| Render errors, horizontal overflow at 390 / 768 / 1280 / 1920, no `main`, `h1` count, skipped heading, unnamed controls, console errors | 0 |
+| Text contrast under 4.5:1 over flat fills | 0 kinds (the audit found 1) |
+| Underline on hover (104 renders): control classes / text-link classes | 0 / 0 (the audit found 9 + 6) |
+| Emoji in rendered text | 1 text node: the `©` of the OpenStreetMap credit, allow-listed |
+| Text under 12 px | only the five labels of `textSize.test.ts` |
+| Touch targets under 44 px | the hidden skip link, and the desktop sidebar (R1 below) |
+
+What the re-run and the first look at the filled views found, and where each went:
+
+| # | Finding | Where |
+|---|---|---|
+| R1 | The sidebar (from 901 px) has 42 px guide links and 27-36 px footer links on a touch tablet in landscape; the exemption «a mouse pointer» was an assumption | #138, PR #141 (SF-8 follow-up) |
+| R2 | «Cerrar sesión» wraps onto two lines in the sidebar footer at 1280 px | #138, PR #141 |
+| R3 | The mock had no rows for 7 tables of the converted views, and 3 routes of the Bóveda flow were missing from `routes.json` | #139, PR #142 |
+| R4 | Field boundaries are 1.06-1.5:1 (light) and 1.4-2.2:1 (dark), under the 3:1 of WCAG 1.4.11 `[doc]`: **decision for the lead** (options and a recommendation are on #90) | #90 |
+| R5 | This document was stale | #140, this change |
+| R7 | The labels of «Me sirvió» and «Dejar de seguir» broke onto two lines on a phone | #143, PR #144 |
+| R6 | Not doable by an agent: real iOS Safari / Android Chrome, a screen reader (skip link, focus trap, field errors), the car-screen layout with a coarse pointer, the live site with production flags | open, for a person |
+
+**Observations that are not work items** (no decision taken): at 1280 x 800 and at 1024 x 768 (touch) the sidebar footer takes about 235-280 px and the guide list scrolls inside the sidebar (about 6 of 13 rows visible at 768 px high); a saved plan's name under «Mis planes» (`/rutas/planificar`) is a class-less link in a list item and so takes the running-text underline at rest, which reads as a row, not as a sentence link; the 900-1100 px range has no 65-character cap on `main p` (SW-8 left it out). If the lead wants any of them changed, each is a small item of its own.
