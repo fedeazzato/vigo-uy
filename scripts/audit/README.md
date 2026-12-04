@@ -87,6 +87,7 @@ Below 700 px the browser emulates a touch phone (`hasTouch`, `isMobile`); `color
 ## Data
 
 - The mock answers with made-up rows: people «Ana», «Beto», «Carla (ejemplo)», e-mail `example.invalid`, places «Ciudad A…D», one city-centre coordinate, zero-padded ids, an **unsigned** token the mock never checks. Keep it that way: no real account, key, plate, name, phone number, address or coordinate, here or in a picture taken from a run.
+- Signed in (`in`, `mod`) the community views have rows: part purchases and insurance quotes, reactions with their counts, comments, station reports, Ana's notifications (read and unread) and follows, and one saved route plan (#139), so the rows with glyphs are rendered with data and not only as an empty state. Still without rows (the pages show their empty state; the summary lists them): the car data tables (odometer, battery, drive samples, faults, drafts, orders), `vehicle_data_sharing`, `car_update_status`, `insurance_quote_addons` and `vault_keys`.
 - The build never reads `.env*`: it points at the mock with a placeholder key, so a run cannot touch the real project.
 - The scenario travels as the request header `x-audit-scenario` (set by `lib/browser.mjs`), so passes of different scenarios can run at once against one server.
 
