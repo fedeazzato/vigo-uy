@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import PrepareCarPage from './PrepareCarPage'
@@ -150,7 +149,9 @@ describe('PrepareCarPage › pictures of the car (#148)', () => {
   })
 
   it('has every picture file in public/installer', () => {
-    for (const f of FILES) expect(existsSync(`public/installer/${f}`)).toBe(true)
+    // keys only: the files are listed, not loaded
+    const present = Object.keys(import.meta.glob('../../public/installer/preparar-*.jpg')).map((k) => k.split('/').pop())
+    expect(present.sort()).toEqual([...FILES].sort())
   })
 
   it('captions match the pictures: the red outline marks the PDSN row, the version row and the ADB option', () => {
