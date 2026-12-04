@@ -52,6 +52,7 @@ const ROLES = [
   '--switch-off',
   '--border',
   '--border-strong',
+  '--field-border',
   '--divider-page',
   '--card-border',
   '--warning',
@@ -250,6 +251,16 @@ const MARK_PAIRS: Pair[] = [
   ['--chart-2', '--surface'],
 ]
 
+// The boundary of a form field is the only thing that marks where it is (the fill differs from the card by 1.1:1), so WCAG
+// 1.4.11 asks 3:1 against BOTH sides of it: the field's own fill (inside) and whatever the field sits on (outside: a card, the
+// page, a secondary-fill panel). `--border` / `--border-strong` stay light on purpose (dividers, card outlines, chips) and are
+// NOT in this list (#150, specs/site-ux-audit.md R4).
+const FIELD_BORDER_PAIRS: Pair[] = [
+  ['--field-border', '--fill-secondary'], // inside: the field's own fill
+  ['--field-border', '--surface'], // outside: a card
+  ['--field-border', '--surface-secondary'], // outside: the page
+]
+
 function ratio(tokens: Record<string, string>, [fg, bg, base]: Pair): number {
   const background = base ? over(parseColor(tokens[bg]), parseColor(tokens[base])) : parseColor(tokens[bg])
   return contrast(parseColor(tokens[fg]), background)
@@ -283,6 +294,60 @@ describe('text on the selected fill', () => {
   it('would fail with the primary text colour, which is why the rule exists', () => {
     expect(ratio(LIGHT, ['--text-primary', '--fill-selected'])).toBeLessThan(4.5)
     expect(ratio(LIGHT, ['--text-on-fill-selected', '--fill-selected'])).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+// Only form fields wear --field-border (#150): the shared `.input` rule (inputs, selects, textareas) and nothing else, so cards,
+// chips, dividers and buttons keep the car's soft lines.
+describe('form field border (#150)', () => {
+  const rules = CSS_SOURCES.flatMap(([path, css]) =>
+    [...stripComments(css).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
+      path,
+      selector: selector.replace(/\s+/g, ' ').trim(),
+      body,
+    }))
+  )
+  const users = rules.filter((r) => r.path !== './index.css' && /var\(--field-border\)/.test(r.body))
+
+  it('is used by the field rule of formControls.module.css and by no other rule', () => {
+    expect(users.map((r) => `${r.path}: ${r.selector}`)).toEqual(['./styles/formControls.module.css: .input'])
+    expect(users[0].body).toMatch(/(^|[\s;])border:\s*1px solid var\(--field-border\)/)
+  })
+
+  it('keeps the invalid and focus borders (danger, accent) over it', () => {
+    const forms = rules.filter((r) => r.path === './styles/formControls.module.css')
+    const colourOf = (selector: string) => forms.find((r) => r.selector === selector)?.body.match(/border-color:\s*([^;]+);/)?.[1]
+    expect(colourOf('.input:focus')).toBe('var(--accent)')
+    expect(colourOf(".input[aria-invalid='true'], .input[aria-invalid='true']:hover, .input[aria-invalid='true']:focus")).toBe(
+      'var(--danger)'
+    )
+  })
+
+  for (const [theme, tokens] of Object.entries(THEMES)) {
+    it(`${theme}: reaches 3:1 on the field fill, the card and the page`, () => {
+      for (const pair of FIELD_BORDER_PAIRS) {
+        expect(ratio(tokens, pair), `${theme} ${pair.join(' on ')}`).toBeGreaterThanOrEqual(3)
+      }
+    })
+
+    it(`${theme}: the hover border (--text-secondary) is stronger than the resting one on every background`, () => {
+      const hover = /\.input:hover\s*\{[^}]*border-color:\s*var\((--[a-z-]+)\)/.exec(
+        stripComments(SOURCES['./styles/formControls.module.css'])
+      )?.[1]
+      expect(hover).toBe('--text-secondary')
+      for (const [, background] of FIELD_BORDER_PAIRS) {
+        expect(ratio(tokens, [hover!, background]), `${theme} hover on ${background}`).toBeGreaterThan(
+          ratio(tokens, ['--field-border', background])
+        )
+      }
+    })
+  }
+
+  it('the soft lines would fail, which is why the field has its own token', () => {
+    for (const tokens of [LIGHT, DARK]) {
+      expect(ratio(tokens, ['--border', '--fill-secondary'])).toBeLessThan(3)
+      expect(ratio(tokens, ['--border-strong', '--fill-secondary'])).toBeLessThan(3)
+    }
   })
 })
 

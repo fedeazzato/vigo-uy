@@ -112,6 +112,8 @@
      input/control borders, the card outline (day only; night cards are flat). */
   --border: #ece8e3;
   --border-strong: #cfc3b9;
+  /* The boundary of a form field (inputs, selects, textareas): 3:1 on the field fill, the card and the page (WCAG 1.4.11, #150). */
+  --field-border: #8f7d72;
   --divider-page: #ece8e3;
   --card-border: #ece8e3;
   --swatch-dark-border: rgba(0, 0, 0, 0.15);
@@ -169,6 +171,7 @@
 
   --border: #3d3d3d;
   --border-strong: #575757;
+  --field-border: #808080;
   --divider-page: #1a1a1a;
   --card-border: transparent;
   --swatch-dark-border: rgba(255, 255, 255, 0.22);
