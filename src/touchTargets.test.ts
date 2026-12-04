@@ -23,6 +23,7 @@ import forms from './styles/formControls.module.css?raw'
 import touch from './styles/touch.module.css?raw'
 import buttons from './styles/buttons.module.css?raw'
 import textLink from './styles/textLink.module.css?raw'
+import layout from './components/Layout.module.css?raw'
 
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '')
 
@@ -175,7 +176,7 @@ function controls(): Control[] {
 
 // `file:class`, each with the reason it may stay under 44 px.
 const EXEMPT: Record<string, string> = {
-  'components/Layout.module.css:footerLink': 'the sidebar footer: desktop only (the sidebar is hidden below 900 px) and a mouse pointer; on the car screen it is zoomed 1.875x',
+  'components/Layout.module.css:footerLink': 'the sidebar footer: 44 px under (pointer: coarse) from 901 px (the group at the end of this file reads that block); a mouse keeps the compact rail; hidden on the car screen',
   'components/ShotViewer.module.css:thumb': 'a picture to zoom (hundreds of px high), not a text control',
   'components/ShotViewer.module.css:big': 'the zoomed picture itself',
   'styles/textLink.module.css:inline': 'by definition a link inside a sentence (the class exists for that): inline links are exempt from the 44 px rule (WCAG 2.5.8); a link on its own line takes touch.module.css .link instead',
@@ -200,5 +201,31 @@ describe('every button and link takes the 44 px touch size (#107)', () => {
   it('has no stale exemption', () => {
     const used = new Set(controls().flatMap((c) => c.classes.map((k) => k.replace('./', ''))))
     expect(Object.keys(EXEMPT).filter((k) => !used.has(k))).toEqual([])
+  })
+})
+
+// ── The sidebar on a touch tablet (#138, specs/site-ux-audit.md SF-8) ──
+// The sidebar shows from 901 px, chosen by width, so a tablet in landscape gets it. Its guide links (42 px) and footer links
+// (27-36 px) are 44 px under `(pointer: coarse)`; a mouse keeps the compact rail, and the car screen (>= 1900 px, coarse) is its
+// own layout that this block must not reach.
+describe('the sidebar controls are 44 px on a touch tablet (#138)', () => {
+  const layoutCss = stripComments(layout).replace(/\r\n/g, '\n')
+  const coarse =
+    /@media\s*\(min-width:\s*901px\)\s*and\s*\(max-width:\s*1899px\)\s*and\s*\(pointer:\s*coarse\)\s*\{([\s\S]*?)\n\}/.exec(layoutCss)
+
+  it('has the coarse-pointer block for 901-1899 px, below the car screen mode', () => {
+    expect(coarse).not.toBeNull()
+  })
+
+  for (const name of ['navLinkGuide', 'footerLink']) {
+    it(`.${name} is at least 44 px high inside it`, () => {
+      const body = new RegExp(String.raw`\.${name}\s*\{([^}]*)\}`).exec(coarse?.[1] ?? '')
+      expect(body, `.${name} in the coarse block`).not.toBeNull()
+      expect(minHeight(body?.[1] ?? '')).toBeGreaterThanOrEqual(44)
+    })
+  }
+
+  it('keeps the footer links on one line («Cerrar sesión» beside the e-mail)', () => {
+    expect(rule(layout, 'footerLink') ?? '').toMatch(/white-space:\s*nowrap/)
   })
 })

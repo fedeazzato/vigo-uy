@@ -233,12 +233,26 @@
   padding: 4px 6px;
   cursor: pointer;
   font-family: inherit;
+  white-space: nowrap; /* «Cerrar sesión» beside the e-mail stays on one line */
 }
 
 /* Pointer over it: the surface changes, like a rail row (never an underline). */
 .footerLink:hover {
   color: var(--text-primary);
   background: var(--fill-hover);
+}
+
+/* A touch tablet in landscape is wider than 900 px and gets this sidebar: the 44 px rule (index.css) applies to its links
+   too. A mouse keeps the compact rail. The car screen (>= 1900 px, coarse) is its own layout below and is not touched. */
+@media (min-width: 901px) and (max-width: 1899px) and (pointer: coarse) {
+  .navLinkGuide {
+    min-height: 44px;
+  }
+  .footerLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 .footerGlyph {
