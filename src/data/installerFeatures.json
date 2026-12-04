@@ -94,7 +94,21 @@
           "benefit": "La navegación que usás en el celular, ahora en la pantalla grande del auto: con tu cuenta de Google, tus lugares guardados y el tránsito en vivo. Le dictás la dirección y te lleva.",
           "where": "Ícono Waze en la pantalla de inicio, en el lugar de la navegación de fábrica.",
           "needs": "Tu cuenta de Google e internet en la pantalla. Waze no viene en el instalador: lo instalás en el auto, desde la Play Store que el instalador deja lista, después del reinicio.",
-          "photo": "Waze abierto en la pantalla del auto con una ruta"
+          "photo": "Waze abierto en la pantalla del auto con una ruta",
+          "shots": [
+            {
+              "src": "installer/waze.jpg",
+              "alt": "Waze en la pantalla del auto: el mapa con el tránsito en vivo y el buscador «¿Adónde vas?»",
+              "width": 1280,
+              "height": 720
+            },
+            {
+              "src": "installer/waze-ruta.jpg",
+              "alt": "Waze en la pantalla del auto: tres rutas posibles entre dos lugares, con el tiempo y los kilómetros de cada una",
+              "width": 1280,
+              "height": 720
+            }
+          ]
         },
         {
           "id": "android-auto",
