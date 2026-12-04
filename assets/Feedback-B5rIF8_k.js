@@ -1,0 +1,1 @@
+import{Kt as e}from"./index-B6CQHZJa.js";import{t}from"./vendor-react-HfAFCMT3.js";var n=t();function r({error:t,message:r}){return(0,n.jsxs)(n.Fragment,{children:[t&&(0,n.jsx)(e,{type:`danger`,children:t}),r&&(0,n.jsx)(e,{type:`success`,children:r})]})}export{r as t};
