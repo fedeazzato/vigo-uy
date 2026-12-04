@@ -77,3 +77,21 @@ over the page (close button, tap outside, Escape), and a tap on the large pictur
 on a phone). No link leaves the page. Test: open, zoom, close by button and by Escape.
 `cargadores.jpg` shows real station names and addresses with made-up distances (owner 2026-11-28): real distances to public stations
 would give away where the car was parked.
+
+## Follow-up 2026-12-04 (lead, #146): incognito mode and the privacy key
+The page now has **17 cards** (the 15 above plus two in «Tu auto y tus cosas, a salvo», both `incluido`, not highlighted):
+
+- **Modo incógnito**, right after Modo invitado (`docs/INCOGNITO_MODE.md` in vigo-hack, decisions O1-O12, I1-I23): what it does, how it is
+  turned on (hours, owner PIN, car stopped) and off (never a PIN), and **what it does not hide** (protected Dashcam videos, Waze's own
+  history, the odometer, a diagnostic sent on purpose). It never says where the switch lives beyond «Mi Vigo › Modo incógnito»: the two
+  modes move to Mi Vigo › Mi cuenta (lead, 2026-12-04) and the text must stay true after the move.
+- **Tu clave de privacidad**: the one place that says what the key protects (Dashcam recordings, and the routes of the Dashcam's and Carga's
+  trips), where its 24 words live (only the Bóveda, end-to-end, and paper), and **what it does not cover** (USB and Drive copies are plain; what
+  the owner shares with WikiVigo: car status, location, shared trips). It never promises that a reset brings the recordings back (retrieval is
+  not built). The terms are the car side's (vigo-hack `docs/PRIVACY_KEY_UX.md` 4.3): «clave de privacidad», «Bóveda», «las 24 palabras»;
+  «llave» is the Bóveda passkey's word only.
+- Pointers in Dashcam, Centro de Energía, Dónde está tu auto, Mi Vigo and Actualizaciones (no installs while guest or incognito mode is on);
+  the old «Nada sale del auto hasta que vos lo activás» and «Solo vos lo podés ver» are gone (stronger than the facts).
+
+Tests (`InstallerFeaturesPage.test.tsx`): the card order, the incognito facts and its limits, the key card, the pointers, no overclaim,
+no «llave», no emoji. Pictures for the two cards are placeholders until the screens exist.
