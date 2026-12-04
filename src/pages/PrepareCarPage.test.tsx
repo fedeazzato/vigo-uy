@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import PrepareCarPage from './PrepareCarPage'
@@ -121,6 +122,51 @@ describe('PrepareCarPage (specs/prepare-my-vigo.md)', () => {
     expect(screen.getByRole('heading', { name: /Instalá Waze e iniciá sesión/ })).toBeTruthy()
     expect(screen.getByText(/Mi Vigo › Versiones › «Apps de Google» › «Waze» › «Instalar»/)).toBeTruthy()
     expect(screen.getAllByText(/Waze no se elige: lo instalás en el auto/).length).toBe(1)
+  })
+})
+
+describe('PrepareCarPage › pictures of the car (#148)', () => {
+  const FILES = ['preparar-ivi-pdsn.jpg', 'preparar-ivi-version-row.jpg', 'preparar-ivi-version.jpg', 'preparar-menu-adb.jpg']
+
+  it('shows the four pictures in step order, with Spanish alt texts, instead of placeholders', () => {
+    const { container } = renderPage()
+    expect(container.querySelectorAll('img')).toHaveLength(0)
+    accept()
+    const imgs = Array.from(container.querySelectorAll('img'))
+    expect(imgs.map((i) => (i.getAttribute('src') ?? '').split('/').pop())).toEqual(FILES)
+    for (const img of imgs) {
+      expect(img.getAttribute('alt')).toMatch(/^(La ventana|El cuadro|El menú)/)
+      expect(img.getAttribute('width')).toBe('1280')
+      expect(img.getAttribute('height')).toBe('720')
+    }
+    expect(screen.queryByText(/Foto (próximamente)/)).toBeNull()
+  })
+
+  it('has every picture file in public/installer', () => {
+    for (const f of FILES) expect(existsSync(`public/installer/${f}`)).toBe(true)
+  })
+
+  it('captions match the pictures: the red outline marks the PDSN row, the version row and the ADB option', () => {
+    const { container } = renderPage()
+    accept()
+    const text = container.textContent ?? ''
+    expect(text).toMatch(/«Número de serie PDSN» está marcada en rojo/)
+    expect(text).toMatch(/«Versión del software», marcada en rojo/)
+    expect(text).toMatch(/La opción «ADB» de la primera fila, marcada en rojo/)
+    expect(text).toMatch(/USB/ADB切换/)
+  })
+
+  it('no longer names the adb开启 switch (the screen has a USB/ADB choice)', () => {
+    const { container } = renderPage()
+    accept()
+    expect(container.textContent).not.toContain('adb开启')
+  })
+
+  it('opens a picture large over the page with a tap', () => {
+    renderPage()
+    accept()
+    fireEvent.click(screen.getAllByRole('button', { name: /Número de serie PDSN/ })[0])
+    expect(screen.getByRole('dialog')).toBeTruthy()
   })
 })
 

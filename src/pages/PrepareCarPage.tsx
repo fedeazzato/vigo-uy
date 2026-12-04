@@ -7,7 +7,7 @@ import { MASTER_CODE, factoryCode, isValidPdsn, normalizePdsn } from '../lib/vig
 import styles from './PrepareCarPage.module.css'
 import formStyles from '../styles/formControls.module.css'
 import GlossaryLink from '../components/GlossaryLink'
-import PhotoPlaceholder from '../components/PhotoPlaceholder'
+import ShotViewer from '../components/ShotViewer'
 import { INSTALLER_FEATURES_PATH } from '../lib/installerFeatures'
 import { useInstallerFeaturesAccess } from '../lib/installerFeaturesAccess'
 
@@ -16,6 +16,18 @@ import { useInstallerFeaturesAccess } from '../lib/installerFeaturesAccess'
 
 /** The hosted installer zip; null until it is published (D6). */
 export const INSTALLER_URL: string | null = null
+
+const BASE = import.meta.env.BASE_URL
+
+/** A picture of the car's screen (opens large on a tap) with a one-line caption. The pictures are 1280x720. */
+function Shot({ file, alt, caption }: { file: string; alt: string; caption: string }) {
+  return (
+    <figure className={styles.shot}>
+      <ShotViewer src={`${BASE}installer/${file}`} alt={alt} width={1280} height={720} />
+      <figcaption>{caption}</figcaption>
+    </figure>
+  )
+}
 
 function Code({ value, label }: { value: string; label: string }) {
   return (
@@ -210,7 +222,11 @@ export default function PrepareCarPage() {
               <strong>«Información del sistema» › «Acerca del IVI»</strong>, línea{' '}
               <strong>«Número de serie PDSN»</strong>. Escribilo acá tal cual lo ves.
             </p>
-            <PhotoPlaceholder caption="la pantalla «Acerca del IVI» con el número de serie PDSN" />
+            <Shot
+              file="preparar-ivi-pdsn.jpg"
+              alt="La ventana «Acerca del IVI» de la pantalla del auto, con la línea «Número de serie PDSN» marcada con un recuadro rojo; el número está borroso"
+              caption="La línea «Número de serie PDSN» está marcada en rojo. En la foto el número está borroso a propósito; en tu pantalla lo ves completo."
+            />
             <div className={formStyles.field}>
               <label className={formStyles.label} htmlFor="pdsn">
                 Número de serie PDSN
@@ -248,11 +264,20 @@ export default function PrepareCarPage() {
               <strong>7 veces seguidas</strong>, rápido, la línea <strong>«Versión del software»</strong>.
               Aparece un cuadro que pide una contraseña: escribí el <strong>código de fábrica</strong>.
             </p>
+            <Shot
+              file="preparar-ivi-version-row.jpg"
+              alt="La ventana «Acerca del IVI» con la línea «Versión del software» marcada con un recuadro rojo"
+              caption="La línea «Versión del software», marcada en rojo, es la que tocás unas 7 veces seguidas, rápido."
+            />
+            <Shot
+              file="preparar-ivi-version.jpg"
+              alt="El cuadro «Contraseña de modo fábrica», vacío, con el botón «Aceptar» y el teclado de la pantalla"
+              caption="Así se ve el cuadro que aparece: todavía vacío, con el botón «Aceptar». Ahí escribís el código de fábrica."
+            />
             <Alert type="warning">
               No toques el botón <strong>«Restaurar configuración de fábrica»</strong> que está en
               «Información del sistema»: vuelve la pantalla a como salió de fábrica y borra lo que tenga.
             </Alert>
-            <PhotoPlaceholder caption="«Acerca del IVI» con la línea «Versión del software» y el cuadro de contraseña" />
             {factory ? (
               <>
                 <p className={styles.echo}>
@@ -274,11 +299,15 @@ export default function PrepareCarPage() {
             <CardTitle step={3}>Abrí la conexión del instalador</CardTitle>
             <p className={styles.text}>
               Es la puerta por cable que usa el instalador (<GlossaryLink term="adb">qué es</GlossaryLink>).
-              Se abre un menú en chino (工程调试模式). Buscá el interruptor{' '}
-              <strong className={styles.mono}>adb开启</strong> y activalo. Pide una segunda contraseña:
-              escribí el <strong>código maestro</strong>, que es el mismo para todas las Vigo.
+              Se abre un menú en chino (工程调试模式). En la primera fila,{' '}
+              <strong className={styles.mono}>USB/ADB切换</strong>, elegí <strong>ADB</strong>. Pide una segunda
+              contraseña: escribí el <strong>código maestro</strong>, que es el mismo para todas las Vigo.
             </p>
-            <PhotoPlaceholder caption="el menú de ingeniería con el interruptor adb开启" />
+            <Shot
+              file="preparar-menu-adb.jpg"
+              alt="El menú de ingeniería, en chino, con la primera fila «USB/ADB» y la opción «ADB» marcada con un recuadro rojo"
+              caption="La opción «ADB» de la primera fila, marcada en rojo. En la foto ya está elegida; en tu pantalla la elegís vos."
+            />
             <Code value={MASTER_CODE} label="Código maestro" />
             <Alert type="warning">{TRIES_WARNING}</Alert>
           </Card>
@@ -359,7 +388,7 @@ export default function PrepareCarPage() {
               </li>
             </ul>
             <Alert type="info">
-              Esta conexión (<strong className={styles.mono}>adb开启</strong>) se apaga sola cuando se
+              Esta conexión (la opción <strong>ADB</strong>) se apaga sola cuando se
               reinicia la pantalla. Para usar el instalador otra vez, repetí los pasos 2 y 3.
             </Alert>
           </Card>
