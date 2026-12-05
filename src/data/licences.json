@@ -143,7 +143,7 @@
           "licence": "LGPL-2.1-or-later",
           "licenceUrl": "https://github.com/andreknieriem/open-headunit/blob/v.4.0.0/app/src/main/cpp/ffmpeg/COPYING.LGPLv2.1",
           "sourceUrl": "https://ffmpeg.org/download.html",
-          "changes": "Ninguno por nuestra parte. Según Open Headunit, el código de FFmpeg que usa no tiene cambios. Si no podés bajar el código fuente de ese enlace, pedinos una copia (mirá «Dónde está el código fuente»)."
+          "changes": "Ninguno por nuestra parte. Según Open Headunit, el código de FFmpeg que usa no tiene cambios. El código fuente de la versión exacta está en la carpeta «fuentes» de la misma publicación que el APK de Open Headunit, junto con el texto de su licencia."
         },
         {
           "name": "libusb (dentro de Open Headunit)",
@@ -151,7 +151,7 @@
           "licence": "LGPL-2.1-or-later",
           "licenceUrl": "https://github.com/libusb/libusb/blob/master/COPYING",
           "sourceUrl": "https://libusb.info/",
-          "changes": "Ninguno por nuestra parte. Si no podés bajar el código fuente de ese enlace, pedinos una copia (mirá «Dónde está el código fuente»)."
+          "changes": "Ninguno por nuestra parte. El código fuente de la versión exacta está en la carpeta «fuentes» de la misma publicación que el APK de Open Headunit, junto con el texto de su licencia."
         },
         {
           "name": "Conscrypt (dentro de Open Headunit)",

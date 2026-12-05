@@ -44,16 +44,16 @@ describe('LicencesPage', () => {
     }
   })
 
-  it('renders the source offer, the use restrictions and the MIT own-code license', () => {
+  it('renders the source statements, the use restrictions and the MIT own-code license', () => {
     render(
       <MemoryRouter>
         <LicencesPage />
       </MemoryRouter>,
     )
-    expect(screen.getByText(/Oferta de código fuente \(GPL\)/)).toBeTruthy()
+    expect(screen.getByText(/Código fuente \(GPL\)/)).toBeTruthy()
     expect(screen.getByText(/restricciones de uso \(Open RAIL-M\)/)).toBeTruthy()
     expect(screen.getByText('Dónde está el código fuente')).toBeTruthy()
-    expect(screen.getByText(/Oferta de código fuente \(AGPL y LGPL\)/)).toBeTruthy()
+    expect(screen.getByText(/Código fuente \(AGPL y LGPL\)/)).toBeTruthy()
     expect(screen.getByText(/Las apps propias son Mi Vigo, Carga, Cargadores, Copiloto, Voz en español y Dashcam/)).toBeTruthy()
     expect(screen.getByText(/apps para el auto y del instalador también tiene licencia MIT/)).toBeTruthy()
     expect(screen.getByText('YouTube y Chrome son marcas de Google LLC. Este proyecto no está afiliado a Google.')).toBeTruthy()

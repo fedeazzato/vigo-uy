@@ -63,13 +63,8 @@ export default function LicencesPage() {
           licencia y al código fuente de la versión exacta. Última revisión: {data.updated}.
         </p>
         <Alert type="info">
-          <strong>Oferta de código fuente (GPL):</strong> la app «Voz en español» incluye eSpeak NG, que tiene
-          licencia GPL-3.0-or-later. El código fuente correspondiente es público y está en los enlaces de esa
-          sección. Si un enlace deja de funcionar, pedinos una copia en{' '}
-          <ExternalLink href="https://github.com/fedeazzato/vigo-uy/issues">
-            github.com/fedeazzato/vigo-uy/issues
-          </ExternalLink>{' '}
-          y te la mandamos sin costo.
+          <strong>Código fuente (GPL):</strong> la app «Voz en español» incluye eSpeak NG, que tiene licencia
+          GPL-3.0-or-later. El código fuente correspondiente es público y está en los enlaces de esa sección.
         </Alert>
       </Card>
 
@@ -95,12 +90,9 @@ export default function LicencesPage() {
           exacta.
         </p>
         <Alert type="info">
-          <strong>Oferta de código fuente (AGPL y LGPL):</strong> si un enlace de arriba deja de funcionar, o si
-          necesitás el código fuente de FFmpeg o de libusb, pedinos una copia sin costo en{' '}
-          <ExternalLink href="https://github.com/fedeazzato/vigo-uy/issues">
-            github.com/fedeazzato/vigo-uy/issues
-          </ExternalLink>
-          . La oferta vale por tres años desde que recibiste el archivo.
+          <strong>Código fuente (AGPL y LGPL):</strong> la carpeta «fuentes» de esa misma publicación trae el código
+          fuente de Open Headunit, de FFmpeg y de libusb, en las versiones exactas que usa el APK, junto con el texto
+          de cada licencia.
         </Alert>
       </Card>
 
