@@ -35,7 +35,7 @@ export function fetchConsumptionTrips(): Promise<TripLog[]> {
   return tripsPromise
 }
 
-export function planSnapshot(plan: Plan, distanceKm: number): Json {
+export function planSnapshot(plan: Plan, distanceKm: number): NonNullable<Json> {
   return {
     distance_km: Math.round(distanceKm),
     arrival_soc: Math.round(plan.arrivalSoc),
@@ -53,7 +53,7 @@ export function planSnapshot(plan: Plan, distanceKm: number): Json {
 export async function saveRoutePlan(
   query: PlanQuery,
   kwhPer100: number,
-  snapshot: Json
+  snapshot: NonNullable<Json>
 ): Promise<{ error: string | null }> {
   const client = supabase
   if (!client) return { error: null }
