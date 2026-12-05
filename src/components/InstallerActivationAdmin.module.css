@@ -1,0 +1,71 @@
+/* Moderación › Instalador (specs/installer-activation.md). Lists and forms reuse listPatterns / formControls; only the layout of the
+   limit fields and the car chips lives here. */
+
+.addRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+/* A list row that takes the whole width (listPatterns .item has a second column for an action). */
+.row {
+  composes: item from '../styles/listPatterns.module.css';
+  grid-template-columns: 1fr;
+}
+
+.limits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  margin-top: 8px;
+}
+
+.limitField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 112px;
+}
+
+.cars {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.car {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.hash {
+  font-family: monospace;
+  color: var(--text-primary);
+}
+
+.secondaryBtn {
+  composes: secondary from '../styles/buttons.module.css';
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  margin: 8px 0 12px;
+}
+
+@media (max-width: 600px) {
+  .addRow {
+    grid-template-columns: 1fr;
+  }
+}

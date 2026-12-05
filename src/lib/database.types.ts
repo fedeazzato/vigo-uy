@@ -1648,6 +1648,136 @@ export type Database = {
           },
         ]
       }
+      installer_activation_accounts: {
+        Row: {
+          account_tag: number
+          created_at: string
+          created_by: string | null
+          daily_limit: number
+          max_cars: number
+          note: string | null
+          revoked_at: string | null
+          user_id: string
+          validity_days: number
+        }
+        Insert: {
+          account_tag: number
+          created_at?: string
+          created_by?: string | null
+          daily_limit?: number
+          max_cars?: number
+          note?: string | null
+          revoked_at?: string | null
+          user_id: string
+          validity_days?: number
+        }
+        Update: {
+          account_tag?: number
+          created_at?: string
+          created_by?: string | null
+          daily_limit?: number
+          max_cars?: number
+          note?: string | null
+          revoked_at?: string | null
+          user_id?: string
+          validity_days?: number
+        }
+        Relationships: []
+      }
+      installer_activation_cars: {
+        Row: {
+          car_hash: string
+          first_issued_at: string
+          issue_count: number
+          last_issued_at: string
+          user_id: string
+        }
+        Insert: {
+          car_hash: string
+          first_issued_at?: string
+          issue_count?: number
+          last_issued_at?: string
+          user_id: string
+        }
+        Update: {
+          car_hash?: string
+          first_issued_at?: string
+          issue_count?: number
+          last_issued_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "installer_activation_cars_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "installer_activation_accounts"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      installer_activation_issues: {
+        Row: {
+          account_tag: number
+          car_hash: string
+          code_ref: string
+          created_at: string
+          expiry_day: number
+          id: number
+          issue_day: number
+          key_id: number
+          user_id: string | null
+        }
+        Insert: {
+          account_tag: number
+          car_hash: string
+          code_ref: string
+          created_at?: string
+          expiry_day: number
+          id?: never
+          issue_day: number
+          key_id: number
+          user_id?: string | null
+        }
+        Update: {
+          account_tag?: number
+          car_hash?: string
+          code_ref?: string
+          created_at?: string
+          expiry_day?: number
+          id?: never
+          issue_day?: number
+          key_id?: number
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      installer_activation_requests: {
+        Row: {
+          id: number
+          requested_at: string
+          user_id: string
+        }
+        Insert: {
+          id?: never
+          requested_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: never
+          requested_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "installer_activation_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "installer_activation_accounts"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       insurance_addons: {
         Row: {
           badge_label: string
@@ -2860,6 +2990,38 @@ export type Database = {
         Args: { p_approve: boolean; p_request: string }
         Returns: undefined
       }
+      admin_installer_activation_add: {
+        Args: { p_email: string; p_note?: string }
+        Returns: Json
+      }
+      admin_installer_activation_issues: {
+        Args: {
+          p_account_tag?: number
+          p_car_hash?: string
+          p_code_ref?: string
+          p_limit?: number
+          p_user?: string
+        }
+        Returns: Json
+      }
+      admin_installer_activation_list: { Args: never; Returns: Json }
+      admin_installer_activation_remove_car: {
+        Args: { p_car_hash: string; p_user: string }
+        Returns: undefined
+      }
+      admin_installer_activation_set_limits: {
+        Args: {
+          p_daily_limit: number
+          p_max_cars: number
+          p_user: string
+          p_validity_days: number
+        }
+        Returns: undefined
+      }
+      admin_installer_activation_set_revoked: {
+        Args: { p_revoked: boolean; p_user: string }
+        Returns: undefined
+      }
       admin_list_car_beta_requests: {
         Args: never
         Returns: {
@@ -3316,6 +3478,22 @@ export type Database = {
       generate_join_code: { Args: never; Returns: string }
       get_car_guest_mode: { Args: never; Returns: Json }
       get_car_location: { Args: never; Returns: Json }
+      installer_activation_begin: {
+        Args: { p_car_hash: string; p_parse_error: string; p_user: string }
+        Returns: Json
+      }
+      installer_activation_new_tag: { Args: never; Returns: number }
+      installer_activation_record: {
+        Args: {
+          p_car_hash: string
+          p_code_ref: string
+          p_expiry_day: number
+          p_issue_day: number
+          p_key_id: number
+          p_user: string
+        }
+        Returns: Json
+      }
       is_active_moderator: { Args: { uid: string }; Returns: boolean }
       is_car_release_publisher: { Args: { uid: string }; Returns: boolean }
       is_p256_spki: { Args: { k: string }; Returns: boolean }
@@ -3328,6 +3506,7 @@ export type Database = {
       }
       my_car_beta: { Args: never; Returns: Json }
       my_car_role: { Args: never; Returns: string }
+      my_installer_activation: { Args: never; Returns: Json }
       ocm_tiles_begin: {
         Args: { p_can_fetch?: boolean; p_client: string; p_tiles: string[] }
         Returns: Json

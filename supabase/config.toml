@@ -400,6 +400,11 @@ verify_jwt = false
 [functions.ocm-stations]
 verify_jwt = false
 
+# Installer activation (specs/installer-activation.md): a signed-in account on the allow list gets a signed install code for its car.
+# The platform checks the JWT; the function also asks the Auth server who the user is and the database checks the allow list.
+[functions.installer-activation]
+verify_jwt = true
+
 [analytics]
 enabled = true
 port = 54327
