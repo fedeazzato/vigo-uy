@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import AreaHeader from '../components/AreaHeader'
 import { Alert, Card, CardTitle, Skeleton } from '../components/UI'
 import {
+  agoInWords,
   carsLine,
   checkRequestCode,
   dateInWords,
   fetchMyActivation,
   issuedMessage,
   requestInstallCode,
+  requestLinkedInstallCode,
   type IssueResult,
   type MyActivation,
 } from '../lib/installerActivation'
@@ -30,6 +32,7 @@ export default function ActivateInstallerPage() {
   const [request, setRequest] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const [linkedProblem, setLinkedProblem] = useState<string | null>(null)
   const [issued, setIssued] = useState<Issued | null>(null)
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null)
   const resultRef = useRef<HTMLDivElement>(null)
@@ -72,6 +75,23 @@ export default function ActivateInstallerPage() {
     void fetchMyActivation().then((m) => m && setMine(m))
   }
 
+  // «Pedir un código nuevo para mi auto vinculado»: nothing is pasted; the car is the one linked to this account (specs/installer-activation.md)
+  async function reissueLinked() {
+    if (busy) return
+    setProblem(null)
+    setLinkedProblem(null)
+    setCopied(null)
+    setBusy(true)
+    const result = await requestLinkedInstallCode()
+    setBusy(false)
+    if (!result.ok) {
+      setLinkedProblem(result.message)
+      return
+    }
+    setIssued(result)
+    void fetchMyActivation().then((m) => m && setMine(m))
+  }
+
   async function copy(code: string) {
     try {
       await navigator.clipboard.writeText(code)
@@ -100,6 +120,29 @@ export default function ActivateInstallerPage() {
       />
       {mine === undefined && <Skeleton lines={3} />}
       {blocked && <Alert type="warning">{blocked}</Alert>}
+
+      {mine?.allowed && !blocked && mine.linkedCar && (
+        <Card>
+          <CardTitle>Tu auto vinculado</CardTitle>
+          <p className={styles.meta}>
+            {mine.linkedCar.known ? 'Tu auto está activado y vinculado.' : 'Tu auto está vinculado a tu cuenta, pero todavía no lo activaste.'}
+            {mine.linkedCar.lastSeenAt ? ` Lo vimos ${agoInWords(mine.linkedCar.lastSeenAt)}.` : ''}
+          </p>
+          <p className={styles.note}>
+            No hace falta pegar nada: pedimos el código para ese auto. Cuenta como el mismo auto, no como uno más.
+          </p>
+          <div className={styles.actions}>
+            <button type="button" className={formStyles.submitBtnCompact} onClick={() => void reissueLinked()} disabled={busy}>
+              {busy ? 'Pidiendo…' : mine.linkedCar.known ? 'Pedir un código nuevo para mi auto vinculado' : 'Pedir el código para mi auto vinculado'}
+            </button>
+          </div>
+          {linkedProblem && (
+            <p className={formStyles.hintWarning} role="alert">
+              {linkedProblem}
+            </p>
+          )}
+        </Card>
+      )}
 
       {mine !== undefined && !blocked && (
         <Card>

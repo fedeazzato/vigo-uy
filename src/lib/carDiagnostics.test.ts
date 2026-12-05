@@ -121,6 +121,26 @@ describe('carDiagnostics', () => {
     expect(t).toContain('==== Voz en español (com.vigo.tts.es)  · no instalada')
   })
 
+  // The car's request code (specs/installer-activation.md, #159): one line `car=` in the header of the download, only a well-formed one.
+  it('plain text starts with the car code when the report came with one, and has no such line when it did not', () => {
+    const CODE = 'BYVS-TRMY-CGAQ-5FQR-AH6A'
+    const id = '0b9d6a7e-1c2f-4e3d-8a5b-9c0d1e2f3a4b'
+    const withCar = parseReport(JSON.stringify({ ...REPORT, car: CODE }))
+    expect(withCar?.car).toBe(CODE)
+    const lines = reportToText(withCar as NonNullable<typeof withCar>, id).split('\n')
+    expect(lines[0]).toBe('Diagnóstico ' + id)
+    expect(lines[1]).toBe('car=' + CODE)
+    expect(lines[2]).toMatch(/^Creado en el auto/)
+    const without = parseReport(JSON.stringify(REPORT))
+    expect(without?.car).toBe('')
+    expect(reportToText(without as NonNullable<typeof without>, id)).not.toContain('car=')
+    for (const bad of ['', 'nope', CODE.toLowerCase(), CODE + '-AAAA', 5, null, ['x']]) {
+      const r = parseReport(JSON.stringify({ ...REPORT, car: bad }))
+      expect(r?.car, JSON.stringify(bad)).toBe('')
+      expect(reportToText(r as NonNullable<typeof r>, id)).not.toContain('car=')
+    }
+  })
+
   it('summarizes the part-0 apps defensively and names packages', () => {
     expect(
       summarizeApps([

@@ -4,6 +4,7 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import {
   appJwt,
+  carCodeFromHash,
   closeRemovedDiagIssues,
   codeBlock,
   diagIssueConfig,
@@ -61,7 +62,7 @@ interface Call {
 }
 
 /** A database with one claimable report and a closure queue, and a GitHub that answers by method + path. */
-function world(options: { claimable?: boolean; queue?: number[]; github?: (c: Call) => number | Error; noConfig?: boolean } = {}) {
+function world(options: { claimable?: boolean; queue?: number[]; github?: (c: Call) => number | Error; noConfig?: boolean; carHash?: string | null } = {}) {
   const state = { claimed: false, number: 0, queue: [...(options.queue ?? [])], rpcs: [] as string[], calls: [] as Call[], logs: [] as string[] }
   const deps: DiagIssueDeps = {
     config: options.noConfig ? null : config(),
@@ -73,7 +74,7 @@ function world(options: { claimable?: boolean; queue?: number[]; github?: (c: Ca
       if (fn === 'car_claim_diag_issue') {
         if (state.claimed || options.claimable === false) return ok({ claimed: false })
         state.claimed = true
-        return ok({ claimed: true, note: 'Falla al cargar', apps: [{ app: 'com.vigo.carga', version: '0.4 (4)', state: 'ok', crashes: 1 }] })
+        return ok({ claimed: true, note: 'Falla al cargar', apps: [{ app: 'com.vigo.carga', version: '0.4 (4)', state: 'ok', crashes: 1 }], car_hash: options.carHash ?? null })
       }
       if (fn === 'car_release_diag_issue') state.claimed = false
       if (fn === 'car_set_diag_issue') state.number = args.p_issue_number as number
@@ -257,5 +258,59 @@ describe('handleDiagIssues', () => {
     expect(await res.json()).toEqual({ ok: true })
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*')
     expect(state.queue).toEqual([])
+  })
+})
+
+// The car's request code (specs/installer-activation.md, issue #159): one line in the header block of the private issue, nowhere else.
+describe("the car's request code in the issue", () => {
+  const HASH = '0e2b29c59811810e9611' // the made-up car TESTCAR0001
+  const CODE = 'BYVS-TRMY-CGAQ-5FQR-AH6A'
+
+  it('turns the stored hash into the code, and refuses anything else', async () => {
+    expect(await carCodeFromHash(HASH)).toBe(CODE)
+    for (const bad of [null, undefined, '', 'zz', HASH.toUpperCase(), HASH + '00', 5, {}]) expect(await carCodeFromHash(bad), JSON.stringify(bad)).toBeNull()
+  })
+
+  it('is one line in the header block, before the note, in a code span', () => {
+    const { body } = issueText(UPLOAD, 'una nota', [], CODE)
+    const lines = body.split('\n')
+    const at = lines.findIndex((l) => l.startsWith('Car: '))
+    expect(at).toBeGreaterThan(0)
+    expect(lines[at]).toContain('`' + CODE + '`')
+    expect(body.indexOf('Car: ')).toBeLessThan(body.indexOf('| App |'))
+    expect(body.indexOf('Car: ')).toBeLessThan(body.indexOf('una nota'))
+    expect(body.split(CODE)).toHaveLength(2) // once
+  })
+
+  it('never in the title', () => {
+    const { title } = issueText(UPLOAD, '', [], CODE)
+    expect(title).toBe('Car report 0b9d6a7e')
+    expect(title).not.toContain('BYVS')
+  })
+
+  it('without a code (or with one of another shape) the text is exactly what it was', () => {
+    const before = issueText(UPLOAD, 'n', []).body
+    expect(issueText(UPLOAD, 'n', [], null).body).toBe(before)
+    for (const bad of ['', 'nope', CODE.toLowerCase(), CODE + '-AAAA', 'TESTCAR0001', '@alguien']) expect(issueText(UPLOAD, 'n', [], bad).body, bad).toBe(before)
+    expect(before).not.toContain('Car: ')
+  })
+
+  it('goes into the issue that is opened, and only there', async () => {
+    const { state, deps, issues } = world({ carHash: HASH })
+    await publishDiagIssue(UPLOAD, deps)
+    expect(issues()).toHaveLength(1)
+    const sent = issues()[0].body as { title: string; body: string }
+    expect(sent.body).toContain('Car: `' + CODE + '`')
+    expect(sent.title).not.toContain('BYVS')
+    expect(JSON.stringify(state.logs)).not.toContain(CODE)
+    const plain = world()
+    await publishDiagIssue(UPLOAD, plain.deps)
+    expect((plain.issues()[0].body as { body: string }).body).not.toContain('Car: ')
+  })
+
+  it('a stored hash that is not valid is not written', async () => {
+    const { deps, issues } = world({ carHash: 'not-a-hash' })
+    await publishDiagIssue(UPLOAD, deps)
+    expect((issues()[0].body as { body: string }).body).not.toContain('Car: ')
   })
 })

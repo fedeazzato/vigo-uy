@@ -43,13 +43,35 @@ export function carsLine(carsUsed: number, maxCars: number): string {
 
 // ---- the account's own status ------------------------------------------------------------------------------------------------------
 
+export interface MyActivationCar {
+  /** Linked now (a screen of the account's own vehicle reports it) or not seen. Never anything about another account. */
+  status: 'linked' | 'not_seen'
+  lastSeenAt: string | null
+  lastIssuedAt: string
+}
+
+/** The car a linked screen of the account's own vehicle reports: already in the account's set (`known`) or not, and when it was last seen. */
+export interface MyLinkedCar {
+  known: boolean
+  lastSeenAt: string | null
+}
+
 export type MyActivation =
   | { allowed: false }
-  | { allowed: true; revoked: boolean; maxCars: number; carsUsed: number; validityDays: number }
+  | {
+      allowed: true
+      revoked: boolean
+      maxCars: number
+      carsUsed: number
+      validityDays: number
+      cars: MyActivationCar[]
+      linkedCar: MyLinkedCar | null
+    }
 
 const record = (v: unknown): Record<string, unknown> | null =>
   typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null
 const count = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : null)
+const str = (v: unknown): string | null => (typeof v === 'string' ? v : null)
 
 /** my_installer_activation's JSON, checked field by field; null for anything unexpected. */
 export function parseMyActivation(raw: unknown): MyActivation | null {
@@ -60,7 +82,16 @@ export function parseMyActivation(raw: unknown): MyActivation | null {
   const carsUsed = count(o.cars_used)
   const validityDays = count(o.validity_days)
   if (typeof o.revoked !== 'boolean' || maxCars === null || carsUsed === null || validityDays === null) return null
-  return { allowed: true, revoked: o.revoked, maxCars, carsUsed, validityDays }
+  // the status of the cars and the linked car came with migration 0097: before it they are absent, and that is fine
+  const cars: MyActivationCar[] = []
+  for (const c of Array.isArray(o.cars) ? o.cars : []) {
+    const r = record(c)
+    if (!r || (r.status !== 'linked' && r.status !== 'not_seen')) continue
+    cars.push({ status: r.status, lastSeenAt: str(r.last_seen_at), lastIssuedAt: str(r.last_issued_at) ?? '' })
+  }
+  const lc = record(o.linked_car)
+  const linkedCar: MyLinkedCar | null = lc && typeof lc.known === 'boolean' ? { known: lc.known, lastSeenAt: str(lc.last_seen_at) } : null
+  return { allowed: true, revoked: o.revoked, maxCars, carsUsed, validityDays, cars, linkedCar }
 }
 
 /** Null when it cannot be read (before the migration is applied, or offline): the page then just lets the person ask. */
@@ -116,13 +147,20 @@ export async function checkRequestCode(text: string): Promise<IssueResult | null
   return { ok: false, error: parsed.reason, message: ERROR_MESSAGE[parsed.reason] }
 }
 
-export async function requestInstallCode(requestCode: string): Promise<IssueResult> {
+export function requestInstallCode(requestCode: string): Promise<IssueResult> {
+  return callActivation({ v: 1, action: 'issue', request_code: requestCode })
+}
+
+/** «Pedir un código nuevo para mi auto vinculado»: no request code is pasted; the car is the one a linked screen of the account's own
+ * vehicle reports. The same rules as a pasted code (allow list, daily limit, distinct cars). */
+export function requestLinkedInstallCode(): Promise<IssueResult> {
+  return callActivation({ v: 1, action: 'issue_linked' })
+}
+
+async function callActivation(payload: Record<string, unknown>): Promise<IssueResult> {
   if (!supabase) return { ok: false, error: 'network', message: NO_CONNECTION }
   try {
-    const result = await supabase.functions.invoke('installer-activation', {
-      method: 'POST',
-      body: { v: 1, action: 'issue', request_code: requestCode },
-    })
+    const result = await supabase.functions.invoke('installer-activation', { method: 'POST', body: payload })
     const error: unknown = result.error
     if (!error) return parseIssueAnswer(result.data as unknown)
     // A refusal (4xx, 5xx) arrives as an error whose `context` is the Response; its JSON is the contract's error body.
@@ -143,6 +181,11 @@ export interface ActivationCar {
   issueCount: number
   /** The same car is also in another account's set (information, not a block). */
   shared: boolean
+  /** From the screens linked now (migration 0097): linked to this account's vehicle, only to another account's, or not seen. */
+  status: 'linked' | 'other_account' | 'not_seen'
+  lastSeenAt: string | null
+  /** Another account's screen reports this car (a flag, also when this account's own does too: never a block). */
+  otherAccount: boolean
 }
 
 export interface ActivationAccount {
@@ -174,8 +217,6 @@ export interface ActivationIssue {
   createdAt: string
 }
 
-const str = (v: unknown): string | null => (typeof v === 'string' ? v : null)
-
 export function parseActivationAccounts(raw: unknown): ActivationAccount[] {
   if (!Array.isArray(raw)) return []
   const out: ActivationAccount[] = []
@@ -197,6 +238,9 @@ export function parseActivationAccounts(raw: unknown): ActivationAccount[] {
         lastIssuedAt: str(r.last_issued_at) ?? '',
         issueCount: count(r.issue_count) ?? 1,
         shared: r.shared === true,
+        status: r.status === 'linked' || r.status === 'other_account' ? r.status : 'not_seen',
+        lastSeenAt: str(r.last_seen_at),
+        otherAccount: r.other_account === true,
       })
     }
     out.push({
@@ -242,6 +286,26 @@ export function parseActivationIssues(raw: unknown): ActivationIssue[] {
     })
   }
   return out
+}
+
+/** What a moderator reads for a car's status (the car's own screen, linked now, in the last column of «Instalador»). */
+export function carStatusLabel(c: Pick<ActivationCar, 'status' | 'lastSeenAt' | 'otherAccount'>, now: number = Date.now()): string {
+  const seen = c.lastSeenAt ? ` (visto ${agoInWords(c.lastSeenAt, now)})` : ''
+  if (c.status === 'linked') return `Vinculado${seen}${c.otherAccount ? ' · también visto en otra cuenta' : ''}`
+  if (c.status === 'other_account') return `Visto en otra cuenta${seen}`
+  return 'Sin ver'
+}
+
+/** «hace 5 min», «hace 3 h», «hace 2 días» (a coarse, plain reading of a timestamp). */
+export function agoInWords(iso: string, now: number = Date.now()): string {
+  const ms = now - Date.parse(iso)
+  if (!Number.isFinite(ms)) return 'sin fecha'
+  const min = Math.max(0, Math.round(ms / 60_000))
+  if (min < 1) return 'ahora'
+  if (min < 60) return `hace ${min} min`
+  const h = Math.round(min / 60)
+  if (h < 48) return `hace ${h} h`
+  return `hace ${Math.round(h / 24)} días`
 }
 
 /** The first characters of a car hash, enough to tell cars apart on a screen (the whole hash is in the title). */

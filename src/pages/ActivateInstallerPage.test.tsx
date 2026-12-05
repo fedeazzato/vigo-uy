@@ -5,11 +5,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import vectors from '../../supabase/functions/_shared/fixtures/activationVectors.json'
 
-const mocks = vi.hoisted(() => ({ fetchMyActivation: vi.fn(), requestInstallCode: vi.fn() }))
+const mocks = vi.hoisted(() => ({ fetchMyActivation: vi.fn(), requestInstallCode: vi.fn(), requestLinkedInstallCode: vi.fn() }))
 vi.mock('../lib/installerActivation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/installerActivation')>()),
   fetchMyActivation: mocks.fetchMyActivation,
   requestInstallCode: mocks.requestInstallCode,
+  requestLinkedInstallCode: mocks.requestLinkedInstallCode,
 }))
 
 import ActivateInstallerPage from './ActivateInstallerPage'
@@ -32,6 +33,7 @@ const ask = () => fireEvent.click(screen.getByRole('button', { name: 'Pedir cód
 beforeEach(() => {
   mocks.fetchMyActivation.mockReset()
   mocks.requestInstallCode.mockReset()
+  mocks.requestLinkedInstallCode.mockReset()
   mocks.fetchMyActivation.mockResolvedValue(ALLOWED)
 })
 
@@ -123,5 +125,85 @@ describe('ActivateInstallerPage', () => {
     expect((await screen.findByRole('alert')).textContent).toContain(message)
     expect(screen.queryByLabelText('Código de instalación')).toBeNull()
     expect((input() as HTMLInputElement).value).toBe(REQUEST) // what was pasted stays, to try again
+  })
+})
+
+// The car's own report of its request code (migration 0097, issue #159): the linked car and the one-click re-issue.
+describe('ActivateInstallerPage: the linked car', () => {
+  const seen = () => new Date(Date.now() - 5 * 60_000).toISOString()
+  const withLinked = (known: boolean) => ({ ...ALLOWED, cars: [], linkedCar: { known, lastSeenAt: seen() } })
+  const linkedButton = (name: RegExp | string) => screen.getByRole<HTMLButtonElement>('button', { name })
+
+  it('says the car is activated and linked, and when it was seen', async () => {
+    mocks.fetchMyActivation.mockResolvedValue(withLinked(true))
+    renderPage()
+    expect(await screen.findByText(/Tu auto está activado y vinculado\. Lo vimos hace 5 min\./)).toBeTruthy()
+    expect(linkedButton('Pedir un código nuevo para mi auto vinculado')).toBeTruthy()
+  })
+
+  it('a linked car that was never activated says that, and the button asks for its first code', async () => {
+    mocks.fetchMyActivation.mockResolvedValue(withLinked(false))
+    renderPage()
+    expect(await screen.findByText(/Tu auto está vinculado a tu cuenta, pero todavía no lo activaste\./)).toBeTruthy()
+    expect(linkedButton('Pedir el código para mi auto vinculado')).toBeTruthy()
+    expect(screen.queryByText(/activado y vinculado/)).toBeNull()
+  })
+
+  it('one click asks for the code with nothing pasted, and shows it like any other', async () => {
+    mocks.fetchMyActivation.mockResolvedValue(withLinked(true))
+    mocks.requestLinkedInstallCode.mockResolvedValue(ISSUED)
+    renderPage()
+    await screen.findByText(/activado y vinculado/)
+    fireEvent.click(linkedButton('Pedir un código nuevo para mi auto vinculado'))
+    expect(await screen.findByText(/hasta el 19 de diciembre\. Pegalo en el instalador\./)).toBeTruthy()
+    expect(screen.getByLabelText('Código de instalación').textContent).toBe(CODE)
+    expect(mocks.requestLinkedInstallCode).toHaveBeenCalledTimes(1)
+    expect(mocks.requestInstallCode).not.toHaveBeenCalled()
+    expect((input() as HTMLInputElement).value).toBe('')
+    expect(screen.getByRole('button', { name: 'Copiar' })).toBeTruthy()
+  })
+
+  it('shows why when there is no linked car yet, and no code', async () => {
+    mocks.fetchMyActivation.mockResolvedValue(withLinked(true))
+    const message = 'Todavía no vemos el código de tu auto. Prendé el auto con internet y probá de nuevo en unos minutos, o pegá el código de pedido del instalador.'
+    mocks.requestLinkedInstallCode.mockResolvedValue({ ok: false, error: 'no_linked_car', message })
+    renderPage()
+    await screen.findByText(/activado y vinculado/)
+    fireEvent.click(linkedButton('Pedir un código nuevo para mi auto vinculado'))
+    expect((await screen.findByRole('alert')).textContent).toContain('código de pedido del instalador')
+    expect(screen.queryByLabelText('Código de instalación')).toBeNull()
+  })
+
+  it('shows a refusal (the limits are the same as a pasted code) and keeps the button for another try', async () => {
+    mocks.fetchMyActivation.mockResolvedValue(withLinked(true))
+    mocks.requestLinkedInstallCode.mockResolvedValue({ ok: false, error: 'rate_limited', message: 'Pediste muchos códigos hoy. Probá de nuevo mañana.' })
+    renderPage()
+    await screen.findByText(/activado y vinculado/)
+    fireEvent.click(linkedButton('Pedir un código nuevo para mi auto vinculado'))
+    expect((await screen.findByRole('alert')).textContent).toContain('Pediste muchos códigos hoy')
+    expect(linkedButton('Pedir un código nuevo para mi auto vinculado').disabled).toBe(false)
+  })
+
+  it('no linked car, no card (before the migration or with no screen linked); the paste form is always there', async () => {
+    for (const mine of [ALLOWED, { ...ALLOWED, cars: [], linkedCar: null }]) {
+      mocks.fetchMyActivation.mockResolvedValue(mine)
+      const { unmount } = renderPage()
+      expect(await screen.findByLabelText('Código de pedido')).toBeTruthy()
+      expect(screen.queryByText('Tu auto vinculado')).toBeNull()
+      expect(screen.queryByRole('button', { name: /mi auto vinculado/ })).toBeNull()
+      unmount()
+    }
+  })
+
+  it('an account that is not on the list, or is suspended, gets no button', async () => {
+    mocks.fetchMyActivation.mockResolvedValue({ allowed: false })
+    const first = renderPage()
+    await screen.findByText(/todavía no está habilitada/)
+    expect(screen.queryByRole('button', { name: /mi auto vinculado/ })).toBeNull()
+    first.unmount()
+    mocks.fetchMyActivation.mockResolvedValue({ ...withLinked(true), revoked: true })
+    renderPage()
+    await screen.findByText(/suspendido/)
+    expect(screen.queryByRole('button', { name: /mi auto vinculado/ })).toBeNull()
   })
 })

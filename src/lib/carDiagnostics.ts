@@ -50,6 +50,8 @@ export interface DiagReport {
   created_at: number
   mivigo: string
   device_build: string
+  /** The car's request code (specs/installer-activation.md), or '' when the report came without one. Only a well-formed one is kept. */
+  car: string
   location: boolean
   note: string
   apps: DiagReportApp[]
@@ -153,6 +155,7 @@ export function parseReport(json: string): DiagReport | null {
     created_at: typeof o.created_at === 'number' ? o.created_at : 0,
     mivigo: str(o.mivigo),
     device_build: str(o.device_build),
+    car: /^[A-Z2-7]{4}(?:-[A-Z2-7]{4}){4}$/.test(str(o.car)) ? str(o.car) : '',
     location: o.location === true,
     note: str(o.note),
     apps,
@@ -209,6 +212,7 @@ function stamp(ms: number): string {
 export function reportToText(r: DiagReport, id: string): string {
   const lines: string[] = [
     `Diagnóstico ${id}`,
+    ...(r.car ? [`car=${r.car}`] : []),
     `Creado en el auto: ${stamp(r.created_at)}`,
     `Mi Vigo ${r.mivigo} · ${r.device_build}`,
     `Ubicación incluida: ${r.location ? 'sí' : 'no'}`,

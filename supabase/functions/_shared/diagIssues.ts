@@ -3,6 +3,7 @@
 // upload: every error is logged and swallowed. The note and the app names come from a car's user: they are data, written as inert
 // text (code block / code spans), and the note is masked first. No log, name, vehicle or device id ever leaves.
 import type { Rpc } from './carDevice.ts'
+import { requestCodeOf } from './installerActivation.ts'
 
 export const SITE_REPORTS_URL = 'https://fedeazzato.github.io/vigo-uy/#/mi-vigo/diagnosticos'
 const API = 'https://api.github.com'
@@ -60,7 +61,22 @@ function cell(value: unknown, max: number): string {
   return s ? `\`${s}\`` : '–'
 }
 
-export function issueText(uploadId: string, note: unknown, apps: unknown): { title: string; body: string } {
+/** The car's request code (specs/installer-activation.md) from the hex of its 10-byte hash, or null for anything else. */
+export async function carCodeFromHash(hex: unknown): Promise<string | null> {
+  if (typeof hex !== 'string' || !/^[0-9a-f]{20}$/.test(hex)) return null
+  return requestCodeOf(Uint8Array.from(hex.match(/../g) ?? [], (h) => parseInt(h, 16)))
+}
+
+/**
+ * The issue of a report. `car` is the car's request code when the report came with one: one line in the header block, in a code span, and
+ * nowhere else (never the title, never a comment). The private repository is the only place it goes.
+ */
+export function issueText(
+  uploadId: string,
+  note: unknown,
+  apps: unknown,
+  car: string | null = null
+): { title: string; body: string } {
   const code = uploadId.slice(0, 8)
   const rows = (Array.isArray(apps) ? apps.slice(0, 16) : []).map((a) => {
     const o = typeof a === 'object' && a !== null ? (a as Record<string, unknown>) : {}
@@ -70,6 +86,9 @@ export function issueText(uploadId: string, note: unknown, apps: unknown): { tit
   const text = typeof note === 'string' ? maskNote(note.slice(0, 600)).trim() : ''
   const body = [
     `Report \`${code}\`: [open it on WikiVigo](${SITE_REPORTS_URL}?codigo=${code}).`,
+    ...(car && /^[A-Z2-7]{4}(?:-[A-Z2-7]{4}){4}$/.test(car)
+      ? ['', `Car: \`${car}\` (the car's request code: a one-way hash, not the serial).`]
+      : []),
     '',
     '| App | Version | State | Crashes |',
     '|---|---|---|---:|',
@@ -200,7 +219,7 @@ export async function publishDiagIssue(uploadId: string, deps: DiagIssueDeps): P
     return
   }
   try {
-    const res = await github(deps, token, 'POST', `/repos/${config.repo}/issues`, issueText(uploadId, claim.note, claim.apps))
+    const res = await github(deps, token, 'POST', `/repos/${config.repo}/issues`, issueText(uploadId, claim.note, claim.apps, await carCodeFromHash(claim.car_hash)))
     const json = (await res.json().catch(() => null)) as { number?: unknown } | null
     if (res.status === 201 && typeof json?.number === 'number') {
       await call(deps, 'car_set_diag_issue', { p_upload_id: uploadId, p_issue_number: json.number })

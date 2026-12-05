@@ -120,6 +120,8 @@ export type CarRequest =
       live: CarStatus | null
       /** Guest mode report (specs/guest-mode.md); absent = an older car, which gets the old reply. */
       guest?: CarGuestReport
+      /** The car's opaque request code (specs/installer-activation.md); absent = an older car, or none valid. The reply never changes. */
+      act?: CarAct
     }
   | {
       action: 'order_result'
@@ -162,6 +164,8 @@ export type CarRequest =
       data: string
       note: string | null
       apps: CarDiagApp[] | null
+      /** The car's opaque request code, part 0 only (specs/installer-activation.md); absent = none sent or not valid. */
+      car?: string
     }
   | {
       action: 'inbox_put'
@@ -691,6 +695,27 @@ export function parseLocationPoint(raw: unknown): CarLocationPoint | null {
   return { kind: o.kind, observed_at: o.observed_at, lat, lon, acc_m: acc }
 }
 
+// ---- The car's request code (specs/installer-activation.md, #159): "act" on the orders poll, "car" on the first diagnostic part
+
+/** An opaque string to this function: five groups of four of the base32 alphabet, upper case. The database checks the check bits. */
+const REQUEST_CODE = /^[A-Z2-7]{4}(?:-[A-Z2-7]{4}){4}$/
+
+export interface CarAct {
+  req: string
+}
+
+/**
+ * The "act" object of an orders poll: exactly {"req": "<five groups>"}. Anything else (another key, another type, a wrong shape) is dropped
+ * and the poll goes on without it: a malformed code never refuses a poll.
+ */
+export function parseCarAct(raw: unknown): CarAct | null {
+  const o = asRecord(raw)
+  if (!o) return null
+  const keys = Object.keys(o)
+  if (keys.length !== 1 || keys[0] !== 'req') return null
+  return typeof o.req === 'string' && REQUEST_CODE.test(o.req) ? { req: o.req } : null
+}
+
 // ---- Guest mode (specs/guest-mode.md): rides on the orders poll, "guest" in the body and in the reply
 
 export const GUEST_STATES = ['on', 'off', 'unsupported'] as const
@@ -1203,12 +1228,13 @@ export function parseCarRequest(text: string): CarRequest | null {
         if (!live) return null
       }
       // Guest mode (specs/guest-mode.md): optional; when present it must be valid (JSON null = absent).
+      const act = parseCarAct(o.act) // optional and lenient: an invalid one is dropped
       if (o.guest !== undefined && o.guest !== null) {
         const guest = parseGuestReport(o.guest)
         if (!guest) return null
-        return { action: 'orders', ts, deviceId: o.device_id.toLowerCase(), live, guest }
+        return { action: 'orders', ts, deviceId: o.device_id.toLowerCase(), live, guest, ...(act ? { act } : {}) }
       }
-      return { action: 'orders', ts, deviceId: o.device_id.toLowerCase(), live }
+      return { action: 'orders', ts, deviceId: o.device_id.toLowerCase(), live, ...(act ? { act } : {}) }
     }
     case 'order_result': {
       if (typeof o.device_id !== 'string' || !UUID.test(o.device_id)) return null
@@ -1265,11 +1291,14 @@ export function parseCarRequest(text: string): CarRequest | null {
         return null
       let note: string | null = null
       let apps: CarDiagApp[] | null = null
+      let car: string | undefined
       if (part === 0) {
         if (typeof o.note !== 'string' || [...o.note].length > DIAG_MAX_NOTE) return null
         apps = parseDiagApps(o.apps)
         if (!apps) return null
         note = o.note
+        // the car's request code: optional, lenient (a value that is not five groups of four is dropped, the upload goes on)
+        if (typeof o.car === 'string' && REQUEST_CODE.test(o.car)) car = o.car
       } else if (o.note !== undefined || o.apps !== undefined) {
         return null
       }
@@ -1283,6 +1312,7 @@ export function parseCarRequest(text: string): CarRequest | null {
         data,
         note,
         apps,
+        ...(car ? { car } : {}),
       }
     }
     // Bóveda inbox (specs/vault-onboarding.md Phase C): the owner's inbox public key / ECIES ciphertext upload.
@@ -1722,6 +1752,8 @@ export async function handleCarDevice(req: Request, deps: HandlerDeps): Promise<
               p_live: parsed.live,
               // only when the car sent it: an older car's call (and reply) stay exactly as before
               ...(parsed.guest ? { p_guest: parsed.guest } : {}),
+              // likewise the car's request code: only when it sent a well-formed one
+              ...(parsed.act ? { p_act: parsed.act } : {}),
             })
           : await deps.rpc('car_order_result', {
               p_device_id: parsed.deviceId,
@@ -1815,6 +1847,7 @@ export async function handleCarDevice(req: Request, deps: HandlerDeps): Promise<
                         p_note: parsed.note,
                         p_apps: parsed.apps,
                         p_data: parsed.data,
+                        ...(parsed.car ? { p_car: parsed.car } : {}),
                       })
                     : await deps.rpc('car_unpair', { p_device_id: parsed.deviceId, p_ts: parsed.ts })
     if (res.error) {

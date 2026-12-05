@@ -344,6 +344,8 @@ export type Database = {
       }
       car_devices: {
         Row: {
+          act_car_hash: string | null
+          act_seen_at: string | null
           app_version: string | null
           created_at: string
           created_by: string | null
@@ -367,6 +369,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          act_car_hash?: string | null
+          act_seen_at?: string | null
           app_version?: string | null
           created_at?: string
           created_by?: string | null
@@ -389,6 +393,8 @@ export type Database = {
           window_started_at?: string | null
         }
         Update: {
+          act_car_hash?: string | null
+          act_seen_at?: string | null
           app_version?: string | null
           created_at?: string
           created_by?: string | null
@@ -442,6 +448,30 @@ export type Database = {
           queued_at?: string
         }
         Relationships: []
+      }
+      car_diagnostic_cars: {
+        Row: {
+          car_hash: string
+          diagnostic_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          car_hash: string
+          diagnostic_id: string
+        }
+        Update: {
+          car_hash?: string
+          diagnostic_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "car_diagnostic_cars_diagnostic_id_fkey"
+            columns: ["diagnostic_id"]
+            isOneToOne: true
+            referencedRelation: "car_diagnostics"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       car_diagnostic_parts: {
         Row: {
@@ -3233,7 +3263,9 @@ export type Database = {
         Returns: Json
       }
       cancel_car_order: { Args: { p_id: string }; Returns: Json }
+      car_act_store: { Args: { p_act: Json; p_device: string }; Returns: undefined }
       car_claim_diag_issue: { Args: { p_upload_id: string }; Returns: Json }
+      car_devices_forget_act: { Args: Record<PropertyKey, never>; Returns: unknown }
       car_clean_text: { Args: { max_len: number; t: string }; Returns: string }
       car_data_candidates: { Args: { p_device_id: string }; Returns: Json }
       car_data_manifest_header: {
@@ -3330,6 +3362,7 @@ export type Database = {
       car_orders_expire: { Args: { p_vehicle_id: string }; Returns: undefined }
       car_poll_orders: {
         Args: {
+          p_act?: Json
           p_device_id: string
           p_guest?: Json
           p_live: Json
@@ -3404,6 +3437,7 @@ export type Database = {
       car_submit_diag_part: {
         Args: {
           p_apps: Json
+          p_car?: string
           p_data: string
           p_device_id: string
           p_note: string
@@ -3573,9 +3607,20 @@ export type Database = {
       get_car_guest_mode: { Args: Record<PropertyKey, never>; Returns: Json }
       get_car_location: { Args: Record<PropertyKey, never>; Returns: Json }
       installer_activation_begin: {
-        Args: { p_car_hash: string; p_parse_error: string; p_user: string }
+        Args: { p_car_hash: string; p_linked?: boolean; p_parse_error: string; p_user: string }
         Returns: Json
       }
+      installer_activation_car_status: {
+        Args: { p_hash: string; p_user: string }
+        Returns: {
+          other: boolean
+          other_seen: string
+          own: boolean
+          own_seen: string
+        }[]
+      }
+      installer_activation_linked_hash: { Args: { p_user: string }; Returns: string }
+      installer_activation_parse_request: { Args: { p_text: string }; Returns: string }
       installer_activation_new_tag: {
         Args: Record<PropertyKey, never>
         Returns: number
