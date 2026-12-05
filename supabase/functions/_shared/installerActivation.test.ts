@@ -147,8 +147,8 @@ describe('the verifier written from the contract passes the contract vectors', (
         keys: VECTOR_KEYS,
         carHash: carHashOf(c.car_id),
         today: dayOfIso(c.today),
-        floor: 'floor' in c && c.floor ? dayOfIso(c.floor as string) : undefined,
-        receipt: 'receipt' in c && c.receipt ? dayOfIso(c.receipt as string) : undefined,
+        floor: 'floor' in c && c.floor ? dayOfIso(c.floor) : undefined,
+        receipt: 'receipt' in c && c.receipt ? dayOfIso(c.receipt) : undefined,
       })
       expect(verdict, c.name).toBe(c.expect)
     }
@@ -196,7 +196,7 @@ let pkcs8: Uint8Array
 let publicSpki: string
 
 beforeAll(async () => {
-  pair = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])) as CryptoKeyPair
+  pair = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']))
   pkcs8 = new Uint8Array(await crypto.subtle.exportKey('pkcs8', pair.privateKey))
   publicSpki = toBase64(new Uint8Array(await crypto.subtle.exportKey('spki', pair.publicKey)))
 })
@@ -254,14 +254,15 @@ function fakeRpc(opts: {
   recordError?: string
 }) {
   const calls: Call[] = []
-  const rpc: ActivationDeps['rpc'] = async (fn, args) => {
+  const rpc: ActivationDeps['rpc'] = (fn, args) => {
     calls.push({ fn, args })
     if (fn === 'installer_activation_begin') {
-      if (opts.beginError) return { data: null, error: opts.beginError }
-      return { data: 'begin' in opts ? opts.begin : { ok: true, account_tag: TAG, validity_days: 14, max_cars: 1, cars_used: 0, known_car: false }, error: null }
+      if (opts.beginError) return Promise.resolve({ data: null, error: opts.beginError })
+      const ok = { ok: true, account_tag: TAG, validity_days: 14, max_cars: 1, cars_used: 0, known_car: false }
+      return Promise.resolve({ data: 'begin' in opts ? opts.begin : ok, error: null })
     }
-    if (opts.recordError) return { data: null, error: opts.recordError }
-    return { data: 'record' in opts ? opts.record : { ok: true, max_cars: 1, cars_used: 1 }, error: null }
+    if (opts.recordError) return Promise.resolve({ data: null, error: opts.recordError })
+    return Promise.resolve({ data: 'record' in opts ? opts.record : { ok: true, max_cars: 1, cars_used: 1 }, error: null })
   }
   return { rpc, calls }
 }
@@ -278,7 +279,7 @@ function deps(over: Partial<ActivationDeps> & { logs?: string[] } = {}): Activat
   const db = fakeRpc({})
   const d: ActivationDeps = {
     rpc: db.rpc,
-    userId: async (jwt) => (jwt === 'good-token' ? USER : null),
+    userId: (jwt) => Promise.resolve(jwt === 'good-token' ? USER : null),
     now: () => NOW,
     log: (m) => logs.push(m),
     config,
@@ -578,12 +579,12 @@ describe('signInstallCode', () => {
 })
 
 describe('userIdFromAuthServer', () => {
-  const reply = (status: number, body: unknown) => async () => new Response(JSON.stringify(body), { status })
+  const reply = (status: number, body: unknown) => () => Promise.resolve(new Response(JSON.stringify(body), { status }))
   it('returns the id the Auth server gives for the token', async () => {
     let seen: { url: string; init: RequestInit } | null = null
-    const id = await userIdFromAuthServer('https://x.test', 'anon', 'jwt-1', async (url, init) => {
+    const id = await userIdFromAuthServer('https://x.test', 'anon', 'jwt-1', (url, init) => {
       seen = { url, init }
-      return new Response(JSON.stringify({ id: USER, email: 'a@example.com' }))
+      return Promise.resolve(new Response(JSON.stringify({ id: USER, email: 'a@example.com' })))
     })
     expect(id).toBe(USER)
     expect(seen).toMatchObject({ url: 'https://x.test/auth/v1/user', init: { headers: { apikey: 'anon', Authorization: 'Bearer jwt-1' } } })
