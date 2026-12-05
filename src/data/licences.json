@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-22",
+  "updated": "2026-12-05",
   "groups": [
     {
       "id": "voz",
@@ -16,11 +16,11 @@
         },
         {
           "name": "eSpeak NG (enlazado dentro de libsherpa-onnx-jni.so)",
-          "version": "La versión exacta que fija sherpa-onnx v1.13.8 en sus archivos de compilación (carpeta cmake/)",
+          "version": "La que fija sherpa-onnx v1.13.8: la bifurcación csukuangfj/espeak-ng, commit ed530aa113046142eb5115cf2fc9157854d0ffe1 (archivo zip con SHA-256 e4e262cbe34f7fe21f91f1ba3397f2728e1f30eafbae7853f2b753a9ed13f0dd)",
           "licence": "GPL-3.0-or-later",
           "licenceUrl": "https://github.com/espeak-ng/espeak-ng/blob/master/COPYING",
-          "sourceUrl": "https://github.com/k2-fsa/sherpa-onnx/tree/v1.13.8/cmake",
-          "changes": "Ninguno. Es parte del binario oficial de sherpa-onnx. El código fuente correspondiente es público: el árbol de sherpa-onnx v1.13.8 indica qué versión de eSpeak NG descarga y compila; el proyecto original está en https://github.com/espeak-ng/espeak-ng.",
+          "sourceUrl": "https://github.com/csukuangfj/espeak-ng/tree/ed530aa113046142eb5115cf2fc9157854d0ffe1",
+          "changes": "Nosotros no cambiamos nada. Es parte del binario oficial de sherpa-onnx, que baja y compila esa versión (se indica en el archivo cmake/espeak-ng-for-piper.cmake del árbol https://github.com/k2-fsa/sherpa-onnx/tree/v1.13.8/cmake). El proyecto original está en https://github.com/espeak-ng/espeak-ng.",
           "gpl": true
         },
         {
@@ -119,6 +119,47 @@
           "licenceUrl": "https://www.apache.org/licenses/LICENSE-2.0",
           "sourceUrl": "https://alphacephei.com/vosk/models",
           "changes": "Ninguno: el zip original va dentro del APK."
+        }
+      ]
+    },
+    {
+      "id": "android-auto",
+      "icon": "code",
+      "title": "Android Auto inalámbrico (Open Headunit)",
+      "intro": "El instalador puede agregar Android Auto sin cable con la app Open Headunit, tal como la publica su autor, sin cambios. Va con su código fuente completo, en la misma publicación de GitHub donde está el archivo.",
+      "components": [
+        {
+          "name": "Open Headunit",
+          "version": "4.0.0 (etiqueta v.4.0.0, commit 5511654d0d01ec72db34f94befbcebcab3f8af23), archivo com.andrerinas.headunitrevived_4.0.0.apk con SHA-256 5e6ac16c528d06a26b6ce764cf56a6e26dc72b70d45a4df1e64239c74e0db908",
+          "licence": "AGPL-3.0 (basada en «headunit» de Michael A. Reid, AGPL-3.0 o posterior)",
+          "licenceUrl": "https://github.com/andreknieriem/open-headunit/blob/v.4.0.0/LICENSE",
+          "sourceUrl": "https://github.com/andreknieriem/open-headunit/tree/v.4.0.0",
+          "changes": "Ninguno: es el archivo de la publicación oficial de su autor, sin tocar. Sus bibliotecas nativas son las mismas que trae el APK, solo separadas. El código fuente completo de esa versión (open-headunit-v.4.0.0.tar.gz, SHA-256 b0698da94c6d760651e608fa43c1625bcad40d40b0110924341f3e4f7faee3cf) está en la carpeta «fuentes» de la misma publicación que el APK, y en https://github.com/andreknieriem/open-headunit/archive/refs/tags/v.4.0.0.tar.gz.",
+          "gpl": true
+        },
+        {
+          "name": "FFmpeg (libavcodec, libavutil y libswscale, dentro de Open Headunit)",
+          "version": "9.0.2 (libavcodec 63.1.102, libavutil 61.1.102, libswscale 10.1.102; solo los decodificadores de video H.264 y HEVC)",
+          "licence": "LGPL-2.1-or-later",
+          "licenceUrl": "https://github.com/andreknieriem/open-headunit/blob/v.4.0.0/app/src/main/cpp/ffmpeg/COPYING.LGPLv2.1",
+          "sourceUrl": "https://ffmpeg.org/download.html",
+          "changes": "Ninguno por nuestra parte. Según Open Headunit, el código de FFmpeg que usa no tiene cambios. Si no podés bajar el código fuente de ese enlace, pedinos una copia (mirá «Dónde está el código fuente»)."
+        },
+        {
+          "name": "libusb (dentro de Open Headunit)",
+          "version": "La que trae Open Headunit 4.0.0 (su autor no indica el número)",
+          "licence": "LGPL-2.1-or-later",
+          "licenceUrl": "https://github.com/libusb/libusb/blob/master/COPYING",
+          "sourceUrl": "https://libusb.info/",
+          "changes": "Ninguno por nuestra parte. Si no podés bajar el código fuente de ese enlace, pedinos una copia (mirá «Dónde está el código fuente»)."
+        },
+        {
+          "name": "Conscrypt (dentro de Open Headunit)",
+          "version": "La que trae Open Headunit 4.0.0",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://github.com/google/conscrypt/blob/master/LICENSE",
+          "sourceUrl": "https://github.com/google/conscrypt",
+          "changes": "Ninguno."
         }
       ]
     },

@@ -20,12 +20,19 @@ Cargadores (Open Charge Map).
 installed; the page carries the card «Marcas»: «YouTube y Chrome son marcas de Google LLC. Este proyecto no está afiliado a Google.»
 The icons themselves are never published on this site.
 
+**Base release (#163, 2026-12-05).** The installer downloads its large components from a public base release in
+`vigo-releases` (vigo-hack #739, `installer/BASE_RELEASE_DESIGN.md` sections 13 and 17 D7); that release's notes link to this page as the
+source offer. The page therefore also lists Open Headunit 4.0.0 (AGPL-3.0, unmodified; FFmpeg and libusb LGPL-2.1+, Conscrypt
+Apache-2.0), names the exact eSpeak NG source that sherpa-onnx v1.13.8 pins (fork commit `ed530aa1…`), explains where the source of the
+base release is (same release, folder «fuentes»; the written LGPL/AGPL offer) and names the project's own apps. Open point: the source of
+our own Voz code, which links a GPL library, is decided in vigo-hack, not here.
+
 ## Files
 `src/data/licences.json`, `src/types.ts`, `src/pages/LicencesPage.tsx` (+ `.module.css`, `.test.tsx`), `src/App.tsx`,
 `src/components/Layout.tsx`, `src/pages/PrepareCarPage.tsx`.
 
 ## Acceptance / test plan
 - `LicencesPage.test.tsx`: every component has non-empty fields and https links; eSpeak NG (gpl), sherpa-onnx v1.13.8 source,
-  Supertonic 2 (restrictions), Vosk, JNA, Open Charge Map, OpenStreetMap, Platform-Tools and Waze are present; the page renders the
+  Supertonic 2 (restrictions), Vosk, JNA, Open Headunit, FFmpeg, libusb, Conscrypt, Open Charge Map, OpenStreetMap, Platform-Tools and Waze are present; the page renders the
   source offer, the restrictions card, the pending own-code license and one license link per component.
 - Re-check this page whenever `SOURCES.txt` files, the default voice or the installer's downloads change.

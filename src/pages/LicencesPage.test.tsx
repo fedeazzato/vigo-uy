@@ -25,8 +25,22 @@ describe('LicencesPage', () => {
     expect(all.some((c) => c.gpl && c.name.includes('eSpeak NG'))).toBe(true)
     expect(all.some((c) => c.sourceUrl.includes('sherpa-onnx/tree/v1.13.8'))).toBe(true)
     expect(all.some((c) => c.restrictions && c.name.includes('Supertonic 2'))).toBe(true)
-    for (const name of ['Vosk', 'JNA', 'Open Charge Map', 'OpenStreetMap', 'Platform-Tools', 'Waze']) {
+    for (const name of ['Vosk', 'JNA', 'Open Headunit', 'FFmpeg', 'libusb', 'Conscrypt', 'Open Charge Map', 'OpenStreetMap', 'Platform-Tools', 'Waze']) {
       expect(all.some((c) => c.name.includes(name)), name).toBe(true)
+    }
+  })
+
+  it('names the exact eSpeak NG source and the Open Headunit AGPL source (base release, #163)', () => {
+    const espeak = all.find((c) => c.name.startsWith('eSpeak NG (enlazado'))!
+    expect(espeak.version).toContain('ed530aa113046142eb5115cf2fc9157854d0ffe1')
+    expect(espeak.sourceUrl).toContain('csukuangfj/espeak-ng/tree/ed530aa113046142eb5115cf2fc9157854d0ffe1')
+    const ohu = all.find((c) => c.name === 'Open Headunit')!
+    expect(ohu.gpl).toBe(true)
+    expect(ohu.licence).toContain('AGPL-3.0')
+    expect(ohu.sourceUrl).toContain('open-headunit/tree/v.4.0.0')
+    expect(ohu.changes).toContain('«fuentes»')
+    for (const name of ['FFmpeg', 'libusb']) {
+      expect(all.find((c) => c.name.includes(name))!.licence, name).toContain('LGPL-2.1')
     }
   })
 
@@ -36,8 +50,11 @@ describe('LicencesPage', () => {
         <LicencesPage />
       </MemoryRouter>,
     )
-    expect(screen.getByText(/Oferta de código fuente/)).toBeTruthy()
+    expect(screen.getByText(/Oferta de código fuente \(GPL\)/)).toBeTruthy()
     expect(screen.getByText(/restricciones de uso \(Open RAIL-M\)/)).toBeTruthy()
+    expect(screen.getByText('Dónde está el código fuente')).toBeTruthy()
+    expect(screen.getByText(/Oferta de código fuente \(AGPL y LGPL\)/)).toBeTruthy()
+    expect(screen.getByText(/Las apps propias son Mi Vigo, Carga, Cargadores, Copiloto, Voz en español y Dashcam/)).toBeTruthy()
     expect(screen.getByText(/apps para el auto y del instalador también tiene licencia MIT/)).toBeTruthy()
     expect(screen.getByText('YouTube y Chrome son marcas de Google LLC. Este proyecto no está afiliado a Google.')).toBeTruthy()
     expect(screen.getAllByText('texto de la licencia')).toHaveLength(all.length)
