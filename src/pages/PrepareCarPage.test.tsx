@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import PrepareCarPage from './PrepareCarPage'
+import PrepareCarPage, { INSTALLER_EXE_NAME } from './PrepareCarPage'
 import { MemoryRouter } from 'react-router'
 import type { CarBetaState } from '../lib/carBeta'
 
@@ -124,17 +124,19 @@ describe('PrepareCarPage (specs/prepare-my-vigo.md)', () => {
   })
 })
 
-describe('PrepareCarPage › pictures of the car (#148)', () => {
-  const FILES = ['preparar-ivi-pdsn.jpg', 'preparar-ivi-version-row.jpg', 'preparar-ivi-version.jpg', 'preparar-menu-adb.jpg']
+describe('PrepareCarPage › pictures of the car (#148) and of the installer window (#165)', () => {
+  const CAR_FILES = ['preparar-ivi-pdsn.jpg', 'preparar-ivi-version-row.jpg', 'preparar-ivi-version.jpg', 'preparar-menu-adb.jpg']
+  const WINDOW_FILES = ['ventana-aviso.jpg', 'ventana-activar.jpg', 'ventana-descarga.jpg', 'ventana-instalando.jpg']
+  const FILES = [...CAR_FILES, ...WINDOW_FILES]
 
-  it('shows the four pictures in step order, with Spanish alt texts, instead of placeholders', () => {
+  it('shows the pictures in step order, with Spanish alt texts, instead of placeholders', () => {
     const { container } = renderPage()
     expect(container.querySelectorAll('img')).toHaveLength(0)
     accept()
     const imgs = Array.from(container.querySelectorAll('img'))
     expect(imgs.map((i) => (i.getAttribute('src') ?? '').split('/').pop())).toEqual(FILES)
     for (const img of imgs) {
-      expect(img.getAttribute('alt')).toMatch(/^(La ventana|El cuadro|El menú)/)
+      expect(img.getAttribute('alt')).toMatch(/^(La ventana|El cuadro|El menú|La primera pantalla|El instalador)/)
       expect(img.getAttribute('width')).toBe('1280')
       expect(img.getAttribute('height')).toBe('720')
     }
@@ -150,7 +152,9 @@ describe('PrepareCarPage › pictures of the car (#148)', () => {
 
   it('has every picture file in public/installer', () => {
     // keys only: the files are listed, not loaded
-    const present = Object.keys(import.meta.glob('../../public/installer/preparar-*.jpg')).map((k) => k.split('/').pop())
+    const present = Object.keys(import.meta.glob(['../../public/installer/preparar-*.jpg', '../../public/installer/ventana-*.jpg'])).map((k) =>
+      k.split('/').pop()
+    )
     expect(present.sort()).toEqual([...FILES].sort())
   })
 
@@ -163,6 +167,16 @@ describe('PrepareCarPage › pictures of the car (#148)', () => {
     expect(text).toMatch(/«Versión del software», marcada en rojo/)
     expect(text).toMatch(/La opción «ADB» de la primera fila, marcada en rojo/)
     expect(text).toMatch(/USB\/ADB切换/)
+  })
+
+  it('captions of the installer window pictures say what the red outline marks and that the numbers are examples', () => {
+    const { container } = renderPage()
+    accept()
+    const text = container.textContent ?? ''
+    expect(text).toMatch(/se lee hasta el final y se marca la casilla, marcada en rojo/)
+    expect(text).toMatch(/Los tres pasos, marcados en rojo/)
+    expect(text).toMatch(/El código de pedido de la foto es un ejemplo: el de tu auto es otro/)
+    expect(text).toMatch(/Los números de la foto son de ejemplo/)
   })
 
   it('no longer names the adb开启 switch (the screen has a USB/ADB choice)', () => {
@@ -213,5 +227,90 @@ describe('PrepareCarPage › Qué agrega el instalador gate', () => {
     renderPage()
     accept()
     expect(screen.queryByRole('link', { name: /qué agrega el instalador/i })).toBeNull()
+  })
+})
+
+describe('PrepareCarPage › the one-exe installer flow (#165)', () => {
+  function pageText() {
+    const { container } = renderPage()
+    accept()
+    return (container.textContent ?? '').replace(/\s+/g, ' ')
+  }
+
+  it('names the exe from one constant and no longer talks about a zip or Iniciar.cmd', () => {
+    const text = pageText()
+    expect(INSTALLER_EXE_NAME.length).toBeGreaterThan(4)
+    expect(text).toContain(INSTALLER_EXE_NAME)
+    expect(text.split(INSTALLER_EXE_NAME).length - 1).toBe(1)
+    expect(text).not.toMatch(/Iniciar\.cmd|descomprimilo|archivo comprimido|\.zip/)
+    expect(text).not.toMatch(/Buscar el auto/)
+  })
+
+  it('says it is one file of about 6 MB that unpacks next to itself, and the download stays «Próximamente»', () => {
+    const text = pageText()
+    expect(text).toMatch(/un solo archivo de unos 6 MB/)
+    expect(text).toMatch(/se descomprime solo, en una carpeta con el mismo nombre al lado del archivo/)
+    expect(screen.getByRole('button', { name: /Próximamente/ })).toHaveProperty('disabled', true)
+  })
+
+  it('says plainly what Windows may ask, because the installer is not signed yet', () => {
+    const text = pageText()
+    expect(text).toMatch(/todavía no está firmado digitalmente/)
+    expect(text).toMatch(/«Windows protegió tu PC»/)
+    expect(text).toMatch(/editor desconocido/)
+    expect(text).toMatch(/«Más información» y después «Ejecutar de todas formas»/)
+  })
+
+  it('explains Smart App Control honestly and never tells the owner to turn a Windows protection off', () => {
+    const text = pageText()
+    expect(text).toMatch(/«Control inteligente de aplicaciones»/)
+    expect(text).toMatch(/Smart App Control/)
+    expect(text).toMatch(/otra computadora con Windows que no tenga esa protección/)
+    expect(text).toMatch(/no cambies la seguridad de Windows por tu cuenta/)
+    expect(text).not.toMatch(/desactiv|desactivá|apag(á|a) (la|el)|deshabilit/i)
+  })
+
+  it('walks the activation with the installer\'s own words and links the activation page', () => {
+    const text = pageText()
+    for (const word of ['Falta activar el instalador', '«Código de pedido»', '«Copiar»', '«Abrir WikiVigo»', '«Pedir código»', 'código de instalación', '«Activar»']) {
+      expect(text).toContain(word)
+    }
+    expect(text).toMatch(/cinco grupos de cuatro letras y números/)
+    expect(text).toMatch(/una sola vez por auto/)
+    expect(text).toMatch(/un solo auto/)
+    expect(text).toMatch(/cantidad limitada de autos distintos/)
+    expect(text).toMatch(/no lo contiene/)
+    const links = screen.getAllByRole('link', { name: 'Activar el instalador' })
+    expect(links.length).toBeGreaterThan(0)
+    for (const l of links) expect(l.getAttribute('href')).toBe('/mi-vigo/activar-instalador')
+  })
+
+  it('says the components (about 200 MB) come from the public base release after the activation, checked, kept, with internet needed', () => {
+    const text = pageText()
+    expect(text).toMatch(/baja sus componentes \(unos 200 MB\)/)
+    expect(text).toMatch(/Hace falta internet en la computadora, y recién empieza cuando el instalador ya está activado/)
+    expect(text).toMatch(/Revisa la firma y el hash de cada archivo/)
+    expect(text).toMatch(/no se vuelven a bajar/)
+    const repo = screen.getByRole('link', { name: 'github.com/fedeazzato/vigo-releases' })
+    expect(repo.getAttribute('href')).toBe('https://github.com/fedeazzato/vigo-releases')
+    expect(text).toMatch(/Una computadora con Windows 10 o 11, con internet/)
+  })
+
+  it('keeps the Google files step, Waze and the restart as before', () => {
+    const text = pageText()
+    expect(text).toMatch(/elegí juntos los 3 que bajaste/)
+    expect(text).toMatch(/Elegirlos a mano/)
+    expect(text).toMatch(/tocá «Reiniciar la pantalla»/)
+    expect(screen.getByRole('heading', { name: /Instalá Waze e iniciá sesión/ })).toBeTruthy()
+  })
+
+  it('numbers the steps 1 to 7 in order', () => {
+    const { container } = renderPage()
+    accept()
+    const titles = Array.from(container.querySelectorAll('h2')).map((h) => (h.textContent ?? '').replace(/\s+/g, ' '))
+    const order = ['Buscá el número de serie', 'Entrá al modo de ingeniería', 'Abrí la conexión', 'Bajá el instalador y abrilo', 'Activá el instalador', 'Instalá las mejoras', 'Instalá Waze']
+    const at = order.map((t) => titles.findIndex((x) => x.includes(t)))
+    expect(at.every((i) => i >= 0)).toBe(true)
+    expect([...at].sort((a, b) => a - b)).toEqual(at)
   })
 })
