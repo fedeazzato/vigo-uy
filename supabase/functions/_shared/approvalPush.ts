@@ -49,7 +49,7 @@ export interface ApprovalNotification {
   title: string
   options: {
     body: string
-    /** One notification per request, and a new request replaces the old one. */
+    /** One notification per request id: the expired notice for a request replaces that request's live one (a newer request has its own tag). */
     tag: string
     /** Stays on screen until acted on (desktop); the car's own expiry decides. */
     requireInteraction: boolean

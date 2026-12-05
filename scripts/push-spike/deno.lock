@@ -2,6 +2,7 @@
   "version": "4",
   "specifiers": {
     "npm:@block65/webcrypto-web-push@2.0.0": "2.0.0",
+    "npm:@pushforge/builder@2.0.5": "2.0.5",
     "npm:web-push@3.6.7": "3.6.7",
     "npm:web-push@4.0.0": "4.0.0"
   },
@@ -11,6 +12,9 @@
       "dependencies": [
         "uint8array-extras"
       ]
+    },
+    "@pushforge/builder@2.0.5": {
+      "integrity": "sha512-9Q6lBFWUMKUL5vBknwAt+nlS7eWCrNuf1lCMAhC1Iypn8gtYJ0rdVHAnsGFMxPKhbtgkgpU3r6UVduDTQ8jgzw=="
     },
     "agent-base@7.1.4": {
       "integrity": "sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ=="

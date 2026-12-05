@@ -6,7 +6,8 @@ tested notification-content helper, a fake push service for tests, and a Deno ru
 and screens below are a **design**.
 
 Evidence tags as in `CLAUDE.md`, plus `[spike]` = observed in the local run of this spike on 2026-12-05 (`scripts/push-spike/run.ts`,
-Deno 2.1.10 and 2.9.6, a local fake push service; no real push service, no phone).
+Deno 1.46.3, 2.1.10 and 2.9.6, a local fake push service; no real push service, no phone). The first run was re-done from scratch
+the same day by a second pass, which also re-read the sources below (what changed is in «Second pass» at the end).
 
 ## Context
 
@@ -35,16 +36,17 @@ and the checks are: one accepted and two removed, `TTL: 60`, `Urgency: high`, `C
 decrypted text equals what was sent, VAPID token valid (ES256, `aud` = the endpoint's origin, `exp` ≤ 24 h, https `sub`). The
 fake's decryption is itself tested against the RFC 8291 section 5 example (`webPushTestKit.test.ts`), so it is not circular.
 
-| Library (exact version) | Licence | What it is | Deno 2.1.10 | Deno 2.9.6 |
-|---|---|---|---|---|
-| `npm:web-push@4.0.0` (2026-11-06) | MPL-2.0 | the library the lead used elsewhere; ESM since 4.0.0; `node:https`, `node:crypto`; 16 packages, 452 KB | **8/8 checks** `[spike]` | **8/8** `[spike]` |
-| `npm:web-push@3.6.7` (2024-01-16) | MPL-2.0 | the same, last 3.x; 16 packages, 498 KB | **8/8** `[spike]` | **8/8** `[spike]` |
-| `npm:@block65/webcrypto-web-push@2.0.0` (2026-09-03) | MIT | WebCrypto + `fetch` only, `aes128gcm` + `vapid` scheme, constant 4096-byte padding; 2 packages, 47 KB | **8/8** `[spike]` | **8/8** `[spike]` |
-| `npm:@pushforge/builder@2.0.5` (2026-04-23) | MIT | WebCrypto only, builds the request, we `fetch` it | **fails RFC 8291:** it sent `Content-Encoding: aesgcm` (the superseded draft encoding) `[spike]` | same `[spike]` |
+| Library (exact version) | Licence | What it is | Deno 1.46.3 | Deno 2.1.10 | Deno 2.9.6 |
+|---|---|---|---|---|---|
+| `npm:web-push@4.0.0` (2026-11-06) | MPL-2.0 | the library the lead used elsewhere; ESM since 4.0.0; `node:https`, `node:crypto`; 16 packages, 452 KB | **8/8** `[spike]` | **8/8** `[spike]` | **8/8** `[spike]` |
+| `npm:web-push@3.6.7` (2024-01-16) | MPL-2.0 | the same, last 3.x; 16 packages, 498 KB | **8/8** `[spike]` | **8/8** `[spike]` | **8/8** `[spike]` |
+| `npm:@block65/webcrypto-web-push@2.0.0` (2026-09-03) | MIT | WebCrypto + `fetch` only, `aes128gcm` + `vapid` scheme, constant 4096-byte padding; 2 packages, 47 KB | **8/8** `[spike]` | **8/8** `[spike]` | **8/8** `[spike]` |
+| `npm:@pushforge/builder@2.0.5` (2026-04-23) | MIT | WebCrypto only, builds the request, we `fetch` it | **fails RFC 8291:** it sent `Content-Encoding: aesgcm` (the superseded draft encoding) `[spike]` (`scripts/push-spike/pushforge.ts`) | same | same |
 
-`@pushforge/builder` is **out**: its body is not RFC 8291. The `@block65` README says the old `aesgcm` encoding is one «Apple does
-not accept» `[doc]` (secondary source; Apple's own page names no encoding). A fourth option, an own implementation on WebCrypto, was
-**not needed** (about 80 lines for the encryption plus the JWT; the test kit already holds the other half).
+`@pushforge/builder` is **out**: its body is not RFC 8291 (its README documents no way to choose the encoding `[doc]`; `scripts/push-spike/pushforge.ts` prints the header and fails). The `@block65` README says the old `aesgcm` encoding is one «Apple does
+not accept» `[doc]` (secondary source; Apple's own page names no encoding). Other WebCrypto-only packages exist (a web search on
+2026-12-05 turned up `web-push-neo`, `@negrel/webpush` on JSR and `webpush-webcrypto`): **not tested**, nothing known against them
+`[unverified]`. A last option, an own implementation on WebCrypto, was **not needed** (about 80 lines for the encryption plus the JWT; the test kit already holds the other half).
 
 Package ages: every version above is more than two weeks old on 2026-12-05 (the newest, `web-push@4.0.0`, is 29 days).
 
@@ -57,12 +59,18 @@ Package ages: every version above is more than two weeks old on 2026-12-05 (the 
   (`supabase/functions/_shared/diagIssues.ts` signs an RS256 JWT with WebCrypto and calls `fetch`) `[code]`. `web-push` goes through
   the `node:https` / `node:crypto` compatibility layer, which **behaved differently between the two Deno versions in this very
   spike** (trusting the local test certificate worked through one setting on 2.1 and another on 2.9) `[spike]`, and the hosted runtime
-  is only «Deno 2.1 compatible» `[doc]` ([Supabase changelog](https://supabase.com/changelog/37941-all-regions-now-run-deno-2-1-compatible-release)).
+  is only «Deno 2.1 compatible» `[doc]` ([Supabase changelog](https://supabase.com/changelog/37941-all-regions-now-run-deno-2-1-compatible-release);
+  the same changelog mentions a fallback to Deno 1.45, and Supabase's Deno 2 guide called Deno 2 alpha when read, so **which Deno the
+  hosted default runs today is not settled** `[unverified]`). That is why the runner was also run on **Deno 1.46.3**, a 1.x line:
+  all three libraries pass there too `[spike]`.
 - 47 KB against 452 KB; one tiny dependency against sixteen.
-- Cost of that choice: a small, young package from a small project (its maintainers and release history were **not examined**
-  `[unverified]`). The risk is bounded: **the push carries no secret and approves nothing** (section 6), so a forged or broken push
-  cannot approve an action, and the code is 17 KB and readable. `web-push` is the better-known project (an organization,
-  3.5k stars, active in 2026-11).
+- Cost of that choice: a small package from a small project. Examined on 2026-12-05 `[doc]`: first published 2023-04, ten releases
+  (the last, 2.0.0, on 2026-09-03), two npm maintainers (one person, one the organization's bot), repository
+  `block65/webcrypto-web-push` with 49 stars and one open issue, last push 2026-10-21; **the 2.0.0 package carries an npm provenance
+  attestation** (SLSA), a `LICENSE.md` (MIT), 29 files and 17 KB unpacked, one runtime dependency (`uint8array-extras`). Its source was
+  not audited line by line `[unverified]`; the 8 checks above are the evidence that it produces a valid RFC 8291 message. The risk is bounded: **the push carries no secret and approves nothing** (section 6), so a forged or broken push
+  cannot approve an action, and the code is 17 KB and readable. `web-push` is the better-known project (the `web-push-libs` organization,
+  3,584 stars, last push 2026-11-23, 45 open issues; its npm maintainer works at Mozilla).
 - Switching is one adapter of about ten lines (`PushSender` in `webPush.ts`), and `run.ts` checks both with the same assertions.
 
 **Not verified, and it matters:** none of this ran **inside the hosted Edge Runtime** (the Supabase CLI's local runtime needs Docker,
@@ -71,7 +79,7 @@ once in a staging function and send one real push to a phone (an owner OK is nee
 
 ### Size, cold start, free-tier limits
 
-Read from the Supabase documentation on **2026-12-05** ([limits](https://supabase.com/docs/guides/functions/limits),
+Read from the Supabase documentation on **2026-12-05** (read again, page by page, in a second pass the same day) ([limits](https://supabase.com/docs/guides/functions/limits),
 [pricing](https://supabase.com/docs/guides/functions/pricing), [billing](https://supabase.com/docs/guides/platform/billing-on-supabase))
 `[doc]`:
 
@@ -79,14 +87,15 @@ Read from the Supabase documentation on **2026-12-05** ([limits](https://supabas
 |---|---|---|
 | Invocations | 500,000 a month included; no overage rate is listed for Free (what happens at the quota is **not stated** on those pages `[unverified]`) | the push is sent from the `car-device` call the car already makes: no new invocation per approval. The phone's calls (subscribe, read, answer) are database functions, not Edge invocations. The car's existing 10 s orders poll is the real consumer: about 260,000 a month if a car polls non-stop `[inferred]` |
 | Wall clock | 150 s (400 s paid); idle timeout 150 s | a push send takes tens of milliseconds to a second |
-| CPU time | 2 s per request, async I/O excluded | encrypting one message is single-digit milliseconds of CPU `[spike]`, estimated from 11 to 18 ms per warm send to the local fake including the TLS exchange |
+| CPU time | 2 s, «the amount of actual time spent on the CPU per worker», async I/O excluded | encrypting one message is single-digit milliseconds of CPU `[spike]`, estimated from the local runs: three sends to the fake, TLS included, took 32 to 66 ms with `web-push` and 38 to 344 ms with
+`@block65` (the slow figure is the first send in the process, the first WebCrypto key operations) |
 | Memory | 256 MB | one send: heap about 10 MB, process about 63 MB on the laptop (Deno, includes the fake server) `[spike]` |
 | Function size | 20 MB (CLI bundle), 5 MB (server-side bundle) | 0.05 MB (`@block65`) to 0.5 MB (`web-push`) |
 | Functions per project | 100 | none added if the send lives in `car-device` |
 | Secrets | up to 100, 48 KiB each, names not starting `SUPABASE_` | three: `VAPID_SUBJECT`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` |
 | Outbound | ports 25 and 587 blocked; no request quota listed | Web Push uses 443 |
 
-Cold start: importing the library and setting up took **20 to 100 ms on the laptop** with a warm npm cache (`web-push`) and about
+Cold start: **the limits and pricing pages state no cold-start figure** `[doc]`. Importing the library and setting up took **20 to 100 ms on the laptop** with a warm npm cache (`web-push`) and about
 7 ms for `@block65` `[spike]`. That is not the hosted figure (a cold isolate also downloads and loads the bundle); it is evidence that
 the library is not heavy, not a measurement of production. Estimates are estimates.
 
@@ -298,18 +307,28 @@ Why it holds:
    entry. Default if unanswered: 2.
 5. **Where the send lives:** inside `car-device` (recommended: no new function, no extra invocation) or a function of its own.
 
+## Second pass (2026-12-05)
+
+An earlier pass wrote the first version of this spike; a second pass checked it instead of trusting it: re-ran the Deno runner on 2.1.10
+and 2.9.6 (same 8/8), added Deno 1.46.3 (8/8), ran the Vitest tests, `type-check` and `lint`; re-read the Supabase limits and
+pricing pages (numbers unchanged, cold start and the over-quota behavior of the Free plan are not stated there); re-read Apple's
+page through its data endpoint (the revocation rule, the subject claim, «You don't need to join the Apple Developer Program», iOS 16.4
+and the tap rule all quoted correctly); checked the npm metadata of the three libraries (versions, dates, licences); examined the
+`@block65` project; and added `pushforge.ts` so the `@pushforge/builder` verdict can be reproduced. The only change to the helpers was a
+comment about the notification `tag`.
+
 ## Files in this change
 
 `supabase/functions/_shared/webPush.ts` (+ test): VAPID settings, accepted endpoints, status meaning, dead-subscription removal,
 send timeout. `approvalPush.ts` (+ test): the push content, parsing, the notification text and page. `webPushTestKit.ts` (+ test):
-the fake push service. `scripts/push-spike/run.ts` (+ `deno.json`): the Deno runner. `eslint.config.mjs`: ignores the Deno-only
+the fake push service. `scripts/push-spike/run.ts` (+ `deno.json`): the Deno runner; `scripts/push-spike/pushforge.ts`: why that library is out (on Deno 1.x pass `--no-config`: `deno.json` uses a Deno 2 setting). `eslint.config.mjs`: ignores the Deno-only
 runner. Nothing is imported by any Edge Function or by the site.
 
 ## Test plan
 
 - `npm run type-check`, `npm run lint`, `npm test` (the new tests run under Vitest, the repository's way for `_shared` modules).
 - The Deno runner (needs `deno` and `openssl`; commands in the header of `scripts/push-spike/run.ts`): `8/8` for each library, on
-  Deno 2.1.10 and 2.9.6. Result of 2026-12-05: all passed `[spike]`.
+  Deno 1.46.3, 2.1.10 and 2.9.6. Result of 2026-12-05: all passed `[spike]`.
 - **Still to do before shipping (need the lead's OK to deploy):** the same runner inside the hosted Edge Runtime; one real push to an
   Android phone and one to an iPhone on the Home Screen; the push when the phone is locked and in Doze; the built `sw.js` compared
   with today's for the six behaviors; the update flow on an installed copy (`specs/pwa-updates.md` manual test); a car test of
