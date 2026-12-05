@@ -113,3 +113,10 @@
 .shot figcaption {
   margin-top: 4px;
 }
+
+/* A small heading inside a step card (the one-exe flow, #165). */
+.subhead {
+  margin: 14px 0 4px;
+  font-size: 15px;
+  color: var(--text-title);
+}
