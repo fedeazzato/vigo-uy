@@ -1,0 +1,405 @@
+{
+ "note": "Test vectors of the install activation (specs/installer-activation.md): made-up car ids and TEST keys only, no private key. A copy of the contract vectors with the notes shortened; every other field is unchanged.",
+ "now": "2026-12-05",
+ "keys": [
+  {
+   "id": 0,
+   "spki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEUbcpb/wT5jLdcZFurqYCT1XAc7XYfGr7T8WicMdepDWWe6NPMRh3Sm70Yzy70LRs2HRIl7hOI6yumJMIuLwgQQ==",
+   "note": "the TEST key (public half only)"
+  },
+  {
+   "id": 1,
+   "spki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE7PX8yhCnQKfOgHlQm29p6YWSXIoU2kDW69lStp7xW4A+H2319bd5yksM4E2F48nhqp5BldPGnDTlh2LtorwfjQ==",
+   "note": "a second throwaway key: the rotation case (public half only)"
+  }
+ ],
+ "base32": [
+  {
+   "hex": "",
+   "text": ""
+  },
+  {
+   "hex": "66",
+   "text": "MY"
+  },
+  {
+   "hex": "666f",
+   "text": "MZXQ"
+  },
+  {
+   "hex": "666f6f",
+   "text": "MZXW6"
+  },
+  {
+   "hex": "666f6f62",
+   "text": "MZXW6YQ"
+  },
+  {
+   "hex": "666f6f6261",
+   "text": "MZXW6YTB"
+  },
+  {
+   "hex": "666f6f626172",
+   "text": "MZXW6YTBOI"
+  },
+  {
+   "hex": "ffffffffff",
+   "text": "77777777"
+  },
+  {
+   "hex": "0000000000",
+   "text": "AAAAAAAA"
+  }
+ ],
+ "car_ids": [
+  {
+   "input": "TESTCAR0001",
+   "normalized": "TESTCAR0001",
+   "car_hash": "0e2b29c59811810e9611",
+   "request_code": "BYVS-TRMY-CGAQ-5FQR-AH6A"
+  },
+  {
+   "input": "  TESTCAR0001\r\n",
+   "normalized": "TESTCAR0001",
+   "car_hash": "0e2b29c59811810e9611",
+   "request_code": "BYVS-TRMY-CGAQ-5FQR-AH6A"
+  },
+  {
+   "input": "TEST CAR 0001",
+   "normalized": "TESTCAR0001",
+   "car_hash": "0e2b29c59811810e9611",
+   "request_code": "BYVS-TRMY-CGAQ-5FQR-AH6A"
+  },
+  {
+   "input": "unknown",
+   "normalized": null,
+   "car_hash": null,
+   "request_code": null
+  },
+  {
+   "input": "UNKNOWN",
+   "normalized": null,
+   "car_hash": null,
+   "request_code": null
+  },
+  {
+   "input": "abc",
+   "normalized": null,
+   "car_hash": null,
+   "request_code": null
+  },
+  {
+   "input": "0000000",
+   "normalized": null,
+   "car_hash": null,
+   "request_code": null
+  },
+  {
+   "input": "",
+   "normalized": null,
+   "car_hash": null,
+   "request_code": null
+  },
+  {
+   "input": "error: closed",
+   "normalized": null,
+   "car_hash": null,
+   "request_code": null
+  },
+  {
+   "input": "ABCDéFGH",
+   "normalized": null,
+   "car_hash": null,
+   "request_code": null
+  },
+  {
+   "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "normalized": null,
+   "car_hash": null,
+   "request_code": null
+  },
+  {
+   "input": "a-b.c_1",
+   "normalized": "a-b.c_1",
+   "car_hash": "85779f5fe48641da1a09",
+   "request_code": "QV3Z-6X7E-QZA5-UGQJ-64GZ"
+  }
+ ],
+ "request_codes": [
+  {
+   "car_id": "TESTCAR0001",
+   "car_hash": "0e2b29c59811810e9611",
+   "text": "BYVS-TRMY-CGAQ-5FQR-AH6A",
+   "expect": "ok"
+  },
+  {
+   "car_id": "TESTCAR0001",
+   "car_hash": "0e2b29c59811810e9611",
+   "text": "byvs trmy cgaq 5fqr ah6a",
+   "expect": "ok"
+  },
+  {
+   "car_id": "TESTCAR0001",
+   "car_hash": "0e2b29c59811810e9611",
+   "text": "BYVSTRMYCGAQ5FQRAH6A",
+   "expect": "ok"
+  },
+  {
+   "car_id": "TESTCAR0001",
+   "car_hash": "0e2b29c59811810e9611",
+   "text": "AYVS-TRMY-CGAQ-5FQR-AH6A",
+   "expect": "check"
+  },
+  {
+   "car_id": "TESTCAR0001",
+   "car_hash": "0e2b29c59811810e9611",
+   "text": "BYVS-TRMY-CGAQ-5FQR-AH6",
+   "expect": "format"
+  },
+  {
+   "car_id": "TESTCAR0001",
+   "car_hash": "0e2b29c59811810e9611",
+   "text": "BYVS-TRMY-CGAQ-5FQR-AH6AA",
+   "expect": "format"
+  },
+  {
+   "car_id": "TESTCAR0001",
+   "car_hash": "0e2b29c59811810e9611",
+   "text": "",
+   "expect": "format"
+  },
+  {
+   "car_id": "TESTCAR0001",
+   "car_hash": "0e2b29c59811810e9611",
+   "text": "0YVS-TRMY-CGAQ-5FQR-AH6A",
+   "expect": "format"
+  }
+ ],
+ "anatomy": {
+  "note": "The first valid install code taken apart, so an implementation can be debugged byte by byte.",
+  "car_id": "TESTCAR0001",
+  "car_hash": "0e2b29c59811810e9611",
+  "request_code": "BYVS-TRMY-CGAQ-5FQR-AH6A",
+  "payload_hex": "0100000e2b29c59811810e9611a1b2c3d451385146",
+  "signed_bytes_hex": "7669676f2d61637469766174696f6e2d76312f696e7374616c6c000100000e2b29c59811810e9611a1b2c3d451385146",
+  "signature_hex": "fb4ff938419ccc8499f3155032ddbeb8bde96ccb04ba257b46afffba8395aa49a47559b33729a4632582f315cfe4d635e6dc16c31f3456cc4c780c9f02908e19",
+  "code_bytes_hex": "0100000e2b29c59811810e9611a1b2c3d451385146fb4ff938419ccc8499f3155032ddbeb8bde96ccb04ba257b46afffba8395aa49a47559b33729a4632582f315cfe4d635e6dc16c31f3456cc4c780c9f02908e19",
+  "code": "AEAA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I35U-76JY-IGOM-ZBEZ-6MKV-AMW5-X24L-32LM-ZMCL-UJL3-I2X7-7OUD-SWVE-TJDV-LGZT-OKNE-MMSY-F4YV-Z7SN-MNPG-3QLM-GHZU-K3GE-Y6AM-T4BJ-BDQZ",
+  "code_ref": "bdd4a871",
+  "fields": {
+   "version": 1,
+   "key_id": 0,
+   "flags": 0,
+   "account_tag": 2712847316,
+   "issue_day": 20792,
+   "issue_date": "2026-12-05",
+   "expiry_day": 20806,
+   "expiry_date": "2026-12-19"
+  }
+ },
+ "install_codes": [
+  {
+   "name": "valid: the right car, the day it was issued",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-05",
+   "code": "AEAA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I35U-76JY-IGOM-ZBEZ-6MKV-AMW5-X24L-32LM-ZMCL-UJL3-I2X7-7OUD-SWVE-TJDV-LGZT-OKNE-MMSY-F4YV-Z7SN-MNPG-3QLM-GHZU-K3GE-Y6AM-T4BJ-BDQZ",
+   "expect": "ok"
+  },
+  {
+   "name": "valid: last day of the validity (expiry day itself)",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-19",
+   "code": "AEAA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I35U-76JY-IGOM-ZBEZ-6MKV-AMW5-X24L-32LM-ZMCL-UJL3-I2X7-7OUD-SWVE-TJDV-LGZT-OKNE-MMSY-F4YV-Z7SN-MNPG-3QLM-GHZU-K3GE-Y6AM-T4BJ-BDQZ",
+   "expect": "ok"
+  },
+  {
+   "name": "expired: the day after the expiry day",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-20",
+   "code": "AEAA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I35U-76JY-IGOM-ZBEZ-6MKV-AMW5-X24L-32LM-ZMCL-UJL3-I2X7-7OUD-SWVE-TJDV-LGZT-OKNE-MMSY-F4YV-Z7SN-MNPG-3QLM-GHZU-K3GE-Y6AM-T4BJ-BDQZ",
+   "expect": "expired"
+  },
+  {
+   "name": "valid: the PC is one day behind the issue day (time zones)",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-04",
+   "code": "AEAA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I35U-76JY-IGOM-ZBEZ-6MKV-AMW5-X24L-32LM-ZMCL-UJL3-I2X7-7OUD-SWVE-TJDV-LGZT-OKNE-MMSY-F4YV-Z7SN-MNPG-3QLM-GHZU-K3GE-Y6AM-T4BJ-BDQZ",
+   "expect": "ok"
+  },
+  {
+   "name": "clock: the PC is two days behind the issue day",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-03",
+   "code": "AEAA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I35U-76JY-IGOM-ZBEZ-6MKV-AMW5-X24L-32LM-ZMCL-UJL3-I2X7-7OUD-SWVE-TJDV-LGZT-OKNE-MMSY-F4YV-Z7SN-MNPG-3QLM-GHZU-K3GE-Y6AM-T4BJ-BDQZ",
+   "expect": "clock"
+  },
+  {
+   "name": "valid: pasted lower case with spaces and line breaks",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-05",
+   "code": "aeaa adrl fhcz qemb b2lb dins ypkf cocr \ni35u 76jy igom zbez 6mkv amw5 x24l 32lm \nzmcl ujl3 i2x7 7oud swve tjdv lgzt okne \nmmsy f4yv z7sn mnpg 3qlm ghzu k3ge y6am \nt4bj bdqz",
+   "expect": "ok"
+  },
+  {
+   "name": "valid: pasted without any separator",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-05",
+   "code": "AEAAADRLFHCZQEMBB2LBDINSYPKFCOCRI35U76JYIGOMZBEZ6MKVAMW5X24L32LMZMCLUJL3I2X77OUDSWVETJDVLGZTOKNEMMSYF4YVZ7SNMNPG3QLMGHZUK3GEY6AMT4BJBDQZ",
+   "expect": "ok"
+  },
+  {
+   "name": "valid: another account tag is still valid (the tag is informational)",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-05",
+   "code": "AEAA-ADRL-FHCZ-QEMB-B2LB-DXVN-X3XV-COCR-I37V-O5PN-3RYX-KMTS-LJQH-B5PW-Z54D-GOE5-BZF3-IKEL-6SDZ-A6U7-VQPI-AH2Y-SSKO-JLXW-ZTRN-JZGI-X5XB-KW7I-XAEM-BCDK-DB7D-HKOV-IYIG-R7B6",
+   "expect": "ok"
+  },
+  {
+   "name": "valid: the rotation key id 1 is accepted when the installer carries it",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-05",
+   "code": "AEAQ-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I2II-GV4I-O5RH-MAZR-WWJU-DKMS-OVAS-A4NG-3A4O-SRBT-QVOY-2RHW-4TXU-HS77-FRKB-B3MP-65LI-IOMB-M2TH-MXL7-BJA7-PJ3X-3OZP-WVU3-QRUS-CH2N",
+   "expect": "ok"
+  },
+  {
+   "name": "other_car: a code for another car",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-05",
+   "code": "AEAA-BN7L-RIKV-USC2-U7US-TINS-YPKF-COCR-I256-XYWY-3MLE-GD7L-K3VE-IHBR-PJHW-4YDT-LVRD-X7XY-FKBU-FAA4-YTPQ-YEVH-VVZV-H2YE-34ZP-2MTZ-33GS-3QVZ-NRC7-RHYB-T6JF-7L2C-KE34-5FQV",
+   "expect": "other_car"
+  },
+  {
+   "name": "other_car beats expired: a code for another car that is also expired",
+   "car_id": "TESTCAR0001",
+   "today": "2027-02-01",
+   "code": "AEAA-BN7L-RIKV-USC2-U7US-TINS-YPKF-COCR-I3KP-JKUU-F66S-XZJV-MHWF-3V7M-3I6D-AEQP-FSIZ-5KCU-JNUM-HVK4-65MI-VQPO-WQXW-HBA3-XSUG-YMAD-V3NI-RSDU-KEEC-DGYG-WZ43-5MLE-MB2Q-NB7F",
+   "expect": "other_car"
+  },
+  {
+   "name": "key: a key id this installer does not carry",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-05",
+   "code": "AEDQ-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I3FL-LRYP-MFJG-OWTF-W5V6-E3BA-T6KQ-5ZMG-UJYE-GCKS-ZHMN-3FE3-P7T2-WFMZ-NE3C-RJUN-OUU6-RTGQ-REG7-6HIN-TSQY-TIPY-5L5T-MBHL-KQCD-CHXC",
+   "expect": "key"
+  },
+  {
+   "name": "tampered: right key id, signed by another key",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-05",
+   "code": "AEAA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I3KZ-PQEZ-XRXW-XQAS-JRQT-NDMU-EQ7V-UUIC-E2BY-TLCR-YFZO-RWEQ-OMSD-63D7-DPHD-KVII-HTP6-LL3H-EHGN-YCAL-R6U7-LVIE-RMLQ-XHOP-ST4Z-RR2G",
+   "expect": "tampered"
+  },
+  {
+   "name": "tampered: the expiry day edited after signing",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-05",
+   "code": "AEAA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I75U-76JY-IGOM-ZBEZ-6MKV-AMW5-X24L-32LM-ZMCL-UJL3-I2X7-7OUD-SWVE-TJDV-LGZT-OKNE-MMSY-F4YV-Z7SN-MNPG-3QLM-GHZU-K3GE-Y6AM-T4BJ-BDQZ",
+   "expect": "tampered"
+  },
+  {
+   "name": "tampered: a signature bit flipped",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-05",
+   "code": "AEAA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I35U-76JY-IGOM-ZBEZ-6MKV-AMW5-X24L-32LM-JMCL-UJL3-I2X7-7OUD-SWVE-TJDV-LGZT-OKNE-MMSY-F4YV-Z7SN-MNPG-3QLM-GHZU-K3GE-Y6AM-T4BJ-BDQZ",
+   "expect": "tampered"
+  },
+  {
+   "name": "version: a newer version signed by the right key",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-05",
+   "code": "AIAA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-IYYI-N3DB-HXHQ-FHCP-BHUX-AAXF-PBWA-FB5P-WN6C-KUAF-D4CX-QF2N-F3JU-4L2M-MVNR-JAB2-6GXG-HZL3-V4BD-PPM2-Z2JL-GC5E-TMGD-36LC-ABZP-27ID",
+   "expect": "version"
+  },
+  {
+   "name": "format: flags must be 0 in version 1",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-05",
+   "code": "AEAA-CDRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-IY2L-X7ZN-R5MC-7XRE-XWF3-37MD-4XF5-KIZT-CCML-U5JU-GHZS-PDEI-6IPN-3HUQ-KH77-WHYB-37RE-P2NC-EW2Y-A4JA-TXGI-2M6L-BLJQ-KONW-OO7I-MEGJ",
+   "expect": "format"
+  },
+  {
+   "name": "empty: nothing pasted",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-05",
+   "code": "  \n",
+   "expect": "empty"
+  },
+  {
+   "name": "format: far too short",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-05",
+   "code": "ABCD-EFGH",
+   "expect": "format"
+  },
+  {
+   "name": "format: a character outside the alphabet",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-05",
+   "code": "1EAA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I35U-76JY-IGOM-ZBEZ-6MKV-AMW5-X24L-32LM-ZMCL-UJL3-I2X7-7OUD-SWVE-TJDV-LGZT-OKNE-MMSY-F4YV-Z7SN-MNPG-3QLM-GHZU-K3GE-Y6AM-T4BJ-BDQZ",
+   "expect": "format"
+  },
+  {
+   "name": "format: one group too many",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-05",
+   "code": "AEAA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I35U-76JY-IGOM-ZBEZ-6MKV-AMW5-X24L-32LM-ZMCL-UJL3-I2X7-7OUD-SWVE-TJDV-LGZT-OKNE-MMSY-F4YV-Z7SN-MNPG-3QLM-GHZU-K3GE-Y6AM-T4BJ-BDQZ-ABCD",
+   "expect": "format"
+  },
+  {
+   "name": "receipt: reused long after the expiry day (accepted on day 5 of 14)",
+   "car_id": "TESTCAR0001",
+   "today": "2027-03-01",
+   "code": "AEAA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I35U-76JY-IGOM-ZBEZ-6MKV-AMW5-X24L-32LM-ZMCL-UJL3-I2X7-7OUD-SWVE-TJDV-LGZT-OKNE-MMSY-F4YV-Z7SN-MNPG-3QLM-GHZU-K3GE-Y6AM-T4BJ-BDQZ",
+   "expect": "ok",
+   "receipt": "2026-12-10"
+  },
+  {
+   "name": "receipt: accepted on the expiry day itself",
+   "car_id": "TESTCAR0001",
+   "today": "2027-03-01",
+   "code": "AEAA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I35U-76JY-IGOM-ZBEZ-6MKV-AMW5-X24L-32LM-ZMCL-UJL3-I2X7-7OUD-SWVE-TJDV-LGZT-OKNE-MMSY-F4YV-Z7SN-MNPG-3QLM-GHZU-K3GE-Y6AM-T4BJ-BDQZ",
+   "expect": "ok",
+   "receipt": "2026-12-19"
+  },
+  {
+   "name": "receipt: recorded after the expiry day (edited receipt)",
+   "car_id": "TESTCAR0001",
+   "today": "2027-03-01",
+   "code": "AEAA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I35U-76JY-IGOM-ZBEZ-6MKV-AMW5-X24L-32LM-ZMCL-UJL3-I2X7-7OUD-SWVE-TJDV-LGZT-OKNE-MMSY-F4YV-Z7SN-MNPG-3QLM-GHZU-K3GE-Y6AM-T4BJ-BDQZ",
+   "expect": "expired",
+   "receipt": "2026-12-25"
+  },
+  {
+   "name": "receipt: recorded before the issue day (edited receipt)",
+   "car_id": "TESTCAR0001",
+   "today": "2027-03-01",
+   "code": "AEAA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I35U-76JY-IGOM-ZBEZ-6MKV-AMW5-X24L-32LM-ZMCL-UJL3-I2X7-7OUD-SWVE-TJDV-LGZT-OKNE-MMSY-F4YV-Z7SN-MNPG-3QLM-GHZU-K3GE-Y6AM-T4BJ-BDQZ",
+   "expect": "clock",
+   "receipt": "2026-11-20"
+  },
+  {
+   "name": "receipt: a receipt for another car",
+   "car_id": "TESTCAR0001",
+   "today": "2027-03-01",
+   "code": "AEAA-BN7L-RIKV-USC2-U7US-TINS-YPKF-COCR-IZK5-25KO-L4WO-FEGG-T3SK-Z75W-QVV6-EKOU-5JKQ-C2YP-NKSG-U5VZ-3ZCW-YV7W-UF6F-I33Y-A6N5-M4ZS-4MLE-H4DH-PXVS-YMYL-PWP6-UPUF-IT65-XKWK",
+   "expect": "other_car",
+   "receipt": "2026-12-10"
+  },
+  {
+   "name": "clock: the PC clock is behind the last day this PC saw",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-08",
+   "code": "AEAA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I35U-76JY-IGOM-ZBEZ-6MKV-AMW5-X24L-32LM-ZMCL-UJL3-I2X7-7OUD-SWVE-TJDV-LGZT-OKNE-MMSY-F4YV-Z7SN-MNPG-3QLM-GHZU-K3GE-Y6AM-T4BJ-BDQZ",
+   "expect": "clock",
+   "floor": "2026-12-12"
+  },
+  {
+   "name": "valid: the clock is right and the floor is lower",
+   "car_id": "TESTCAR0001",
+   "today": "2026-12-12",
+   "code": "AEAA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I35U-76JY-IGOM-ZBEZ-6MKV-AMW5-X24L-32LM-ZMCL-UJL3-I2X7-7OUD-SWVE-TJDV-LGZT-OKNE-MMSY-F4YV-Z7SN-MNPG-3QLM-GHZU-K3GE-Y6AM-T4BJ-BDQZ",
+   "expect": "ok",
+   "floor": "2026-12-12"
+  }
+ ]
+}
