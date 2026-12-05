@@ -26,6 +26,7 @@ export const ROUTE_TITLES: readonly { path: string; title: string }[] = [
   { path: '/mi-vigo/boveda/agregar/palabras', title: 'Escribir las 24 palabras' },
   { path: '/mi-vigo/configuracion', title: 'Configuración del auto' },
   { path: '/mi-vigo/preparar', title: 'Preparar mi Vigo' },
+  { path: '/mi-vigo/activar-instalador', title: 'Activar el instalador' },
   { path: '/mi-vigo/preparar/archivos-google', title: 'Archivos de Google para el instalador' },
   { path: '/mi-vigo/preparar/que-agrega', title: 'Qué agrega el instalador' },
   { path: '/mi-vigo/borradores', title: 'Borradores del auto' },

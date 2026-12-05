@@ -1,0 +1,52 @@
+/* «Activar el instalador» (specs/installer-activation.md): the request code in, the install code out. */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.requestInput {
+  font-family: monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.secondaryBtn {
+  composes: secondary from '../styles/buttons.module.css';
+}
+
+/* The install code: one block the person selects whole or copies with the button. */
+.code {
+  display: block;
+  padding: 12px;
+  margin: 12px 0;
+  background: var(--fill-secondary);
+  border-radius: var(--radius-md);
+  font-family: monospace;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.meta {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}

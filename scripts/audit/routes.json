@@ -45,6 +45,7 @@
     { "path": "/mi-vigo/configuracion", "kind": "auth" },
     { "path": "/mi-vigo/preparar", "kind": "auth", "tags": ["hub"] },
     { "path": "/mi-vigo/preparar/archivos-google", "kind": "auth" },
+    { "path": "/mi-vigo/activar-instalador", "kind": "auth" },
     { "path": "/mi-vigo/borradores", "kind": "auth", "tags": ["hub"] },
     { "path": "/mi-vigo/diagnosticos", "kind": "auth" },
     { "path": "/costos/nuevo", "kind": "auth" },

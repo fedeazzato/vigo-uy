@@ -47,6 +47,7 @@ const VaultAddKeyPage = lazy(() => import('./pages/VaultAddKeyPage'))
 const VaultAddKeyCarPage = lazy(() => import('./pages/VaultAddKeyCarPage'))
 const VaultAddKeyWordsPage = lazy(() => import('./pages/VaultAddKeyWordsPage'))
 const PrepareCarPage = lazy(() => import('./pages/PrepareCarPage'))
+const ActivateInstallerPage = lazy(() => import('./pages/ActivateInstallerPage'))
 const GoogleFilesPage = lazy(() => import('./pages/GoogleFilesPage'))
 const InstallerFeaturesPage = lazy(() => import('./pages/InstallerFeaturesPage'))
 const CarDraftsPage = lazy(() => import('./pages/CarDraftsPage'))
@@ -124,6 +125,8 @@ export default function App() {
             <Route path="mi-vigo/boveda/agregar/palabras" element={<VaultAddKeyWordsPage />} />
             <Route path="mi-vigo/configuracion" element={<VehicleConfigPage />} />
             <Route path="mi-vigo/preparar" element={<PrepareCarPage />} />
+            {/* The installer opens this address from «Abrir WikiVigo» (specs/installer-activation.md): the path is part of the contract. */}
+            <Route path="mi-vigo/activar-instalador" element={<ActivateInstallerPage />} />
             <Route path="mi-vigo/preparar/archivos-google" element={<GoogleFilesPage />} />
             {/* Trips shared from the car, as drafts (specs/car-trip-drafts.md). */}
             <Route path="mi-vigo/borradores" element={<CarDraftsPage />} />

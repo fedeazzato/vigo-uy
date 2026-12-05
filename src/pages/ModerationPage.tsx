@@ -12,6 +12,7 @@ import InsuranceProvidersAdmin from '../components/InsuranceProvidersAdmin'
 import InsuranceAddonsAdmin from '../components/InsuranceAddonsAdmin'
 import CarReleasesAdmin from '../components/CarReleasesAdmin'
 import CarDataAdmin from '../components/CarDataAdmin'
+import InstallerActivationAdmin from '../components/InstallerActivationAdmin'
 import { INSURANCE_COVERAGE_LABELS } from '../types'
 import type {
   AdminUserRow,
@@ -26,7 +27,7 @@ import styles from './ModerationPage.module.css'
 import listStyles from '../styles/listPatterns.module.css'
 import { confirmDialog } from '../lib/confirmDialog'
 
-type Tab = 'contenido' | 'catalogos' | 'usuarios' | 'versiones'
+type Tab = 'contenido' | 'catalogos' | 'usuarios' | 'versiones' | 'instalador'
 type ContentTable =
   'service_entries' | 'trip_logs' | 'part_purchases' | 'charging_stations' | 'insurance_quotes'
 
@@ -263,6 +264,12 @@ export default function ModerationPage() {
         >
           Versiones del auto
         </button>
+        <button
+          className={`${styles.tabBtn} ${tab === 'instalador' ? styles.tabActive : ''}`}
+          onClick={() => setTab('instalador')}
+        >
+          Instalador
+        </button>
       </div>
 
       {tab === 'versiones' && (
@@ -271,6 +278,8 @@ export default function ModerationPage() {
           <CarDataAdmin />
         </>
       )}
+
+      {tab === 'instalador' && <InstallerActivationAdmin />}
 
       {tab === 'contenido' &&
         (loading ? (
