@@ -12,7 +12,7 @@ Cargadores (Open Charge Map).
 - Route `#/licencias` ("Licencias y código fuente"), public, linked from the sidebar footer and from "Preparar mi Vigo"'s disclaimer.
 - Curated data in `src/data/licences.json` (`LicencesData` in `src/types.ts`): groups of components, each with name, version,
   `licence`, `licenceUrl`, source link, what we changed, flags `gpl` / `restrictions`.
-- GPL source offer (links + a no-cost copy on request), Open RAIL-M use-restrictions summary with the full license link.
+- GPL source statement (links to the exact source; no promise of copies, lead 2026-12-05), Open RAIL-M use-restrictions summary with the full license link.
 - Our own code: the site is MIT; the car apps' and installer's license is shown as pending (the owner has not chosen one).
 - Not listed: build-only tools that are never shipped (r8, apktool, android.jar platform 29, the laptop bench jars).
 
@@ -20,12 +20,19 @@ Cargadores (Open Charge Map).
 installed; the page carries the card «Marcas»: «YouTube y Chrome son marcas de Google LLC. Este proyecto no está afiliado a Google.»
 The icons themselves are never published on this site.
 
+**Base release (#163, 2026-12-05).** The installer downloads its large components from a public base release in
+`vigo-releases` (vigo-hack #739, `installer/BASE_RELEASE_DESIGN.md` sections 13 and 17 D7); that release's notes link to this page as the
+source offer. The page therefore also lists Open Headunit 4.0.0 (AGPL-3.0, unmodified; FFmpeg and libusb LGPL-2.1+, Conscrypt
+Apache-2.0), names the exact eSpeak NG source that sherpa-onnx v1.13.8 pins (fork commit `ed530aa1…`), explains where the source of the
+base release is (same release, folder «fuentes»: the source archives of Open Headunit, FFmpeg and libusb with each license text; no written offer and no promise of copies on request, decision of the lead 2026-12-05) and names the project's own apps. Open point: the source of
+our own Voz code, which links a GPL library, is decided in vigo-hack, not here.
+
 ## Files
 `src/data/licences.json`, `src/types.ts`, `src/pages/LicencesPage.tsx` (+ `.module.css`, `.test.tsx`), `src/App.tsx`,
 `src/components/Layout.tsx`, `src/pages/PrepareCarPage.tsx`.
 
 ## Acceptance / test plan
 - `LicencesPage.test.tsx`: every component has non-empty fields and https links; eSpeak NG (gpl), sherpa-onnx v1.13.8 source,
-  Supertonic 2 (restrictions), Vosk, JNA, Open Charge Map, OpenStreetMap, Platform-Tools and Waze are present; the page renders the
+  Supertonic 2 (restrictions), Vosk, JNA, Open Headunit, FFmpeg, libusb, Conscrypt, Open Charge Map, OpenStreetMap, Platform-Tools and Waze are present; the page renders the
   source offer, the restrictions card, the pending own-code license and one license link per component.
 - Re-check this page whenever `SOURCES.txt` files, the default voice or the installer's downloads change.

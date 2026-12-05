@@ -10,6 +10,7 @@ const data = rawData as LicencesData
 const BUILD_LABEL = formatBuildTime()
 
 const OPEN_RAIL_M_URL = 'https://huggingface.co/spaces/bigscience/license'
+const RELEASES_URL = 'https://github.com/fedeazzato/vigo-releases/releases'
 
 function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -62,13 +63,8 @@ export default function LicencesPage() {
           licencia y al código fuente de la versión exacta. Última revisión: {data.updated}.
         </p>
         <Alert type="info">
-          <strong>Oferta de código fuente (GPL):</strong> la app «Voz en español» incluye eSpeak NG, que tiene
-          licencia GPL-3.0-or-later. El código fuente correspondiente es público y está en los enlaces de esa
-          sección. Si un enlace deja de funcionar, pedinos una copia en{' '}
-          <ExternalLink href="https://github.com/fedeazzato/vigo-uy/issues">
-            github.com/fedeazzato/vigo-uy/issues
-          </ExternalLink>{' '}
-          y te la mandamos sin costo.
+          <strong>Código fuente (GPL):</strong> la app «Voz en español» incluye eSpeak NG, que tiene licencia
+          GPL-3.0-or-later. El código fuente correspondiente es público y está en los enlaces de esa sección.
         </Alert>
       </Card>
 
@@ -81,6 +77,24 @@ export default function LicencesPage() {
           ))}
         </Card>
       ))}
+
+      <Card>
+        <CardTitle icon="code">Dónde está el código fuente</CardTitle>
+        <p className={styles.text}>
+          Los componentes grandes que baja el instalador (Voz en español, las bibliotecas de Copiloto, Android Auto y
+          nuestras apps) se publican en{' '}
+          <ExternalLink href={RELEASES_URL}>github.com/fedeazzato/vigo-releases</ExternalLink>. El código fuente de
+          Open Headunit viaja en la misma publicación que su APK, en la carpeta «fuentes» (el archivo{' '}
+          <code>open-headunit-v.4.0.0.tar.gz</code>); el instalador lo baja y lo guarda junto con los demás
+          componentes. Para todo lo demás, la ficha de cada pieza (arriba) enlaza el código fuente de la versión
+          exacta.
+        </p>
+        <Alert type="info">
+          <strong>Código fuente (AGPL y LGPL):</strong> la carpeta «fuentes» de esa misma publicación trae el código
+          fuente de Open Headunit, de FFmpeg y de libusb, en las versiones exactas que usa el APK, junto con el texto
+          de cada licencia.
+        </Alert>
+      </Card>
 
       <Card>
         <CardTitle icon="document">Voces Supertonic: restricciones de uso (Open RAIL-M)</CardTitle>
@@ -126,6 +140,11 @@ export default function LicencesPage() {
         <p className={styles.text}>
           El código de las apps para el auto y del instalador también tiene licencia MIT. Las partes de
           terceros que incluyen mantienen sus propias licencias (arriba).
+        </p>
+        <p className={styles.text}>
+          Las apps propias son Mi Vigo, Carga, Cargadores, Copiloto, Voz en español y Dashcam. El texto de la
+          licencia MIT está en{' '}
+          <ExternalLink href="https://github.com/fedeazzato/vigo-uy/blob/main/LICENSE">LICENSE</ExternalLink>.
         </p>
         {BUILD_LABEL && (
           <p className={styles.text}>Versión del sitio: {BUILD_LABEL}. Si algo falla, decinos cuál es.</p>
