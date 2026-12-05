@@ -37,7 +37,7 @@ function AddForm({ onDone }: { onDone: () => void }) {
     setMessage(null)
     if (!email.trim()) return setMessage('Escribí el correo de la cuenta.')
     setBusy(true)
-    const err = await addActivationAccount(email, note)
+    const err = await addActivationAccount(email.trim(), note)
     setBusy(false)
     if (err) return setMessage(err)
     setEmail('')
