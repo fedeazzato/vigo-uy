@@ -13,6 +13,8 @@ export default tseslint.config(
       // their logic lives in supabase/functions/_shared, which IS linted and
       // type-checked (tsconfig.functions.json).
       'supabase/functions/*/index.ts',
+      // Deno-only local spike runner for the push libraries (scripts/push-spike/run.ts): npm: and Deno globals, run by hand.
+      'scripts/push-spike/*.ts',
     ],
   },
   {
