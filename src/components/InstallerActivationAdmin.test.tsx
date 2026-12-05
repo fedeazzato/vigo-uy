@@ -39,7 +39,7 @@ const account = (o: Record<string, unknown> = {}) => ({
   createdAt: '2026-12-05T10:00:00Z',
   note: 'conocido del grupo',
   requests24h: 3,
-  cars: [{ carHash: HASH, firstIssuedAt: '2026-12-05T10:00:00Z', lastIssuedAt: '2026-12-05T11:00:00Z', issueCount: 2, shared: false }],
+  cars: [{ carHash: HASH, firstIssuedAt: '2026-12-05T10:00:00Z', lastIssuedAt: '2026-12-05T11:00:00Z', issueCount: 2, shared: false, status: 'not_seen', lastSeenAt: null, otherAccount: false }],
   ...o,
 })
 const issue = {
@@ -185,5 +185,37 @@ describe('InstallerActivationAdmin', () => {
     fireEvent.change(screen.getByLabelText('Etiqueta'), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Buscar' }))
     expect(await screen.findByText('No hay códigos emitidos con esos filtros.')).toBeTruthy()
+  })
+})
+
+// The car's own report of its request code (migration 0097, issue #159): the status of each car in the account's set.
+describe('InstallerActivationAdmin: the status of each car', () => {
+  const car = (o: Record<string, unknown>) => ({ carHash: HASH, firstIssuedAt: '2026-12-05T10:00:00Z', lastIssuedAt: '2026-12-05T11:00:00Z', issueCount: 1, shared: false, status: 'not_seen', lastSeenAt: null, otherAccount: false, ...o })
+  const show = async (c: Record<string, unknown>) => {
+    mocks.fetchActivationAccounts.mockResolvedValue({ rows: [account({ cars: [car(c)] })], error: null, missing: false })
+    render(<InstallerActivationAdmin />)
+    return within(await screen.findByRole('list', { name: 'Cuentas habilitadas' }))
+  }
+  const ago = (ms: number) => new Date(Date.now() - ms).toISOString()
+
+  it('a car that is linked to its account says so, with when it was seen', async () => {
+    const list = await show({ status: 'linked', lastSeenAt: ago(10 * 60_000) })
+    expect(list.getByText(/^Vinculado \(visto hace 10 min\)$/)).toBeTruthy()
+  })
+
+  it('a car that is not seen says so', async () => {
+    const list = await show({ status: 'not_seen' })
+    expect(list.getByText('Sin ver')).toBeTruthy()
+  })
+
+  it('a car seen only under another account is flagged, never blocked (no extra button, the same ones as before)', async () => {
+    const list = await show({ status: 'other_account', otherAccount: true, lastSeenAt: ago(3 * 3_600_000) })
+    expect(list.getByText(/^Visto en otra cuenta \(visto hace 3 h\)$/)).toBeTruthy()
+    expect(list.getAllByRole('button').map((b) => b.textContent)).toContain('Quitar')
+  })
+
+  it('a car linked here and also seen under another account keeps both facts', async () => {
+    const list = await show({ status: 'linked', otherAccount: true, lastSeenAt: ago(60_000) })
+    expect(list.getByText(/^Vinculado \(visto hace 1 min\) · también visto en otra cuenta$/)).toBeTruthy()
   })
 })

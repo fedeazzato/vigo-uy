@@ -183,3 +183,84 @@ its `code_ref` (the installer logs it) or by the account tag (bytes 13 to 16 of 
   implementation for the right car, the last day, the day after, another car and a clock behind.
 - **Not tested:** a real Supabase project (nothing applied or deployed), the real `supabase.functions.invoke` path and CORS from the
   browser, the installer's own PowerShell verifier on a code from this function, and the pages' look on a screen.
+
+## Addendum (#159): the car reports its code; moderator status and a one-click re-issue
+
+**Status:** built on the branch of #159. Migration `0097` **not applied**, `car-device` and `installer-activation` **not redeployed**, site **not
+deployed**; the car side (vigo-hack #734) is built offline and not on a car. Everything below is offline-tested only.
+
+The lead's decision (2026-12-05): the car tells WikiVigo the **same opaque request code** the tester pastes, in two places it already uses, so
+the site can (1) show moderators whether an activated car is really a linked car, and (2) let a tester ask for a new code for their own linked
+car with nothing pasted. As before, the site never sees a car id and the code is an opaque string with check characters. **The first
+activation still needs the paste** (a stock car runs no Mi Vigo yet): this is for detection and for after the install.
+
+### How the car reports it (the wire; `car-device`)
+
+| Where | Key | Rules |
+|---|---|---|
+| The orders poll (every 10 s while the car is awake, linked and online) | `act`: `{"req": "<five groups of four>"}` | exactly one key; sent in every poll; the reply is unchanged |
+| The first part of «Enviar diagnóstico» (`diag_put`) | `car`: `"<five groups of four>"` | part 0 only, the owner pressed send |
+
+- **Lenient.** A malformed `act` or `car` (another key, a wrong shape, a wrong check) is **dropped**: the poll or the upload goes on. Only a
+  malformed `guest` still refuses a poll. The Edge Function checks the shape; **the database checks the 20 check bits** (the boundary).
+- **Older car or server:** a car that sends nothing is unchanged; a server without this change ignores the keys. `car_poll_orders` and
+  `car_submit_diag_part` each keep **one overload** (new parameters with defaults); without `act` the reply is byte-identical.
+- **Stored per linked screen** (`car_devices.act_car_hash`, `act_seen_at`), written **only when it changes** (its timestamp is refreshed at
+  most once an hour), and **cleared when the screen is unlinked** (a trigger on `revoked_at`); gone with the row. No client role can read the
+  columns; nothing is logged beyond a shape error.
+- **Pins** (`carDeviceAct.test.ts`; the car's tests carry the same bytes): `{"v":1,"action":"orders","device_id":"6f1c2b4e-8d3a-4c5b-9e7f-0a1b2c3d4e5f","ts":1763640000000,"live":null,"act":{"req":"BYVS-TRMY-CGAQ-5FQR-AH6A"}}`
+  (a made-up car).
+
+### What the site does with it
+
+| Who | What they see | Source |
+|---|---|---|
+| A moderator, per car of an allow-listed account (Moderación › Instalador) | **Vinculado** (a screen of the account's own vehicle reports it, with when it was seen) · **Visto en otra cuenta** (only another account's screen reports it) · **Sin ver** (no linked screen reports it now: never, or it was unlinked). A car that is also seen under another account carries a note («también visto en otra cuenta»): **a flag, never a block** | `admin_installer_activation_list` (`status`, `last_seen_at`, `other_account` per car) |
+| A tester, on «Activar el instalador» | «Tu auto está activado y vinculado» with when it was seen, and the button **«Pedir un código nuevo para mi auto vinculado»** (for a linked car that was never activated: «Pedir el código para mi auto vinculado») | `my_installer_activation()` (`cars`, `linked_car`: **no hash, nothing about another account**) |
+| A moderator, in the private reports repository | the report's issue header has one line `Car: <code>`; never the title, never a comment, nothing public | `car_claim_diag_issue` returns the stored hash; `diagIssues.ts` writes the line |
+| Anyone in «Descargar» of a diagnostic (the vehicle's members and moderators, signed in) | a first line `car=<code>` in the text, when the report had one | the report JSON's `car` |
+
+### The one-click re-issue (`issue_linked`)
+
+`POST installer-activation` with `{"v":1,"action":"issue_linked"}` (no request code). The car is the hash that a **linked screen of the
+caller's own vehicle** reports (the vehicle's creator or a member with the control role; the most recently reported screen wins). Then it is the
+same function: signed in → allow list → not revoked → **daily limit (the request counts)** → the car → **distinct-car limit** (a car already in the
+set is the same car and does not count twice; a new one counts) → sign → audit row. One more refusal, `no_linked_car` (409): «Todavía no vemos el
+código de tu auto. Prendé el auto con internet y probá de nuevo en unos minutos, o pegá el código de pedido del instalador.» The trust is that of
+a pasted code (the code came from a screen that signs its own calls, and the tester could paste any code anyway); the limits bound it.
+`installer_activation_begin` gained `p_linked boolean default false` for this; a pasted code's call is unchanged.
+
+### Decisions to confirm and what is not covered
+
+1. **«Sin ver» cannot tell «never seen» from «was linked and then unlinked»**, because unlinking deletes the code (the lead's rule: per-device state,
+   deleted on unlink). Keeping a history would need a separate table.
+2. **The «other account» flag shows no names.** A moderator sees that another account's screen reports the car, not whose. Showing the vehicle's
+   member names (as the diagnostics list does for moderators) is a small addition.
+3. **The timestamp is refreshed hourly**, not on every poll: «last seen» for a car comes from the screen's own `last_seen_at`.
+4. The diagnostics page's plain-text download shows `car=` to the vehicle's members and moderators only (they can read the report anyway).
+5. **Targeting a release to one car** (the lead's future idea) is **not built**; the stored code lets a moderator find the vehicle of a poll or a
+   report, and the existing per-vehicle mechanisms (the beta membership, rollout caps) could then be used.
+
+### Owner steps to turn it on (none is done; each needs the lead's explicit OK)
+
+1. **Apply `0097`** (after `0096`, which is applied): `npx supabase migration list`, `npx supabase db push`, then `npm run gen:types` (commit the
+   regenerated `src/lib/database.types.ts`; it was extended by hand).
+2. **Deploy both functions:** `npx supabase functions deploy car-device` and `npx supabase functions deploy installer-activation`
+   (keep `verify_jwt = true` on the second). Order: the migration first; both functions are safe before the site.
+3. **Deploy the site** (standing authorization after merge): `npm run deploy` from up-to-date `main`.
+4. **A Mi Vigo release** with the car side (vigo-hack #734), then a car check: its log shows the first four characters of the code once; they
+   equal the first four of the installer's «Código de pedido» for that car. Then, with a listed account linked to that car: the moderators' list
+   shows **Vinculado**, and the tester's page shows the button.
+
+### Test plan (offline)
+
+- `supabase/functions/_shared/carDeviceAct.test.ts`: the parser (what is dropped), the byte pins, `p_act` / `p_car` only when well formed, the
+  reply unchanged, nothing logged. `installerActivationLinked.test.ts`: the re-issue (the database's car is signed, the same rules, `no_linked_car`,
+  the same errors). `diagIssues.test.ts`: the header line, never the title, absent without a code.
+- `scripts/db-checks/installer_activation_car_code.mjs`: **migrations 0096 + 0097 in PGlite** (stubs of the older car tables): the parser against a
+  reference written in the script over 300 random codes and typos, stored only on change, the hourly refresh, malformed ignored, the reply identical,
+  unlink clears, the re-issue and its limits, the status views (nothing about other accounts for a tester), the report's code, privileges. Manual:
+  `npm install --no-save @electric-sql/pglite` (or `PGLITE=<path to dist/index.js>`).
+- `src/installerActivationCarCodeMigration.test.ts` (the shape of 0097), `src/lib/installerActivation.test.ts`, `src/lib/carDiagnostics.test.ts`,
+  `src/pages/ActivateInstallerPage.test.tsx`, `src/components/InstallerActivationAdmin.test.tsx`.
+- **Not tested:** a real project, the real poll from a car, the pages' look on a screen, `supabase.functions.invoke` against the deployed function.

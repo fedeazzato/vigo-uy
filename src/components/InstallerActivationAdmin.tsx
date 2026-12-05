@@ -3,6 +3,7 @@ import { Badge, Card } from './UI'
 import { InlineIcon } from './InlineIcon'
 import {
   addActivationAccount,
+  carStatusLabel,
   dateInWords,
   fetchActivationAccounts,
   fetchActivationIssues,
@@ -150,6 +151,7 @@ function AccountRow({ account, onChange, onError }: { account: ActivationAccount
                   {c.issueCount === 1 ? '1 código' : `${c.issueCount} códigos`} · último {when(c.lastIssuedAt)}
                 </span>
                 {c.shared && <Badge color="amber">También en otra cuenta</Badge>}
+                <Badge color={c.status === 'linked' ? 'green' : c.status === 'other_account' ? 'amber' : 'gray'}>{carStatusLabel(c)}</Badge>
                 <button
                   type="button"
                   className={listStyles.actionLink}

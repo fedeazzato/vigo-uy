@@ -35,6 +35,7 @@ export type ActivationErrorCode =
   | 'not_allowed'
   | 'revoked'
   | 'car_limit'
+  | 'no_linked_car'
   | 'rate_limited'
   | 'server'
 
@@ -45,6 +46,7 @@ export const ERROR_STATUS: Record<ActivationErrorCode, number> = {
   not_allowed: 403,
   revoked: 403,
   car_limit: 409,
+  no_linked_car: 409,
   rate_limited: 429,
   server: 500,
 }
@@ -59,6 +61,8 @@ export const ERROR_MESSAGE: Record<ActivationErrorCode, string> = {
   not_allowed: 'Tu cuenta todavía no está habilitada para el instalador. Escribinos para pedir acceso.',
   revoked: 'Tu acceso al instalador está suspendido. Escribinos si creés que es un error.',
   car_limit: 'Tu cuenta ya tiene el máximo de autos habilitados ({n}). Si necesitás otro, escribinos.',
+  no_linked_car:
+    'Todavía no vemos el código de tu auto. Prendé el auto con internet y probá de nuevo en unos minutos, o pegá el código de pedido del instalador.',
   rate_limited: 'Pediste muchos códigos hoy. Probá de nuevo mañana.',
   server: 'No pudimos generar el código. Probá más tarde.',
 }
@@ -336,6 +340,7 @@ const KNOWN_ERRORS: readonly ActivationErrorCode[] = [
   'not_allowed',
   'revoked',
   'car_limit',
+  'no_linked_car',
   'rate_limited',
   'server',
 ]
@@ -379,6 +384,7 @@ export async function handleInstallerActivation(req: Request, deps: ActivationDe
   // The body: at most 1 KB, {"v":1,"action":"issue","request_code":"..."}. Whatever is wrong with it is `bad_request`, but the allow
   // list and the rate limit still come first (the database decides), as the contract orders the rules.
   let parseError: 'bad_request' | 'bad_check' | null = 'bad_request'
+  let linked = false // action "issue_linked": no request code; the car is the one a linked screen of the caller's own vehicle reports
   let carHex = ''
   const declared = Number(req.headers.get('content-length') ?? '0')
   if (!(declared > MAX_BODY_BYTES)) {
@@ -390,7 +396,10 @@ export async function handleInstallerActivation(req: Request, deps: ActivationDe
       } catch {
         body = null
       }
-      if (isRecord(body) && body.v === 1 && body.action === 'issue') {
+      if (isRecord(body) && body.v === 1 && body.action === 'issue_linked' && body.request_code === undefined) {
+        linked = true
+        parseError = null
+      } else if (isRecord(body) && body.v === 1 && body.action === 'issue') {
         const parsed = await parseRequestCode(body.request_code)
         if (parsed.ok) {
           parseError = null
@@ -407,6 +416,8 @@ export async function handleInstallerActivation(req: Request, deps: ActivationDe
     p_user: user,
     p_car_hash: carHex,
     p_parse_error: parseError,
+    // only for the one-click re-issue: a pasted code's call stays exactly what it was
+    ...(linked ? { p_linked: true } : {}),
   })
   if (begin.error || !isRecord(begin.data)) {
     log('installer-activation: begin failed')
@@ -421,6 +432,15 @@ export async function handleInstallerActivation(req: Request, deps: ActivationDe
   if (!isCount(d.account_tag, 0, 0xffffffff) || !isCount(d.validity_days, 1, MAX_VALIDITY_DAYS) || !isCount(d.max_cars, 1, 50)) {
     log('installer-activation: begin answered out-of-range values')
     return failure('server', cors)
+  }
+
+  if (linked) {
+    // the car comes from the database (the hash a linked screen of this account's vehicle reported): nothing was pasted
+    if (typeof d.car_hash !== 'string' || !/^[0-9a-f]{20}$/.test(d.car_hash)) {
+      log('installer-activation: begin answered no car for a linked request')
+      return failure('server', cors)
+    }
+    carHex = d.car_hash
   }
 
   // 3. sign (UTC days of the server clock)

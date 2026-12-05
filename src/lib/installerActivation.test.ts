@@ -14,6 +14,8 @@ vi.mock('./supabaseClient', () => ({
 
 import {
   addActivationAccount,
+  agoInWords,
+  carStatusLabel,
   carsLine,
   checkRequestCode,
   dateInWords,
@@ -27,6 +29,7 @@ import {
   parseMyActivation,
   removeActivationCar,
   requestInstallCode,
+  requestLinkedInstallCode,
   setActivationLimits,
   setActivationRevoked,
   shortHash,
@@ -71,6 +74,8 @@ describe('my status', () => {
       maxCars: 2,
       carsUsed: 1,
       validityDays: 14,
+      cars: [],
+      linkedCar: null,
     })
     expect(parseMyActivation({ allowed: true, revoked: true, max_cars: 1, cars_used: 0, validity_days: 14 })).toMatchObject({ revoked: true })
     for (const bad of [null, [], 'x', { allowed: 'yes' }, { allowed: true }, { allowed: true, revoked: 'no', max_cars: 1, cars_used: 0, validity_days: 14 }, { allowed: true, revoked: false, max_cars: -1, cars_used: 0, validity_days: 14 }]) {
@@ -179,7 +184,7 @@ describe('moderators', () => {
     const rows = parseActivationAccounts([account, { user_id: 5 }, null])
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({ userId: 'u1', email: 't1@example.com', accountTag: 2712847316, maxCars: 2, requests24h: 3, note: 'prueba' })
-    expect(rows[0].cars).toEqual([{ carHash: '0e2b29c59811810e9611', firstIssuedAt: 'a', lastIssuedAt: 'b', issueCount: 2, shared: true }])
+    expect(rows[0].cars).toEqual([{ carHash: '0e2b29c59811810e9611', firstIssuedAt: 'a', lastIssuedAt: 'b', issueCount: 2, shared: true, status: 'not_seen', lastSeenAt: null, otherAccount: false }])
     expect(parseActivationAccounts(null)).toEqual([])
   })
 
@@ -223,5 +228,103 @@ describe('moderators', () => {
     expect(rpc).toHaveBeenLastCalledWith('admin_installer_activation_remove_car', { p_user: 'u1', p_car_hash: 'aa' })
     rpc.mockResolvedValue({ data: null, error: { code: 'P0001', message: 'esa cuenta ya está en la lista' } })
     expect(await addActivationAccount('t@example.com', '')).toBe('esa cuenta ya está en la lista')
+  })
+})
+
+// The car's own report of its request code (migration 0097, issue #159): status of the cars, the linked car, the one-click re-issue.
+describe('my status with the cars and the linked car', () => {
+  const base = { allowed: true, revoked: false, max_cars: 2, cars_used: 1, validity_days: 14 }
+
+  it('reads the status of each car and the linked car', () => {
+    const parsed = parseMyActivation({
+      ...base,
+      cars: [
+        { status: 'linked', last_seen_at: '2026-12-05T10:00:00Z', last_issued_at: '2026-12-01T10:00:00Z' },
+        { status: 'not_seen', last_seen_at: null, last_issued_at: '2026-12-02T10:00:00Z' },
+      ],
+      linked_car: { known: true, last_seen_at: '2026-12-05T10:00:00Z' },
+    })
+    expect(parsed).toMatchObject({
+      allowed: true,
+      cars: [
+        { status: 'linked', lastSeenAt: '2026-12-05T10:00:00Z', lastIssuedAt: '2026-12-01T10:00:00Z' },
+        { status: 'not_seen', lastSeenAt: null },
+      ],
+      linkedCar: { known: true, lastSeenAt: '2026-12-05T10:00:00Z' },
+    })
+  })
+
+  it('skips a car whose status is not one it knows (a tester never gets another account\'s status)', () => {
+    const parsed = parseMyActivation({ ...base, cars: [{ status: 'other_account' }, { status: 'linked', last_issued_at: 'x' }, 7, null] })
+    expect(parsed && parsed.allowed ? parsed.cars.map((c) => c.status) : null).toEqual(['linked'])
+  })
+
+  it('before the migration there is nothing: no cars, no linked car, and the page still works', () => {
+    expect(parseMyActivation(base)).toMatchObject({ cars: [], linkedCar: null })
+    expect(parseMyActivation({ ...base, linked_car: { known: 'yes' } })).toMatchObject({ linkedCar: null })
+    expect(parseMyActivation({ ...base, linked_car: null })).toMatchObject({ linkedCar: null })
+  })
+})
+
+describe('requestLinkedInstallCode', () => {
+  it('calls the function with no request code at all', async () => {
+    invoke.mockResolvedValue({ data: { ok: true, install_code: CODE, issued: '2026-12-05', expires: '2026-12-19', days: 14, cars_used: 1, max_cars: 1 }, error: null })
+    const result = await requestLinkedInstallCode()
+    expect(result).toMatchObject({ ok: true, carsUsed: 1, maxCars: 1 })
+    expect(invoke).toHaveBeenCalledWith('installer-activation', { method: 'POST', body: { v: 1, action: 'issue_linked' } })
+    expect(JSON.stringify(invoke.mock.calls[0])).not.toContain('request_code')
+  })
+
+  it('says why there is no linked car, in the function\'s words', async () => {
+    const response = new Response(JSON.stringify({ ok: false, error: 'no_linked_car', message: ERROR_MESSAGE.no_linked_car }), { status: 409 })
+    invoke.mockResolvedValue({ data: null, error: { name: 'FunctionsHttpError', context: response } })
+    expect(await requestLinkedInstallCode()).toEqual({ ok: false, error: 'no_linked_car', message: ERROR_MESSAGE.no_linked_car })
+  })
+
+  it('has the same errors as a pasted code (a limit, a refusal, the connection)', async () => {
+    const response = new Response(JSON.stringify({ ok: false, error: 'rate_limited', message: ERROR_MESSAGE.rate_limited }), { status: 429 })
+    invoke.mockResolvedValue({ data: null, error: { context: response } })
+    expect(await requestLinkedInstallCode()).toMatchObject({ ok: false, error: 'rate_limited' })
+    invoke.mockRejectedValue(new Error('boom'))
+    expect(await requestLinkedInstallCode()).toMatchObject({ ok: false, error: 'network' })
+  })
+})
+
+describe('the status of a car for moderators', () => {
+  const NOW = Date.parse('2026-12-05T12:00:00Z')
+  const car = { status: 'linked' as const, lastSeenAt: '2026-12-05T11:30:00Z', otherAccount: false }
+
+  it('reads the status, the last seen time and the flag from the list', () => {
+    const rows = parseActivationAccounts([
+      {
+        user_id: 'u1', max_cars: 1, validity_days: 14, daily_limit: 10, account_tag: 1,
+        cars: [
+          { car_hash: 'a'.repeat(20), status: 'other_account', last_seen_at: '2026-12-05T10:00:00Z', other_account: true },
+          { car_hash: 'b'.repeat(20), status: 'wat', other_account: 'yes' },
+          { car_hash: 'c'.repeat(20) },
+        ],
+      },
+    ])
+    expect(rows[0].cars.map((c) => [c.status, c.lastSeenAt, c.otherAccount])).toEqual([
+      ['other_account', '2026-12-05T10:00:00Z', true],
+      ['not_seen', null, false],
+      ['not_seen', null, false],
+    ])
+  })
+
+  it('says it in words', () => {
+    expect(carStatusLabel(car, NOW)).toBe('Vinculado (visto hace 30 min)')
+    expect(carStatusLabel({ ...car, otherAccount: true }, NOW)).toBe('Vinculado (visto hace 30 min) · también visto en otra cuenta')
+    expect(carStatusLabel({ status: 'other_account', lastSeenAt: '2026-12-03T12:00:00Z', otherAccount: true }, NOW)).toBe('Visto en otra cuenta (visto hace 2 días)')
+    expect(carStatusLabel({ status: 'not_seen', lastSeenAt: null, otherAccount: false }, NOW)).toBe('Sin ver')
+  })
+
+  it('reads a time as a coarse «hace …»', () => {
+    expect(agoInWords('2026-12-05T11:59:40Z', NOW)).toBe('ahora')
+    expect(agoInWords('2026-12-05T11:00:00Z', NOW)).toBe('hace 1 h')
+    expect(agoInWords('2026-12-05T06:00:00Z', NOW)).toBe('hace 6 h')
+    expect(agoInWords('2026-12-01T12:00:00Z', NOW)).toBe('hace 4 días')
+    expect(agoInWords('2026-12-06T12:00:00Z', NOW)).toBe('ahora') // a clock a little ahead is never negative
+    expect(agoInWords('mañana', NOW)).toBe('sin fecha')
   })
 })
