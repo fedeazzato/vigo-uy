@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-04",
+  "updated": "2026-12-06",
   "groups": [
     {
       "id": "seguridad",
@@ -31,7 +31,15 @@
           "benefit": "Usá el auto sin dejar rastro: por ejemplo, para preparar una sorpresa para quien lo comparte con vos. Mientras dura, el auto no guarda tus viajes, recorridos ni cargas, y WikiVigo lo ve sin conexión: sin ubicación, sin estado y sin viajes compartidos, y las órdenes remotas no llegan. La Dashcam sigue grabando, pero al terminar se borran sus videos de ese tiempo y los registros de las apps; los avisos se ven pero no se sincronizan, y los de cargas y órdenes remotas se borran. Lo que no se esconde: los videos protegidos de la Dashcam se quedan, Waze guarda su propio historial, el cuentakilómetros sigue sumando y un diagnóstico que mandes a propósito lo pueden ver las personas de tu auto.",
           "where": "En el auto: Mi Vigo › Modo incógnito. Elegís 1, 2, 4 u 8 horas. Terminarlo nunca pide PIN: «Terminar ahora» en esa tarjeta, o el ícono de la cuenta en la barra de arriba. También podés decir «activá el modo incógnito»: Copiloto abre la confirmación, nunca lo activa solo. Diez minutos antes del final, un aviso te deja «Extender 1 h» (hasta 12 horas en total) o «Terminar ahora».",
           "needs": "El PIN del dueño, solo para activarlo, y el auto detenido en P. No se activa junto con el modo invitado: si prendés el modo invitado, el modo incógnito termina.",
-          "photo": "Mi Vigo › Modo incógnito, con las horas para elegir y «Activar», y la cuenta regresiva con «Terminar ahora»"
+          "photo": "Mi Vigo › Modo incógnito, con las horas para elegir y «Activar», y la cuenta regresiva con «Terminar ahora»",
+          "shots": [
+            {
+              "src": "installer/modo-incognito.jpg",
+              "alt": "Mi Vigo: la tarjeta «Modo incógnito» con las horas para elegir (1, 2, 4 u 8 h) y el botón para activarlo",
+              "width": 672,
+              "height": 392
+            }
+          ]
         },
         {
           "id": "clave-privacidad",
@@ -40,7 +48,15 @@
           "benefit": "Las grabaciones de la Dashcam y los recorridos de tus viajes (los de la Dashcam y los de Carga) se guardan cifrados con tu clave de privacidad: si alguien copia esos archivos del auto, no los puede abrir. La clave son 24 palabras, y las guardás solo en tu Bóveda —cifradas de punta a punta: WikiVigo no puede leerlas— y, si querés, en papel. Guardala: si el auto vuelve a fábrica, sin ella las grabaciones anteriores ya no se abren. Lo que la clave no cubre: las copias que hacés a una memoria USB o a Google Drive salen sin cifrar, y lo que vos elegís compartir con WikiVigo (el estado del auto, su ubicación y los viajes que compartís) no depende de ella.",
           "where": "En el auto: Mi Vigo › Privacidad › «Clave de privacidad» te muestra si está guardada en tu Bóveda, y las 24 palabras las ves en la Dashcam › Ajustes. En WikiVigo: Mi Vigo › Bóveda.",
           "needs": "Para guardarla en la Bóveda, una cuenta de WikiVigo con la Bóveda activada (con la huella, el rostro o el bloqueo de pantalla de tu celular) y la pantalla conectada. Si no usás WikiVigo, anotás las 24 palabras en papel.",
-          "photo": "Mi Vigo › Privacidad con la tarjeta «Clave de privacidad», guardada en tu Bóveda (sin mostrar las 24 palabras)"
+          "photo": "Mi Vigo › Privacidad con la tarjeta «Clave de privacidad», guardada en tu Bóveda (sin mostrar las 24 palabras)",
+          "shots": [
+            {
+              "src": "installer/mi-vigo-privacidad.jpg",
+              "alt": "Mi Vigo › Privacidad: la tarjeta «Clave de privacidad» guardada en tu Bóveda, y lo que comparte el auto con WikiVigo",
+              "width": 1280,
+              "height": 720
+            }
+          ]
         },
         {
           "id": "dashcam",
@@ -284,6 +300,12 @@
             {
               "src": "installer/mi-vigo.jpg",
               "alt": "Mi Vigo › Mi cuenta: la pantalla conectada a WikiVigo, con las pestañas a la izquierda",
+              "width": 1280,
+              "height": 720
+            },
+            {
+              "src": "installer/mi-vigo-privacidad.jpg",
+              "alt": "Mi Vigo › Privacidad: la clave de privacidad, lo que comparte el auto con WikiVigo y la ubicación del auto",
               "width": 1280,
               "height": 720
             }
