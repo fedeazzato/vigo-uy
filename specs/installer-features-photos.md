@@ -3,11 +3,11 @@
 Capture list for `#/mi-vigo/preparar/que-agrega` (`src/data/installerFeatures.json`, field `photo`). One screenshot per card, taken on
 the car with `adb shell screencap -p /sdcard/x.png` + `adb pull` into `diag_out` (vigo-hack), never published raw.
 
-**Always blur before publishing:** the PDSN / VIN / any serial number, the owner's name or e-mail (Mi Vigo › Mi cuenta, the Google
+**Always replace before publishing** (project lead, 2026-12-06: paint a generated, plausible value over the real one so the screen still looks natural, drawn in the car's own font; never a blur box, never the real value): the PDSN / VIN / any serial number, the owner's name or e-mail (Mi Vigo › Mi cuenta, the Google
 account), phone contacts and numbers, addresses, map positions and saved places (Waze, Cargadores distances that reveal home), Wi-Fi
-names, the plate, the WikiVigo pairing code / QR. Day theme unless noted; Spanish overlays installed.
+names, the plate, the WikiVigo pairing code / QR. Day theme unless noted; Spanish overlays installed. A picture whose private content cannot be replaced cleanly (live camera views) is not published.
 
-| # | Card (id) | Screen | State to capture | Blur |
+| # | Card (id) | Screen | State to capture | Replace |
 |---|---|---|---|---|
 | 1 | Modo invitado (`modo-invitado`) | Mi Vigo › Modo invitado + one app in guest mode | The card with «Activar» (or the confirmation pop-up), and e.g. Energía or the Gallery showing the «Modo invitado» placeholder instead of the data | Anything personal around the placeholder; never the PIN being typed |
 | 2 | Dashcam (`dashcam`) | Home screen + Dashcam app | Tile in its recording color; the app searching by date | Map positions in the search; never the recovery words |
@@ -31,3 +31,27 @@ Avisos de software de Google, Pantalla de inicio ordenada, Enviar diagnóstico, 
 Done 2026-12-04 (#148) for «Preparar mi Vigo» (`specs/prepare-my-vigo.md` D5): «Acerca del IVI» (example serial), the software-version
 line, the password box and the engineering page with «ADB» outlined. Also refreshed from the car that day: `avisos`, `fondo-elegir`,
 `mi-vigo` (owner name blurred) and `ubicacion`.
+
+Done 2026-12-06 (#169): refreshed from the raw screens taken that day on the car (**night theme, Mi Vigo 2.50**; retake after Mi Vigo 2.51, and as a
+day-theme set when the lead asks): `mi-vigo` (Mi cuenta), `mi-vigo-privacidad`, `avisos` (red outline on the «Apps» card kept), `fondo-elegir`,
+`actualizaciones` (crop of Versiones, 735x678), `galeria` (now the plain «En el auto» view), `energia` (the Resumen page), `copiloto`,
+`copiloto-ajustes` and `dashcam-ajustes`. New: `youtube-chrome.jpg` (crop of Mi Vigo › Versiones › «Apps de Google», YouTube and Chrome as
+«No instalada» with a switch) on the «YouTube y Chrome» card, and `puerto-usb-computadora.jpg` (Mi Vigo › Puerto USB, «Computadora conectada»).
+
+**Values replaced with generated ones** (not blurred): the owner's first name in Mi cuenta (two places: the «Conectada con» line and the sentence
+below it), the odometer value and the date and time of the last charge in Energía › Resumen, and the factory-wallpaper thumbnail of «Lugar 3» in
+Fondo (a stock picture of the Galería, labelled like the others; the factory image is Dongfeng artwork). The replacement text is drawn in Roboto at
+the car's size and colour and the rest of the line is moved as needed; no real value is left in the picture.
+
+**Left out on purpose:** the Energía › Carga screen (the car's 3D render is Dongfeng artwork), Ayuda (licences QR and address; no card has a slot
+for it), Dashcam › Principal and › Grabaciones (live camera views of a private place that cannot be replaced cleanly), and every factory, settings
+and launcher screen. **Not refreshed (no new raw screen):** `modo-invitado`, `modo-incognito`, `ubicacion`, `cargadores`, `fondo`, `apps`,
+`radio-teclado`, `spotify`, `waze`, `waze-ruta`, `espanol`, `voz`, `preparar-*`.
+
+**«Puerto USB» picture:** it belongs to the «Preparar mi Vigo» flow of owners who already have Vigo and switch ADB on from Mi Vigo (Puerto USB ›
+«Computadora») instead of the engineering menu. The file is in `public/installer/` but **no page shows it yet**: no step of `PrepareCarPage`
+describes this screen (the open pull request #166 rewrites that page), so no text was invented; when that step is written, add the picture there with
+the 1280x720 `Shot` and a caption.
+
+Open for the lead: the «YouTube y Chrome» card says the apps are chosen «al instalar», while the new picture shows the on-car switches; the Dashcam
+picture shows the car's real state («REC: Calidad reducida», uploads paused).
