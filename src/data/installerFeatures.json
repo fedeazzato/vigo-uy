@@ -215,13 +215,13 @@
             },
             {
               "src": "installer/galeria.jpg",
-              "alt": "La Galería en «En el auto», eligiendo fotos, con la papelera para borrar las marcadas",
+              "alt": "La Galería en la pestaña «En el auto»: las fotos guardadas en el auto, listas para elegir",
               "width": 1280,
               "height": 720
             },
             {
               "src": "installer/fondo-elegir.jpg",
-              "alt": "Mi Vigo › Fondo: las cuatro imágenes de la pantalla de inicio, dos con fotos propias",
+              "alt": "Mi Vigo › Fondo: las cuatro imágenes de la pantalla de inicio, cada una con una foto propia",
               "width": 1280,
               "height": 720
             }
@@ -234,7 +234,15 @@
           "benefit": "Videos y el navegador en la pantalla grande, para la espera mientras cargás. Los videos se ven solo con el auto en P.",
           "where": "Íconos YouTube y Chrome en la pantalla de inicio. Los elegís al instalar.",
           "needs": "Internet en la pantalla y los archivos que bajás vos de APKMirror.",
-          "photo": "YouTube abierto en la pantalla del auto, estacionado"
+          "photo": "YouTube abierto en la pantalla del auto, estacionado",
+          "shots": [
+            {
+              "src": "installer/youtube-chrome.jpg",
+              "alt": "Mi Vigo › Versiones › Apps de Google: YouTube y Chrome, todavía sin instalar, cada una con su interruptor",
+              "width": 735,
+              "height": 624
+            }
+          ]
         },
         {
           "id": "spotify",
@@ -322,9 +330,9 @@
           "shots": [
             {
               "src": "installer/actualizaciones.jpg",
-              "alt": "Mi Vigo: «Las apps están al día» y las versiones instaladas",
-              "width": 1370,
-              "height": 318
+              "alt": "Mi Vigo › Versiones: «Las apps están al día» y las versiones instaladas de cada app",
+              "width": 735,
+              "height": 678
             }
           ]
         },
