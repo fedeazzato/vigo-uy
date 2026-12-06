@@ -181,14 +181,16 @@ describe('InstallerFeaturesPage: incognito mode and the privacy key (#146)', () 
   const textOf = (f: { name: string; benefit: string; where: string; needs?: string }) =>
     [f.name, f.benefit, f.where, f.needs ?? ''].join(' ')
 
-  it('«Modo incógnito» is the card right after «Modo invitado», included, not highlighted, with a photo slot', () => {
+  it('«Modo incógnito» is the card right after «Modo invitado», included, not highlighted, with its screenshot (#167)', () => {
     renderPage()
     const names = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
     expect(names.slice(0, 2)).toEqual(['Modo invitado', 'Modo incógnito'])
     const f = byId('modo-incognito')
     expect(f.status).toBe('incluido')
     expect(f.highlight).toBeUndefined()
-    expect(within(card('Modo incógnito')).getByText(`Foto (próximamente): ${f.photo}`)).toBeTruthy()
+    expect(f.shots?.map((s) => s.src)).toEqual(['installer/modo-incognito.jpg'])
+    expect(within(card('Modo incógnito')).queryByText(/Foto \(próximamente\)/)).toBeNull()
+    expect(within(card('Modo incógnito')).getByRole('img', { name: /Modo incógnito/ })).toBeTruthy()
   })
 
   it('says what incognito mode does: the use case, the hours, the PIN only to start, the ways to end it, guest mode', () => {
