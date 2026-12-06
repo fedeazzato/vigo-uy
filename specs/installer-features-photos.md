@@ -55,3 +55,16 @@ the 1280x720 `Shot` and a caption.
 
 Open for the lead: the «YouTube y Chrome» card says the apps are chosen «al instalar», while the new picture shows the on-car switches; the Dashcam
 picture shows the car's real state («REC: Calidad reducida», uploads paused).
+
+Done 2026-12-06 (#171): `cable-usb-consola.jpg`, a real photo (the lead's, 1280x720) of the computer's cable in the **left** USB-C port of the centre
+console, the one with the folder/file icon; the left port and plug are outlined in red (guide-picture rule, `specs/prepare-my-vigo.md` D5). In the same
+photo the middle USB-C (battery icon) only charges and the right-hand item is the 12 V socket. The photo shows no person, plate or screen.
+
+**Not wired into a page:** the cable is described only in «Preparar mi Vigo» (`PrepareCarPage`: the «Qué necesitás» bullet and the install step), which the
+open, held pull request #166 rewrites; no card of `installerFeatures.json` is about the cable. When that step is merged, show the picture there with
+the 1280x720 `Shot`. Suggested alt: «El puerto USB-C izquierdo de la consola central, el del ícono de carpeta, con el cable de la computadora conectado,
+marcado en rojo. El USB-C del medio, con el ícono de batería, solo carga.» Suggested caption: «Conectá el cable al puerto de la izquierda, el del ícono de
+carpeta. El del medio solo carga.»
+
+**Text to check before wiring (a product claim, left as is):** the page says to use the left port and that «el derecho no sirve para esto», and does not
+mention the middle one; by the photo the right-hand item is the 12 V socket, not a USB port, and the middle USB-C is charge only.
