@@ -92,6 +92,12 @@ export const GLOSSARY: GlossaryTerm[] = [
       'La pantalla grande del tablero (en inglés «head unit»). Las mejoras de la comunidad se instalan ahí; se conecta a tu cuenta desde Mi Vigo.',
   },
   {
+    id: 'reiniciar-pantalla',
+    word: 'Reiniciar la pantalla',
+    definition:
+      'Si la pantalla no se reinicia sola, mantené apretado unos 6 segundos el botón «Mode» del lado derecho del volante.',
+  },
+  {
     id: 'soc',
     word: 'Batería en % (SOC)',
     definition: 'Cuánto le queda a la batería, de 0 a 100 %. Para cuidarla, en el día a día conviene cargar hasta 80 o 90 %.',

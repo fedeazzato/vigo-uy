@@ -333,7 +333,10 @@ export default function PrepareCarPage() {
                 El instalador te pide los archivos de Google: elegí juntos los 3 que bajaste (
                 <Link to="/mi-vigo/preparar/archivos-google">Archivos de Google para el instalador</Link>).
               </li>
-              <li>Al terminar, tocá «Reiniciar la pantalla».</li>
+              <li>
+                Al terminar, tocá «Reiniciar la pantalla». Si la pantalla no se reinicia sola, mantené apretado
+                unos 6 segundos el botón «Mode» del lado derecho del volante.
+              </li>
             </ol>
             {INSTALLER_URL ? (
               <a className={styles.download} href={INSTALLER_URL}>

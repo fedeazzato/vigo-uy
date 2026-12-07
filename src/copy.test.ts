@@ -56,3 +56,30 @@ describe('names and words', () => {
     expect(offenders).toEqual([])
   })
 })
+
+// Restarting the screen (#173): a long press of the Mode button on the right side of the steering wheel ([car] lead's report,
+// 2026-12-06, seen once, so the time is «unos 6 segundos»). This car has no key in an ignition: no text sends the owner there.
+describe('restarting the screen', () => {
+  const TIP = 'mantené apretado unos 6 segundos el botón «Mode» del lado derecho del volante'
+  const oneLine = (text: string) => text.split(/\s+/).join(' ').toLowerCase()
+
+  it('the FAQ, Mantenimiento, the installer steps and the Glosario say how', () => {
+    for (const name of ['tech-faq.json', 'mantenimiento.json', 'PrepareCarPage.tsx', 'glossary.ts']) {
+      const entry = Object.entries(SOURCES).find(([path]) => file(path) === name)
+      expect(entry, name).toBeDefined()
+      expect(oneLine(entry?.[1] ?? ''), name).toContain(TIP.toLowerCase())
+    }
+  })
+
+  it('no text names the MODE button without its place and time, nor a key in an ignition', () => {
+    const offenders: string[] = []
+    for (const [path, text] of Object.entries(SOURCES)) {
+      for (const line of code(text).split('\n')) {
+        if (/botón MODE/.test(line) || /llave (del|de) contacto|llave de arranque|(sacá|sacar|retirá) la llave|ignición|próximo arranque/i.test(line)) {
+          offenders.push(`${file(path)}: ${line.trim().slice(0, 90)}`)
+        }
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+})
