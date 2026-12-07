@@ -165,6 +165,15 @@ describe('PrepareCarPage › pictures of the car (#148)', () => {
     expect(text).toMatch(/USB\/ADB切换/)
   })
 
+  it('the last installer step says how to restart the screen by hand (#173)', () => {
+    const { container } = renderPage()
+    accept()
+    const text = (container.textContent ?? '').split(/\s+/).join(' ')
+    expect(text).toContain(
+      'Al terminar, tocá «Reiniciar la pantalla». Si la pantalla no se reinicia sola, mantené apretado unos 6 segundos el botón «Mode» del lado derecho del volante.'
+    )
+  })
+
   it('no longer names the adb开启 switch (the screen has a USB/ADB choice)', () => {
     const { container } = renderPage()
     accept()

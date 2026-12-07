@@ -20,7 +20,7 @@ describe('GlossaryPage', () => {
   it('covers the words the owner asked for, with unique ids', () => {
     const ids = GLOSSARY.map((t) => t.id)
     expect(new Set(ids).size).toBe(ids.length)
-    for (const id of ['kwh', 'kwh-100', 'vin', 'adb', 'entrar-sin-codigo', 'llave-de-la-boveda', 'oficial', 'aforo', 'deducible']) {
+    for (const id of ['kwh', 'kwh-100', 'vin', 'adb', 'entrar-sin-codigo', 'llave-de-la-boveda', 'oficial', 'aforo', 'deducible', 'reiniciar-pantalla']) {
       expect(ids).toContain(id)
     }
   })
