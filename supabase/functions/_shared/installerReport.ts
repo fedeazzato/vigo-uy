@@ -99,6 +99,79 @@ export async function secretHash(secret: string): Promise<string> {
   return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+// ---- the source of a `pair` (specs/installer-reports.md R10, issue #189) -----------------------------------------------------------------
+
+/**
+ * Where the caller's address can be read, most trustworthy first. `cf-connecting-ip` is the header Cloudflare documents for the visitor
+ * address; `x-real-ip` next; the FIRST `x-forwarded-for` entry last, because a client can send its own (the same order of trust the OCM
+ * proxy uses, specs/ocm-proxy.md D7). Which of them the Edge runtime really overwrites is not confirmed from documentation: the function
+ * logs the NAME of the header it used (never a value), and the limit is safe either way (a dodged limit leaves the global one in force;
+ * a request without a usable address is not limited per source at all).
+ */
+export const PAIR_SOURCE_HEADERS = ['cf-connecting-ip', 'x-real-ip', 'x-forwarded-for'] as const
+
+const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/
+const HEXTET = /^[0-9a-f]{1,4}$/
+
+/** `1.2.3.4` (leading zeros dropped), or null. */
+function ipv4(text: string): string | null {
+  const m = IPV4.exec(text)
+  if (!m) return null
+  const parts = m.slice(1).map(Number)
+  return parts.every((n) => n <= 255) ? parts.join('.') : null
+}
+
+/**
+ * The key an address is counted under: an IPv4 address as it is; an IPv6 address as its /64 (one household's devices share it, and one
+ * network can hold billions of addresses, so counting single IPv6 addresses would be no limit); `::ffff:a.b.c.d` as the IPv4 address.
+ * Anything that is not an address is null.
+ */
+export function sourceAddress(value: string): string | null {
+  let text = value.trim().toLowerCase()
+  if (text.length === 0 || text.length > 64) return null
+  if (text.startsWith('[')) {
+    const end = text.indexOf(']')
+    if (end < 0) return null
+    text = text.slice(1, end)
+  } else if (/^\d{1,3}(\.\d{1,3}){3}:\d{1,5}$/.test(text)) {
+    text = text.slice(0, text.lastIndexOf(':')) // 1.2.3.4:5678
+  }
+  const direct = ipv4(text)
+  if (direct) return direct
+  text = text.replace(/%[0-9a-z._~-]*$/, '') // zone id
+  if (!text.includes(':')) return null
+  const mapped = /^(?:::|(?:0{1,4}:){5})ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(text)
+  if (mapped) return ipv4(mapped[1])
+  const halves = text.split('::')
+  if (halves.length > 2) return null
+  const side = (s: string) => (s === '' ? [] : s.split(':'))
+  const head = side(halves[0])
+  const tail = halves.length === 2 ? side(halves[1]) : []
+  const groups = [...head, ...tail]
+  if (!groups.every((g) => HEXTET.test(g))) return null
+  if (halves.length === 2 ? groups.length > 7 : groups.length !== 8) return null
+  const full = halves.length === 2 ? [...head, ...Array<string>(8 - groups.length).fill('0'), ...tail] : head
+  return `${full.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`
+}
+
+/** The header used and the counted address of a request, or null when no header holds an address (then there is no per-source limit). */
+export function pairSource(req: Request): { header: string; address: string } | null {
+  for (const header of PAIR_SOURCE_HEADERS) {
+    const raw = req.headers.get(header)
+    if (!raw) continue
+    const address = sourceAddress(header === 'x-forwarded-for' ? raw.split(',')[0] : raw)
+    if (address) return { header, address }
+  }
+  return null
+}
+
+/** 32 hex characters of HMAC-SHA256(secret, address): what the database counts instead of the address (as the OCM proxy's counters). */
+export async function sourceId(secret: string, address: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', encoder.encode(secret || 'installer-report'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(`installer-pair|${address}`)))
+  return Array.from(mac.slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
 // ---- the private issue ---------------------------------------------------------------------------------------------------------------
 
 /**
@@ -184,6 +257,11 @@ export interface InstallerReportDeps extends InstallerIssueDeps {
   after?: (work: Promise<unknown>) => void
   /** Closes the issues of removed reports (diagIssues.closeRemovedDiagIssues); injected so this file stays free of the queue. */
   closeRemoved?: () => Promise<void>
+  /**
+   * The key the caller's address is hashed with (the service role key, as the OCM proxy does). When it is absent no per-source limit is
+   * asked for at all: the global one of the database still holds.
+   */
+  sourceSecret?: string
 }
 
 const JSON_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
@@ -205,6 +283,12 @@ function dbLimit(data: Record<string, unknown>): 'hour' | 'day' {
 /** The database's refusal as an error code; anything unknown is `server`. */
 function dbError(value: unknown): InstallerReportError {
   return value === 'bad_request' || value === 'unauthorized' || value === 'expired' || value === 'rate_limited' ? value : 'server'
+}
+
+/** `Retry-After` (whole seconds, at most an hour) from the database's `retry_after`, only for a refusal that passes by itself. */
+function retryAfter(data: Record<string, unknown>): Record<string, string> {
+  const n = data.retry_after
+  return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 3600 ? { 'Retry-After': String(n) } : {}
 }
 
 /** `2026-12-31T10:00:00.123456+00:00` -> `2026-12-31T10:00:00Z`, or null. */
@@ -233,13 +317,28 @@ export async function handleInstallerReport(req: Request, deps: InstallerReportD
   if (!request) return failure('bad_request')
 
   if (request.action === 'pair') {
-    const res = await deps.rpc('request_installer_sign_in', { p_secret_hash: request.secretHash })
+    // The per-source limit (R10): the database counts codes per keyed hash of the address, never the address. No usable address (or no
+    // key) = no per-source limit, only the global one.
+    const args: Record<string, unknown> = { p_secret_hash: request.secretHash }
+    if (deps.sourceSecret !== undefined) {
+      const found = pairSource(req)
+      if (found) {
+        args.p_source = await sourceId(deps.sourceSecret, found.address)
+        log(`installer-report: pair source from ${found.header}`) // the header's name only: the live check of R10
+      } else {
+        log('installer-report: pair without a usable source address')
+      }
+    }
+    const res = await deps.rpc('request_installer_sign_in', args)
     const data = record(res.data)
     if (res.error || !data) {
       log('installer-report: pair failed')
       return failure('server')
     }
-    if (typeof data.error === 'string') return failure(dbError(data.error), {}, dbLimit(data))
+    if (typeof data.error === 'string') {
+      const error = dbError(data.error)
+      return failure(error, error === 'rate_limited' ? retryAfter(data) : {}, dbLimit(data))
+    }
     if (typeof data.code !== 'string' || !CODE.test(data.code) || data.expires_in !== 600) {
       log('installer-report: pair answered something unexpected')
       return failure('server')

@@ -23,7 +23,8 @@ create table public.profiles (id uuid primary key references auth.users(id) on d
 create table public.car_diagnostic_issue_closures (issue_number integer primary key, queued_at timestamptz not null default now());
 `)
 await db.exec(fs.readFileSync(new URL('0099_installer_reports.sql', MIGRATIONS), 'utf8'))
-console.log('migration applied')
+await db.exec(fs.readFileSync(new URL('0100_installer_pair_source_limit.sql', MIGRATIONS), 'utf8'))
+console.log('migrations 0099 and 0100 applied')
 
 const user = async (name, mod = false) => {
   const r = await db.query('insert into auth.users(email) values ($1) returning id', [`${name}@example.com`])
@@ -233,6 +234,59 @@ for (let i = 0; i < 200; i++) {
 r = await rpc('request_installer_sign_in', [sha('one-too-many')])
 assert(r.error === 'rate_limited' && r.limit === 'hour', 'at most 200 codes an hour (the hourly limit)')
 
+// ---- the per-source limit of `pair` (0100, issue #189) ------------------------------------------------------------------------------------
+{
+  await db.query('delete from public.installer_sign_ins where claimed_at is null')
+  const SRC_A = 'a'.repeat(32), SRC_B = 'b'.repeat(32)
+  let first
+  for (let i = 0; i < 20; i++) {
+    const res = await rpc('request_installer_sign_in', [sha('src-a' + i), SRC_A])
+    if (i === 0) first = res
+    if (typeof res.code !== 'string') assert(false, `pair ${i + 1} of source A passes (${JSON.stringify(res)})`)
+  }
+  assert(typeof first.code === 'string', '20 codes an hour for one source: the first 20 pass')
+  r = await rpc('request_installer_sign_in', [sha('src-a-21'), SRC_A])
+  assert(r.error === 'rate_limited' && r.limit === 'hour', 'the 21st code of one source in an hour is refused (hourly limit)')
+  assert(Number.isInteger(r.retry_after) && r.retry_after >= 3590 && r.retry_after <= 3600, 'the refusal says when to retry (about an hour: ' + r.retry_after + ')')
+  assert(await n("select count(*) c from public.installer_sign_ins where secret_hash = $1", [sha('src-a-21')]) === 0, '... and issued nothing')
+  assert(await n('select count(*) c from public.installer_pair_sources where source = $1', [SRC_A]) === 20, '... and a refused call is not recorded (the table cannot be flooded)')
+  r = await rpc('request_installer_sign_in', [sha('src-b-1'), SRC_B])
+  assert(typeof r.code === 'string', 'another source is not affected')
+  r = await rpc('request_installer_sign_in', [sha('no-source')])
+  assert(typeof r.code === 'string', 'a call without a source (the old function, or no usable address) is not limited per source')
+  r = await rpc('request_installer_sign_in', [sha('null-source'), null])
+  assert(typeof r.code === 'string', '... also with an explicit null')
+  assert(await n('select count(*) c from public.installer_pair_sources') === 21, '... and records nothing for it')
+  // the boundary moves with time: when the oldest code of the source is 59 minutes old the retry is about a minute; after an hour it passes
+  await db.query("update public.installer_pair_sources set created_at = now() - interval '59 minutes' where source = $1", [SRC_A])
+  r = await rpc('request_installer_sign_in', [sha('src-a-late'), SRC_A])
+  assert(r.error === 'rate_limited' && r.retry_after >= 1 && r.retry_after <= 61, 'at 59 minutes the source is still refused and told to retry in about a minute (' + r.retry_after + ')')
+  await db.query("update public.installer_pair_sources set created_at = now() - interval '61 minutes' where source = $1", [SRC_A])
+  r = await rpc('request_installer_sign_in', [sha('src-a-after'), SRC_A])
+  assert(typeof r.code === 'string', 'after an hour the source passes again')
+  assert(await n('select count(*) c from public.installer_pair_sources where source = $1', [SRC_A]) === 21, '... (the 20 rows of 61 minutes stay until the 2-hour housekeeping, plus the new one)')
+  await db.query("update public.installer_pair_sources set created_at = now() - interval '3 hours' where source = $1 and created_at < now() - interval '1 hour'", [SRC_A])
+  await rpc('request_installer_sign_in', [sha('housekeeping-trigger')])
+  assert(await n("select count(*) c from public.installer_pair_sources where created_at < now() - interval '2 hours'") === 0, 'source rows older than two hours are removed by the next pair')
+  // malformed source
+  assert((await rpc('request_installer_sign_in', [sha('bad-src'), 'not-a-hash'])).error === 'bad_request', 'a malformed source is refused')
+  assert((await rpc('request_installer_sign_in', [sha('bad-src2'), 'A'.repeat(32)])).error === 'bad_request', '... upper case too (the function sends lower-case hex)')
+  // the global limit still holds, and now says when to retry
+  await db.query('delete from public.installer_sign_ins where claimed_at is null')
+  await db.query('delete from public.installer_pair_sources')
+  const ALPHA2 = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+  for (let i = 0; i < 200; i++) {
+    await db.query("insert into public.installer_sign_ins (secret_hash, code, created_at) values ($1, $2, now() - interval '30 minutes')", [sha('g' + i), 'C' + ALPHA2[Math.floor(i / 31)] + ALPHA2[i % 31] + 'AAA'])
+  }
+  r = await rpc('request_installer_sign_in', [sha('global-over'), 'c'.repeat(32)])
+  assert(r.error === 'rate_limited' && r.limit === 'hour' && r.retry_after >= 1790 && r.retry_after <= 1800, 'the global 200 an hour still applies to a source under its own limit, with retry_after (' + r.retry_after + ')')
+  assert(await n('select count(*) c from public.installer_pair_sources') === 0, '... and records nothing')
+  await db.query('delete from public.installer_sign_ins where claimed_at is null')
+  // privileges of the new table and of the function
+  assert(!(await tp('anon', 'installer_pair_sources', 'select')) && !(await tp('authenticated', 'installer_pair_sources', 'select')) && !(await tp('authenticated', 'installer_pair_sources', 'insert')) && !(await tp('anon', 'installer_pair_sources', 'delete')), 'installer_pair_sources: no grants to anon or authenticated')
+  assert(await n("select count(*) c from pg_proc where proname = 'request_installer_sign_in'") === 1, 'only one request_installer_sign_in exists (the one-argument form was dropped, so a call is never ambiguous)')
+}
+
 // ---- the daily limit survives «Borrar» and two sign-ins ------------------------------------------------------------------------------
 {
   await db.query('delete from public.installer_sign_ins where claimed_at is null') // the 200 bulk codes of the section above
@@ -320,7 +374,7 @@ assert(await n('select count(*) c from public.installer_sign_ins where claimed_b
 
 // ---- privileges -----------------------------------------------------------------------------------------------------------------
 const fp = async (role, fn) => (await q(`select has_function_privilege('${role}', '${fn}', 'execute') x`)).x
-const svc = ['request_installer_sign_in(text)', 'installer_sign_in_status(text,text)', 'installer_submit_report_part(text,uuid,integer,integer,jsonb,text)', 'installer_claim_report_issue(uuid)', 'installer_release_report_issue(uuid)', 'installer_set_report_issue(uuid,integer)']
+const svc = ['request_installer_sign_in(text,text)', 'installer_sign_in_status(text,text)', 'installer_submit_report_part(text,uuid,integer,integer,jsonb,text)', 'installer_claim_report_issue(uuid)', 'installer_release_report_issue(uuid)', 'installer_set_report_issue(uuid,integer)']
 for (const f of svc) {
   assert((await fp('service_role', f)) && !(await fp('anon', f)) && !(await fp('authenticated', f)), `${f}: the service role only`)
 }

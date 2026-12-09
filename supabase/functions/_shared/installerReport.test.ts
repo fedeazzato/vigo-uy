@@ -7,9 +7,12 @@ import {
   MAX_BODY_BYTES,
   handleInstallerReport,
   installerIssueText,
+  pairSource,
   parseInstallerRequest,
   publishInstallerIssue,
   secretHash,
+  sourceAddress,
+  sourceId,
   type InstallerReportDeps,
 } from './installerReport'
 import type { DiagIssueConfig } from './diagIssues'
@@ -212,6 +215,171 @@ describe('the function: pair', () => {
     expect(await run({ code: 'K7Q2M9', expires_in: 5 })).toEqual([500, { error: 'server' }])
     expect(await run(null)).toEqual([500, { error: 'server' }])
     expect(await run(new Error('db down'))).toEqual([500, { error: 'server' }])
+  })
+})
+
+describe('sourceAddress', () => {
+  it('keeps an IPv4 address as it is and drops a port and leading zeros', () => {
+    expect(sourceAddress('203.0.113.7')).toBe('203.0.113.7')
+    expect(sourceAddress(' 203.0.113.7 ')).toBe('203.0.113.7')
+    expect(sourceAddress('203.0.113.7:51234')).toBe('203.0.113.7')
+    expect(sourceAddress('203.000.113.007')).toBe('203.0.113.7')
+  })
+
+  it('counts an IPv6 address per /64, however it is written', () => {
+    const net = '2001:db8:1:2::/64'
+    expect(sourceAddress('2001:db8:1:2:aaaa:bbbb:cccc:dddd')).toBe(net)
+    expect(sourceAddress('2001:DB8:1:2::1')).toBe(net)
+    expect(sourceAddress('[2001:db8:1:2::1]')).toBe(net)
+    expect(sourceAddress('2001:0db8:0001:0002:0000:0000:0000:0001')).toBe(net)
+    expect(sourceAddress('2001:db8:1:2::1%eth0')).toBe(net)
+    expect(sourceAddress('2001:db8:1:3::1')).toBe('2001:db8:1:3::/64') // the next network is another source
+    expect(sourceAddress('2001:db8::1')).toBe('2001:db8:0:0::/64')
+    expect(sourceAddress('::1')).toBe('0:0:0:0::/64')
+  })
+
+  it('reads an IPv4-mapped IPv6 address as the IPv4 address', () => {
+    expect(sourceAddress('::ffff:203.0.113.7')).toBe('203.0.113.7')
+    expect(sourceAddress('0:0:0:0:0:ffff:203.0.113.7')).toBe('203.0.113.7')
+  })
+
+  it('refuses anything that is not an address', () => {
+    for (const bad of ['', ' ', 'unknown', 'abc', '256.1.1.1', '1.2.3', '1.2.3.4.5', '2001:db8::1::2', '2001:db8:1:2:3:4:5:6:7', '2001:db8:1:2:3:4:5', 'g::1', '<script>', 'a'.repeat(80)]) {
+      expect(sourceAddress(bad), bad).toBeNull()
+    }
+  })
+})
+
+describe('pairSource', () => {
+  const req = (headers: Record<string, string>) => post({ v: 1 }, headers)
+
+  it('reads the headers in order of trust: cf-connecting-ip, x-real-ip, then the first x-forwarded-for entry', () => {
+    expect(pairSource(req({ 'cf-connecting-ip': '203.0.113.7', 'x-real-ip': '198.51.100.1', 'x-forwarded-for': '192.0.2.9' }))).toEqual({ header: 'cf-connecting-ip', address: '203.0.113.7' })
+    expect(pairSource(req({ 'x-real-ip': '198.51.100.1', 'x-forwarded-for': '192.0.2.9' }))).toEqual({ header: 'x-real-ip', address: '198.51.100.1' })
+    expect(pairSource(req({ 'x-forwarded-for': '192.0.2.9, 10.0.0.1, 10.0.0.2' }))).toEqual({ header: 'x-forwarded-for', address: '192.0.2.9' })
+  })
+
+  it('skips a header that holds no address and goes to the next one', () => {
+    expect(pairSource(req({ 'cf-connecting-ip': 'garbage', 'x-forwarded-for': '192.0.2.9' }))).toEqual({ header: 'x-forwarded-for', address: '192.0.2.9' })
+  })
+
+  it('is null when no header holds an address', () => {
+    expect(pairSource(req({}))).toBeNull()
+    expect(pairSource(req({ 'x-forwarded-for': 'unknown', 'x-real-ip': '' }))).toBeNull()
+  })
+})
+
+describe('sourceId', () => {
+  it('is 32 hex characters, stable, keyed and different per address', async () => {
+    const a = await sourceId('key-one', '203.0.113.7')
+    expect(a).toMatch(/^[0-9a-f]{32}$/)
+    expect(await sourceId('key-one', '203.0.113.7')).toBe(a)
+    expect(await sourceId('key-one', '203.0.113.8')).not.toBe(a)
+    expect(await sourceId('key-two', '203.0.113.7')).not.toBe(a)
+    expect(a).not.toContain('203')
+  })
+
+  it('works with an empty key (the hash is still 32 hex)', async () => {
+    expect(await sourceId('', '203.0.113.7')).toMatch(/^[0-9a-f]{32}$/)
+  })
+})
+
+describe('the function: pair, per source (R10)', () => {
+  const body = { v: 1, action: 'pair', secret_hash: 'a'.repeat(64) }
+  const ok = { request_installer_sign_in: { code: 'K7Q2M9', expires_in: 600 } }
+
+  it('sends the keyed hash of the address as p_source, never the address, and logs only the header name', async () => {
+    const { state, deps } = world(ok)
+    deps.sourceSecret = 'service-key'
+    const res = await handleInstallerReport(post(body, { 'cf-connecting-ip': '203.0.113.7' }), deps)
+    expect(res.status).toBe(200)
+    const expected = await sourceId('service-key', '203.0.113.7')
+    expect(state.rpcs).toEqual([{ fn: 'request_installer_sign_in', args: { p_secret_hash: 'a'.repeat(64), p_source: expected } }])
+    const everything = JSON.stringify(state.rpcs) + state.logs.join('\n')
+    expect(everything).not.toContain('203.0.113.7')
+    expect(state.logs).toEqual(['installer-report: pair source from cf-connecting-ip'])
+  })
+
+  it('counts two devices of one IPv6 network as one source and two networks as two', async () => {
+    const sent = async (ip: string) => {
+      const { state, deps } = world(ok)
+      deps.sourceSecret = 'k'
+      await handleInstallerReport(post(body, { 'cf-connecting-ip': ip }), deps)
+      return state.rpcs[0].args.p_source
+    }
+    expect(await sent('2001:db8:1:2::10')).toBe(await sent('2001:db8:1:2:ffff::20'))
+    expect(await sent('2001:db8:1:2::10')).not.toBe(await sent('2001:db8:1:3::10'))
+    expect(await sent('203.0.113.7')).not.toBe(await sent('203.0.113.8'))
+  })
+
+  it('asks for no per-source limit when no header holds an address, and says so in the log', async () => {
+    const { state, deps } = world(ok)
+    deps.sourceSecret = 'service-key'
+    const res = await handleInstallerReport(post(body), deps)
+    expect(res.status).toBe(200)
+    expect(state.rpcs).toEqual([{ fn: 'request_installer_sign_in', args: { p_secret_hash: 'a'.repeat(64) } }])
+    expect(state.logs).toEqual(['installer-report: pair without a usable source address'])
+  })
+
+  it('asks for no per-source limit when the function has no key configured at all', async () => {
+    const { state, deps } = world(ok)
+    await handleInstallerReport(post(body, { 'cf-connecting-ip': '203.0.113.7' }), deps)
+    expect(state.rpcs[0].args).toEqual({ p_secret_hash: 'a'.repeat(64) })
+  })
+
+  it('answers the refusal of a source as 429 rate_limited / hour with Retry-After', async () => {
+    const { deps } = world({ request_installer_sign_in: { error: 'rate_limited', limit: 'hour', retry_after: 1234 } })
+    deps.sourceSecret = 'service-key'
+    const res = await handleInstallerReport(post(body, { 'cf-connecting-ip': '203.0.113.7' }), deps)
+    expect(res.status).toBe(429)
+    expect(await res.json()).toEqual({ error: 'rate_limited', limit: 'hour' })
+    expect(res.headers.get('retry-after')).toBe('1234')
+    expect(res.headers.get('access-control-allow-origin')).toBeNull()
+  })
+
+  it('sends Retry-After only for a sane number of seconds, and only on a 429', async () => {
+    const retry = async (data: unknown) => {
+      const { deps } = world({ request_installer_sign_in: data })
+      const res = await handleInstallerReport(post(body), deps)
+      return [res.status, res.headers.get('retry-after')]
+    }
+    expect(await retry({ error: 'rate_limited', retry_after: 1 })).toEqual([429, '1'])
+    expect(await retry({ error: 'rate_limited', retry_after: 3600 })).toEqual([429, '3600'])
+    expect(await retry({ error: 'rate_limited', retry_after: 0 })).toEqual([429, null])
+    expect(await retry({ error: 'rate_limited', retry_after: 3601 })).toEqual([429, null])
+    expect(await retry({ error: 'rate_limited', retry_after: 1.5 })).toEqual([429, null])
+    expect(await retry({ error: 'rate_limited', retry_after: '60' })).toEqual([429, null])
+    expect(await retry({ error: 'rate_limited' })).toEqual([429, null]) // the older database function: no number
+    expect(await retry({ error: 'bad_request', retry_after: 60 })).toEqual([400, null])
+  })
+
+  it('the other actions do not ask for a source and do not read the address', async () => {
+    const { state, deps } = world({ installer_sign_in_status: { status: 'pending' } })
+    deps.sourceSecret = 'service-key'
+    await handleInstallerReport(post({ v: 1, action: 'status', code: 'K7Q2M9', secret: SECRET }, { 'cf-connecting-ip': '203.0.113.7' }), deps)
+    expect(state.rpcs).toHaveLength(1)
+    expect(Object.keys(state.rpcs[0].args).sort()).toEqual(['p_code', 'p_secret_hash'])
+    expect(state.logs).toEqual([])
+  })
+
+  it('a simulated flood: the 21st call of one source is refused, another source goes on (the database counts, the function maps)', async () => {
+    // a fake of the database's rule (20 per source per hour), to prove the whole path from the header to the answer
+    const used = new Map<string, number>()
+    const { deps } = world()
+    deps.sourceSecret = 'service-key'
+    deps.rpc = (_fn, args) => {
+      const source = String(args.p_source)
+      const n = (used.get(source) ?? 0) + 1
+      if (n > 20) return Promise.resolve({ data: { error: 'rate_limited', limit: 'hour', retry_after: 90 }, error: null })
+      used.set(source, n)
+      return Promise.resolve({ data: { code: 'K7Q2M9', expires_in: 600 }, error: null })
+    }
+    const call = async (ip: string) => handleInstallerReport(post(body, { 'cf-connecting-ip': ip }), deps)
+    for (let i = 0; i < 20; i++) expect((await call('203.0.113.7')).status).toBe(200)
+    const refused = await call('203.0.113.7')
+    expect(refused.status).toBe(429)
+    expect(refused.headers.get('retry-after')).toBe('90')
+    expect((await call('203.0.113.8')).status).toBe(200)
   })
 })
 
