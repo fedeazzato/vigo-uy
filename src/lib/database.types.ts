@@ -1849,6 +1849,157 @@ export type Database = {
           },
         ]
       }
+      installer_claim_attempts: {
+        Row: {
+          attempted_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempted_at?: string
+          user_id: string
+        }
+        Update: {
+          attempted_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      installer_report_parts: {
+        Row: {
+          data: string
+          part: number
+          report_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          data: string
+          part: number
+          report_id: string
+        }
+        Update: {
+          data?: string
+          part?: number
+          report_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "installer_report_parts_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "installer_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      installer_report_starts: {
+        Row: {
+          started_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      installer_reports: {
+        Row: {
+          bundle: string
+          complete: boolean
+          completed_at: string | null
+          created_at: string
+          id: string
+          issue_claimed_at: string | null
+          issue_number: number | null
+          note: string
+          ok: boolean
+          parts: number
+          received: number
+          step: string
+          user_id: string
+          windows: string
+        }
+        ComputedFields: never
+        Insert: {
+          bundle?: string
+          complete?: boolean
+          completed_at?: string | null
+          created_at?: string
+          id: string
+          issue_claimed_at?: string | null
+          issue_number?: number | null
+          note?: string
+          ok?: boolean
+          parts: number
+          received?: number
+          step?: string
+          user_id: string
+          windows?: string
+        }
+        Update: {
+          bundle?: string
+          complete?: boolean
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          issue_claimed_at?: string | null
+          issue_number?: number | null
+          note?: string
+          ok?: boolean
+          parts?: number
+          received?: number
+          step?: string
+          user_id?: string
+          windows?: string
+        }
+        Relationships: []
+      }
+      installer_sign_ins: {
+        Row: {
+          claimed_at: string | null
+          claimed_by: string | null
+          code: string
+          created_at: string
+          expires_at: string
+          revoked_at: string | null
+          secret_hash: string
+          token_expires_at: string | null
+          window_count: number
+          window_started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string | null
+          claimed_by?: string | null
+          code: string
+          created_at?: string
+          expires_at?: string
+          revoked_at?: string | null
+          secret_hash: string
+          token_expires_at?: string | null
+          window_count?: number
+          window_started_at?: string
+        }
+        Update: {
+          claimed_at?: string | null
+          claimed_by?: string | null
+          code?: string
+          created_at?: string
+          expires_at?: string
+          revoked_at?: string | null
+          secret_hash?: string
+          token_expires_at?: string | null
+          window_count?: number
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       insurance_addons: {
         Row: {
           badge_label: string
@@ -3327,6 +3478,10 @@ export type Database = {
         Args: { p_vehicle_id: string }
         Returns: boolean
       }
+      can_read_installer_report: {
+        Args: { p_user_id: string }
+        Returns: boolean
+      }
       cancel_car_guest_request: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -3633,6 +3788,7 @@ export type Database = {
         Args: { p_code: string; p_name?: string }
         Returns: Json
       }
+      claim_installer_sign_in: { Args: { p_code: string }; Returns: boolean }
       cleanup_orphan_vehicle: { Args: { v_id: string }; Returns: undefined }
       confirm_car_charge_draft: {
         Args: { p_id: string; p_note?: string; p_status?: string }
@@ -3741,6 +3897,33 @@ export type Database = {
         }
         Returns: Json
       }
+      installer_claim_report_issue: {
+        Args: { p_upload_id: string }
+        Returns: Json
+      }
+      installer_release_report_issue: {
+        Args: { p_upload_id: string }
+        Returns: Json
+      }
+      installer_set_report_issue: {
+        Args: { p_issue_number: number; p_upload_id: string }
+        Returns: Json
+      }
+      installer_sign_in_status: {
+        Args: { p_code: string; p_secret_hash: string }
+        Returns: Json
+      }
+      installer_submit_report_part: {
+        Args: {
+          p_data: string
+          p_part: number
+          p_parts: number
+          p_secret_hash: string
+          p_summary: Json
+          p_upload_id: string
+        }
+        Returns: Json
+      }
       is_active_moderator: { Args: { uid: string }; Returns: boolean }
       is_car_release_publisher: { Args: { uid: string }; Returns: boolean }
       is_p256_spki: { Args: { k: string }; Returns: boolean }
@@ -3756,6 +3939,14 @@ export type Database = {
       my_installer_activation: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      my_installer_sign_ins: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          claimed_at: string
+          code: string
+          token_expires_at: string
+        }[]
       }
       ocm_tiles_begin: {
         Args: { p_can_fetch?: boolean; p_client: string; p_tiles: string[] }
@@ -3784,8 +3975,13 @@ export type Database = {
         Args: { p_device_name?: string; p_public_key: string }
         Returns: Json
       }
+      request_installer_sign_in: {
+        Args: { p_secret_hash: string }
+        Returns: Json
+      }
       reset_my_vehicle: { Args: Record<PropertyKey, never>; Returns: string }
       revoke_car_device: { Args: { p_device_id: string }; Returns: undefined }
+      revoke_installer_sign_in: { Args: { p_code: string }; Returns: boolean }
       search_community_content: {
         Args: { result_limit?: number; search_query: string }
         Returns: {
