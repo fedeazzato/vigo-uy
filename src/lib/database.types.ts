@@ -2721,6 +2721,66 @@ export type Database = {
         }
         Relationships: []
       }
+      vault_restore_requests: {
+        Row: {
+          answered_at: string | null
+          car_epk: string
+          ciphertext: string | null
+          created_at: string
+          device_id: string
+          epk: string | null
+          expires_at: string
+          finished_at: string | null
+          id: string
+          iv: string | null
+          result: string | null
+          state: string
+          tag: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answered_at?: string | null
+          car_epk: string
+          ciphertext?: string | null
+          created_at?: string
+          device_id: string
+          epk?: string | null
+          expires_at: string
+          finished_at?: string | null
+          id: string
+          iv?: string | null
+          result?: string | null
+          state?: string
+          tag: string
+          user_id: string
+        }
+        Update: {
+          answered_at?: string | null
+          car_epk?: string
+          ciphertext?: string | null
+          created_at?: string
+          device_id?: string
+          epk?: string | null
+          expires_at?: string
+          finished_at?: string | null
+          id?: string
+          iv?: string | null
+          result?: string | null
+          state?: string
+          tag?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vault_restore_requests_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "car_devices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vault_write_log: {
         Row: {
           at: string
@@ -3243,6 +3303,15 @@ export type Database = {
         Args: { p_key_id: string; p_request_id: string; p_tag: string }
         Returns: undefined
       }
+      answer_car_vault_restore: {
+        Args: {
+          p_ciphertext: string
+          p_epk: string
+          p_iv: string
+          p_request_id: string
+        }
+        Returns: undefined
+      }
       assert_moderator: { Args: Record<PropertyKey, never>; Returns: undefined }
       battery_health_community: {
         Args: Record<PropertyKey, never>
@@ -3533,6 +3602,29 @@ export type Database = {
         Returns: Json
       }
       car_vault_recipient: { Args: { p_device_id: string }; Returns: string }
+      car_vault_restore_finish: {
+        Args: {
+          p_device_id: string
+          p_request_id: string
+          p_result: string
+          p_ts: number
+        }
+        Returns: Json
+      }
+      car_vault_restore_poll: {
+        Args: { p_device_id: string; p_request_id: string; p_ts: number }
+        Returns: Json
+      }
+      car_vault_restore_request: {
+        Args: {
+          p_car_epk: string
+          p_device_id: string
+          p_request_id: string
+          p_tag: string
+          p_ts: number
+        }
+        Returns: Json
+      }
       car_vehicle_member_names: {
         Args: { p_vehicle_id: string }
         Returns: Json
@@ -3676,6 +3768,10 @@ export type Database = {
       ocm_tiles_store: { Args: { p_tiles: Json }; Returns: number }
       poll_car_pairing: { Args: { p_code: string }; Returns: Json }
       reject_car_vault_confirm: {
+        Args: { p_request_id: string }
+        Returns: undefined
+      }
+      reject_car_vault_restore: {
         Args: { p_request_id: string }
         Returns: undefined
       }
