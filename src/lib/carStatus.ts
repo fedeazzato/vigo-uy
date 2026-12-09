@@ -23,6 +23,47 @@ export type CarLinkStatus = CarStatus & {
 export const LIVE_FRESH_MS = 2 * 60_000
 
 /**
+ * "En línea" with no recent live row: after this long without one (server receive time) the card says the car is not sending
+ * its battery. 3 min, a margin over LIVE_FRESH_MS: a live row arrives about once a minute, so one late poll must not flash the
+ * hint (vigo-hack#1077, lead decision 2026-12-09).
+ */
+export const NOT_SHARING_AFTER_MS = 3 * 60_000
+
+/** Age of the data from which the card explains it: the 24 h at which `formatRelativeTime` starts saying «hace N días». */
+export const SLEEP_NOTE_AFTER_MS = 24 * 3_600_000
+
+export const NOT_SHARING_HINT =
+  'El auto está en línea, pero no está enviando su batería. Activá «Compartir estado del auto» en Mi Vigo, en los Ajustes de la pantalla del auto.'
+export const SLEEP_NOTE = 'El auto duerme cuando está apagado.'
+
+export interface CarStatusNotes {
+  /** The car is online but has no recent live row (the switch in Mi Vigo is off): ask to turn it on. */
+  hint: string | null
+  /** The car is not online and its data is a day old or more: that is normal, it sleeps when off. */
+  sleepNote: string | null
+}
+
+/**
+ * What the card says about the gap between the connection line and the age of the battery row. Pure: `online` is
+ * `isOnline(last_seen_at)`. Online with no row, or a row that is not a live one received under 3 min ago: the hint. Offline is
+ * never a hint (an old row is normal then); offline with data a day old or more: the sleep note. They never show together.
+ */
+export function carStatusNotes(
+  status: Pick<CarStatus, 'event' | 'received_at' | 'observed_at'> | null,
+  online: boolean,
+  now: Date = new Date()
+): CarStatusNotes {
+  if (online) {
+    const received = status?.event === 'live' ? new Date(status.received_at).getTime() : NaN
+    const recent = Number.isFinite(received) && now.getTime() - received < NOT_SHARING_AFTER_MS
+    return { hint: recent ? null : NOT_SHARING_HINT, sleepNote: null }
+  }
+  const observed = status ? new Date(status.observed_at).getTime() : NaN
+  const old = Number.isFinite(observed) && now.getTime() - observed >= SLEEP_NOTE_AFTER_MS
+  return { hint: null, sleepNote: old ? SLEEP_NOTE : null }
+}
+
+/**
  * The caller's vehicle status row (RLS: members of that vehicle only). Any error -- including the table not existing yet
  * because migration 0048 is not applied -- yields `null`: the card simply stays hidden, the page never breaks.
  */
