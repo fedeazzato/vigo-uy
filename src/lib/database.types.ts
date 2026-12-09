@@ -1865,6 +1865,22 @@ export type Database = {
         }
         Relationships: []
       }
+      installer_pair_sources: {
+        Row: {
+          created_at: string
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          source: string
+        }
+        Update: {
+          created_at?: string
+          source?: string
+        }
+        Relationships: []
+      }
       installer_report_parts: {
         Row: {
           data: string
@@ -3976,7 +3992,7 @@ export type Database = {
         Returns: Json
       }
       request_installer_sign_in: {
-        Args: { p_secret_hash: string }
+        Args: { p_secret_hash: string; p_source?: string }
         Returns: Json
       }
       reset_my_vehicle: { Args: Record<PropertyKey, never>; Returns: string }
