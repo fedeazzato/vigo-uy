@@ -9,7 +9,7 @@
 |---|---|---|---|
 | 1 | #175 | Migration `0098_vault_restore.sql`, its checks, the notice kind | In this pull request |
 | 2 | #176 | The envelope library, the fixed vector and this spec's vector section | In its pull request |
-| 3 | #177 | `car-device` actions `restore_request`, `restore_poll`, `restore_done`; the browser's answering function | Pull request of #177 |
+| 3 | #177 | `car-device` actions `restore_request`, `restore_poll`, `restore_done`; the browser's answering function | In its pull request |
 | 4 | #178 | The page on `#/mi-vigo/boveda/auto`, the «Tu auto pide la clave» card | Pull request of #178 |
 
 ## Context
@@ -129,14 +129,43 @@ ciphertext with the one-time key and the IV below, and opens it). The keys are t
 Plaintext: the three keys joined with `
 `, then spaces up to 1024 bytes.
 
-### R3. The `car-device` actions (part 3)
+### R3. The `car-device` actions (part 3, `supabase/functions/_shared/carDevice.ts`)
 
-Written when #177 is delivered: `restore_request` (`request_id`, `car_epk`, `tag`), `restore_poll` (`request_id`), `restore_done`
-(`request_id`, `result`), the error names `no_secret` 404 and `restore_limit` 429, the strict bodies and the replies built field by field.
+Three more actions of the signed `car-device` function. Every body is signed by the screen's device key and checked (signature, then clock,
+then the budget) **before** any database call, like the other actions; every body is strict (an unknown key is a refusal) and every reply is
+built field by field, so nothing the database row happens to hold can leave. Bodies, logs and answers are never logged.
 
-### R4. The answering function in the browser (part 3)
+| Action | Body (besides `v`, `action`, `device_id`, `ts`) | Reply (besides `ok`, `server_time`) |
+|---|---|---|
+| `restore_request` | `request_id` (UUID the screen made), `car_epk` (its one-time P-256 public key, SPKI base64), `tag` (R2, 44 characters of base64) | `user_id`, `owner` (the name or null), `expires_in` (seconds) |
+| `restore_poll` | `request_id` | `state`, `expires_in`; **only while `state` is `answered`** also `epk`, `iv`, `ciphertext` (1388 characters, checked) |
+| `restore_done` | `request_id`, `result` ∈ `ok`, `cannot_open`, `bad_words`, `save_failed`, `cancelled` | nothing more |
 
-Written with R3.
+- The code is never part of any body: only the tag, which cannot be reversed into the code.
+- A poll of any other state never carries an answer, whatever the row holds; an `answered` row whose answer is malformed is a server error and
+  is not handed over.
+- Errors: the existing ones, plus `no_secret` 404 (nothing saved to bring back), `restore_limit` 429 (too many requests in a day) and, from the
+  three new functions, `no_request` 404, `no_owner` 404 and `bad_request` 400. A name the function does not know is `server` 500.
+- Polling spends the same per-screen budget as every other signed call (`car_device_accept(device, ts, 'poll')`).
+- Tests: `carDeviceRestore.test.ts` (parsers, signature before the database, field-by-field replies, the answer only while answered, the logs).
+
+### R4. The answering function in the browser (part 3, `src/lib/vault/vault.ts`, `vaultApi.ts`)
+
+`answerCarRestore(user, keys, privateItem, request, code, ticked)`, in this order, with **one** passkey prompt:
+
+1. The request's tag is checked under the code first. A code that is not this request's, or a screen key the server swapped, stops here:
+   nothing is saved and nothing is sealed.
+2. The passkey opens the data key. Every saved Dashcam key is opened; one that cannot be opened (or is not a recovery code) is left where it is
+   and not sent.
+3. Each ticked waiting sending is opened with the inbox private key, saved like any other key (`source: 'car'`; one already saved is not added
+   twice) and removed from the waiting list. A sending that cannot be saved stops everything: nothing is sent, and the result says how many were
+   saved before it.
+4. The keys are ordered (R2: saved before the request, newest first; then those saved now, other screens first, the requesting screen's last),
+   sealed for this request and stored with `answer_car_vault_restore`.
+
+`fetchCarRestores` lists the owner's pending, unexpired requests (the answer columns are not readable by the browser); `answerCarRestore` and
+`rejectCarRestore` call the two functions of R1. A server without 0098 answers that bringing the key is not enabled yet.
+Tests: `vaultRestore.test.ts` (fake passkey, fake vault, the screen's half through `openRestoreAnswer`).
 
 ### R5. The page (part 4)
 
@@ -187,6 +216,7 @@ pull requests are reviewed first; nothing is applied before every part is merged
 ## Test plan
 
 - Vitest: `vaultRestoreMigration.test.ts` (the migration's shape), `vaultAccess.test.ts` (the rule), `notifications.test.ts`.
+- Vitest (part 3): `carDeviceRestore.test.ts` (the three actions, signed, with a fake database), `vaultRestore.test.ts` (answering end to end with a fake passkey).
 - Vitest (part 2): `restore.test.ts` (31 tests, real WebCrypto in Node): the fixed vector both ways, a round trip with 1, 2, 3 and 6 keys, the swapped screen key, wrong code, other request, other user, tampering and replay, the padding, the order.
 - Manual, outside `npm test` (needs PGlite): `scripts/db-checks/vault_restore.mjs` — every migration but two (0032, 0034: an extension and a seed
   PGlite lacks) in order, then the requests, the three car calls with the real signed-device guard of 0045 / 0052, answering and refusing, the

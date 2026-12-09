@@ -6,6 +6,7 @@ import { supabase } from '../supabaseClient'
 import { toFriendlyError } from '../errors'
 import type {
   VaultCarConfirmRow,
+  VaultCarRestoreRow,
   VaultInboxKeyRow,
   VaultInboxRow,
   VaultItemKind,
@@ -261,5 +262,56 @@ export async function answerCarConfirm(
 export async function rejectCarConfirm(requestId: string): Promise<{ error: string | null }> {
   if (!supabase) return { error: UNAVAILABLE_MESSAGE }
   const { error } = await supabase.rpc('reject_car_vault_confirm', { p_request_id: requestId })
+  return { error: error ? toFriendlyError(error) : null }
+}
+
+// ── Bringing the saved keys back to a car screen (migration 0098, specs/vault-restore.md R3) ──────────────────────────
+
+export const RESTORE_NOT_AVAILABLE_MESSAGE =
+  'Traer la clave al auto todavía no está habilitado en el servidor de WikiVigo. Avisanos y probá de nuevo en unos días.'
+
+function restoreMissing(error: { code?: string } | null): boolean {
+  // The table or the functions are not there before 0098 is applied.
+  return error?.code === '42P01' || error?.code === 'PGRST205' || error?.code === '42883' || error?.code === 'PGRST202'
+}
+
+/** The screens asking for the key now. An answered, rejected, cancelled or expired request is not listed. */
+export async function fetchCarRestores(
+  now: Date = new Date()
+): Promise<{ requests: VaultCarRestoreRow[]; error: string | null }> {
+  if (!supabase) return { requests: [], error: UNAVAILABLE_MESSAGE }
+  const { data, error } = await supabase
+    .from('vault_restore_requests')
+    .select('id, car_epk, tag, created_at, expires_at, car_devices(name)')
+    .eq('state', 'pending')
+    .gt('expires_at', now.toISOString())
+    .order('created_at', { ascending: false })
+  if (restoreMissing(error)) return { requests: [], error: RESTORE_NOT_AVAILABLE_MESSAGE }
+  if (error) return { requests: [], error: toFriendlyError(error) }
+  return { requests: data ?? [], error: null }
+}
+
+/** Stores the sealed keys for the screen to fetch (only the account that connected the screen may; one answer per request). */
+export async function answerCarRestore(
+  requestId: string,
+  epk: string,
+  iv: string,
+  ciphertext: string
+): Promise<{ error: string | null }> {
+  if (!supabase) return { error: UNAVAILABLE_MESSAGE }
+  const { error } = await supabase.rpc('answer_car_vault_restore', {
+    p_request_id: requestId,
+    p_epk: epk,
+    p_iv: iv,
+    p_ciphertext: ciphertext,
+  })
+  if (restoreMissing(error)) return { error: RESTORE_NOT_AVAILABLE_MESSAGE }
+  return { error: error ? toFriendlyError(error) : null }
+}
+
+export async function rejectCarRestore(requestId: string): Promise<{ error: string | null }> {
+  if (!supabase) return { error: UNAVAILABLE_MESSAGE }
+  const { error } = await supabase.rpc('reject_car_vault_restore', { p_request_id: requestId })
+  if (restoreMissing(error)) return { error: RESTORE_NOT_AVAILABLE_MESSAGE }
   return { error: error ? toFriendlyError(error) : null }
 }

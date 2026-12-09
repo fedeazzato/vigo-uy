@@ -33,6 +33,10 @@ const HMAC_B64 = /^[A-Za-z0-9+/]{43}=$/
 export const MAX_KEY_REFS = 8
 const KEY_STATES = ['saved', 'waiting', 'no', 'unknown'] as const
 const CONFIRM_STATES = ['pending', 'answered', 'rejected', 'cancelled', 'expired'] as const
+// specs/vault-restore.md: the screen asks for the saved keys, collects the sealed answer once and says how it went.
+const RESTORE_STATES = ['pending', 'answered', 'done', 'failed', 'cancelled', 'rejected', 'expired'] as const
+const RESTORE_RESULTS = ['ok', 'cannot_open', 'bad_words', 'save_failed', 'cancelled'] as const
+type RestoreResult = (typeof RESTORE_RESULTS)[number]
 
 export type CarErrorCode =
   | 'bad_request'
@@ -50,6 +54,8 @@ export type CarErrorCode =
   | 'no_owner'
   | 'confirm_limit'
   | 'no_request'
+  | 'no_secret'
+  | 'restore_limit'
 
 const STATUS: Record<CarErrorCode, number> = {
   bad_request: 400,
@@ -67,6 +73,8 @@ const STATUS: Record<CarErrorCode, number> = {
   no_owner: 404,
   confirm_limit: 429,
   no_request: 404,
+  no_secret: 404, // 0098: the account holds no saved key and no sending that can be opened
+  restore_limit: 429, // 0098: too many restore requests in a day
 }
 
 /** What the SQL guard (car_device_accept) may answer, mapped to the wire. */
@@ -82,7 +90,9 @@ const GUARD_ERRORS: Record<string, CarErrorCode> = {
   inbox_full: 'inbox_full', // Bóveda inbox: too many sendings wait (0092); none is dropped to make room
   no_owner: 'no_owner', // 0093: the member who connected the screen left the vehicle
   confirm_limit: 'confirm_limit', // 0093: too many inbox confirmations asked in a day
-  no_request: 'no_request', // 0093: no such confirmation request for this screen
+  no_request: 'no_request', // 0093 / 0098: no such request for this screen
+  no_secret: 'no_secret', // 0098: nothing saved to bring back
+  restore_limit: 'restore_limit', // 0098: too many restore requests asked in a day
 }
 
 export interface RpcResult {
@@ -182,6 +192,9 @@ export type CarRequest =
   | { action: 'key_status'; ts: number; deviceId: string; refs: string[] }
   | { action: 'inbox_confirm'; ts: number; deviceId: string; requestId: string; tag: string }
   | { action: 'inbox_confirm_poll'; ts: number; deviceId: string; requestId: string }
+  | { action: 'restore_request'; ts: number; deviceId: string; requestId: string; carEpk: string; tag: string }
+  | { action: 'restore_poll'; ts: number; deviceId: string; requestId: string }
+  | { action: 'restore_done'; ts: number; deviceId: string; requestId: string; result: RestoreResult }
 
 /** Diagnostics from the car (specs/car-diagnostics.md R2): one part of an upload; note and apps come with part 0 only. */
 export const DIAG_PART_CHARS = 24000
@@ -1419,6 +1432,41 @@ export function parseCarRequest(text: string): CarRequest | null {
         requestId: o.request_id.toLowerCase(),
       }
     }
+    // The screen asks for the saved keys (specs/vault-restore.md): strict bodies. The code on its screen never travels.
+    case 'restore_request': {
+      if (typeof o.device_id !== 'string' || !UUID.test(o.device_id)) return null
+      if (hasOtherKeys(o, ['request_id', 'car_epk', 'tag'])) return null
+      if (typeof o.request_id !== 'string' || !UUID.test(o.request_id)) return null
+      if (!isP256Spki(o.car_epk)) return null
+      if (typeof o.tag !== 'string' || !HMAC_B64.test(o.tag)) return null
+      return {
+        action: 'restore_request',
+        ts,
+        deviceId: o.device_id.toLowerCase(),
+        requestId: o.request_id.toLowerCase(),
+        carEpk: o.car_epk,
+        tag: o.tag,
+      }
+    }
+    case 'restore_poll': {
+      if (typeof o.device_id !== 'string' || !UUID.test(o.device_id)) return null
+      if (hasOtherKeys(o, ['request_id'])) return null
+      if (typeof o.request_id !== 'string' || !UUID.test(o.request_id)) return null
+      return { action: 'restore_poll', ts, deviceId: o.device_id.toLowerCase(), requestId: o.request_id.toLowerCase() }
+    }
+    case 'restore_done': {
+      if (typeof o.device_id !== 'string' || !UUID.test(o.device_id)) return null
+      if (hasOtherKeys(o, ['request_id', 'result'])) return null
+      if (typeof o.request_id !== 'string' || !UUID.test(o.request_id)) return null
+      if (typeof o.result !== 'string' || !(RESTORE_RESULTS as readonly string[]).includes(o.result)) return null
+      return {
+        action: 'restore_done',
+        ts,
+        deviceId: o.device_id.toLowerCase(),
+        requestId: o.request_id.toLowerCase(),
+        result: o.result as RestoreResult,
+      }
+    }
     default:
       return null
   }
@@ -1455,6 +1503,38 @@ function confirmPollOut(row: Record<string, unknown>): Record<string, unknown> |
   if (typeof key_id !== 'string' || !UUID.test(key_id) || typeof tag !== 'string' || !HMAC_B64.test(tag))
     return null
   return { state, expires_in, key_id, tag }
+}
+
+/** The reply of restore_request, field by field, or null. */
+function restoreRequestOut(row: Record<string, unknown>): Record<string, unknown> | null {
+  const { user_id, owner = null, expires_in } = row
+  if (typeof user_id !== 'string' || !UUID.test(user_id)) return null
+  if (owner !== null && typeof owner !== 'string') return null
+  if (!isCount(expires_in)) return null
+  return { user_id, owner, expires_in }
+}
+
+/**
+ * The reply of restore_poll, or null. The sealed answer (epk, iv, ciphertext) travels ONLY while the request is answered, and only
+ * when all three are well formed: whatever else the row carries is dropped. It is never logged.
+ */
+function restorePollOut(row: Record<string, unknown>): Record<string, unknown> | null {
+  const { state, expires_in } = row
+  if (!(RESTORE_STATES as readonly unknown[]).includes(state) || !isCount(expires_in)) return null
+  if (state !== 'answered') return { state, expires_in }
+  const { epk, iv, ciphertext } = row
+  if (
+    !isP256Spki(epk) ||
+    typeof iv !== 'string' ||
+    !IV_B64.test(iv) ||
+    typeof ciphertext !== 'string' ||
+    ciphertext.length < 24 ||
+    ciphertext.length > 1400 ||
+    ciphertext.length % 4 !== 0 ||
+    !BASE64.test(ciphertext)
+  )
+    return null
+  return { state, expires_in, epk, iv, ciphertext }
 }
 
 function reply(status: number, body: Record<string, unknown>, now: number): Response {
@@ -1594,34 +1674,75 @@ export async function handleCarDevice(req: Request, deps: HandlerDeps): Promise<
     if (
       parsed.action === 'key_status' ||
       parsed.action === 'inbox_confirm' ||
-      parsed.action === 'inbox_confirm_poll'
+      parsed.action === 'inbox_confirm_poll' ||
+      parsed.action === 'restore_request' ||
+      parsed.action === 'restore_poll' ||
+      parsed.action === 'restore_done'
     ) {
       const base = { p_device_id: parsed.deviceId, p_ts: parsed.ts }
-      const res =
-        parsed.action === 'key_status'
-          ? await deps.rpc('car_vault_key_status', { ...base, p_refs: parsed.refs })
-          : parsed.action === 'inbox_confirm'
-            ? await deps.rpc('car_vault_confirm_request', {
-                ...base,
-                p_request_id: parsed.requestId,
-                p_car_tag: parsed.tag,
-              })
-            : await deps.rpc('car_vault_confirm_poll', { ...base, p_request_id: parsed.requestId })
+      let res: RpcResult
+      switch (parsed.action) {
+        case 'key_status':
+          res = await deps.rpc('car_vault_key_status', { ...base, p_refs: parsed.refs })
+          break
+        case 'inbox_confirm':
+          res = await deps.rpc('car_vault_confirm_request', {
+            ...base,
+            p_request_id: parsed.requestId,
+            p_car_tag: parsed.tag,
+          })
+          break
+        case 'inbox_confirm_poll':
+          res = await deps.rpc('car_vault_confirm_poll', { ...base, p_request_id: parsed.requestId })
+          break
+        case 'restore_request':
+          res = await deps.rpc('car_vault_restore_request', {
+            ...base,
+            p_request_id: parsed.requestId,
+            p_car_epk: parsed.carEpk,
+            p_tag: parsed.tag,
+          })
+          break
+        case 'restore_poll':
+          res = await deps.rpc('car_vault_restore_poll', { ...base, p_request_id: parsed.requestId })
+          break
+        case 'restore_done':
+          res = await deps.rpc('car_vault_restore_finish', {
+            ...base,
+            p_request_id: parsed.requestId,
+            p_result: parsed.result,
+          })
+          break
+      }
       if (res.error) {
+        // The action only: never the body, and never an answer.
         log(`${parsed.action} failed: ${res.error}`)
         return fail('server', now)
       }
       const row = asRecord(res.data)
       if (!row) return fail('server', now)
       if (typeof row.error === 'string') return fail(GUARD_ERRORS[row.error] ?? 'server', now)
-      const out =
-        parsed.action === 'key_status'
-          ? keyStatusOut(row, parsed.refs.length)
-          : parsed.action === 'inbox_confirm'
-            ? isCount(row.expires_in)
-              ? { expires_in: row.expires_in }
-              : null
-            : confirmPollOut(row)
+      let out: Record<string, unknown> | null
+      switch (parsed.action) {
+        case 'key_status':
+          out = keyStatusOut(row, parsed.refs.length)
+          break
+        case 'inbox_confirm':
+          out = isCount(row.expires_in) ? { expires_in: row.expires_in } : null
+          break
+        case 'inbox_confirm_poll':
+          out = confirmPollOut(row)
+          break
+        case 'restore_request':
+          out = restoreRequestOut(row)
+          break
+        case 'restore_poll':
+          out = restorePollOut(row)
+          break
+        case 'restore_done':
+          out = row.ok === true ? {} : null
+          break
+      }
       if (!out) {
         log(`${parsed.action}: malformed row`)
         return fail('server', now)
