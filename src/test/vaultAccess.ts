@@ -14,6 +14,14 @@ export interface Migration {
 /** Tables holding ciphertext, wrapped keys or what a car sent to the vault. */
 export const VAULT_TABLES = ['vault_keys', 'vault_items', 'vault_inbox', 'vault_inbox_keys']
 
+/**
+ * Tables that hold ciphertext in transit, not at rest in the vault: the answer a screen collects once (0098, specs/vault-restore.md).
+ * Sealed for one request, readable only with the screen's one-time key and the code on its screen, wiped within minutes. Not in
+ * VAULT_TABLES (nothing here is the vault's own data), but named so that any other table with ciphertext is still refused;
+ * src/vaultRestoreMigration.test.ts holds this one to its own rules. Adding to this list is a decision of the project lead.
+ */
+export const TRANSIT_TABLES = ['vault_restore_requests']
+
 /** Column names that carry secret material or the passkey's data. */
 const SECRET_COLUMNS = [
   'ciphertext',
@@ -46,6 +54,15 @@ export const ALLOWED: Record<string, Rule> = {
   // 0049 / 0092 / 0093: stores what a car sent; reads only how many wait.
   car_vault_inbox_put: {
     columns: { vault_inbox_keys: ['user_id', 'key_id'], vault_inbox: ['user_id', 'kind', 'key_id'] },
+  },
+  // 0098: a screen asks for the saved keys. It only asks whether a saved key or a waiting sending exists; it answers who owns the account.
+  car_vault_restore_request: {
+    columns: {
+      vault_items: ['user_id', 'kind'],
+      vault_inbox: ['user_id', 'kind', 'key_id'],
+      vault_inbox_keys: ['user_id', 'key_id'],
+    },
+    returns: ['error', 'user_id', 'owner', 'expires_in'],
   },
   // 0093, the narrow exception (project lead, 2026-12-01): counts, a date and a state per key hash.
   car_vault_key_status: {
@@ -302,7 +319,11 @@ export function checkVaultAccess(migrations: Migration[]): string[] {
     if (namesVaultTable(view.text)) out.push(`view ${view.name} (${view.migration}) reads a vault table`)
   }
   for (const table of tables) {
-    if (!VAULT_TABLES.includes(table.name) && /\b(ciphertext|wrapped_dk)\b/i.test(withoutStrings(table.text)))
+    if (
+      !VAULT_TABLES.includes(table.name) &&
+      !TRANSIT_TABLES.includes(table.name) &&
+      /\b(ciphertext|wrapped_dk)\b/i.test(withoutStrings(table.text))
+    )
       out.push(`table ${table.name} (${table.migration}) holds ciphertext and is not in VAULT_TABLES`)
   }
   return out
