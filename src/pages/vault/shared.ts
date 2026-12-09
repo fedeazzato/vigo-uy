@@ -88,3 +88,14 @@ export function savedKeysOf(items: VaultItemRow[]): VaultItemRow[] {
     .filter((i) => i.kind === 'dashcam_recovery')
     .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))
 }
+
+/** What the owner reads after the saved keys were sent to the screen (specs/vault-restore.md R5). */
+export function restoreOutcomeText(result: { savedNow: number }): string {
+  const saved =
+    result.savedNow === 0
+      ? ''
+      : result.savedNow === 1
+        ? ' Se guardó 1 clave más en tu Bóveda.'
+        : ` Se guardaron ${result.savedNow} claves más en tu Bóveda.`
+  return `Enviada. Mirá la pantalla del auto.${saved}`
+}
