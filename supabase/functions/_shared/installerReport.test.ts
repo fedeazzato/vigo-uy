@@ -202,7 +202,7 @@ describe('the function: pair', () => {
     const run = async (data: unknown) => {
       const { deps } = world({ request_installer_sign_in: data })
       const res = await handleInstallerReport(post({ v: 1, action: 'pair', secret_hash: 'a'.repeat(64) }), deps)
-      return [res.status, await res.json()]
+      return [res.status, (await res.json()) as unknown]
     }
     expect(await run({ error: 'rate_limited' })).toEqual([429, { error: 'rate_limited' }])
     expect(await run({ error: 'bad_request' })).toEqual([400, { error: 'bad_request' }])
@@ -218,7 +218,7 @@ describe('the function: status', () => {
   const ask = async (data: unknown) => {
     const w = world({ installer_sign_in_status: data })
     const res = await handleInstallerReport(post({ v: 1, action: 'status', code: 'K7Q2M9', secret: SECRET }), w.deps)
-    return { res, body: await res.json(), w }
+    return { res, body: (await res.json()) as unknown, w }
   }
 
   it('sends the code and the HASH of the secret, never the secret', async () => {
@@ -267,7 +267,7 @@ describe('the function: report', () => {
     const run = async (data: unknown) => {
       const { deps } = world({ installer_submit_report_part: data })
       const res = await handleInstallerReport(post(goodReport()), deps)
-      return [res.status, await res.json()]
+      return [res.status, (await res.json()) as unknown]
     }
     expect(await run({ error: 'unauthorized' })).toEqual([401, { error: 'unauthorized' }])
     expect(await run({ error: 'expired' })).toEqual([410, { error: 'expired' }])

@@ -31,6 +31,7 @@ export const ROUTE_TITLES: readonly { path: string; title: string }[] = [
   { path: '/mi-vigo/preparar/que-agrega', title: 'Qué agrega el instalador' },
   { path: '/mi-vigo/borradores', title: 'Borradores del auto' },
   { path: '/mi-vigo/diagnosticos', title: 'Diagnósticos del auto' },
+  { path: '/mi-vigo/instalador', title: 'Informes del instalador' },
   { path: '/ficha-tecnica', title: 'Ficha técnica' },
   { path: '/carga', title: 'Carga' },
   { path: '/rutas', title: 'Rutas' },
