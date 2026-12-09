@@ -10,7 +10,7 @@
 | 1 | #175 | Migration `0098_vault_restore.sql`, its checks, the notice kind | In this pull request |
 | 2 | #176 | The envelope library, the fixed vector and this spec's vector section | In its pull request |
 | 3 | #177 | `car-device` actions `restore_request`, `restore_poll`, `restore_done`; the browser's answering function | In its pull request |
-| 4 | #178 | The page on `#/mi-vigo/boveda/auto`, the «Tu auto pide la clave» card | Pull request of #178 |
+| 4 | #178 | The page on `#/mi-vigo/boveda/auto`, the «Tu auto pide la clave» card | In its pull request |
 
 ## Context
 
@@ -167,9 +167,43 @@ built field by field, so nothing the database row happens to hold can leave. Bod
 `rejectCarRestore` call the two functions of R1. A server without 0098 answers that bringing the key is not enabled yet.
 Tests: `vaultRestore.test.ts` (fake passkey, fake vault, the screen's half through `openRestoreAnswer`).
 
-### R5. The page (part 4)
+### R5. The page (part 4, `src/pages/VaultCarPage.tsx`, `src/pages/vault/CarRestorePanel.tsx`, `CarRestoreCard.tsx`)
 
-Written when #178 is delivered.
+**Switch.** `VITE_VAULT_RESTORE=1` (`src/lib/vault/restoreFlag.ts`). Off, the page and the card never read `vault_restore_requests` and behave as
+before. It is **not** set in `.env.production` by these pull requests: merging deploys the site, and the page must not appear before `0098`
+and the function are live. Turning it on is one line in `.env.production`, committed at the owner steps with the lead's OK. It sits on top of
+the car way (`VITE_VAULT_INBOX`); both are on in production.
+
+**The address.** The screen's QR is `<site>#/mi-vigo/boveda/auto?k=<code>`, the same route as «Confirmar desde el auto» (the car prints `?k=`, never
+change it). The code is taken out of the address at once and kept only in the page's state; it is never sent or stored. The owner can also type
+the 12 characters («Código de la pantalla del auto»), in any layout. The code is matched against the tags of the owner's **pending** restore
+requests (`findRestoreRequest`) and against the pending confirmations (`findCarRequest`) alike; the two tags differ, so one code is one kind.
+
+**What the owner sees** (plain Latin American Spanish, voseo; buttons are infinitives; no emoji; 44 px targets):
+
+| Situation | Text |
+|---|---|
+| Request found | «La pantalla «{name}» pide la clave de privacidad de tu dashcam.» · «Tenés {n} claves guardadas en tu Bóveda.» |
+| Waiting sendings the published inbox key opens | One tick box each, **unticked**: «Guardar y enviar también la que envió «{name}» el {date} a las {time}» |
+| Warning | «Seguí solo si estás frente a esa pantalla y vos tocaste «Traer» en el auto. La clave viaja cifrada: solo esa pantalla, con el código que muestra, la puede abrir.» |
+| Buttons | «Enviar a mi auto» (one passkey prompt) · «No fui yo» (rejects; no prompt) |
+| Sent | «Enviada. Mirá la pantalla del auto.» (+ «Se guardó 1 clave más en tu Bóveda.» when sendings were ticked) |
+| No match | «Ese código no corresponde a ningún pedido abierto de tu cuenta. Puede haber vencido (10 minutos), estar mal escrito, o la pantalla estar conectada con otra cuenta.» |
+| No passkey | «Primero activá la Bóveda con una llave de la Bóveda…» (nothing to send) |
+| No saved key and nothing ticked | «No hay claves guardadas en tu Bóveda.»; «Enviar a mi auto» is disabled |
+| Passkey cannot be used here | the existing notice; «Enviar a mi auto» is disabled |
+
+- A request for the saved keys needs a passkey and a saved key (or a ticked sending), **not** the permission for the car's sendings; a
+  confirmation still needs it.
+- What the page calls «sent» is «stored for the screen». That the screen received it is told by the notice of R1 («El auto recibió la clave»,
+  `car_vault_restore`), which the page does not poll for.
+- A ticked sending counts as coming from the requesting screen when its screen's name equals the request's (a name match: it only changes
+  the order of the answer, R2).
+- **The card.** On top of the Bóveda (`CarTopCards`): «Tu auto pide la clave», one block per pending request, with «Escribir el código» (to this
+  page) and «No fui yo». Nothing is shown when no screen asks or the list cannot be read.
+- The title of the page is «Pedido del auto» with the feature on, «Confirmar desde el auto» with it off.
+- Tests: `VaultCarPageRestore.test.tsx` (17 tests: real vault crypto and envelope, a fake passkey, the screen's half through
+  `openRestoreAnswer`; also that a confirmation still works with the feature on and that nothing is read with it off).
 
 ## Owner steps
 
@@ -181,7 +215,8 @@ pull requests are reviewed first; nothing is applied before every part is merged
 3. `npm run gen:types`. It should change nothing in `src/lib/database.types.ts` beyond formatting (the file is hand-edited until then); commit any
    difference.
 4. Deploy the function (part 3): `npx supabase functions deploy car-device --no-verify-jwt`.
-5. Squash-merge the pull requests in order, deploy the site from an up-to-date `main` (`npm run deploy`), with `VITE_VAULT_RESTORE` on (part 4).
+5. Squash-merge the pull requests in order (merging does not turn the page on: `VITE_VAULT_RESTORE` is not set yet), then add
+   `VITE_VAULT_RESTORE=1` to `.env.production` and deploy the site from an up-to-date `main` (`npm run deploy`) (part 4).
 6. Only then publish the car release that brings the screen's side.
 
 ## The way back
@@ -209,13 +244,14 @@ pull requests are reviewed first; nothing is applied before every part is merged
 - [x] Part 1: `vaultAccess.test.ts` lists the new function and table; `vaultRestoreMigration.test.ts` holds the shape.
 - [x] Part 1: `database.types.ts` (hand-edited) and the notice kind in `src/lib/notifications.ts`.
 - [x] Part 2: the envelope, with a vector made apart from the library.
-- [ ] Parts 3 and 4.
+- [x] Parts 3 and 4: the actions, the answering function, the page and the card (behind `VITE_VAULT_RESTORE`).
 - [ ] Applied and deployed (owner steps).
 - [ ] With a real passkey and a car (the verification issue after the deploy).
 
 ## Test plan
 
 - Vitest: `vaultRestoreMigration.test.ts` (the migration's shape), `vaultAccess.test.ts` (the rule), `notifications.test.ts`.
+- Vitest (part 4): `VaultCarPageRestore.test.tsx`.
 - Vitest (part 3): `carDeviceRestore.test.ts` (the three actions, signed, with a fake database), `vaultRestore.test.ts` (answering end to end with a fake passkey).
 - Vitest (part 2): `restore.test.ts` (31 tests, real WebCrypto in Node): the fixed vector both ways, a round trip with 1, 2, 3 and 6 keys, the swapped screen key, wrong code, other request, other user, tampering and replay, the padding, the order.
 - Manual, outside `npm test` (needs PGlite): `scripts/db-checks/vault_restore.mjs` — every migration but two (0032, 0034: an extension and a seed
