@@ -148,6 +148,54 @@ describe('CarStatusCard', () => {
     expect(await screen.findByText('Sin conexión — visto hace 2 h')).toBeTruthy()
   })
 
+  // vigo-hack#1077 (lead, 2026-12-09): online but not sending the battery -> a hint; offline + day-old data -> a sleep note.
+  const HINT = /está en línea, pero no está enviando su batería\. Activá «Compartir estado del auto»/
+  const OLD_ROW: CarStatus = { ...ROW, observed_at: iso(2 * 24 * 3_600_000) }
+
+  it('online with an old trip/charge row: shows the hint, not the sleep note', async () => {
+    mocks.fetchCarStatus.mockResolvedValue(OLD_ROW)
+    mocks.fetchCarDevices.mockResolvedValue(oneCar(iso(5_000)))
+    render(<CarStatusCard />)
+    expect(await screen.findByText('En línea')).toBeTruthy()
+    expect(screen.getByText(HINT)).toBeTruthy()
+    expect(screen.getByText(/hace 2 días/)).toBeTruthy()
+    expect(screen.queryByText(/duerme cuando está apagado/)).toBeNull()
+  })
+
+  it('online with a fresh live row: no hint', async () => {
+    mocks.fetchCarStatus.mockResolvedValue(LIVE)
+    mocks.fetchCarDevices.mockResolvedValue(oneCar(iso(5_000)))
+    render(<CarStatusCard />)
+    expect(await screen.findByText('En línea')).toBeTruthy()
+    expect(screen.queryByText(HINT)).toBeNull()
+  })
+
+  it('online and no status row yet: the hint shows under the connection line', async () => {
+    mocks.fetchCarStatus.mockResolvedValue(null)
+    mocks.fetchCarDevices.mockResolvedValue(oneCar(iso(5_000)))
+    render(<CarStatusCard />)
+    expect(await screen.findByText('En línea')).toBeTruthy()
+    expect(screen.getByText(HINT)).toBeTruthy()
+  })
+
+  it('offline with a day-old row: the sleep note beside «hace N días», and no hint', async () => {
+    mocks.fetchCarStatus.mockResolvedValue(OLD_ROW)
+    mocks.fetchCarDevices.mockResolvedValue(oneCar(iso(2 * 24 * 3_600_000)))
+    render(<CarStatusCard />)
+    expect(await screen.findByText(/Sin conexión — visto hace 2 días/)).toBeTruthy()
+    expect(screen.getByText(/El auto duerme cuando está apagado\./)).toBeTruthy()
+    expect(screen.queryByText(HINT)).toBeNull()
+  })
+
+  it('offline with a recent row: neither note', async () => {
+    mocks.fetchCarStatus.mockResolvedValue(ROW)
+    mocks.fetchCarDevices.mockResolvedValue(oneCar(iso(10 * 60_000)))
+    render(<CarStatusCard />)
+    expect(await screen.findByText(/Sin conexión — visto hace 10 min/)).toBeTruthy()
+    expect(screen.queryByText(HINT)).toBeNull()
+    expect(screen.queryByText(/duerme cuando está apagado/)).toBeNull()
+  })
+
   it('a linked car with no status yet still shows the card with its connection', async () => {
     mocks.fetchCarStatus.mockResolvedValue(null)
     mocks.fetchCarDevices.mockResolvedValue(oneCar(null))

@@ -1,5 +1,5 @@
-import { Card, CardTitle, StatGrid, SourceChip } from './UI'
-import { describeCarStatus } from '../lib/carStatus'
+import { Card, CardTitle, StatGrid, SourceChip, Alert } from './UI'
+import { describeCarStatus, carStatusNotes } from '../lib/carStatus'
 import { connectionLabel, isOnline } from '../lib/carRemote'
 import { useCarLink } from '../context/CarLinkContext'
 import CarUpdateInfo from './CarUpdateInfo'
@@ -29,6 +29,10 @@ export default function CarStatusCard() {
     </p>
   )
 
+  // vigo-hack#1077: online but not sending the battery -> ask to turn the switch on; offline with day-old data -> it sleeps.
+  const notes = carStatusNotes(status, online, now)
+  const hint = link && notes.hint && <Alert type="info">{notes.hint}</Alert>
+
   // Control remoto: buttons only, inside this card (owner decision 2026-11-24 #2); VITE_CAR_REMOTE gate unchanged.
   const remote = CAR_REMOTE_ENABLED && <CarRemoteCard />
 
@@ -38,6 +42,7 @@ export default function CarStatusCard() {
       <Card>
         <CardTitle icon="battery">Tu auto ahora</CardTitle>
         {connection}
+        {hint}
         {remote}
         <CarUpdateInfo {...updateInfo} />
       </Card>
@@ -53,6 +58,7 @@ export default function CarStatusCard() {
     <Card>
       <CardTitle icon="battery">Tu auto ahora</CardTitle>
       {connection}
+      {hint}
       {stats.length > 0 && <StatGrid stats={stats} />}
       {(v.remain || v.limit) && (
         <div className={styles.live}>
@@ -65,6 +71,7 @@ export default function CarStatusCard() {
         {v.live
           ? 'El auto lo envía mientras está encendido y con internet.'
           : 'Último dato que el auto envió con conexión; no es en vivo.'}
+        {notes.sleepNote && ` ${notes.sleepNote}`}
       </p>
       {remote}
       <CarUpdateInfo {...updateInfo} />

@@ -1,6 +1,6 @@
 // specs/car-status-e1.md R4: wording of the last known status.
 import { describe, it, expect } from 'vitest'
-import { describeCarStatus, formatRemain, isLiveFresh } from './carStatus'
+import { describeCarStatus, formatRemain, isLiveFresh, carStatusNotes } from './carStatus'
 import type { CarStatus } from '../types'
 
 const NOW = new Date('2026-11-21T18:00:00Z')
@@ -100,5 +100,71 @@ describe('live helpers', () => {
     expect(formatRemain(60)).toBe('~1 h')
     expect(formatRemain(5)).toBe('~5 min')
     expect(formatRemain(0)).toBe('menos de 1 min')
+  })
+})
+
+// vigo-hack#1077: «en línea» next to an old battery; an old «hace N días» while the car sleeps.
+describe('carStatusNotes', () => {
+  const HINT =
+    'El auto está en línea, pero no está enviando su batería. Activá «Compartir estado del auto» en Mi Vigo, en los Ajustes de la pantalla del auto.'
+  const SLEEP = 'El auto duerme cuando está apagado.'
+  const ago = (ms: number) => new Date(NOW.getTime() - ms).toISOString()
+  const live = (receivedMsAgo: number) =>
+    row({ event: 'live', observed_at: ago(receivedMsAgo), received_at: ago(receivedMsAgo) })
+  const trip = (msAgo: number) => row({ event: 'trip_end', observed_at: ago(msAgo), received_at: ago(msAgo) })
+
+  it('online with the last trip or charge end (the switch is off): the hint, in plain voseo', () => {
+    expect(carStatusNotes(trip(2 * 24 * 3_600_000), true, NOW)).toEqual({ hint: HINT, sleepNote: null })
+    expect(carStatusNotes(row({ event: 'charge_end' }), true, NOW).hint).toBe(HINT)
+  })
+
+  it('online with no row at all: the hint', () => {
+    expect(carStatusNotes(null, true, NOW)).toEqual({ hint: HINT, sleepNote: null })
+  })
+
+  it('online with a fresh live row: no hint', () => {
+    expect(carStatusNotes(live(5_000), true, NOW)).toEqual({ hint: null, sleepNote: null })
+  })
+
+  it('online with a live row between 2 and 3 min old: still no hint (margin over the 2 min of "live")', () => {
+    expect(isLiveFresh(live(150_000), NOW)).toBe(false)
+    expect(carStatusNotes(live(150_000), true, NOW).hint).toBeNull()
+  })
+
+  it('online with a live row older than 3 min: the hint (the car is awake but stopped sending)', () => {
+    expect(carStatusNotes(live(179_000), true, NOW).hint).toBeNull()
+    expect(carStatusNotes(live(180_000), true, NOW).hint).toBe(HINT)
+  })
+
+  it('judges the live row by when the server received it, not by the car clock', () => {
+    const skewed = row({ event: 'live', observed_at: ago(10 * 60_000), received_at: ago(5_000) })
+    expect(carStatusNotes(skewed, true, NOW).hint).toBeNull()
+  })
+
+  it('an unreadable received_at counts as no recent live row', () => {
+    expect(carStatusNotes(row({ event: 'live', received_at: 'nope' }), true, NOW).hint).toBe(HINT)
+  })
+
+  it('offline never gets the hint, whatever the age of the row', () => {
+    for (const r of [null, trip(60_000), trip(3 * 3_600_000), trip(5 * 24 * 3_600_000), live(10 * 60_000)])
+      expect(carStatusNotes(r, false, NOW).hint).toBeNull()
+  })
+
+  it('offline with data a day old or more: the sleep note; younger data or no row: nothing', () => {
+    expect(carStatusNotes(trip(2 * 24 * 3_600_000), false, NOW)).toEqual({ hint: null, sleepNote: SLEEP })
+    expect(carStatusNotes(trip(24 * 3_600_000), false, NOW).sleepNote).toBe(SLEEP)
+    expect(carStatusNotes(trip(24 * 3_600_000 - 1), false, NOW).sleepNote).toBeNull()
+    expect(carStatusNotes(trip(2 * 3_600_000), false, NOW).sleepNote).toBeNull()
+    expect(carStatusNotes(null, false, NOW).sleepNote).toBeNull()
+  })
+
+  it('the sleep note starts exactly where the card begins to say «hace N días»', () => {
+    const t = trip(24 * 3_600_000)
+    expect(describeCarStatus(t, NOW).when).toMatch(/hace 1 día$/)
+    expect(carStatusNotes(t, false, NOW).sleepNote).toBe(SLEEP)
+  })
+
+  it('an online car never gets the sleep note', () => {
+    expect(carStatusNotes(trip(9 * 24 * 3_600_000), true, NOW).sleepNote).toBeNull()
   })
 })
