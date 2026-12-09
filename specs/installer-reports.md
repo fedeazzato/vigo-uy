@@ -91,7 +91,7 @@ Order: this pull request merged → database → function → types → site →
 ```
 cd C:\Projects\vigo-wiki
 git pull
-npx supabase db push --dry-run          # must list only 0099_installer_reports.sql (re-check the number: 0098 is the vault restore)
+npx supabase db push --dry-run          # must list only 0099_installer_reports.sql (re-check the number against main: 0098 is the vault restore, merged)
 npx supabase db push
 npx supabase functions deploy installer-report --no-verify-jwt
 npm run gen:types                       # commit through a pull request
