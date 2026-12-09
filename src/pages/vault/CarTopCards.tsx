@@ -4,6 +4,7 @@ import { Alert } from '../../components/UI'
 import { VAULT_PATH } from '../../lib/hubSummary'
 import styles from '../VaultPage.module.css'
 import { CarRequestsCard } from './CarRequestsCard'
+import { CarRestoreCard } from './CarRestoreCard'
 import { Feedback } from './Feedback'
 import { PendingKeysCard } from './PendingKeysCard'
 import { savedCountText, savedKeysOf, useFeedback, type Shared } from './shared'
@@ -13,7 +14,7 @@ type CarInbox = ReturnType<typeof useCarInbox>
 
 /**
  * The cards that sit on top of the Bóveda and of the car way, from the one `useCarInbox` of the screen: a screen that waits for the
- * owner's confirmation, and what the car sent (specs/vault-add-key-flow.md 3.3). The feedback of the sending actions is kept here,
+ * owner's confirmation or for the saved key, and what the car sent (specs/vault-add-key-flow.md 3.3). The feedback of the sending actions is kept here,
  * so a «Clave guardada» message stays when the last sending is saved and its card closes. On the car way (`keysLink`) a saved key
  * also offers «Ir a las claves». Only rendered with the car way switched on: it reads the inbox.
  */
@@ -34,6 +35,7 @@ export function CarTopCards({
   return (
     <>
       <CarRequestsCard />
+      <CarRestoreCard />
       {readError && <Alert type="danger">{readError}</Alert>}
       <PendingKeysCard shared={shared} carInbox={carInbox} fb={fb} onSaved={() => setJustSaved(true)} />
       {!pending && <Feedback error={fb.error} message={fb.message} />}

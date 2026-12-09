@@ -155,3 +155,23 @@
   line-height: 1.5;
   color: var(--text-secondary);
 }
+
+/* A tick box row (a sending to save along with the answer): a 44 px target, the text beside the box. */
+.tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.tick input {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}

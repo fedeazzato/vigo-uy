@@ -498,6 +498,14 @@ export type VaultCarConfirmRow = Pick<
   car_devices: { name: string } | null
 }
 
+// A car screen asking for the saved Dashcam keys (0098, specs/vault-restore.md). The answer columns are not readable.
+export type VaultCarRestoreRow = Pick<
+  Tables['vault_restore_requests']['Row'],
+  'id' | 'car_epk' | 'tag' | 'created_at' | 'expires_at'
+> & {
+  car_devices: { name: string } | null
+}
+
 // One enrolled passkey: its PRF salt and its wrap of the user's data key.
 export type VaultKeyRow = Pick<
   Tables['vault_keys']['Row'],
