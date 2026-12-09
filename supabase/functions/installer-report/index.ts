@@ -24,6 +24,8 @@ Deno.serve((req: Request) =>
     now: () => Date.now(),
     log,
     config,
+    // the per-source limit of `pair` hashes the caller's address with this key (specs/installer-reports.md R10)
+    sourceSecret: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
     // not awaited: the installer's reply never waits for GitHub
     after: (work: Promise<unknown>) => {
       if (typeof EdgeRuntime !== 'undefined') EdgeRuntime.waitUntil(work)
