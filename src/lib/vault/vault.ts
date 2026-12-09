@@ -24,6 +24,7 @@ import {
 import {
   addDashcamKey,
   answerCarConfirm,
+  answerCarRestore as sendCarRestoreAnswer,
   deleteInboxKey,
   deleteInboxRow,
   deleteVaultItem,
@@ -37,10 +38,19 @@ import {
 } from './vaultApi'
 import { decryptInbox, generateInboxKeyPair, packInboxPrivate, unpackInboxPrivate } from './inbox'
 import { confirmAnswerTag, publicKeyFromPrivate } from './carConfirm'
+import {
+  RestoreError,
+  orderRestoreKeys,
+  restoreErrorMessage,
+  restoreTagMatches,
+  sealRestoreAnswer,
+  type JustSavedKeyWords,
+  type SavedKeyWords,
+} from './restore'
 import { RecoveryCodeError, canonicalRecoveryCode, dashcamKeyRef, recoveryErrorMessage } from './recoveryCode'
 import { base64ToBytes, bytesToBase64 } from './encoding'
 import { VAULT_KEY } from '../credentials'
-import type { VaultInboxKeyRow, VaultInboxRow, VaultItemRow, VaultKeyRow } from '../../types'
+import type { VaultCarRestoreRow, VaultInboxKeyRow, VaultInboxRow, VaultItemRow, VaultKeyRow } from '../../types'
 
 export const MAX_LABEL_LENGTH = 40
 
@@ -442,5 +452,103 @@ export async function confirmCarInbox(
     return await answerCarConfirm(requestId, priv.keyId, tag)
   } catch (error) {
     return { error: vaultErrorMessage(error) }
+  }
+}
+
+// ── Bringing the saved keys back to a car screen (specs/vault-restore.md R3) ──
+
+export const NO_KEYS_TO_SEND_MESSAGE =
+  'No hay ninguna clave guardada que se pueda enviar. Guardá una en la Bóveda y pedila de nuevo en el auto.'
+
+/** A waiting sending the owner ticked on the page. */
+export interface TickedSending {
+  row: VaultInboxRow
+  /** The sending came from the screen that is asking (it goes last in the answer). */
+  fromRequestingScreen: boolean
+}
+
+export interface RestoreResult {
+  error: string | null
+  /** How many waiting sendings were saved into the Bóveda on the way. */
+  savedNow: number
+  /** How many keys went to the screen. */
+  sent: number
+}
+
+function restoreFailure(error: string, savedNow = 0): RestoreResult {
+  return { error, savedNow, sent: 0 }
+}
+
+/**
+ * Answers a screen's request for the saved keys. Order of work: the request's tag is checked under the code FIRST (nothing is
+ * saved or sealed for a request that is not the screen's); then one passkey prompt; the ticked sendings are saved (a sending that
+ * cannot be saved stops everything and nothing is sent); every saved key is opened; the keys are sealed for this request and
+ * stored for the screen. The words and the code never leave the browser except sealed. `privateItem` is only needed when
+ * something is ticked.
+ */
+export async function answerCarRestore(
+  user: VaultUser,
+  keys: VaultKeyRow[],
+  privateItem: VaultItemRow | null,
+  request: VaultCarRestoreRow,
+  code: string,
+  ticked: TickedSending[] = [],
+  now: Date = new Date()
+): Promise<RestoreResult> {
+  if (keys.length === 0) return restoreFailure('No hay ninguna llave que pueda abrir la Bóveda.')
+  const context = { code, requestId: request.id, userId: user.id, carEpk: request.car_epk, tag: request.tag }
+  // Counted outside the try: a failure half way still tells the owner what was saved before it.
+  let savedNow = 0
+  try {
+    if (!(await restoreTagMatches(code, { id: request.id, car_epk: request.car_epk, tag: request.tag })))
+      throw new RestoreError('bad_tag')
+    const dataKey = await unlockDataKey(user, keys, false)
+
+    // What the vault holds before this answer, opened.
+    const before = await fetchDashcamKeys()
+    if (before.error) return restoreFailure(before.error)
+    const saved: SavedKeyWords[] = []
+    for (const item of before.keys) {
+      try {
+        const plain = await decryptItem(dataKey, user.id, 'dashcam_recovery', item)
+        saved.push({ words: await canonicalRecoveryCode(plain.value), savedAt: plain.savedAt })
+      } catch {
+        // Not openable or not a recovery code: it cannot be sent, and it stays where it is.
+      }
+    }
+
+    // The ticked sendings, saved one by one and removed from the waiting list.
+    const justSaved: JustSavedKeyWords[] = []
+    if (ticked.length > 0) {
+      if (!privateItem) return restoreFailure('Falta el permiso para que el auto envíe la clave.')
+      const stored = await decryptItem(dataKey, user.id, 'vault_inbox_private_key', privateItem)
+      const priv = unpackInboxPrivate(stored.value)
+      for (const { row, fromRequestingScreen } of ticked) {
+        if (row.kind !== 'dashcam_recovery') return restoreFailure('Envío desconocido.', savedNow)
+        if (!priv || priv.keyId !== row.key_id.toLowerCase())
+          return restoreFailure(
+            'Este envío se cifró con una llave anterior. Pedile al auto que lo envíe de nuevo.',
+            savedNow
+          )
+        const words = await canonicalRecoveryCode(await decryptInbox(priv.pkcs8, user.id, 'dashcam_recovery', row.key_id, row))
+        const result = await addKey(dataKey, user, words, 'car', now)
+        if (result.error) return restoreFailure(result.error, savedNow)
+        if (!result.alreadySaved) savedNow++
+        const removed = await deleteInboxRow(row.id)
+        if (removed.error) return restoreFailure(removed.error, savedNow)
+        justSaved.push({ words, fromRequestingScreen })
+      }
+    }
+
+    const ordered = orderRestoreKeys(saved, justSaved)
+    if (ordered.length === 0) return restoreFailure(NO_KEYS_TO_SEND_MESSAGE, savedNow)
+    const sealed = await sealRestoreAnswer(context, ordered)
+    const sent = await sendCarRestoreAnswer(request.id, sealed.epk, sealed.iv, sealed.ciphertext)
+    if (sent.error) return restoreFailure(sent.error, savedNow)
+    return { error: null, savedNow, sent: ordered.length }
+  } catch (error) {
+    if (error instanceof RestoreError) return restoreFailure(restoreErrorMessage(error), savedNow)
+    if (error instanceof RecoveryCodeError) return restoreFailure(recoveryErrorMessage(error), savedNow)
+    return restoreFailure(vaultErrorMessage(error), savedNow)
   }
 }
