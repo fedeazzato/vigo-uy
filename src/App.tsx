@@ -52,6 +52,7 @@ const GoogleFilesPage = lazy(() => import('./pages/GoogleFilesPage'))
 const InstallerFeaturesPage = lazy(() => import('./pages/InstallerFeaturesPage'))
 const CarDraftsPage = lazy(() => import('./pages/CarDraftsPage'))
 const CarDiagnosticsPage = lazy(() => import('./pages/CarDiagnosticsPage'))
+const InstallerReportsPage = lazy(() => import('./pages/InstallerReportsPage'))
 const LicencesPage = lazy(() => import('./pages/LicencesPage'))
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'))
 const RoutePlannerPage = lazy(() => import('./pages/RoutePlannerPage'))
@@ -132,6 +133,8 @@ export default function App() {
             <Route path="mi-vigo/borradores" element={<CarDraftsPage />} />
             {/* Diagnostics sent from the car's Mi Vigo (specs/car-diagnostics.md). */}
             <Route path="mi-vigo/diagnosticos" element={<CarDiagnosticsPage />} />
+            {/* The installer opens this address with ?c=CODE from its account step (specs/installer-reports.md): the path is part of the contract. */}
+            <Route path="mi-vigo/instalador" element={<InstallerReportsPage />} />
             <Route path="costos/nuevo" element={<NewServiceEntryPage />} />
             <Route path="costos/:id/editar" element={<NewServiceEntryPage />} />
             <Route path="costos/seguro/nuevo" element={<NewInsuranceQuotePage />} />

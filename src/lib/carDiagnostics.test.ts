@@ -4,6 +4,8 @@
 import { describe, it, expect } from 'vitest'
 import {
   appLabel,
+  GUNZIP_MAX_BYTES,
+  ReportTooLargeError,
   gunzipBase64,
   joinParts,
   membersLabel,
@@ -87,6 +89,16 @@ describe('carDiagnostics', () => {
 
   it('keeps non-ASCII text intact', async () => {
     expect(await gunzipBase64(await b64('ubicación ñandú'))).toBe('ubicación ñandú')
+  })
+
+  it('stops a gzip bomb at the cap: a few KB that claim megabytes are never unpacked', async () => {
+    const bomb = await b64('a'.repeat(GUNZIP_MAX_BYTES + 1))
+    expect(bomb.length).toBeLessThan(10_000) // small on the wire, over the cap once unpacked
+    await expect(gunzipBase64(bomb)).rejects.toBeInstanceOf(ReportTooLargeError)
+    // exactly the cap is fine; one byte over is not (the cap is a parameter, the default is 4 MB)
+    expect((await gunzipBase64(await b64('a'.repeat(1000)), 1000)).length).toBe(1000)
+    await expect(gunzipBase64(await b64('a'.repeat(1001)), 1000)).rejects.toBeInstanceOf(ReportTooLargeError)
+    expect(GUNZIP_MAX_BYTES).toBe(4 * 1024 * 1024)
   })
 
   it('rejects bad gzip', async () => {

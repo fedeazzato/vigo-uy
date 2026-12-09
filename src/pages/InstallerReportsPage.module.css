@@ -1,0 +1,119 @@
+/* «Informes del instalador» (specs/installer-reports.md). The form layout comes from formControls.module.css. */
+.text,
+.empty,
+.note,
+.meta,
+.owner,
+.shared {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.text {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.shared {
+  margin: 0 0 12px;
+}
+
+.owner {
+  margin: 0 0 8px;
+}
+
+.note {
+  margin-top: 8px;
+  color: var(--text-primary);
+}
+
+.meta {
+  margin-top: 8px;
+}
+
+.search {
+  margin: 0 0 12px;
+}
+
+/* The code reads like the installer shows it: monospace, wide letter spacing. */
+.codeInput {
+  font-family: monospace;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  text-align: center;
+  max-width: 260px;
+}
+
+.submitBtn {
+  composes: submitBtn from '../styles/formControls.module.css';
+}
+
+.installers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.installers li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.report {
+  margin-top: 12px;
+}
+
+.parts {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.file {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.file summary {
+  cursor: pointer;
+  color: var(--text-primary);
+}
+
+.log {
+  margin: 6px 0 0;
+  max-height: 360px;
+  overflow: auto;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--surface-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}

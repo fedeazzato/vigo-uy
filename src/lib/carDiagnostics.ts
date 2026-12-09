@@ -109,13 +109,45 @@ export function joinParts(rows: { part: number; data: string }[], parts: number)
   return out
 }
 
-/** base64(gzip(text)) -> text, with the browser's DecompressionStream. Throws on bad input. */
-export async function gunzipBase64(b64: string): Promise<string> {
+/** What a report may unpack to. A real one is far smaller; a few KB of gzip can claim gigabytes (a "gzip bomb"), so it stops here. */
+export const GUNZIP_MAX_BYTES = 4 * 1024 * 1024
+
+/** The unpacked text went past the cap: the report is not read at all. */
+export class ReportTooLargeError extends Error {
+  constructor() {
+    super('report too large')
+    this.name = 'ReportTooLargeError'
+  }
+}
+
+/**
+ * base64(gzip(text)) -> text, with the browser's DecompressionStream, read piece by piece: it stops (and drops the rest) the moment the
+ * output passes `maxBytes`, so a small file cannot fill the browser's memory. Throws ReportTooLargeError over the cap, and on bad input.
+ */
+export async function gunzipBase64(b64: string, maxBytes: number = GUNZIP_MAX_BYTES): Promise<string> {
   const bin = atob(b64)
   const bytes = new Uint8Array(bin.length)
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
-  return await new Response(stream).text()
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.byteLength
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => undefined)
+      throw new ReportTooLargeError()
+    }
+    chunks.push(value)
+  }
+  const all = new Uint8Array(total)
+  let at = 0
+  for (const c of chunks) {
+    all.set(c, at)
+    at += c.byteLength
+  }
+  return new TextDecoder().decode(all)
 }
 
 function str(v: unknown): string {
