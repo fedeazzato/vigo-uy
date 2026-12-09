@@ -56,7 +56,7 @@ export function codeBlock(text: string): string {
 }
 
 /** One table cell: letters, digits and a few signs only, inside a code span. */
-function cell(value: unknown, max: number): string {
+export function cell(value: unknown, max: number): string {
   const s = typeof value === 'string' ? value.replace(/[^\p{L}\p{N} ._:()+-]/gu, '').slice(0, max).trim() : ''
   return s ? `\`${s}\`` : '–'
 }
@@ -156,7 +156,7 @@ export async function appJwt(config: DiagIssueConfig, nowMs: number): Promise<st
   return `${head}.${claims}.${base64Url(new Uint8Array(signature))}`
 }
 
-function github(deps: DiagIssueDeps, token: string, method: string, path: string, body: unknown): Promise<Response> {
+export function github(deps: DiagIssueDeps, token: string, method: string, path: string, body: unknown): Promise<Response> {
   return deps.fetch(`${API}${path}`, {
     method,
     headers: {
@@ -172,7 +172,7 @@ function github(deps: DiagIssueDeps, token: string, method: string, path: string
 }
 
 /** A token limited to issues of the reports repository. */
-async function installationToken(deps: DiagIssueDeps, config: DiagIssueConfig): Promise<string> {
+export async function installationToken(deps: DiagIssueDeps, config: DiagIssueConfig): Promise<string> {
   const res = await github(deps, await appJwt(config, deps.now()), 'POST', `/app/installations/${config.installationId}/access_tokens`, {
     repositories: [config.repo.split('/')[1]],
     permissions: { issues: 'write' },
@@ -182,7 +182,7 @@ async function installationToken(deps: DiagIssueDeps, config: DiagIssueConfig): 
   return json.token
 }
 
-function record(v: unknown): Record<string, unknown> | null {
+export function record(v: unknown): Record<string, unknown> | null {
   return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null
 }
 

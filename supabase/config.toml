@@ -405,6 +405,11 @@ verify_jwt = false
 [functions.installer-activation]
 verify_jwt = true
 
+# Installer problem reports (specs/installer-reports.md): the Windows installer has no WikiVigo session. Its random secret (only the hash is
+# stored) is the credential; the owner confirms the sign-in code on the site. Limits and who-reads rules live in migration 0099.
+[functions.installer-report]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327
