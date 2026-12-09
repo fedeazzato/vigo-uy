@@ -21,6 +21,7 @@ export type NotificationKind =
   | 'car_beta'
   | 'car_guest_mode'
   | 'car_chain_expiring'
+  | 'car_vault_restore'
 
 export type FollowKind = 'station' | 'trip_log' | 'service_entry' | 'part_purchase'
 export interface FollowTarget {
@@ -48,6 +49,7 @@ export const NOTIFICATION_ICON: Record<NotificationKind, IconName> = {
   car_beta: 'flask',
   car_guest_mode: 'guest',
   car_chain_expiring: 'clock',
+  car_vault_restore: 'privacyKey',
 }
 
 // Where tapping a notification goes. Content has no per-item page yet, so
@@ -71,6 +73,8 @@ export function notificationLink(
       return '/mi-vigo/controles'
     case 'car_beta':
       return '/mi-vigo'
+    case 'car_vault_restore':
+      return '/mi-vigo/boveda'
     default:
       if (n.part_purchase_id) return '/cuidar/repuestos'
       if (n.service_entry_id) return '/costos'
