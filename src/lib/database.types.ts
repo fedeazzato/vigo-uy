@@ -3808,6 +3808,10 @@ export type Database = {
         Returns: undefined
       }
       unaccent: { Args: { "": string }; Returns: string }
+      vault_restore_sweep: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       vehicle_member_names: { Args: { p_vehicle: string }; Returns: string[] }
       vehicle_shares: {
         Args: { p_key: string; p_vehicle: string }
