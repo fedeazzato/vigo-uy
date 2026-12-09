@@ -204,7 +204,8 @@ describe('the function: pair', () => {
       const res = await handleInstallerReport(post({ v: 1, action: 'pair', secret_hash: 'a'.repeat(64) }), deps)
       return [res.status, (await res.json()) as unknown]
     }
-    expect(await run({ error: 'rate_limited' })).toEqual([429, { error: 'rate_limited' }])
+    expect(await run({ error: 'rate_limited' })).toEqual([429, { error: 'rate_limited', limit: 'hour' }])
+    expect(await run({ error: 'rate_limited', limit: 'day' })).toEqual([429, { error: 'rate_limited', limit: 'day' }])
     expect(await run({ error: 'bad_request' })).toEqual([400, { error: 'bad_request' }])
     expect(await run({ error: 'weird' })).toEqual([500, { error: 'server' }])
     expect(await run({ code: 'k7q2m9', expires_in: 600 })).toEqual([500, { error: 'server' }])
@@ -271,7 +272,10 @@ describe('the function: report', () => {
     }
     expect(await run({ error: 'unauthorized' })).toEqual([401, { error: 'unauthorized' }])
     expect(await run({ error: 'expired' })).toEqual([410, { error: 'expired' }])
-    expect(await run({ error: 'rate_limited' })).toEqual([429, { error: 'rate_limited' }])
+    expect(await run({ error: 'rate_limited' })).toEqual([429, { error: 'rate_limited', limit: 'hour' }])
+    expect(await run({ error: 'rate_limited', limit: 'hour' })).toEqual([429, { error: 'rate_limited', limit: 'hour' }])
+    expect(await run({ error: 'rate_limited', limit: 'day' })).toEqual([429, { error: 'rate_limited', limit: 'day' }])
+    expect(await run({ error: 'rate_limited', limit: '<b>' })).toEqual([429, { error: 'rate_limited', limit: 'hour' }])
     expect(await run({ error: 'bad_request' })).toEqual([400, { error: 'bad_request' }])
     expect(await run({ error: 'revoked' })).toEqual([500, { error: 'server' }])
     expect(await run({ ok: true })).toEqual([500, { error: 'server' }])

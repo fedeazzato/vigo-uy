@@ -1,7 +1,7 @@
 // Runs migration 0099 (installer problem reports) in an in-memory Postgres (PGlite) and checks its rules end to end: the sign-in (a code
 // from the right alphabet, 200 codes an hour, a code confirmed once, 10 failed claims an hour, banned users refused, revoke, the poll's
 // answers), the upload (sign-in required / expired / revoked, a new report only with part 0 and a valid summary, 3 new reports per user
-// per day, the part counters, 120 calls an hour, a repeated part, a report of another user, the 90-day and 20-report clean-up), the private
+// per day (and «Borrar» does not free a place: 9 attempts with deletes in between give 3), the part counters, 120 calls an hour, a repeated part, a report of another user, the 90-day and 20-report clean-up, the global housekeeping that runs without any user sending), the private
 // issue (claimed once, released, set, queued for closing on delete), who reads (the owner, moderators, nobody else) and the privileges.
 // Nothing is applied to any real project. A manual check, not part of "npm test" (it needs PGlite, which the project does not depend on):
 //   npm install --no-save @electric-sql/pglite        (or: PGLITE=<path to pglite/dist/index.js> node scripts/db-checks/installer_reports.mjs)
@@ -53,6 +53,10 @@ const rpc = async (fn, params = []) => {
     return { raised: e.message }
   }
 }
+// «Borrar» as the owner does it, and the reset of a test user's day (the ledger is the day's count; nothing else touches it)
+const tp = async (role, t, p) => (await q(`select has_table_privilege('${role}', 'public.${t}', '${p}') x`)).x
+const wipe = (id) => db.query('delete from public.installer_reports where user_id = $1', [id])
+const resetDay = async (id) => { await wipe(id); await db.query('delete from public.installer_report_starts where user_id = $1', [id]) }
 const sha = (s) => createHash('sha256').update(s).digest('hex')
 const uuid = () => crypto.randomUUID()
 const DATA = 'H4sIAAAAAAAA/wMAAAAAAAAAAAA='
@@ -131,7 +135,8 @@ assert((await q('select complete, completed_at is not null c, ok, step, bundle f
 const UP2 = uuid(), UP3 = uuid(), UP4 = uuid()
 assert((await put(H1, UP2, 0, 1, summary())).complete === true, 'second report')
 assert((await put(H1, UP3, 0, 1, summary())).complete === true, 'third report')
-assert((await put(H1, UP4, 0, 1, summary())).error === 'rate_limited', 'a fourth new report within 24 hours is rate_limited')
+r = await put(H1, UP4, 0, 1, summary())
+assert(r.error === 'rate_limited' && r.limit === 'day', 'a fourth new report within 24 hours is rate_limited, and says it is the daily limit')
 assert(await n('select count(*) c from public.installer_reports where id = $1', [UP4]) === 0, '... and stores nothing')
 assert((await put(H1, UP3, 0, 1, summary())).complete === true, 'a retry of a known report is not a new report')
 // another user's sign-in cannot add parts to this report
@@ -144,7 +149,8 @@ assert((await put(H4, UP1, 1, 2, null)).error === 'bad_request', 'submit: a repo
 assert((await put(H4, uuid(), 0, 1, summary())).complete === true, 'the other user has their own daily budget')
 // hourly calls
 await db.query("update public.installer_sign_ins set window_count = 120, window_started_at = now() where secret_hash = $1", [H4])
-assert((await put(H4, uuid(), 0, 1, summary())).error === 'rate_limited', 'submit: 120 calls an hour')
+r = await put(H4, uuid(), 0, 1, summary())
+assert(r.error === 'rate_limited' && r.limit === 'hour', 'submit: 120 calls an hour, and it says it is the hourly limit')
 await db.query("update public.installer_sign_ins set window_started_at = now() - interval '2 hours' where secret_hash = $1", [H4])
 assert((await put(H4, uuid(), 0, 1, summary())).complete === true, 'submit: the counter restarts after the hour')
 
@@ -185,7 +191,7 @@ const ISSUE_UP = uuid()
 await as(U1)
 const H7 = sha('secret-seven')
 r = await rpc('request_installer_sign_in', [H7]); await rpc('claim_installer_sign_in', [r.code])
-await db.query("delete from public.installer_reports where user_id = $1", [U1])
+await resetDay(U1)
 assert((await put(H7, ISSUE_UP, 0, 2, summary({ note: 'hola' }))).received === 1, 'a report of two parts, one received')
 assert((await rpc('installer_claim_report_issue', [ISSUE_UP])).claimed === false, 'issue: an incomplete report is not claimed')
 await put(H7, ISSUE_UP, 1, 2, null)
@@ -203,13 +209,13 @@ await rpc('installer_set_report_issue', [uuid(), 4343])
 assert(await n('select count(*) c from public.car_diagnostic_issue_closures where issue_number = 4343') === 1, 'issue: set for a report removed meanwhile queues the number')
 
 // ---- retention ------------------------------------------------------------------------------------------------------------------
-await db.query("delete from public.installer_reports where user_id = $1", [U1])
+await resetDay(U1)
 const OLD = uuid(), STALE = uuid()
 await db.query("insert into public.installer_reports (id, user_id, parts, complete, created_at) values ($1, $2, 1, true, now() - interval '91 days')", [OLD, U1])
 await db.query("insert into public.installer_reports (id, user_id, parts, complete, created_at) values ($1, $2, 3, false, now() - interval '25 hours')", [STALE, U1])
 assert((await put(H7, uuid(), 0, 1, summary())).complete === true, 'a new report starts the housekeeping')
 assert(await n('select count(*) c from public.installer_reports where id in ($1, $2)', [OLD, STALE]) === 0, 'a report older than 90 days and a stale incomplete upload are removed')
-await db.query("delete from public.installer_reports where user_id = $1", [U1])
+await resetDay(U1)
 for (let i = 0; i < 22; i++) await db.query("insert into public.installer_reports (id, user_id, parts, complete, created_at) values ($1, $2, 1, true, now() - ($3 || ' hours')::interval)", [uuid(), U1, String(30 + i)])
 assert((await put(H7, uuid(), 0, 1, summary())).complete === true, 'a new report with 22 older ones')
 assert(await n('select count(*) c from public.installer_reports where user_id = $1', [U1]) === 20, 'at most 20 reports are kept')
@@ -224,7 +230,89 @@ for (let i = 0; i < 200; i++) {
   const code = 'B' + ALPHA[Math.floor(i / 31)] + ALPHA[i % 31] + 'AAA'
   await db.query('insert into public.installer_sign_ins (secret_hash, code) values ($1, $2)', [sha('bulk' + i), code])
 }
-assert((await rpc('request_installer_sign_in', [sha('one-too-many')])).error === 'rate_limited', 'at most 200 codes an hour')
+r = await rpc('request_installer_sign_in', [sha('one-too-many')])
+assert(r.error === 'rate_limited' && r.limit === 'hour', 'at most 200 codes an hour (the hourly limit)')
+
+// ---- the daily limit survives «Borrar» and two sign-ins ------------------------------------------------------------------------------
+{
+  await db.query('delete from public.installer_sign_ins where claimed_at is null') // the 200 bulk codes of the section above
+  const U3 = await user('three')
+  await as(U3)
+  const HA = sha('three-a'), HB = sha('three-b')
+  for (const h of [HA, HB]) {
+    const s = await rpc('request_installer_sign_in', [h])
+    assert((await rpc('claim_installer_sign_in', [s.code])) === true, 'U3 confirms a sign-in')
+  }
+  let accepted = 0, refused = 0
+  for (let i = 0; i < 9; i++) {
+    const res = await put(i % 2 ? HA : HB, uuid(), 0, 1, summary()) // two sign-ins of one user, alternating
+    if (res.complete === true) accepted++
+    else if (res.error === 'rate_limited' && res.limit === 'day') refused++
+    await wipe(U3) // «Borrar» between the attempts: the reports are gone, the count is not
+  }
+  assert(accepted === 3 && refused === 6, '9 attempts with a delete after each: 3 accepted, 6 refused (' + accepted + '/' + refused + ')')
+  assert(await n('select count(*) c from public.installer_reports where user_id = $1', [U3]) === 0, '... and every report is really gone')
+  assert(await n('select count(*) c from public.installer_report_starts where user_id = $1', [U3]) === 3, '... but the day still counts 3')
+  // the bypass the other way: all reports deleted at the end, then a tenth attempt
+  assert((await put(HA, uuid(), 0, 1, summary())).limit === 'day', 'deleting everything does not free the day')
+  // a retry of a report that exists is not a new one, and does not count again
+  await db.query("update public.installer_report_starts set started_at = now() - interval '25 hours' where user_id = $1", [U3])
+  const RETRY = uuid()
+  assert((await put(HA, RETRY, 0, 3, summary(), DATA)).received === 1, 'a new report of 3 parts after the day passed')
+  assert((await put(HB, RETRY, 0, 3, summary(), DATA)).received === 1, 'the same upload id again (a retry, even from the other sign-in): replaced, not new')
+  assert((await put(HA, RETRY, 1, 3, null)).received === 2, 'part 1')
+  assert((await put(HA, RETRY, 2, 3, null)).complete === true, 'part 2 completes it')
+  assert(await n("select count(*) c from public.installer_report_starts where user_id = $1 and started_at > now() - interval '1 hour'", [U3]) === 1, 'a report of several parts and its retries count once')
+  // An incomplete upload also takes its place in the day: a flaky upload is retried under its own id, not started anew
+  const FLAKY = uuid()
+  await put(HA, FLAKY, 0, 2, summary())
+  assert((await put(HA, FLAKY, 0, 2, summary())).received === 1 && (await put(HA, FLAKY, 1, 2, null)).complete === true, 'a flaky upload retried under the same id completes')
+  assert(await n("select count(*) c from public.installer_report_starts where user_id = $1 and started_at > now() - interval '1 hour'", [U3]) === 2, '... and took one place, not three')
+  // the lock that serializes one user's new reports (PGlite has one connection: it cannot race two, so the function text is checked)
+  const def = (await q("select pg_get_functiondef('public.installer_submit_report_part(text,uuid,integer,integer,jsonb,text)'::regprocedure) d")).d
+  assert(def.includes('pg_advisory_xact_lock(hashtext(s.claimed_by::text))'), 'a new report takes the per-user advisory lock before it reads the count')
+  assert(def.indexOf('pg_advisory_xact_lock(hashtext(s.claimed_by') < def.indexOf('from public.installer_report_starts'), '... and the lock comes before the count')
+  assert(!(await tp('authenticated', 'installer_report_starts', 'select')) && !(await tp('authenticated', 'installer_report_starts', 'delete')) && !(await tp('authenticated', 'installer_report_starts', 'insert')) && !(await tp('anon', 'installer_report_starts', 'select')), 'the ledger has no grants: the owner cannot read or change it')
+}
+
+// ---- housekeeping that needs no user to send a report -------------------------------------------------------------------------------
+{
+  const UH = await user('housekeeping')
+  const OLDR = uuid(), STALER = uuid(), FRESH = uuid()
+  await db.query("insert into public.installer_reports (id, user_id, parts, complete, created_at, issue_number) values ($1, $2, 1, true, now() - interval '91 days', 5151)", [OLDR, UH])
+  await db.query("insert into public.installer_reports (id, user_id, parts, complete, created_at) values ($1, $2, 3, false, now() - interval '25 hours')", [STALER, UH])
+  await db.query("insert into public.installer_reports (id, user_id, parts, complete, created_at) values ($1, $2, 1, true, now() - interval '89 days')", [FRESH, UH])
+  await db.query("insert into public.installer_report_starts (user_id, started_at) values ($1, now() - interval '3 days')", [UH])
+  await db.query("insert into public.installer_report_starts (user_id, started_at) values ($1, now() - interval '1 hour')", [UH])
+  await db.query("insert into public.installer_claim_attempts (user_id, attempted_at) values ($1, now() - interval '2 days')", [UH])
+  // nobody of UH signs in or sends anything: only somebody else asks for a code
+  r = await rpc('request_installer_sign_in', [sha('someone-else')])
+  assert(typeof r.code === 'string', 'somebody else asks for a code')
+  assert(await n('select count(*) c from public.installer_reports where id = $1', [OLDR]) === 0, 'a report older than 90 days is deleted without its user doing anything')
+  assert(await n('select count(*) c from public.car_diagnostic_issue_closures where issue_number = 5151') === 1, '... and its issue is queued for closing')
+  assert(await n('select count(*) c from public.installer_reports where id = $1', [STALER]) === 0, 'a stale incomplete upload is deleted the same way')
+  assert(await n('select count(*) c from public.installer_reports where id = $1', [FRESH]) === 1, 'an 89-day-old report stays')
+  assert(await n('select count(*) c from public.installer_report_starts where user_id = $1', [UH]) === 1, 'the day ledger keeps only the last two days')
+  assert(await n("select count(*) c from public.installer_claim_attempts where user_id = $1", [UH]) === 0, 'old failed claims are removed too')
+}
+
+// ---- the prerequisite -----------------------------------------------------------------------------------------------------------------
+{
+  const bare = new PGlite()
+  await bare.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
+    create table auth.users (id uuid primary key default gen_random_uuid(), email text);
+    create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
+    create table public.profiles (id uuid primary key references auth.users(id), is_moderator boolean, banned_at timestamptz);`)
+  let message = ''
+  try {
+    await bare.exec(fs.readFileSync(new URL('0099_installer_reports.sql', MIGRATIONS), 'utf8'))
+  } catch (e) {
+    message = String(e.message)
+  }
+  assert(/needs 0090 first/.test(message), 'without 0090 the migration stops with a clear message: ' + message.slice(0, 80))
+  const left = (await bare.query("select count(*) c from pg_class where relnamespace = 'public'::regnamespace and relname like 'installer_%'")).rows[0].c
+  assert(Number(left) === 0, '... and creates nothing')
+}
 
 // ---- the user goes ---------------------------------------------------------------------------------------------------------------
 await db.query('delete from auth.users where id = $1', [U2])
@@ -241,7 +329,6 @@ for (const f of ['claim_installer_sign_in(text)', 'revoke_installer_sign_in(text
 }
 assert(!(await fp('anon', 'can_read_installer_report(uuid)')) && (await fp('authenticated', 'can_read_installer_report(uuid)')), 'can_read_installer_report: authenticated only')
 assert(!(await fp('authenticated', 'installer_report_queue_issue_close()')), 'the trigger function is nobody\'s to call')
-const tp = async (role, t, p) => (await q(`select has_table_privilege('${role}', 'public.${t}', '${p}') x`)).x
 for (const t of ['installer_sign_ins', 'installer_claim_attempts']) {
   assert(!(await tp('anon', t, 'select')) && !(await tp('authenticated', t, 'select')) && !(await tp('authenticated', t, 'insert')), `${t}: no grants to anon or authenticated`)
 }

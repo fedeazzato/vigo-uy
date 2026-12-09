@@ -232,7 +232,9 @@ export async function publishDiagIssue(uploadId: string, deps: DiagIssueDeps): P
   }
 }
 
-/** Closes the issues of removed reports, with a short comment; one that cannot be closed goes back to the queue. */
+const REMOVED_BODY = 'Report deleted on WikiVigo. Its content was removed from this issue.'
+
+/** Closes the issues of removed reports (body blanked), with a short comment; one that cannot be closed goes back to the queue. */
 export async function closeRemovedDiagIssues(deps: DiagIssueDeps): Promise<void> {
   const config = deps.config
   if (!config) return
@@ -253,7 +255,8 @@ export async function closeRemovedDiagIssues(deps: DiagIssueDeps): Promise<void>
   for (const n of numbers) {
     const issue = `/repos/${config.repo}/issues/${n}`
     try {
-      const closed = await github(deps, token, 'PATCH', issue, { state: 'closed', state_reason: 'completed' })
+      // The body is blanked (the title stays: it holds no text of the owner) so a masked note does not outlive its report in a closed issue.
+      const closed = await github(deps, token, 'PATCH', issue, { state: 'closed', state_reason: 'completed', body: REMOVED_BODY })
       if (closed.status === 404 || closed.status === 410) continue // the issue is gone: nothing to close
       if (closed.status !== 200) throw new Error(`GitHub answered ${closed.status}`)
     } catch (e) {

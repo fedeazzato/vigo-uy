@@ -15,6 +15,19 @@
 -- (their own rows only), and may select / delete their own reports (and moderators everyone's) and read their parts. Every other function
 -- is for the service role (the Edge Function) only; the tables of sign-ins and attempts have no grants and no policies.
 -- Needs 0001 (profiles), 0045 (generate_car_pairing_code stays untouched), 0090 (car_diagnostic_issue_closures, closed by `diag-issues`).
+-- The 0090 table is checked first below: without it the migration stops with a clear message and changes nothing.
+--
+-- Limits (the lead's, 2026-12-01): a sign-in lasts 30 days, 3 new reports per user per day, reports are kept 90 days. The daily count is
+-- kept in its own append-only table (installer_report_starts) that no grant reaches: the owner's «Borrar» removes a report, never its
+-- place in the day's count. Two sign-ins of one user cannot start reports at the same moment and both pass (advisory lock per user).
+
+do $$
+begin
+  if to_regclass('public.car_diagnostic_issue_closures') is null then
+    raise exception 'migration 0099 needs 0090 first (public.car_diagnostic_issue_closures is missing): apply the earlier migrations';
+  end if;
+end;
+$$;
 
 -- 1. Tables ------------------------------------------------------------------------------------------------------------------------
 
@@ -56,6 +69,16 @@ create table if not exists public.installer_reports (
 );
 
 create index if not exists installer_reports_user_idx on public.installer_reports (user_id, created_at desc);
+create index if not exists installer_reports_created_idx on public.installer_reports (created_at);   -- the global 90-day clean-up
+
+-- One row for every report ever started, kept for two days only to count the day. Nobody can touch it but the functions below: a deleted
+-- report does not lower the count. (user_id cascades with the account: a new account has a new budget, as a new account always has.)
+create table if not exists public.installer_report_starts (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  started_at timestamptz not null default now()
+);
+
+create index if not exists installer_report_starts_idx on public.installer_report_starts (user_id, started_at desc);
 
 create table if not exists public.installer_report_parts (
   report_id uuid not null references public.installer_reports (id) on delete cascade,
@@ -68,6 +91,8 @@ comment on table public.installer_sign_ins is
   'Sign-ins of the Windows installer (a secret hash and a 6-character code). Service role and the claim functions only.';
 comment on table public.installer_reports is
   'Problem reports sent by the Windows installer (specs/installer-reports.md). Written only by installer_submit_report_part; the owner and moderators read.';
+comment on table public.installer_report_starts is
+  'Append-only count of the reports started per user in the last two days: the daily limit counts here, so deleting a report does not free a place.';
 comment on table public.installer_report_parts is
   'base64 slices of gzip(report JSON) of an installer report, in order (part 0..parts-1).';
 
@@ -75,11 +100,13 @@ alter table public.installer_sign_ins enable row level security;
 alter table public.installer_claim_attempts enable row level security;
 alter table public.installer_reports enable row level security;
 alter table public.installer_report_parts enable row level security;
+alter table public.installer_report_starts enable row level security;
 
 revoke all on public.installer_sign_ins from public, anon, authenticated;
 revoke all on public.installer_claim_attempts from public, anon, authenticated;
 revoke all on public.installer_reports from public, anon, authenticated;
 revoke all on public.installer_report_parts from public, anon, authenticated;
+revoke all on public.installer_report_starts from public, anon, authenticated;
 grant select, delete on public.installer_reports to authenticated;
 grant select on public.installer_report_parts to authenticated;
 
@@ -114,6 +141,8 @@ create policy "owner and moderators read installer report parts" on public.insta
 
 -- Service role. A new sign-in for a secret hash: housekeeping, then a 6-character code (CSPRNG, no bias, as generate_car_pairing_code).
 -- At most 200 codes per hour in total (an advisory lock keeps the count honest). {"code":..,"expires_in":600} or {"error":..}.
+-- The global housekeeping of the feature lives here too, so it runs without any user having to send a report: reports older than 90
+-- days (the queue of 0090 closes their issues), stale incomplete uploads, the day's count after two days, old failed claims.
 create or replace function public.request_installer_sign_in(p_secret_hash text)
 returns jsonb
 language plpgsql
@@ -135,8 +164,13 @@ begin
   delete from public.installer_sign_ins
    where (claimed_at is null and created_at < now() - interval '1 day')
       or (claimed_at is not null and coalesce(revoked_at, token_expires_at) < now() - interval '90 days');
+  delete from public.installer_reports
+   where created_at < now() - interval '90 days'
+      or (not complete and created_at < now() - interval '24 hours');
+  delete from public.installer_report_starts where started_at < now() - interval '2 days';
+  delete from public.installer_claim_attempts where attempted_at < now() - interval '1 day';
   if (select count(*) from public.installer_sign_ins where created_at > now() - interval '1 hour') >= 200 then
-    return jsonb_build_object('error', 'rate_limited');
+    return jsonb_build_object('error', 'rate_limited', 'limit', 'hour');
   end if;
   if exists (select 1 from public.installer_sign_ins where secret_hash = p_secret_hash) then
     return jsonb_build_object('error', 'bad_request');
@@ -267,7 +301,8 @@ $$;
 -- 4. One part of a report ---------------------------------------------------------------------------------------------------------
 
 -- Service role. p_summary is given with part 0 only (null otherwise). {"ok":true,"received":n,"parts":m,"complete":bool} or {"error":..}
--- (unauthorized | expired | rate_limited | bad_request). A repeated part (a retry after a lost reply) replaces its slice.
+-- (unauthorized | expired | rate_limited | bad_request; a rate_limited answer says "limit":"hour" or "day"). A repeated part (a retry
+-- after a lost reply, with the SAME upload id) replaces its slice and is never a new report: it does not count again.
 create or replace function public.installer_submit_report_part(
   p_secret_hash text,
   p_upload_id uuid,
@@ -313,7 +348,7 @@ begin
   if s.window_started_at < now() - interval '1 hour' then
     update public.installer_sign_ins set window_started_at = now(), window_count = 1 where secret_hash = s.secret_hash;
   elsif s.window_count >= max_calls_per_hour then
-    return jsonb_build_object('error', 'rate_limited');
+    return jsonb_build_object('error', 'rate_limited', 'limit', 'hour');
   else
     update public.installer_sign_ins set window_count = window_count + 1 where secret_hash = s.secret_hash;
   end if;
@@ -344,14 +379,18 @@ begin
     if char_length(v_bundle) > 80 or char_length(v_step) > 40 or char_length(v_windows) > 40 or char_length(v_note) > 500 then
       return jsonb_build_object('error', 'bad_request');
     end if;
-    -- housekeeping for this user: stale incomplete uploads and old reports
+    -- One new report of this user at a time: two sign-ins of the same owner cannot both read "2 so far" and both pass.
+    perform pg_advisory_xact_lock(hashtext(s.claimed_by::text));
+    -- housekeeping for this user: stale incomplete uploads and old reports (the global one is in request_installer_sign_in)
     delete from public.installer_reports x
      where x.user_id = s.claimed_by
        and ((not x.complete and x.created_at < now() - interval '24 hours') or x.created_at < now() - interval '90 days');
-    if (select count(*) from public.installer_reports x
-         where x.user_id = s.claimed_by and x.created_at > now() - interval '24 hours') >= max_reports_per_day then
-      return jsonb_build_object('error', 'rate_limited');
+    -- The day's count is the append-only ledger, not the live reports: «Borrar» cannot lower it.
+    if (select count(*) from public.installer_report_starts x
+         where x.user_id = s.claimed_by and x.started_at > now() - interval '24 hours') >= max_reports_per_day then
+      return jsonb_build_object('error', 'rate_limited', 'limit', 'day');
     end if;
+    insert into public.installer_report_starts (user_id) values (s.claimed_by);
     insert into public.installer_reports (id, user_id, parts, bundle, step, ok, windows, note)
     values (p_upload_id, s.claimed_by, p_parts, v_bundle, v_step, v_ok, v_windows, v_note)
     returning * into r;

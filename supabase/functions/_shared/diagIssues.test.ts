@@ -217,7 +217,8 @@ describe('closeRemovedDiagIssues', () => {
       'PATCH issues/4',
       'POST issues/4/comments',
     ])
-    expect(state.calls[1].body).toEqual({ state: 'closed', state_reason: 'completed' })
+    expect(state.calls[1].body).toEqual({ state: 'closed', state_reason: 'completed', body: expect.stringContaining('Report deleted on WikiVigo') as string })
+    expect(JSON.stringify(state.calls[1].body)).not.toMatch(/note|apps/i)
     expect(state.queue).toEqual([])
   })
 

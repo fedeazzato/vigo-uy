@@ -180,6 +180,15 @@ describe('the reports', () => {
     expect(await screen.findByText(/llegó incompleto/)).toBeTruthy()
   })
 
+  it('a report over the size cap says so and shows nothing of it', async () => {
+    mocks.fetchInstallerReports.mockResolvedValue([ROW])
+    mocks.fetchInstallerReport.mockResolvedValue('too_large')
+    page()
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver registros' }))
+    expect(await screen.findByText(/Informe demasiado grande/)).toBeTruthy()
+    expect(screen.queryByText(/llegó incompleto/)).toBeNull()
+  })
+
   it('delete needs a second tap', async () => {
     mocks.fetchInstallerReports.mockResolvedValue([ROW])
     mocks.deleteInstallerReport.mockResolvedValue(true)

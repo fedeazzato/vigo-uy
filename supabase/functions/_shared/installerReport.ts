@@ -192,8 +192,14 @@ function reply(status: number, body: unknown, extra: Record<string, string> = {}
   return new Response(JSON.stringify(body), { status, headers: { ...JSON_HEADERS, ...extra } })
 }
 
-function failure(error: InstallerReportError, extra: Record<string, string> = {}): Response {
-  return reply(HTTP_STATUS[error], { error }, extra)
+function failure(error: InstallerReportError, extra: Record<string, string> = {}, limit?: 'hour' | 'day'): Response {
+  // A 429 says which limit it is, so the installer can tell «wait an hour» from «tomorrow».
+  return reply(HTTP_STATUS[error], limit && error === 'rate_limited' ? { error, limit } : { error }, extra)
+}
+
+/** Which limit the database named (the hourly one is the default: it is the one that passes by itself). */
+function dbLimit(data: Record<string, unknown>): 'hour' | 'day' {
+  return data.limit === 'day' ? 'day' : 'hour'
 }
 
 /** The database's refusal as an error code; anything unknown is `server`. */
@@ -233,7 +239,7 @@ export async function handleInstallerReport(req: Request, deps: InstallerReportD
       log('installer-report: pair failed')
       return failure('server')
     }
-    if (typeof data.error === 'string') return failure(dbError(data.error))
+    if (typeof data.error === 'string') return failure(dbError(data.error), {}, dbLimit(data))
     if (typeof data.code !== 'string' || !CODE.test(data.code) || data.expires_in !== 600) {
       log('installer-report: pair answered something unexpected')
       return failure('server')
@@ -272,7 +278,7 @@ export async function handleInstallerReport(req: Request, deps: InstallerReportD
   if (typeof data.error === 'string') {
     const error = dbError(data.error)
     if (error === 'server') log('installer-report: report answered something unexpected')
-    return failure(error)
+    return failure(error, {}, dbLimit(data))
   }
   if (data.ok !== true || typeof data.complete !== 'boolean') {
     log('installer-report: report answered something unexpected')

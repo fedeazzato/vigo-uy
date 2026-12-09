@@ -6,7 +6,7 @@
 // The generated database types do not know these tables until `npm run gen:types` has run after the migration is applied, so the calls go
 // through a small hand-written interface (switch to the typed client in the commit that regenerates the types).
 import { supabase } from './supabaseClient'
-import { gunzipBase64, joinParts } from './carDiagnostics'
+import { gunzipBase64, joinParts, ReportTooLargeError } from './carDiagnostics'
 import { isValidPairingCode, normalizePairingCode } from './carLink'
 
 export const INSTALLER_PATH = '/mi-vigo/instalador'
@@ -237,8 +237,11 @@ export function parseInstallerReport(json: string): InstallerReport | null {
   }
 }
 
-/** Reads one report: parts -> report. `null` when it cannot be read (missing parts, bad data, no access). */
-export async function fetchInstallerReport(row: Pick<InstallerReportRow, 'id' | 'parts'>): Promise<InstallerReport | null> {
+/**
+ * Reads one report: parts -> report. `null` when it cannot be read (missing parts, bad data, no access); `'too_large'` when what it
+ * unpacks to passes the cap (GUNZIP_MAX_BYTES): it is never opened.
+ */
+export async function fetchInstallerReport(row: Pick<InstallerReportRow, 'id' | 'parts'>): Promise<InstallerReport | 'too_large' | null> {
   const db = client()
   if (!db) return null
   try {
@@ -251,8 +254,8 @@ export async function fetchInstallerReport(row: Pick<InstallerReportRow, 'id' | 
     const b64 = joinParts(rows, row.parts)
     if (b64 === null) return null
     return parseInstallerReport(await gunzipBase64(b64))
-  } catch {
-    return null
+  } catch (e) {
+    return e instanceof ReportTooLargeError ? 'too_large' : null
   }
 }
 

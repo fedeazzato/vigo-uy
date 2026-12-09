@@ -64,7 +64,7 @@ export default function InstallerReportsPage() {
   const [allowed, setAllowed] = useState(false)
   const [installers, setInstallers] = useState<ConnectedInstaller[] | null | undefined>(undefined)
   const [rows, setRows] = useState<InstallerReportRow[] | null | undefined>(undefined)
-  const [open, setOpen] = useState<Record<string, InstallerReport | null | 'loading'>>({})
+  const [open, setOpen] = useState<Record<string, InstallerReport | null | 'loading' | 'too_large'>>({})
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [names, setNames] = useState<Map<string, string>>(() => new Map())
@@ -128,7 +128,7 @@ export default function InstallerReportsPage() {
   )
   const searchLabel = showOwner ? 'Buscar por código o nombre' : 'Buscar por código'
 
-  async function load(row: InstallerReportRow): Promise<InstallerReport | null> {
+  async function load(row: InstallerReportRow): Promise<InstallerReport | 'too_large' | null> {
     const have = open[row.id]
     if (have && have !== 'loading') return have
     setOpen((o) => ({ ...o, [row.id]: 'loading' }))
@@ -152,7 +152,8 @@ export default function InstallerReportsPage() {
   async function handleDownload(row: InstallerReportRow) {
     setError(null)
     const report = await load(row)
-    if (report) download(row, report)
+    if (report === 'too_large') setError('Informe demasiado grande: no lo abrimos.')
+    else if (report) download(row, report)
     else setError('No pudimos leer ese informe.')
   }
 
@@ -300,7 +301,8 @@ export default function InstallerReportsPage() {
             {state === null && (
               <Alert type="warning">No pudimos abrir este informe: llegó incompleto. Mandalo de nuevo desde el instalador.</Alert>
             )}
-            {state && state !== 'loading' && (
+            {state === 'too_large' && <Alert type="warning">Informe demasiado grande: no lo abrimos.</Alert>}
+            {state && state !== 'loading' && state !== 'too_large' && (
               <div className={styles.report}>
                 {state.message && <p className={styles.meta}>Resultado: {state.message}</p>}
                 {state.parts.length > 0 && (

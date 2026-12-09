@@ -209,7 +209,7 @@ describe('the reports', () => {
     db.state.tables.installer_report_parts = pieces.map((data, part) => ({ part, data })).reverse()
     const report = await fetchInstallerReport({ id: ID, parts: 3 })
     expect(report).toMatchObject({ bundle: '20261208-abcdef01', step: 'instalar', ok: false, note: 'se trabó al instalar' })
-    expect(report?.files[0].text).toContain('paso «instalar» empieza')
+    expect(report).toMatchObject({ files: [{ text: expect.stringContaining('paso «instalar» empieza') as string }] })
   })
 
   it('answers null for a missing part, bad data or a report that is not an installer\'s', async () => {
@@ -219,6 +219,14 @@ describe('the reports', () => {
     expect(await fetchInstallerReport({ id: ID, parts: 1 })).toBeNull() // not gzip
     db.state.tables.installer_report_parts = [{ part: 0, data: await b64(JSON.stringify({ ...REPORT, kind: 'car' })) }]
     expect(await fetchInstallerReport({ id: ID, parts: 1 })).toBeNull()
+  })
+
+  it('says "too_large" for a report that unpacks past the 4 MB cap, and never opens it', async () => {
+    db.state.tables.installer_report_parts = [{ part: 0, data: await b64('a'.repeat(4 * 1024 * 1024 + 1)) }]
+    expect(await fetchInstallerReport({ id: ID, parts: 1 })).toBe('too_large')
+    // a normal report right after still opens
+    db.state.tables.installer_report_parts = [{ part: 0, data: await b64(JSON.stringify(REPORT)) }]
+    expect(await fetchInstallerReport({ id: ID, parts: 1 })).toMatchObject({ step: 'instalar' })
   })
 
   it('parses a report defensively', () => {
