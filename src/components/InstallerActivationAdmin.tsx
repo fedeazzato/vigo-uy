@@ -3,15 +3,21 @@ import { Badge, Card } from './UI'
 import { InlineIcon } from './InlineIcon'
 import {
   addActivationAccount,
+  agoInWords,
   carStatusLabel,
   dateInWords,
   fetchActivationAccounts,
+  fetchActivationFlags,
   fetchActivationIssues,
+  FLAG_EXPLANATION,
+  FLAG_TITLE,
   removeActivationCar,
+  setActivationFlagReviewed,
   setActivationLimits,
   setActivationRevoked,
   shortHash,
   type ActivationAccount,
+  type ActivationFlag,
   type ActivationIssue,
   type IssueFilters,
 } from '../lib/installerActivation'
@@ -26,6 +32,117 @@ import styles from './InstallerActivationAdmin.module.css'
 
 const when = (iso: string): string => (iso ? new Date(iso).toLocaleString('es-UY', { dateStyle: 'short', timeStyle: 'short' }) : '—')
 const who = (a: { email: string | null; displayName?: string | null }): string => a.email ?? a.displayName ?? 'Cuenta borrada'
+
+function FlagRow({ flag, onChange, onError }: { flag: ActivationFlag; onChange: () => void; onError: (m: string) => void }) {
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const reviewed = flag.reviewedAt !== null
+  const owner = flag.ownerEmail ?? flag.ownerName ?? 'Cuenta borrada'
+
+  async function review(next: boolean) {
+    setBusy(true)
+    const err = await setActivationFlagReviewed(flag.id, next, note)
+    setBusy(false)
+    if (err) onError(err)
+    else onChange()
+  }
+
+  return (
+    <li className={styles.row}>
+      <div className={listStyles.itemTitle}>
+        {FLAG_TITLE[flag.kind]} {reviewed ? <Badge>Revisada</Badge> : <Badge color="amber">Para revisar</Badge>}{' '}
+        {!flag.appliesNow && <Badge>Ya no aplica</Badge>}
+      </div>
+      <div className={listStyles.itemMeta}>
+        {FLAG_EXPLANATION[flag.kind]} Auto{' '}
+        <span className={styles.hash} title={flag.carHash}>
+          {shortHash(flag.carHash)}
+        </span>
+        {flag.prevHash && (
+          <>
+            {' '}(antes{' '}
+            <span className={styles.hash} title={flag.prevHash}>
+              {shortHash(flag.prevHash)}
+            </span>
+            )
+          </>
+        )}
+        . Cuenta del auto: {owner} · pantalla {flag.linked ? 'vinculada' : 'desvinculada'}
+        {flag.lastSeenAt && `, vista ${agoInWords(flag.lastSeenAt)}`} · marcada {when(flag.firstFlaggedAt)}, vista de nuevo {when(flag.lastFlaggedAt)}
+        {flag.peers.length > 0 && ` · lo informa también: ${flag.peers.map((p) => p.email ?? p.name ?? 'cuenta borrada').join(', ')}`}
+        {flag.reviewNote && ` · nota: ${flag.reviewNote}`}
+      </div>
+      <div className={styles.limits}>
+        {!reviewed && (
+          <div className={styles.flagNote}>
+            <label className={formStyles.label} htmlFor={`flag-note-${flag.id}`}>
+              Nota (opcional)
+            </label>
+            <input
+              id={`flag-note-${flag.id}`}
+              className={formStyles.input}
+              value={note}
+              maxLength={300}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </div>
+        )}
+        <button type="button" className={styles.secondaryBtn} disabled={busy} onClick={() => void review(!reviewed)}>
+          {reviewed ? 'Reabrir' : 'Marcar como revisada'}
+        </button>
+      </div>
+    </li>
+  )
+}
+
+// Flag only (the lead, 2026-12-11): a record to look at by hand. Nothing is refused and an owner sees nothing; marking one reviewed
+// only marks the record.
+function Flags({ onError }: { onError: (m: string) => void }) {
+  const [state, setState] = useState<{ rows: ActivationFlag[]; error: string | null; missing: boolean } | null>(null)
+
+  const load = useCallback(async () => {
+    setState(await fetchActivationFlags())
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  if (state === null) return null
+  if (state.missing) {
+    return (
+      <>
+        <h3 className={listStyles.sectionTitle}>Autos marcados</h3>
+        <p className={listStyles.empty}>Todavía no está disponible: falta aplicar la migración 0101.</p>
+      </>
+    )
+  }
+  const open = state.rows.filter((f) => f.reviewedAt === null).length
+  return (
+    <>
+      <h3 className={listStyles.sectionTitle}>Autos marcados ({open} para revisar)</h3>
+      <p className={formStyles.hint}>
+        Autos cuyo código de pedido no se emitió, aparece en dos pantallas o cambió de pantalla. Es solo un registro para mirar a mano: no se
+        rechaza nada, el dueño no ve nada y revisar una marca no toca ninguna cuenta ni auto.
+      </p>
+      {state.error && (
+        <p className={formStyles.hintWarning} role="alert">
+          <InlineIcon name="warning" size={14} />
+          {state.error}
+        </p>
+      )}
+      {state.rows.length === 0 ? (
+        <p className={listStyles.empty}>No hay autos marcados.</p>
+      ) : (
+        <ul className={listStyles.list} aria-label="Autos marcados">
+          {state.rows.map((f) => (
+            <FlagRow key={f.id} flag={f} onChange={() => void load()} onError={onError} />
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
 
 function AddForm({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState('')
@@ -335,6 +452,8 @@ export default function InstallerActivationAdmin() {
           {error}
         </p>
       )}
+      <Flags onError={setError} />
+      <h3 className={listStyles.sectionTitle}>Cuentas</h3>
       <AddForm onDone={() => void load()} />
       {accounts === null ? (
         <p className={listStyles.empty}>Cargando…</p>

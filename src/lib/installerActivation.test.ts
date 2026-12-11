@@ -20,16 +20,19 @@ import {
   checkRequestCode,
   dateInWords,
   fetchActivationAccounts,
+  fetchActivationFlags,
   fetchActivationIssues,
   fetchMyActivation,
   issuedMessage,
   parseActivationAccounts,
+  parseActivationFlags,
   parseActivationIssues,
   parseIssueAnswer,
   parseMyActivation,
   removeActivationCar,
   requestInstallCode,
   requestLinkedInstallCode,
+  setActivationFlagReviewed,
   setActivationLimits,
   setActivationRevoked,
   shortHash,
@@ -326,5 +329,77 @@ describe('the status of a car for moderators', () => {
     expect(agoInWords('2026-12-01T12:00:00Z', NOW)).toBe('hace 4 días')
     expect(agoInWords('2026-12-06T12:00:00Z', NOW)).toBe('ahora') // a clock a little ahead is never negative
     expect(agoInWords('mañana', NOW)).toBe('sin fecha')
+  })
+})
+
+// Activation flags (migration 0101, issue #192).
+describe('activation flags', () => {
+  const flag = {
+    id: 7,
+    kind: 'shared_code',
+    car_hash: '0e2b29c59811810e9611',
+    prev_hash: null,
+    first_flagged_at: '2026-12-11T10:00:00Z',
+    last_flagged_at: '2026-12-11T11:00:00Z',
+    reviewed_at: null,
+    review_note: null,
+    device_id: 'd1',
+    linked: true,
+    last_seen_at: '2026-12-11T11:00:00Z',
+    owner_email: 'o@example.com',
+    owner_name: 'O',
+    applies_now: true,
+    peers: [{ email: 'p@example.com', name: 'P', last_seen_at: 'x' }, 'nope'],
+  }
+
+  it('parses a flag with its owner, screen and peers, and skips what is not a flag', () => {
+    const rows = parseActivationFlags([flag, { ...flag, id: 8, kind: 'other' }, { ...flag, id: 'x' }, { ...flag, id: 9, car_hash: 5 }, null])
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toEqual({
+      id: 7,
+      kind: 'shared_code',
+      carHash: '0e2b29c59811810e9611',
+      prevHash: null,
+      firstFlaggedAt: '2026-12-11T10:00:00Z',
+      lastFlaggedAt: '2026-12-11T11:00:00Z',
+      reviewedAt: null,
+      reviewNote: null,
+      linked: true,
+      lastSeenAt: '2026-12-11T11:00:00Z',
+      ownerEmail: 'o@example.com',
+      ownerName: 'O',
+      appliesNow: true,
+      peers: [{ email: 'p@example.com', name: 'P', lastSeenAt: 'x' }],
+    })
+    expect(parseActivationFlags(null)).toEqual([])
+  })
+
+  it('knows the three kinds and only those', () => {
+    for (const kind of ['never_issued', 'shared_code', 'changed_code'])
+      expect(parseActivationFlags([{ ...flag, kind }])[0].kind).toBe(kind)
+    expect(parseActivationFlags([{ ...flag, kind: 'blocked' }])).toEqual([])
+  })
+
+  it('reads the list with the rpc; a missing function (migration 0101 not applied) is «missing», not an error', async () => {
+    rpc.mockResolvedValueOnce({ data: [flag], error: null })
+    expect(await fetchActivationFlags()).toMatchObject({ error: null, missing: false, rows: [{ id: 7 }] })
+    expect(rpc).toHaveBeenCalledWith('admin_car_activation_flags')
+    rpc.mockResolvedValueOnce({ data: null, error: { code: 'PGRST202' } })
+    expect(await fetchActivationFlags()).toEqual({ rows: [], error: null, missing: true })
+    rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'No autorizado' } })
+    const r = await fetchActivationFlags()
+    expect(r.missing).toBe(false)
+    expect(r.error).toBeTruthy()
+  })
+
+  it('marks a flag reviewed (or reopens it) and returns the error message or null', async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: null })
+    expect(await setActivationFlagReviewed(7, true, '  mirado  ')).toBeNull()
+    expect(rpc).toHaveBeenLastCalledWith('admin_car_activation_flag_review', { p_flag: 7, p_reviewed: true, p_note: 'mirado' })
+    rpc.mockResolvedValueOnce({ data: null, error: null })
+    await setActivationFlagReviewed(7, false)
+    expect(rpc).toHaveBeenLastCalledWith('admin_car_activation_flag_review', { p_flag: 7, p_reviewed: false, p_note: undefined })
+    rpc.mockResolvedValueOnce({ data: null, error: { message: 'esa marca no existe' } })
+    expect(await setActivationFlagReviewed(99, true)).toBeTruthy()
   })
 })
