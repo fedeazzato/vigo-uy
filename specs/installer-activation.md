@@ -264,3 +264,125 @@ a pasted code (the code came from a screen that signs its own calls, and the tes
 - `src/installerActivationCarCodeMigration.test.ts` (the shape of 0097), `src/lib/installerActivation.test.ts`, `src/lib/carDiagnostics.test.ts`,
   `src/pages/ActivateInstallerPage.test.tsx`, `src/components/InstallerActivationAdmin.test.tsx`.
 - **Not tested:** a real project, the real poll from a car, the pages' look on a screen, `supabase.functions.invoke` against the deployed function.
+
+## Addendum (#192): activation flags (a record of a car whose request code looks cloned)
+
+**Status:** built on the branch of #192. Migration `0101` **not applied**; **no Edge Function changes, nothing to deploy there** (`car-device` already
+passes the poll's `act` to `car_poll_orders`, 0097); site **not deployed**. Everything is offline-tested only. The car side is the private repository's
+`vigo-hack#1127`.
+
+### Decisions (lead, 2026-12-11, on #1127)
+
+- **Flag only at first; nothing is refused.** Refusal is a later change that needs the lead's explicit OK, after real data shows false positives are
+  rare. **Refusal is not built here** (not even as a switch: an unused switch is code nobody has tested against a real car). Where it would plug in is
+  below.
+- **The owner sees nothing** while flag-only (`my_installer_activation()` is unchanged, a test holds it).
+- **A flagged car triggers nothing automatic** on any account or other car: no suspension, no unlink, no change of limits, no notification. The flag is a
+  record for the lead to review by hand. A migration test and a database check hold it (the migration writes to nothing but
+  `car_activation_flags`).
+
+### What already existed (looked at before building)
+
+| Piece | Where | Used here |
+|---|---|---|
+| The car's reported code, parsed and check-bit verified, stored as a 10-byte hash per linked screen (`car_devices.act_car_hash`, `act_seen_at`), written only on change or hourly, cleared on unlink | 0097, `car_act_store`, `installer_activation_parse_request` | **the input**: the flags are evaluated inside `car_act_store` |
+| The hash of every issued code, per account (`installer_activation_cars`) | 0096 | **flag 1** compares against it |
+| «Vinculado» / «Visto en otra cuenta» / «Sin ver» per issued car, and «también visto en otra cuenta» (a per-**issued-car** status for allow-listed accounts) | 0097, `admin_installer_activation_list` | not changed. It answers «is this issued car really linked, and does another account's screen report it». The flags answer the opposite question: **«does this screen's code have an issued car at all, and is it unique and stable»**. They overlap only for flag 2 |
+| The moderator view (Moderación › Instalador) and its «moderators only» database functions | `InstallerActivationAdmin`, `assert_moderator()` | **where the flags show** |
+
+Not built before: nothing flags a screen whose code was **never issued**, nor records a screen that **changes** its code (the old status cannot: unlinking
+deletes the code), and the «other account» flag is only visible for allow-listed accounts' issued cars. No open or draft pull request touches this.
+
+### The three flags (per screen = per `car_devices` row)
+
+| Kind | Meaning | Evaluated when | Key |
+|---|---|---|---|
+| `never_issued` | the code the screen reports belongs to no issued car (its hash is in no account's set) | a code is stored or changes; the hourly refresh | `(device, kind, hash)` |
+| `shared_code` | the same code is reported by another screen that is linked now; **both** screens get a flag | same | `(device, kind, hash)` per screen |
+| `changed_code` | the screen reports a different code than it did before (not the first report). Records the new and the previous hash | the code changes | `(device, kind, new hash)` |
+
+A flag is a **record of an event** and stays after the situation changes; the moderators' list says whether it **still applies** (`applies_now`, computed
+when read): a `never_issued` flag stops applying once an install code exists for that car (for example the tester has since got one with the
+one-click re-issue), a `shared_code` flag once the other screens are unlinked or report another code, a `changed_code` flag once the screen reports yet
+another code or is unlinked. Reviewing a flag is a mark (`reviewed_at`, optional note ≤ 300 characters); **seeing the same finding again never reopens a
+reviewed flag** (it only moves `last_flagged_at`), a moderator can reopen it.
+
+**Known false positives** (it is flag only, so they only cost a look): a car installed before activation existed has no issued code (`never_issued`); a
+head unit replaced on the same car or moved to another vehicle (`changed_code`); a screen paired again while the old pairing is not unlinked yet
+(`shared_code` until it is). The lead's judgment is the point of the record.
+
+### What is stored (nothing identifying)
+
+`car_activation_flags`: `device_id` (a random uuid), `kind`, `car_hash` and `prev_hash` (**the 10-byte hashes behind the request codes: already
+pseudonyms, the same value `installer_activation_cars` and the issues table hold, never the raw serial the car's code is made from, which the site never
+sees**), the two timestamps, and the review mark (who, when, note). No code text, no serial, no VIN, no plate. Row level security on with **no policy and
+no grant** to any client role; the table goes with its screen row (`on delete cascade`: deleting the vehicle or the screen). **Unlinking a screen keeps
+its flags** (a clone could otherwise erase its own evidence by unlinking); the lead decides a retention period if one is wanted (open question 3).
+Nothing is logged: the migration has no `raise notice/log` and the Edge Function is unchanged (its test, `carDeviceAct.test.ts`, already holds that the
+code is never logged).
+
+### Cost on the orders poll (every ~10 s per car) and how it was decided
+
+The poll already called `car_act_store`, which ran one conditional `update` by primary key. It now reads that **one row by primary key** and returns when
+the code is **unchanged and stored less than an hour ago**: the same cost as before, no comparison, no write. The comparison runs only
+
+1. **when the stored code changes** (including the first report): one `exists` on the issued cars (indexed by `car_hash`, 0096), one lookup of other screens
+   with the same hash (indexed, 0097), and up to three upserts; and
+2. **at the hourly refresh** of an unchanged code, which `car_act_store` already did for its timestamp: about 1 poll in 360, the same three lookups.
+
+Why the hourly cadence rather than only on change: a car that was **already reporting when 0101 is applied** (its code is stored, nothing will change) and a car
+whose issued record a moderator **removes** later would otherwise never be evaluated. It means a flag appears within an hour of the migration, with no
+backfill. `[inferred]` from the code: per car-hour the new work is ~1 evaluation instead of 360; a real project's query cost was **not measured**.
+
+### What moderators see (Moderación › Instalador › «Autos marcados»)
+
+The list of flags, those to review first, then the newest (200 at most): the kind and its plain explanation, the car (the first 8 characters of the hash,
+the whole one in the title), for a changed code the previous one, the **account that owns the screen's vehicle** (e-mail: moderators already see
+e-mails in this tab), whether the screen is still linked and when it was seen, when it was flagged and seen again, who else reports it for
+`shared_code`, the review note, and the badges «Para revisar» / «Revisada» / «Ya no aplica». One button: «Marcar como revisada» (with an optional
+note) / «Reabrir». There is no button that touches an account or a car. The functions: `admin_car_activation_flags()` and
+`admin_car_activation_flag_review(p_flag, p_reviewed, p_note)`, both behind `assert_moderator()`. Before the migration is applied the section says so and
+the rest of the tab works.
+
+### Where refusal would plug in (not built)
+
+In `car_device_accept` (the guard every device function starts with: one reason string more, read next to `revoked_at`) for the sync and update answers, and
+in `installer_activation_begin` for new install codes: each would read one setting (off by default) and the **unreviewed, still applying** flags of the screen
+(`car_activation_flags` joined as in `admin_car_activation_flags`). The owner's text would be the car's neutral line («Este auto no está activado. Para usar
+Vigo, activalo con el instalador de Vigo.»). It needs the lead's decision after the flags show their false-positive rate, and the same offline tests
+(a flagged and a reviewed screen, the switch off and on).
+
+### Owner steps to turn it on (none is done; each needs the lead's explicit OK)
+
+1. **Apply `0101`**: `npx supabase migration list` (confirm `0101` is next), `npx supabase db push`, then `npm run gen:types` (commit the regenerated
+   `src/lib/database.types.ts`; it was extended by hand).
+2. **No Edge Function to deploy.** (`car-device` must already carry 0097's `p_act` call: it does on `main`; if it was never deployed after #159, deploy it
+   as the 0097 steps say.)
+3. **Deploy the site** (standing authorization after merge): `npm run deploy` from up-to-date `main`. Safe before the migration (the section says «falta aplicar»).
+4. **Check on a car** with Mi Vigo (vigo-hack #734): after its first poll Moderación › Instalador shows no flag for a car whose code was issued, and
+   «Código sin emitir» for one that was not.
+
+### Test plan (offline)
+
+- `scripts/db-checks/car_activation_flags.mjs`: **migrations 0096 + 0097 + 0101 in PGlite** (stubs of the older car tables): an issued car is not flagged;
+  never issued; the same code from two and from three screens; a screen that changes its code (first report is not a change, changing back is another);
+  malformed codes ignored and the poll goes on, the reply byte-identical; the check **does not run** on an unchanged fresh code and **does** at the hourly refresh
+  and for an already stored code after the migration; the flag is one row however many times it is seen; a flag stays but stops applying when the code is
+  issued later or the other screen is unlinked; **nothing else changes** (accounts, car sets, issues, requests, screens: compared before and after); an
+  owner's own status says nothing about flags and cannot read them; the request code text is never stored or returned, only the 20-hex hashes; the review
+  mark and that a repeated finding does not reopen it; unlink keeps the flags, deleting the screen deletes them; privileges and row level security.
+  Manual: `npm install --no-save @electric-sql/pglite` (or `PGLITE=<path to dist/index.js>`).
+- `src/carActivationFlagsMigration.test.ts` (in `npm test`): the shape of 0101: no grant or policy, only a pseudonym, flag only (no write to accounts,
+  cars, issues or requests, no refusal, no unlink), nothing logged, the check only on change or hourly, upserts, `assert_moderator()`, privileges.
+- `src/lib/installerActivation.test.ts` (parser, the missing-migration answer, the review call), `src/components/InstallerActivationAdmin.test.tsx`
+  (the section: the three kinds, peers, previous code, «ya no aplica», review and reopen, the missing migration).
+- **Not tested:** a real project (nothing applied), the real orders poll from a car, query cost on a real database, the section's look on a screen (no
+  screenshot of the built page).
+
+### Open questions for the lead
+
+1. **Refusal** stays unbuilt (the decision on #1127 and the recommendation here). The acceptance line of #192, «refusal is a switch, off by default», is
+   met by leaving it out; say if a switch should exist from now.
+2. **Both screens are flagged for `shared_code`** (so a flagged car is found from either side). The alternative is to flag only the screen that arrived second.
+3. **Retention:** flags are kept until the screen or vehicle is deleted, also after unlinking. Say if a period (for example 180 days after review) is wanted.
+4. **Diagnostics' `car` code** is not evaluated (the report's code lives with the report, not the screen); the screens' polls cover every linked car.

@@ -39,6 +39,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      car_activation_flags: {
+        Row: {
+          car_hash: string
+          device_id: string
+          first_flagged_at: string
+          id: number
+          kind: string
+          last_flagged_at: string
+          prev_hash: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          car_hash: string
+          device_id: string
+          first_flagged_at?: string
+          id?: number
+          kind: string
+          last_flagged_at?: string
+          prev_hash?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+        }
+        Update: {
+          car_hash?: string
+          device_id?: string
+          first_flagged_at?: string
+          id?: number
+          kind?: string
+          last_flagged_at?: string
+          prev_hash?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "car_activation_flags_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "car_devices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       car_battery_samples: {
         Row: {
           capacity_kwh: number | null
@@ -3312,6 +3360,14 @@ export type Database = {
       }
     }
     Functions: {
+      admin_car_activation_flag_review: {
+        Args: { p_flag: number; p_note?: string; p_reviewed?: boolean }
+        Returns: undefined
+      }
+      admin_car_activation_flags: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_car_data_counts: {
         Args: Record<PropertyKey, never>
         Returns: {

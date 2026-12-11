@@ -370,3 +370,104 @@ export async function removeActivationCar(user: string, carHash: string): Promis
   const { error } = await supabase.rpc('admin_installer_activation_remove_car', { p_user: user, p_car_hash: carHash })
   return error ? toFriendlyError(error) : null
 }
+
+// ---- activation flags (Moderación › Instalador; specs/installer-activation.md, addendum #192; migration 0101) ---------------------------
+// A record for moderators of a car whose request code looks cloned. Flag only: nothing is refused, an owner sees nothing, and reviewing a
+// flag changes no account or car. The hash is the pseudonym behind a request code; the site never has a serial.
+
+export type ActivationFlagKind = 'never_issued' | 'shared_code' | 'changed_code'
+
+export interface ActivationFlagPeer {
+  email: string | null
+  name: string | null
+  lastSeenAt: string | null
+}
+
+export interface ActivationFlag {
+  id: number
+  kind: ActivationFlagKind
+  /** The 10-byte hash (hex) behind the request code the screen reported; for `changed_code` the new one. */
+  carHash: string
+  prevHash: string | null
+  firstFlaggedAt: string
+  lastFlaggedAt: string
+  reviewedAt: string | null
+  reviewNote: string | null
+  /** The screen is still linked to its vehicle. */
+  linked: boolean
+  lastSeenAt: string | null
+  ownerEmail: string | null
+  ownerName: string | null
+  /** The finding is still true now (the code was issued since, the other screen was unlinked, the screen reports another code...). */
+  appliesNow: boolean
+  /** `shared_code`: the other screens that report the same code now. */
+  peers: ActivationFlagPeer[]
+}
+
+const FLAG_KINDS: ActivationFlagKind[] = ['never_issued', 'shared_code', 'changed_code']
+
+export const FLAG_TITLE: Record<ActivationFlagKind, string> = {
+  never_issued: 'Código sin emitir',
+  shared_code: 'Mismo código en dos pantallas',
+  changed_code: 'Una pantalla cambió de código',
+}
+
+export const FLAG_EXPLANATION: Record<ActivationFlagKind, string> = {
+  never_issued: 'La pantalla informó un código de pedido para el que no se emitió ningún código de instalación.',
+  shared_code: 'Dos pantallas vinculadas informan el mismo código de pedido.',
+  changed_code: 'La pantalla informaba otro código de pedido antes: pudo pasar a otro auto.',
+}
+
+/** admin_car_activation_flags' JSON, checked field by field; anything unexpected is skipped. */
+export function parseActivationFlags(raw: unknown): ActivationFlag[] {
+  if (!Array.isArray(raw)) return []
+  const out: ActivationFlag[] = []
+  for (const item of raw) {
+    const o = record(item)
+    if (!o) continue
+    const id = count(o.id)
+    const kind = FLAG_KINDS.find((k) => k === o.kind)
+    if (id === null || !kind || typeof o.car_hash !== 'string') continue
+    const peers: ActivationFlagPeer[] = []
+    for (const p of Array.isArray(o.peers) ? o.peers : []) {
+      const r = record(p)
+      if (r) peers.push({ email: str(r.email), name: str(r.name), lastSeenAt: str(r.last_seen_at) })
+    }
+    out.push({
+      id,
+      kind,
+      carHash: o.car_hash,
+      prevHash: str(o.prev_hash),
+      firstFlaggedAt: str(o.first_flagged_at) ?? '',
+      lastFlaggedAt: str(o.last_flagged_at) ?? '',
+      reviewedAt: str(o.reviewed_at),
+      reviewNote: str(o.review_note),
+      linked: o.linked === true,
+      lastSeenAt: str(o.last_seen_at),
+      ownerEmail: str(o.owner_email),
+      ownerName: str(o.owner_name),
+      appliesNow: o.applies_now === true,
+      peers,
+    })
+  }
+  return out
+}
+
+/** `missing` when migration 0101 is not applied yet (the section then says so instead of failing). */
+export async function fetchActivationFlags(): Promise<{ rows: ActivationFlag[]; error: string | null; missing: boolean }> {
+  if (!supabase) return { rows: [], error: null, missing: true }
+  const { data, error } = await supabase.rpc('admin_car_activation_flags')
+  if (error && (error as { code?: string }).code === 'PGRST202') return { rows: [], error: null, missing: true }
+  return { rows: parseActivationFlags(data), error: error ? toFriendlyError(error) : null, missing: false }
+}
+
+/** Marks a flag reviewed (or reopens it). A mark on the record only: it does nothing to any account or car. Returns an error message or null. */
+export async function setActivationFlagReviewed(flag: number, reviewed: boolean, note?: string): Promise<string | null> {
+  if (!supabase) return NO_CONNECTION
+  const { error } = await supabase.rpc('admin_car_activation_flag_review', {
+    p_flag: flag,
+    p_reviewed: reviewed,
+    p_note: note?.trim() || undefined,
+  })
+  return error ? toFriendlyError(error) : null
+}

@@ -69,3 +69,12 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* The optional note when a flag is marked reviewed (Autos marcados). */
+.flagNote {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 260px;
+  max-width: 100%;
+}
