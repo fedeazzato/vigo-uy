@@ -24,7 +24,7 @@ The icons themselves are never published on this site.
 `vigo-releases` (vigo-hack #739, `installer/BASE_RELEASE_DESIGN.md` sections 13 and 17 D7); that release's notes link to this page as the
 source offer. The page therefore also lists Open Headunit 4.0.0 (AGPL-3.0, unmodified; FFmpeg and libusb LGPL-2.1+, Conscrypt
 Apache-2.0), names the exact eSpeak NG source that sherpa-onnx v1.13.8 pins (fork commit `ed530aa1…`), explains where the source of the
-base release is (same release, folder «fuentes»: the source archives of Open Headunit, FFmpeg and libusb with each license text; no written offer and no promise of copies on request, decision of the lead 2026-12-05) and names the project's own apps. Open point: the source of
+base release is: **from the base release k2 on (#194, lead 2026-12-12) it carries no source archives**, so the page links the upstream sources as plain statements (Open Headunit v.4.0.0 tag archive, FFmpeg 9.0.2 release, libusb 1.0.27 release page; no written offer and no promise of copies on request); the earlier base release k1 had them in a folder «fuentes» (decision of the lead 2026-12-05). **Merge and deploy together with the publication of k2, not before** (while k1 is the newest base the old statement is true). The page also names the project's own apps. Open point: the source of
 our own Voz code, which links a GPL library, is decided in vigo-hack, not here.
 
 ## Files
