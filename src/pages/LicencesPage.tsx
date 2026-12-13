@@ -83,16 +83,20 @@ export default function LicencesPage() {
         <p className={styles.text}>
           Los componentes grandes que baja el instalador (Voz en español, las bibliotecas de Copiloto, Android Auto y
           nuestras apps) se publican en{' '}
-          <ExternalLink href={RELEASES_URL}>github.com/fedeazzato/vigo-releases</ExternalLink>. El código fuente de
-          Open Headunit viaja en la misma publicación que su APK, en la carpeta «fuentes» (el archivo{' '}
-          <code>open-headunit-v.4.0.0.tar.gz</code>); el instalador lo baja y lo guarda junto con los demás
-          componentes. Para todo lo demás, la ficha de cada pieza (arriba) enlaza el código fuente de la versión
-          exacta.
+          <ExternalLink href={RELEASES_URL}>github.com/fedeazzato/vigo-releases</ExternalLink>. La publicación actual
+          no trae el código fuente de Open Headunit, de FFmpeg ni de libusb: está en los sitios de esos proyectos, en
+          los enlaces de abajo. Para todo lo demás, la ficha de cada pieza (arriba) enlaza el código fuente de la
+          versión exacta.
         </p>
         <Alert type="info">
-          <strong>Código fuente (AGPL y LGPL):</strong> la carpeta «fuentes» de esa misma publicación trae el código
-          fuente de Open Headunit, de FFmpeg y de libusb, en las versiones exactas que usa el APK, junto con el texto
-          de cada licencia.
+          <strong>Código fuente (AGPL y LGPL):</strong> Open Headunit 4.0.0:{' '}
+          <ExternalLink href="https://github.com/andreknieriem/open-headunit/archive/refs/tags/v.4.0.0.tar.gz">
+            github.com/andreknieriem/open-headunit
+          </ExternalLink>
+          ; FFmpeg 9.0.2:{' '}
+          <ExternalLink href="https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz">ffmpeg.org/releases</ExternalLink>;
+          libusb 1.0.27:{' '}
+          <ExternalLink href="https://github.com/libusb/libusb/releases/tag/v1.0.27">github.com/libusb/libusb</ExternalLink>.
         </Alert>
       </Card>
 
