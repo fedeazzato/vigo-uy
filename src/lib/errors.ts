@@ -54,6 +54,13 @@ const VEHICLE_WORDING: [RegExp, string][] = [
 ]
 // claim_car_pairing's device cap (0045) carries the number, so it can't be an exact key.
 const DEVICE_CAP = /^Tu vehículo ya tiene (\d+) dispositivos vinculados\./
+// The same cap in 0102's own words (shown as it is). Both mean «the list of screens is full»: isScreenCapMessage.
+const SCREEN_CAP = /^Tu Vigo ya tiene (\d+) pantallas conectadas\./
+
+/** True for claim_car_pairing's cap of active screens (0045's sentence or 0102's, raw or reworded): the page links to the list. */
+export function isScreenCapMessage(message: string | null | undefined): boolean {
+  return typeof message === 'string' && (DEVICE_CAP.test(message) || SCREEN_CAP.test(message))
+}
 // save_dashcam_key's cap (0092) carries the number too.
 const KEYS_CAP = /^Tu bóveda ya tiene (\d+) claves de la dashcam\. Borrá una antes de guardar otra\./
 

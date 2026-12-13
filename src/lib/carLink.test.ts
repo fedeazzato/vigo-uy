@@ -93,7 +93,7 @@ describe('claimCarPairing', () => {
     rpcMock.mockResolvedValue({ data: { device_id: 'dev-1', name: 'Mi Vigo' }, error: null })
     const r = await claimCarPairing('K7Q2M9', '  Mi Vigo  ')
     expect(rpcMock).toHaveBeenCalledWith('claim_car_pairing', { p_code: 'K7Q2M9', p_name: 'Mi Vigo' })
-    expect(r).toEqual({ device: { deviceId: 'dev-1', name: 'Mi Vigo' }, error: null })
+    expect(r).toEqual({ device: { deviceId: 'dev-1', name: 'Mi Vigo', replaced: 0 }, error: null })
   })
 
   it('omits an empty name so the car-provided one is kept', async () => {
@@ -121,6 +121,31 @@ describe('claimCarPairing', () => {
     expect((await claimCarPairing('K7Q2M9', '')).error).toBe(
       'Demasiados intentos. Esperá una hora e intentá de nuevo.'
     )
+    expect((await claimCarPairing('K7Q2M9', '')).capReached).toBeUndefined()
+  })
+
+  it('reports how many old screens of the same car were replaced (0102), and 0 for anything else', async () => {
+    rpcMock.mockResolvedValue({ data: { device_id: 'dev-1', name: 'Vigo', replaced: 2 }, error: null })
+    expect((await claimCarPairing('K7Q2M9', '')).device).toEqual({ deviceId: 'dev-1', name: 'Vigo', replaced: 2 })
+    for (const replaced of [undefined, null, -1, 1.5, '3']) {
+      rpcMock.mockResolvedValue({ data: { device_id: 'dev-1', name: 'Vigo', replaced }, error: null })
+      expect((await claimCarPairing('K7Q2M9', '')).device?.replaced).toBe(0)
+    }
+  })
+
+  it('marks the cap of active screens (0045 and 0102 sentences) so the page can link to the list', async () => {
+    for (const message of [
+      'Tu vehículo ya tiene 3 dispositivos vinculados. Desvinculá uno antes de agregar otro.',
+      'Tu Vigo ya tiene 3 pantallas conectadas. Desconectá una antes de conectar otra.',
+    ]) {
+      rpcMock.mockResolvedValue({ data: null, error: { code: 'P0001', message } })
+      const r = await claimCarPairing('K7Q2M9', '')
+      expect(r).toEqual({
+        device: null,
+        error: 'Tu Vigo ya tiene 3 pantallas conectadas. Desconectá una antes de conectar otra.',
+        capReached: true,
+      })
+    }
   })
 })
 
