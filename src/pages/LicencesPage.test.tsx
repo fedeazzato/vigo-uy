@@ -59,7 +59,7 @@ describe('LicencesPage', () => {
     expect(screen.getByText(/Código fuente \(AGPL y LGPL\)/)).toBeTruthy()
     expect(screen.getByText(/Las apps propias son Mi Vigo, Carga, Cargadores, Copiloto, Voz en español y Dashcam/)).toBeTruthy()
     expect(screen.getByText(/apps para el auto y del instalador también tiene licencia MIT/)).toBeTruthy()
-    expect(screen.getByText('YouTube y Chrome son marcas de Google LLC. Este proyecto no está afiliado a Google.')).toBeTruthy()
+    expect(screen.getByText('YouTube, Chrome, Waze y Speech Recognition & Synthesis son marcas de Google LLC. Este proyecto no está afiliado a Google.')).toBeTruthy()
     expect(screen.getAllByText('texto de la licencia')).toHaveLength(all.length)
   })
 })

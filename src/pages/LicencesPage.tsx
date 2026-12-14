@@ -128,7 +128,7 @@ export default function LicencesPage() {
       <Card>
         <CardTitle icon="document">Marcas</CardTitle>
         <p className={styles.text}>
-          YouTube y Chrome son marcas de Google LLC. Este proyecto no está afiliado a Google.
+          YouTube, Chrome, Waze y Speech Recognition & Synthesis son marcas de Google LLC. Este proyecto no está afiliado a Google.
         </p>
       </Card>
 
