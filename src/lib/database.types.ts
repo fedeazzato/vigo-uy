@@ -864,6 +864,59 @@ export type Database = {
           },
         ]
       }
+      car_link_consents: {
+        Row: {
+          car_hash: string
+          created_at: string
+          device_id: string | null
+          expires_at: string
+          used_at: string | null
+          user_id: string
+          vehicle_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          car_hash: string
+          created_at?: string
+          device_id?: string | null
+          expires_at: string
+          used_at?: string | null
+          user_id: string
+          vehicle_id: string
+        }
+        Update: {
+          car_hash?: string
+          created_at?: string
+          device_id?: string | null
+          expires_at?: string
+          used_at?: string | null
+          user_id?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "car_link_consents_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "car_devices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "car_link_consents_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_km_leaderboard"
+            referencedColumns: ["vehicle_id"]
+          },
+          {
+            foreignKeyName: "car_link_consents_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       car_location: {
         Row: {
           acc_m: number | null
