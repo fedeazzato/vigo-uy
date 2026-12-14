@@ -57,7 +57,7 @@ export type Database = {
           car_hash: string
           device_id: string
           first_flagged_at?: string
-          id?: number
+          id?: never
           kind: string
           last_flagged_at?: string
           prev_hash?: string | null
@@ -69,7 +69,7 @@ export type Database = {
           car_hash?: string
           device_id?: string
           first_flagged_at?: string
-          id?: number
+          id?: never
           kind?: string
           last_flagged_at?: string
           prev_hash?: string | null
@@ -1052,6 +1052,7 @@ export type Database = {
       }
       car_pairing_requests: {
         Row: {
+          act_car_hash: string | null
           claimed_at: string | null
           claimed_by: string | null
           code: string
@@ -1064,6 +1065,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          act_car_hash?: string | null
           claimed_at?: string | null
           claimed_by?: string | null
           code: string
@@ -1075,6 +1077,7 @@ export type Database = {
           vehicle_id?: string | null
         }
         Update: {
+          act_car_hash?: string | null
           claimed_at?: string | null
           claimed_by?: string | null
           code?: string
@@ -3563,6 +3566,10 @@ export type Database = {
         Args: { p_act: Json; p_device: string }
         Returns: undefined
       }
+      car_activation_check: {
+        Args: { p_device: string; p_hash: string; p_prev: string }
+        Returns: undefined
+      }
       car_claim_diag_issue: { Args: { p_upload_id: string }; Returns: Json }
       car_clean_text: { Args: { max_len: number; t: string }; Returns: string }
       car_data_candidates: { Args: { p_device_id: string }; Returns: Json }
@@ -4044,7 +4051,7 @@ export type Database = {
       }
       request_car_beta: { Args: Record<PropertyKey, never>; Returns: string }
       request_car_pairing: {
-        Args: { p_device_name?: string; p_public_key: string }
+        Args: { p_act?: string; p_device_name?: string; p_public_key: string }
         Returns: Json
       }
       request_installer_sign_in: {
