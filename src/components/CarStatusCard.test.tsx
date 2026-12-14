@@ -148,7 +148,7 @@ describe('CarStatusCard', () => {
     expect(await screen.findByText('Sin conexión — visto hace 2 h')).toBeTruthy()
   })
 
-  // vigo-hack#1077 (lead, 2026-12-09): online but not sending the battery -> a hint; offline + day-old data -> a sleep note.
+  // vigo-hack#1077 (lead, 2026-12-09): online but not sending the battery -> a hint; offline + data 6 h old or more -> a sleep note and the home Wi-Fi tip (lead, 2026-12-13).
   const HINT = /está en línea, pero no está enviando su batería\. Activá «Compartir estado del auto»/
   const OLD_ROW: CarStatus = { ...ROW, observed_at: iso(2 * 24 * 3_600_000) }
 
@@ -178,13 +178,23 @@ describe('CarStatusCard', () => {
     expect(screen.getByText(HINT)).toBeTruthy()
   })
 
-  it('offline with a day-old row: the sleep note beside «hace N días», and no hint', async () => {
+  it('offline with a day-old row: the sleep note and the home Wi-Fi tip on the muted line, and no hint', async () => {
     mocks.fetchCarStatus.mockResolvedValue(OLD_ROW)
     mocks.fetchCarDevices.mockResolvedValue(oneCar(iso(2 * 24 * 3_600_000)))
     render(<CarStatusCard />)
     expect(await screen.findByText(/Sin conexión — visto hace 2 días/)).toBeTruthy()
-    expect(screen.getByText(/El auto duerme cuando está apagado\./)).toBeTruthy()
+    expect(screen.getByText(/El auto duerme cuando está apagado\./).textContent).toBe(
+      'Último dato que el auto envió con conexión; no es en vivo. El auto duerme cuando está apagado. Si lo cargás en casa, guardá el Wi-Fi de tu casa en el auto: así, mientras carga, ves la batería al día.'
+    )
     expect(screen.queryByText(HINT)).toBeNull()
+  })
+
+  it('offline after a night parked (a row 8 h old): the note and the tip already show', async () => {
+    mocks.fetchCarStatus.mockResolvedValue({ ...ROW, observed_at: iso(8 * 3_600_000) })
+    mocks.fetchCarDevices.mockResolvedValue(oneCar(iso(8 * 3_600_000)))
+    render(<CarStatusCard />)
+    expect(await screen.findByText(/Sin conexión — visto hace 8 h/)).toBeTruthy()
+    expect(screen.getByText(/guardá el Wi-Fi de tu casa en el auto/)).toBeTruthy()
   })
 
   it('offline with a recent row: neither note', async () => {

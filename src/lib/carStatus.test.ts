@@ -107,7 +107,8 @@ describe('live helpers', () => {
 describe('carStatusNotes', () => {
   const HINT =
     'El auto está en línea, pero no está enviando su batería. Activá «Compartir estado del auto» en Mi Vigo, en los Ajustes de la pantalla del auto.'
-  const SLEEP = 'El auto duerme cuando está apagado.'
+  const SLEEP =
+    'El auto duerme cuando está apagado. Si lo cargás en casa, guardá el Wi-Fi de tu casa en el auto: así, mientras carga, ves la batería al día.'
   const ago = (ms: number) => new Date(NOW.getTime() - ms).toISOString()
   const live = (receivedMsAgo: number) =>
     row({ event: 'live', observed_at: ago(receivedMsAgo), received_at: ago(receivedMsAgo) })
@@ -150,17 +151,18 @@ describe('carStatusNotes', () => {
       expect(carStatusNotes(r, false, NOW).hint).toBeNull()
   })
 
-  it('offline with data a day old or more: the sleep note; younger data or no row: nothing', () => {
+  it('offline with data 6 h old or more: the sleep note and the home Wi-Fi tip; younger data or no row: nothing', () => {
     expect(carStatusNotes(trip(2 * 24 * 3_600_000), false, NOW)).toEqual({ hint: null, sleepNote: SLEEP })
-    expect(carStatusNotes(trip(24 * 3_600_000), false, NOW).sleepNote).toBe(SLEEP)
-    expect(carStatusNotes(trip(24 * 3_600_000 - 1), false, NOW).sleepNote).toBeNull()
+    expect(carStatusNotes(trip(10 * 3_600_000), false, NOW).sleepNote).toBe(SLEEP)
+    expect(carStatusNotes(trip(6 * 3_600_000), false, NOW).sleepNote).toBe(SLEEP)
+    expect(carStatusNotes(trip(6 * 3_600_000 - 1), false, NOW).sleepNote).toBeNull()
     expect(carStatusNotes(trip(2 * 3_600_000), false, NOW).sleepNote).toBeNull()
     expect(carStatusNotes(null, false, NOW).sleepNote).toBeNull()
   })
 
-  it('the sleep note starts exactly where the card begins to say «hace N días»', () => {
-    const t = trip(24 * 3_600_000)
-    expect(describeCarStatus(t, NOW).when).toMatch(/hace 1 día$/)
+  it('a car parked overnight (a row 8 h old, «hace 8 h») already gets the note (lead, 2026-12-13)', () => {
+    const t = trip(8 * 3_600_000)
+    expect(describeCarStatus(t, NOW).when).toMatch(/hace 8 h$/)
     expect(carStatusNotes(t, false, NOW).sleepNote).toBe(SLEEP)
   })
 
