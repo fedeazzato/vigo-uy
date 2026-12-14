@@ -126,7 +126,7 @@
       "id": "android-auto",
       "icon": "code",
       "title": "Android Auto inalámbrico (Open Headunit)",
-      "intro": "El instalador puede agregar Android Auto sin cable con la app Open Headunit, tal como la publica su autor, sin cambios. Va con su código fuente completo, en la misma publicación de GitHub donde está el archivo.",
+      "intro": "El instalador puede agregar Android Auto sin cable con la app Open Headunit, tal como la publica su autor, sin cambios. Su código fuente, y el de FFmpeg y libusb, está en los enlaces de cada ficha.",
       "components": [
         {
           "name": "Open Headunit",
@@ -134,7 +134,7 @@
           "licence": "AGPL-3.0 (basada en «headunit» de Michael A. Reid, AGPL-3.0 o posterior)",
           "licenceUrl": "https://github.com/andreknieriem/open-headunit/blob/v.4.0.0/LICENSE",
           "sourceUrl": "https://github.com/andreknieriem/open-headunit/tree/v.4.0.0",
-          "changes": "Ninguno: es el archivo de la publicación oficial de su autor, sin tocar. Sus bibliotecas nativas son las mismas que trae el APK, solo separadas. El código fuente completo de esa versión (open-headunit-v.4.0.0.tar.gz, SHA-256 b0698da94c6d760651e608fa43c1625bcad40d40b0110924341f3e4f7faee3cf) está en la carpeta «fuentes» de la misma publicación que el APK, y en https://github.com/andreknieriem/open-headunit/archive/refs/tags/v.4.0.0.tar.gz.",
+          "changes": "Ninguno: es el archivo de la publicación oficial de su autor, sin tocar. Sus bibliotecas nativas son las mismas que trae el APK, solo separadas. El código fuente completo de esa versión está en https://github.com/andreknieriem/open-headunit/archive/refs/tags/v.4.0.0.tar.gz.",
           "gpl": true
         },
         {
@@ -142,16 +142,16 @@
           "version": "9.0.2 (libavcodec 63.1.102, libavutil 61.1.102, libswscale 10.1.102; solo los decodificadores de video H.264 y HEVC)",
           "licence": "LGPL-2.1-or-later",
           "licenceUrl": "https://github.com/andreknieriem/open-headunit/blob/v.4.0.0/app/src/main/cpp/ffmpeg/COPYING.LGPLv2.1",
-          "sourceUrl": "https://ffmpeg.org/download.html",
-          "changes": "Ninguno por nuestra parte. Según Open Headunit, el código de FFmpeg que usa no tiene cambios. El código fuente de la versión exacta está en la carpeta «fuentes» de la misma publicación que el APK de Open Headunit, junto con el texto de su licencia."
+          "sourceUrl": "https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz",
+          "changes": "Ninguno por nuestra parte. Según Open Headunit, el código de FFmpeg que usa no tiene cambios. El código fuente de la versión exacta está en https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz."
         },
         {
           "name": "libusb (dentro de Open Headunit)",
-          "version": "La que trae Open Headunit 4.0.0 (su autor no indica el número)",
+          "version": "1.0.27 (la que trae Open Headunit 4.0.0; su autor no indica el número, se leyó del propio archivo)",
           "licence": "LGPL-2.1-or-later",
           "licenceUrl": "https://github.com/libusb/libusb/blob/master/COPYING",
-          "sourceUrl": "https://libusb.info/",
-          "changes": "Ninguno por nuestra parte. El código fuente de la versión exacta está en la carpeta «fuentes» de la misma publicación que el APK de Open Headunit, junto con el texto de su licencia."
+          "sourceUrl": "https://github.com/libusb/libusb/releases/tag/v1.0.27",
+          "changes": "Ninguno por nuestra parte. El código fuente de la versión exacta está en https://github.com/libusb/libusb/releases/tag/v1.0.27."
         },
         {
           "name": "Conscrypt (dentro de Open Headunit)",

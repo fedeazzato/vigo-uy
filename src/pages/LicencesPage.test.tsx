@@ -38,7 +38,10 @@ describe('LicencesPage', () => {
     expect(ohu.gpl).toBe(true)
     expect(ohu.licence).toContain('AGPL-3.0')
     expect(ohu.sourceUrl).toContain('open-headunit/tree/v.4.0.0')
-    expect(ohu.changes).toContain('«fuentes»')
+    expect(ohu.changes).toContain('https://github.com/andreknieriem/open-headunit/archive/refs/tags/v.4.0.0.tar.gz')
+    expect(JSON.stringify(all)).not.toContain('fuentes')          // the base releases from k2 on carry no source files: the sources are linked (vigo-hack #1182)
+    expect(all.find((c) => c.name.includes('FFmpeg'))!.sourceUrl).toBe('https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz')
+    expect(all.find((c) => c.name.includes('libusb'))!.sourceUrl).toBe('https://github.com/libusb/libusb/releases/tag/v1.0.27')
     for (const name of ['FFmpeg', 'libusb']) {
       expect(all.find((c) => c.name.includes(name))!.licence, name).toContain('LGPL-2.1')
     }

@@ -29,24 +29,33 @@ export const LIVE_FRESH_MS = 2 * 60_000
  */
 export const NOT_SHARING_AFTER_MS = 3 * 60_000
 
-/** Age of the data from which the card explains it: the 24 h at which `formatRelativeTime` starts saying «hace N días». */
-export const SLEEP_NOTE_AFTER_MS = 24 * 3_600_000
+/**
+ * Age of the data from which the card explains it: 6 h, so a car parked overnight already shows it (vigo-hack#1077, lead
+ * decision 2026-12-13; it was 24 h, where `formatRelativeTime` starts saying «hace N días»).
+ */
+export const SLEEP_NOTE_AFTER_MS = 6 * 3_600_000
 
 export const NOT_SHARING_HINT =
   'El auto está en línea, pero no está enviando su batería. Activá «Compartir estado del auto» en Mi Vigo, en los Ajustes de la pantalla del auto.'
 export const SLEEP_NOTE = 'El auto duerme cuando está apagado.'
+/**
+ * Said right after the sleep note, on the same line (vigo-hack#1077, Q18, lead 2026-12-13): a car that charges at home stays
+ * awake while it charges, so with the home Wi-Fi saved it keeps sending its battery.
+ */
+export const HOME_WIFI_TIP =
+  'Si lo cargás en casa, guardá el Wi-Fi de tu casa en el auto: así, mientras carga, ves la batería al día.'
 
 export interface CarStatusNotes {
   /** The car is online but has no recent live row (the switch in Mi Vigo is off): ask to turn it on. */
   hint: string | null
-  /** The car is not online and its data is a day old or more: that is normal, it sleeps when off. */
+  /** The car is not online and its data is 6 h old or more: that is normal, it sleeps when off; then the home Wi-Fi tip. */
   sleepNote: string | null
 }
 
 /**
  * What the card says about the gap between the connection line and the age of the battery row. Pure: `online` is
  * `isOnline(last_seen_at)`. Online with no row, or a row that is not a live one received under 3 min ago: the hint. Offline is
- * never a hint (an old row is normal then); offline with data a day old or more: the sleep note. They never show together.
+ * never a hint (an old row is normal then); offline with data 6 h old or more: the sleep note and the home Wi-Fi tip. They never show together.
  */
 export function carStatusNotes(
   status: Pick<CarStatus, 'event' | 'received_at' | 'observed_at'> | null,
@@ -60,7 +69,7 @@ export function carStatusNotes(
   }
   const observed = status ? new Date(status.observed_at).getTime() : NaN
   const old = Number.isFinite(observed) && now.getTime() - observed >= SLEEP_NOTE_AFTER_MS
-  return { hint: null, sleepNote: old ? SLEEP_NOTE : null }
+  return { hint: null, sleepNote: old ? `${SLEEP_NOTE} ${HOME_WIFI_TIP}` : null }
 }
 
 /**
