@@ -3980,6 +3980,10 @@ export type Database = {
         Args: { p_upload_id: string }
         Returns: Json
       }
+      installer_link_consent: {
+        Args: { p_consent?: boolean; p_request: string }
+        Returns: Json
+      }
       installer_release_report_issue: {
         Args: { p_upload_id: string }
         Returns: Json

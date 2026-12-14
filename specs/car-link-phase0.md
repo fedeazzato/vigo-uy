@@ -148,6 +148,46 @@ the same car's screens.
   untouched; view role refused and nothing unlinked; control role allowed; single use, expiry, privileges, one overload each, two-argument
   calls still resolve).
 
+### R7. Consent at activation: the screen connects by itself (migration `0103_car_link_consent.sql`, issue #202)
+
+Lead's decisions (2026-12-14, car repository #1287): «Silent claim by the installer» and «Consent at activation». After an install, the
+car's screen should end up connected to the owner's vehicle without anyone scanning the QR or pressing anything on WikiVigo.
+
+- **Consent.** On «Activar el instalador», a checkbox (on by default), «Conectar la pantalla de este auto a mi vehículo de WikiVigo», is
+  sent right after the install code is issued: `installer_link_consent(p_request, p_consent)` (authenticated). It records one row in
+  `car_link_consents` (account, car hash, the account's vehicle **at that moment**, a **48-hour** window). It is refused (`{ok:false,
+  reason}`) without an install code issued to the caller for that car in the last hour (`no_activation`: a consent is given only at
+  activation), without a vehicle (`no_vehicle`), for a member who may only view (`view_only`), and when the vehicle already has an active
+  screen reporting that car (`linked`). Unticked (`p_consent = false`), and on every refusal, an open consent of the caller for that car is
+  withdrawn. Ticking again renews the window. The site shows one line under the install code (specs/installer-activation.md, "Connect the
+  screen"). The code text is never stored, only its 10-byte hash, as in 0097/0102.
+- **Link.** `request_car_pairing` (anon, the same function the screen already calls with `p_act` since 0102), after storing the request:
+  when the hash has an unused consent inside its window (the newest one, row-locked), and, under the vehicle's row lock (the one
+  `claim_car_pairing` takes), the consenting account is not suspended, is still a member of **that** vehicle with control (creator or
+  `car_role = 'control'`, 0070), the vehicle has **no** active screen reporting that car, and fewer than 3 active screens: the screen is
+  linked exactly as a claim links it (`car_devices` row made by the consenting account, with the car's hash; the request marked claimed by
+  that account), and the consent is spent (`used_at`, `device_id`). When any rule fails, nothing happens: the code is a normal pending code
+  and the consent stays open for a later request inside the window. The reply is 0045's byte for byte in every case.
+- **The car.** Nothing new on the wire: the screen's existing signed poll (`poll_car_pairing`) reads the request as `claimed` and the
+  screen shows «Conectada con: …». The screen app asks for its code by itself on first start and keeps polling in the background (car
+  repository #1287); an older screen app that only asks when the owner taps «Conectar la pantalla» gets the same silent link then.
+- **Trust.** The request code is not a secret, so anything that presents it inside the window could be linked in place of the real
+  screen. Limits: one use, 48 hours, never next to or in place of a screen of the same car (a silent link never replaces a screen; a
+  reinstall still links from the code on the screen, where R6 replaces the old one), the cap, the roles checked at the link, never another
+  vehicle (fixed at consent time and checked again). A screen linked this way is listed under «Pantalla del auto conectada» like any other,
+  with «Desconectar». `car_role_guard` (0070) lets the anon insert through (no `auth.uid()`), so its rule is checked by hand in the function.
+- **Anon surface.** Unchanged: `request_car_pairing` stays the only anon function of the car link. `car_link_consents`: RLS on, no policy,
+  no client grant; `installer_link_consent` is for `authenticated` only.
+- **Delivery.** Migration only (lead's explicit OK), then `npm run gen:types` (`database.types.ts` was extended by hand with
+  `installer_link_consent`; the generated file also adds the table). No Edge Function changes. Before 0103 is applied the checkbox's call
+  fails and the page says «No pudimos guardar el permiso para conectar la pantalla…»; the install code is unaffected.
+- **Tests.** `src/carLinkConsentMigration.test.ts` (shape), `src/lib/installerActivation.test.ts` and
+  `src/pages/ActivateInstallerPage.test.tsx` (the web); `scripts/db-checks/car_link_consent.mjs` (manual, PGlite: 0045 + the pieces of 0070,
+  0096 and 0097 + 0102 + 0103; recording rules and refusals, withdraw, the silent link and the poll reading it, single use, no consent,
+  expired window, a member demoted to view, a member who left the vehicle, a suspended account, the cap and a later link after one is
+  disconnected, a screen of the same car already linked and R6's manual replacement, another vehicle, two consents for one car, malformed or
+  absent `p_act`, the refusals before the link, privileges, one overload each).
+
 ### Explicit non-goals (later phases)
 
 - No `car_submit_*`, drafts inbox, car status, backups or releases yet (PLAN phases 1-5). The heartbeat is the template they copy.

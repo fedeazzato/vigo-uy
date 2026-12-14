@@ -24,11 +24,14 @@ import {
   fetchActivationIssues,
   fetchMyActivation,
   issuedMessage,
+  linkConsentMessage,
   parseActivationAccounts,
   parseActivationFlags,
   parseActivationIssues,
   parseIssueAnswer,
+  parseLinkConsent,
   parseMyActivation,
+  recordLinkConsent,
   removeActivationCar,
   requestInstallCode,
   requestLinkedInstallCode,
@@ -164,6 +167,37 @@ describe('requestInstallCode', () => {
     expect(await requestInstallCode(REQUEST)).toMatchObject({ ok: false, error: 'network' })
     invoke.mockRejectedValue(new Error('boom'))
     expect(await requestInstallCode(REQUEST)).toMatchObject({ ok: false, error: 'network' })
+  })
+})
+
+describe('the consent to connect the screen (0103)', () => {
+  it('calls installer_link_consent with the request code and the choice', async () => {
+    rpc.mockResolvedValue({ data: { ok: true, consent: true, expires_at: '2026-12-16T10:30:00+00:00' }, error: null })
+    expect(await recordLinkConsent(REQUEST, true)).toEqual({ kind: 'on', until: '2026-12-16T10:30:00+00:00' })
+    expect(rpc).toHaveBeenCalledWith('installer_link_consent', { p_request: REQUEST, p_consent: true })
+    rpc.mockResolvedValue({ data: { ok: true, consent: false }, error: null })
+    expect(await recordLinkConsent(REQUEST, false)).toEqual({ kind: 'off' })
+  })
+
+  it('reads every refusal, and anything else (0103 not applied, offline) as an error', async () => {
+    for (const reason of ['no_vehicle', 'view_only', 'linked', 'no_activation', 'bad_code']) {
+      expect(parseLinkConsent({ ok: false, reason })).toEqual({ kind: reason })
+    }
+    expect(parseLinkConsent({ ok: false, reason: 'something new' })).toEqual({ kind: 'error' })
+    expect(parseLinkConsent(null)).toEqual({ kind: 'error' })
+    rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'not found' } })
+    expect(await recordLinkConsent(REQUEST, true)).toEqual({ kind: 'error' })
+    rpc.mockRejectedValue(new Error('boom'))
+    expect(await recordLinkConsent(REQUEST, true)).toEqual({ kind: 'error' })
+  })
+
+  it('words: the end of the window, and nothing when the box was unticked', () => {
+    expect(linkConsentMessage({ kind: 'on', until: '2026-12-16T13:30:00Z' })).toMatch(
+      /^La pantalla del auto se va a conectar sola a tu vehículo la primera vez que tenga internet, hasta el 16 de diciembre a las \d\d:30\./
+    )
+    expect(linkConsentMessage({ kind: 'on', until: null })).toMatch(/^La pantalla del auto se va a conectar sola/)
+    expect(linkConsentMessage({ kind: 'off' })).toBeNull()
+    expect(linkConsentMessage({ kind: 'no_activation' })).toMatch(/^No pudimos guardar el permiso/)
   })
 })
 

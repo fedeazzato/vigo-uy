@@ -8,6 +8,8 @@ import {
   dateInWords,
   fetchMyActivation,
   issuedMessage,
+  linkConsentMessage,
+  recordLinkConsent,
   requestInstallCode,
   requestLinkedInstallCode,
   type IssueResult,
@@ -21,6 +23,8 @@ import styles from './ActivateInstallerPage.module.css'
 // INSTALL CODE for that one car to paste back into the installer. Only accounts on the allow list get codes: the rest see a plain
 // notice. The page never sees a car id: the request code is an opaque string to the site. The installer opens this address
 // (`#/mi-vigo/activar-instalador`) from its «Abrir WikiVigo» button, so the path is part of the contract.
+// 0103 (issue #202): a checkbox, on by default, records the consent that the car's screen connects to this account's vehicle by itself
+// (specs/installer-activation.md, "Connect the screen"). It is sent right after the install code is issued, for the same request code.
 
 const NOT_ALLOWED = 'Tu cuenta todavía no está habilitada para el instalador. Escribinos para pedir acceso.'
 const REVOKED = 'Tu acceso al instalador está suspendido. Escribinos si creés que es un error.'
@@ -35,6 +39,8 @@ export default function ActivateInstallerPage() {
   const [linkedProblem, setLinkedProblem] = useState<string | null>(null)
   const [issued, setIssued] = useState<Issued | null>(null)
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null)
+  const [linkScreen, setLinkScreen] = useState(true)
+  const [linkLine, setLinkLine] = useState<string | null>(null)
   const resultRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -57,18 +63,25 @@ export default function ActivateInstallerPage() {
     if (busy) return
     setProblem(null)
     setCopied(null)
+    setLinkLine(null)
     const local = await checkRequestCode(request)
     if (local && !local.ok) {
       setProblem(local.message)
       return
     }
     setBusy(true)
-    const result = await requestInstallCode(request)
-    setBusy(false)
+    const asked = request
+    const result = await requestInstallCode(asked)
     if (!result.ok) {
+      setBusy(false)
       setProblem(result.message)
       return
     }
+    // The consent goes right after the code (it needs the code issued a moment ago). Unticked, an earlier consent for this car is
+    // withdrawn and nothing is said.
+    const consent = await recordLinkConsent(asked, linkScreen)
+    setBusy(false)
+    setLinkLine(linkScreen ? linkConsentMessage(consent) : null)
     setIssued(result)
     setRequest('')
     // the limit changed: read it again (a failed read leaves what was shown)
@@ -81,6 +94,7 @@ export default function ActivateInstallerPage() {
     setProblem(null)
     setLinkedProblem(null)
     setCopied(null)
+    setLinkLine(null)
     setBusy(true)
     const result = await requestLinkedInstallCode()
     setBusy(false)
@@ -178,6 +192,15 @@ export default function ActivateInstallerPage() {
                 </p>
               )}
             </div>
+            <label className={styles.consent}>
+              <input type="checkbox" checked={linkScreen} onChange={(e) => setLinkScreen(e.target.checked)} />
+              <span>
+                Conectar la pantalla de este auto a mi vehículo de WikiVigo
+                <span className={styles.consentHint}>
+                  Se conecta sola la primera vez que tenga internet, sin escanear ningún código. Vale una sola vez, durante 48 horas.
+                </span>
+              </span>
+            </label>
             <div className={styles.actions}>
               <button type="submit" className={formStyles.submitBtnCompact} disabled={busy || !request.trim()}>
                 {busy ? 'Pidiendo…' : 'Pedir código'}
@@ -196,6 +219,7 @@ export default function ActivateInstallerPage() {
             <code className={styles.code} aria-label="Código de instalación">
               {issued.code}
             </code>
+            {linkLine && <p className={styles.note}>{linkLine}</p>}
           </div>
           <div className={styles.actions}>
             <button type="button" className={styles.secondaryBtn} onClick={() => void copy(issued.code)}>

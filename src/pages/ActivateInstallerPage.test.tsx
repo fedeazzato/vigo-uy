@@ -5,12 +5,18 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import vectors from '../../supabase/functions/_shared/fixtures/activationVectors.json'
 
-const mocks = vi.hoisted(() => ({ fetchMyActivation: vi.fn(), requestInstallCode: vi.fn(), requestLinkedInstallCode: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  fetchMyActivation: vi.fn(),
+  requestInstallCode: vi.fn(),
+  requestLinkedInstallCode: vi.fn(),
+  recordLinkConsent: vi.fn(),
+}))
 vi.mock('../lib/installerActivation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/installerActivation')>()),
   fetchMyActivation: mocks.fetchMyActivation,
   requestInstallCode: mocks.requestInstallCode,
   requestLinkedInstallCode: mocks.requestLinkedInstallCode,
+  recordLinkConsent: mocks.recordLinkConsent,
 }))
 
 import ActivateInstallerPage from './ActivateInstallerPage'
@@ -34,7 +40,9 @@ beforeEach(() => {
   mocks.fetchMyActivation.mockReset()
   mocks.requestInstallCode.mockReset()
   mocks.requestLinkedInstallCode.mockReset()
+  mocks.recordLinkConsent.mockReset()
   mocks.fetchMyActivation.mockResolvedValue(ALLOWED)
+  mocks.recordLinkConsent.mockResolvedValue({ kind: 'on', until: null })
 })
 
 describe('ActivateInstallerPage', () => {
@@ -205,5 +213,56 @@ describe('ActivateInstallerPage: the linked car', () => {
     renderPage()
     await screen.findByText(/suspendido/)
     expect(screen.queryByRole('button', { name: /mi auto vinculado/ })).toBeNull()
+  })
+
+  // 0103 (issue #202): «Conectar la pantalla de este auto a mi vehículo de WikiVigo»
+  const box = () => screen.getByRole<HTMLInputElement>('checkbox', { name: /Conectar la pantalla de este auto a mi vehículo de WikiVigo/ })
+
+  it('offers to connect the screen, ticked by default, and records the consent for the same request code after the code', async () => {
+    mocks.requestInstallCode.mockResolvedValue(ISSUED)
+    renderPage()
+    fireEvent.change(await screen.findByLabelText('Código de pedido'), { target: { value: REQUEST } })
+    expect(box().checked).toBe(true)
+    ask()
+    expect(await screen.findByText(/La pantalla del auto se va a conectar sola a tu vehículo la primera vez que tenga internet./)).toBeTruthy()
+    expect(mocks.recordLinkConsent).toHaveBeenCalledWith(REQUEST, true)
+    expect(screen.getByText(/«Pantalla y mejoras», donde la podés desconectar/)).toBeTruthy()
+  })
+
+  it('unticked: withdraws an earlier consent for that car and says nothing about the screen', async () => {
+    mocks.requestInstallCode.mockResolvedValue(ISSUED)
+    mocks.recordLinkConsent.mockResolvedValue({ kind: 'error' })
+    renderPage()
+    fireEvent.change(await screen.findByLabelText('Código de pedido'), { target: { value: REQUEST } })
+    fireEvent.click(box())
+    expect(box().checked).toBe(false)
+    ask()
+    expect(await screen.findByLabelText('Código de instalación')).toBeTruthy()
+    expect(mocks.recordLinkConsent).toHaveBeenCalledWith(REQUEST, false)
+    expect(screen.queryByText(/pantalla/i, { selector: 'p' })).toBeNull()
+  })
+
+  it('records no consent when the code was refused', async () => {
+    mocks.requestInstallCode.mockResolvedValue({ ok: false, error: 'server', message: 'No pudimos generar el código. Probá más tarde.' })
+    renderPage()
+    fireEvent.change(await screen.findByLabelText('Código de pedido'), { target: { value: REQUEST } })
+    ask()
+    await screen.findByRole('alert')
+    expect(mocks.recordLinkConsent).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['no_vehicle', /tu cuenta todavía no tiene un vehículo en WikiVigo/],
+    ['view_only', /solo tenés permiso para ver/],
+    ['linked', /Ya hay una pantalla de este auto conectada a tu vehículo/],
+    ['error', /No pudimos guardar el permiso para conectar la pantalla/],
+  ])('says why the screen will not connect by itself (%s), and still shows the install code', async (kind, text) => {
+    mocks.requestInstallCode.mockResolvedValue(ISSUED)
+    mocks.recordLinkConsent.mockResolvedValue({ kind })
+    renderPage()
+    fireEvent.change(await screen.findByLabelText('Código de pedido'), { target: { value: REQUEST } })
+    ask()
+    expect(await screen.findByText(text)).toBeTruthy()
+    expect(screen.getByLabelText('Código de instalación').textContent).toBe(CODE)
   })
 })

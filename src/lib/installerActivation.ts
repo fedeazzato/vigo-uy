@@ -157,6 +157,69 @@ export function requestLinkedInstallCode(): Promise<IssueResult> {
   return callActivation({ v: 1, action: 'issue_linked' })
 }
 
+// ---- connecting the screen by itself (migration 0103, issue #202) -----------------------------------------------------------------
+
+/** What the consent call answered: `on` (recorded, until `until`), `off` (withdrawn), a refusal reason, or `error` (offline, or 0103 not
+ * applied yet: the install code is shown anyway and the screen connects from Mi Vigo as before). */
+export type LinkConsentResult =
+  | { kind: 'on'; until: string | null }
+  | { kind: 'off' }
+  | { kind: 'no_vehicle' | 'view_only' | 'linked' | 'no_activation' | 'bad_code' | 'error' }
+
+export function parseLinkConsent(raw: unknown): LinkConsentResult {
+  const o = record(raw)
+  if (!o) return { kind: 'error' }
+  if (o.ok === true) {
+    if (o.consent === false) return { kind: 'off' }
+    return { kind: 'on', until: typeof o.expires_at === 'string' ? o.expires_at : null }
+  }
+  const reasons = ['no_vehicle', 'view_only', 'linked', 'no_activation', 'bad_code'] as const
+  const reason = reasons.find((r) => r === o.reason)
+  return { kind: reason ?? 'error' }
+}
+
+/** Records (or withdraws) the consent to connect the screen of the car behind `requestCode` to the account's vehicle, right after its
+ * install code was issued. Never throws. */
+export async function recordLinkConsent(requestCode: string, consent: boolean): Promise<LinkConsentResult> {
+  if (!supabase) return { kind: 'error' }
+  try {
+    const { data, error } = await supabase.rpc('installer_link_consent', { p_request: requestCode, p_consent: consent })
+    if (error) return { kind: 'error' }
+    return parseLinkConsent(data)
+  } catch {
+    return { kind: 'error' }
+  }
+}
+
+/** «16 de diciembre a las 10:30» in the viewer's time zone, for the end of the consent window. */
+export function untilInWords(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  const day = d.toLocaleDateString('es-UY', { day: 'numeric', month: 'long' })
+  const time = d.toLocaleTimeString('es-UY', { hour: '2-digit', minute: '2-digit', hour12: false })
+  return `${day} a las ${time}`
+}
+
+/** The line under the install code about the screen (null when the owner did not ask for it and nothing was withdrawn). */
+export function linkConsentMessage(r: LinkConsentResult): string | null {
+  switch (r.kind) {
+    case 'on':
+      return r.until
+        ? `La pantalla del auto se va a conectar sola a tu vehículo la primera vez que tenga internet, hasta el ${untilInWords(r.until)}. Después la ves en «Pantalla y mejoras», donde la podés desconectar.`
+        : 'La pantalla del auto se va a conectar sola a tu vehículo la primera vez que tenga internet. Después la ves en «Pantalla y mejoras», donde la podés desconectar.'
+    case 'off':
+      return null
+    case 'no_vehicle':
+      return 'La pantalla no se va a conectar sola: tu cuenta todavía no tiene un vehículo en WikiVigo. Podés conectarla después desde Mi Vigo, en el auto.'
+    case 'view_only':
+      return 'La pantalla no se va a conectar sola: en tu vehículo solo tenés permiso para ver. Pedile a quien creó el vehículo que te dé control, o que la conecte esa persona.'
+    case 'linked':
+      return 'Ya hay una pantalla de este auto conectada a tu vehículo, así que no se conecta otra sola. Si reinstalaste, conectá la nueva desde Mi Vigo con el código que muestra: reemplaza a la anterior.'
+    default:
+      return 'No pudimos guardar el permiso para conectar la pantalla. Podés conectarla después desde Mi Vigo, en el auto.'
+  }
+}
+
 async function callActivation(payload: Record<string, unknown>): Promise<IssueResult> {
   if (!supabase) return { ok: false, error: 'network', message: NO_CONNECTION }
   try {
