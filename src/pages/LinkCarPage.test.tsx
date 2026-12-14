@@ -78,14 +78,46 @@ describe('LinkCarPage', () => {
   })
 
   it('claims and shows the confirmation', async () => {
-    mocks.claimCarPairing.mockResolvedValue({ device: { deviceId: 'dev-1', name: 'Mi Vigo' }, error: null })
+    mocks.claimCarPairing.mockResolvedValue({ device: { deviceId: 'dev-1', name: 'Mi Vigo', replaced: 0 }, error: null })
     renderAt('/mi-vigo/vincular?c=K7Q2M9')
     fireEvent.change(screen.getByLabelText('Nombre del auto (opcional)'), { target: { value: 'Mi Vigo' } })
     fireEvent.click(submit())
     await screen.findByText(/quedó conectado a tu Vigo/)
     expect(mocks.claimCarPairing).toHaveBeenCalledWith('K7Q2M9', 'Mi Vigo')
-    expect(screen.getByRole('link', { name: 'Ver pantallas conectadas' })).toBeTruthy()
+    // the list of screens is on «Pantalla y mejoras»
+    expect(screen.getByRole('link', { name: 'Ver pantallas conectadas' }).getAttribute('href')).toBe('/mi-vigo/pantalla')
+    expect(screen.queryByText(/Reemplazó/)).toBeNull()
     expect(screen.getByText('Checklist de la Bóveda')).toBeTruthy() // vault-onboarding.md Phase B
+  })
+
+  it('says in one line when the claim replaced the same car\'s old screens (#196)', async () => {
+    mocks.claimCarPairing.mockResolvedValue({ device: { deviceId: 'dev-1', name: 'Vigo', replaced: 1 }, error: null })
+    renderAt('/mi-vigo/vincular?c=K7Q2M9')
+    fireEvent.click(submit())
+    await screen.findByText(/Reemplazó a la pantalla anterior de este auto, que quedó desconectada\./)
+  })
+
+  it('says how many when it replaced more than one', async () => {
+    mocks.claimCarPairing.mockResolvedValue({ device: { deviceId: 'dev-2', name: 'Vigo', replaced: 3 }, error: null })
+    renderAt('/mi-vigo/vincular?c=K7Q2M9')
+    fireEvent.click(submit())
+    await screen.findByText(/Reemplazó a las 3 pantallas anteriores de este auto, que quedaron desconectadas\./)
+  })
+
+  it('links the cap error to the list of screens (#196), and only that error', async () => {
+    mocks.claimCarPairing.mockResolvedValue({
+      device: null,
+      error: 'Tu Vigo ya tiene 3 pantallas conectadas. Desconectá una antes de conectar otra.',
+      capReached: true,
+    })
+    renderAt('/mi-vigo/vincular?c=K7Q2M9')
+    fireEvent.click(submit())
+    const link = await screen.findByRole('link', { name: 'Ver pantallas conectadas' })
+    expect(link.getAttribute('href')).toBe('/mi-vigo/pantalla')
+    expect(screen.getByText(/Tu Vigo ya tiene 3 pantallas conectadas/)).toBeTruthy()
+    // editing the code clears the error and its link
+    fireEvent.change(codeInput(), { target: { value: 'K7Q2M8' } })
+    expect(screen.queryByRole('link', { name: 'Ver pantallas conectadas' })).toBeNull()
   })
 
   it('shows the server error and keeps the form', async () => {
@@ -97,6 +129,7 @@ describe('LinkCarPage', () => {
     fireEvent.click(submit())
     await waitFor(() => expect(screen.getByText(/Código no válido o vencido/)).toBeTruthy())
     expect(codeInput()).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Ver pantallas conectadas' })).toBeNull()
   })
 })
 

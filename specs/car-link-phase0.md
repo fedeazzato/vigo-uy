@@ -113,6 +113,41 @@ SIG2  = sJWREXr0kOv6DUoUaM8AfQXPwKsy8iqrpoP37wSnmGUbuv8bzSwISgIRwhBtoaT2JPRMqML7
 
 Out of this repo, listed so the contract is complete: the Accounts tile app `com.vigo.accountslauncher` becomes a small Java app "Mi Vigo" (pairing with Keystore key + code + QR + polling, linked state with member names, sync status with an outbox stub, the existing "Cuentas de Android" entry, the status-bar user icon receiver kept). It reads `wikivigo_url` / `wikivigo_anon_key` from a config file pushed to the car, never from its source.
 
+### R6. Same car replaces its old screens (migration `0102_car_pairing_same_car.sql`, issue #196)
+
+A screen is known only by its device key, and a reinstalled screen app has a new key: every reinstall left an active screen that never calls
+again, and the fourth one hit the cap of 3 («Tu Vigo ya tiene 3 pantallas conectadas…»). Lead's decision (2026-12-13): the server replaces
+the same car's screens.
+
+- **Request.** `request_car_pairing(p_public_key, p_device_name default null, p_act default null)`: `p_act` is the request code the car
+  already shows (the code 0097 stores per screen, `car_devices.act_car_hash`), checked with `installer_activation_parse_request`. Only the
+  10-byte hash is stored, on the pairing request (`car_pairing_requests.act_car_hash`, gone with the request after a day). A malformed code is
+  ignored (null), never a refusal; without `p_act` the function is 0045's; the reply is the same in every case.
+- **Claim.** `claim_car_pairing`, after the per-vehicle lock and **before** the cap: when the request has a hash, the active screens of the
+  **claimer's own vehicle** that report the same hash are unlinked (`revoked_at`, `revoked_by` = the claimer). Then the cap of 3 applies as
+  before. The new screen keeps the hash (`act_seen_at` null: its first orders poll stores and checks it as usual). The reply is
+  `{device_id, name, replaced}`. One transaction: when the cap or the role rule refuses, nothing is unlinked.
+- **Trust.** The request code is not a secret, so it decides nothing but this: only screens of the vehicle of the member who claims, in a
+  claim that member makes. A forged code can at worst unlink one of that member's own screens. `car_role_guard` (0070) runs on the unlink and
+  on the insert: a member who may only view can neither replace nor link. Screens of the same car on another vehicle are never touched, and
+  screens that never reported a code are not replaced.
+- **Words.** 0102's cap sentence is «Tu Vigo ya tiene % pantallas conectadas. Desconectá una antes de conectar otra.»; `errors.ts` keeps
+  rewording 0045's to the same text.
+- **Web.** On «Conectar la pantalla» the cap error links to the list of screens («Ver pantallas conectadas» → `/mi-vigo/pantalla`, where
+  `CarDevicesCard` has «Desconectar»; `claimCarPairing` returns `capReached`), with either sentence. After a replacement the success alert
+  says one line: «Reemplazó a la pantalla anterior de este auto, que quedó desconectada.» (or «…a las N pantallas anteriores…»). The
+  success link «Ver pantallas conectadas» goes to the same list.
+- **Compatibility.** A car that sends no `p_act` (older screen apps) gets 0045's behaviour against 0102. A car that sends `p_act` to a
+  database without 0102 gets PostgREST's «function not found» (`PGRST202`, HTTP 404), so the car retries without it. The site reads
+  `replaced` as 0 when it is missing (before 0102).
+- **Delivery.** Migration only (lead's explicit OK), then `npm run gen:types`. No Edge Function changes (the code request is plain
+  PostgREST).
+- **Tests.** `src/carPairingSameCarMigration.test.ts` (shape), `src/lib/carLink.test.ts` and `src/pages/LinkCarPage.test.tsx` (the
+  web); `scripts/db-checks/car_pairing_same_car.mjs` (manual, PGlite: 0045 + the pieces of 0070 and 0097 the claim touches + 0102; same car
+  replaced, under and at the cap; another car capped and nothing unlinked; no code as before; screens without a code kept; another vehicle
+  untouched; view role refused and nothing unlinked; control role allowed; single use, expiry, privileges, one overload each, two-argument
+  calls still resolve).
+
 ### Explicit non-goals (later phases)
 
 - No `car_submit_*`, drafts inbox, car status, backups or releases yet (PLAN phases 1-5). The heartbeat is the template they copy.

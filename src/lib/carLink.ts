@@ -3,7 +3,7 @@
 // list. The car side (and the signed device protocol) live in the companion
 // repo and in supabase/functions/car-device.
 import { supabase } from './supabaseClient'
-import { toFriendlyError } from './errors'
+import { isScreenCapMessage, toFriendlyError } from './errors'
 import { fetchAuthorNames } from './communityData'
 import { formatDate, formatRelativeTime } from './format'
 import type { CarDevice } from '../types'
@@ -78,26 +78,36 @@ export function hasLookalikeCharacters(code: string): boolean {
 export interface ClaimedDevice {
   deviceId: string
   name: string
+  /** Old screens of the same car that the claim unlinked (migration 0102); 0 before it, or when the car sent no code. */
+  replaced: number
+}
+
+export interface ClaimResult {
+  device: ClaimedDevice | null
+  error: string | null
+  /** The cap of active screens refused the claim: the page offers the list of screens. */
+  capReached?: boolean
 }
 
 /** Binds the car that showed `code` to the caller's vehicle. */
-export async function claimCarPairing(
-  code: string,
-  name: string
-): Promise<{ device: ClaimedDevice | null; error: string | null }> {
+export async function claimCarPairing(code: string, name: string): Promise<ClaimResult> {
   if (!supabase) return { device: null, error: UNAVAILABLE_MESSAGE }
   const trimmed = name.trim()
   const { data, error } = await supabase.rpc('claim_car_pairing', {
     p_code: code,
     ...(trimmed ? { p_name: trimmed.slice(0, MAX_DEVICE_NAME_LENGTH) } : {}),
   })
-  if (error) return { device: null, error: toFriendlyError(error) }
+  if (error) {
+    const message = toFriendlyError(error)
+    return isScreenCapMessage(message) ? { device: null, error: message, capReached: true } : { device: null, error: message }
+  }
   // Unknown, expired and already-used codes return null instead of raising,
   // so the server can count the failed attempt (rate limit).
-  const row = data as { device_id?: unknown; name?: unknown } | null
+  const row = data as { device_id?: unknown; name?: unknown; replaced?: unknown } | null
   if (!row || typeof row.device_id !== 'string') return { device: null, error: INVALID_PAIRING_CODE_MESSAGE }
+  const replaced = typeof row.replaced === 'number' && Number.isInteger(row.replaced) && row.replaced > 0 ? row.replaced : 0
   return {
-    device: { deviceId: row.device_id, name: typeof row.name === 'string' ? row.name : '' },
+    device: { deviceId: row.device_id, name: typeof row.name === 'string' ? row.name : '', replaced },
     error: null,
   }
 }

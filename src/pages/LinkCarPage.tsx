@@ -30,6 +30,7 @@ export default function LinkCarPage() {
   const [members, setMembers] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [capReached, setCapReached] = useState(false)
   const [linked, setLinked] = useState<ClaimedDevice | null>(null)
 
   useEffect(() => {
@@ -49,10 +50,12 @@ export default function LinkCarPage() {
     if (!valid || busy) return
     setBusy(true)
     setError(null)
+    setCapReached(false)
     const result = await claimCarPairing(code, name)
     setBusy(false)
     if (result.error || !result.device) {
       setError(result.error)
+      setCapReached(result.capReached === true)
       return
     }
     setLinked(result.device)
@@ -78,8 +81,17 @@ export default function LinkCarPage() {
             <Alert type="success">
               ¡Listo! <strong>{linked.name}</strong> quedó conectado a tu Vigo. En unos segundos la
               pantalla del auto lo va a confirmar.
+              {linked.replaced > 0 && (
+                <>
+                  {' '}
+                  {linked.replaced === 1
+                    ? 'Reemplazó a la pantalla anterior de este auto, que quedó desconectada.'
+                    : `Reemplazó a las ${linked.replaced} pantallas anteriores de este auto, que quedaron desconectadas.`}
+                </>
+              )}
             </Alert>
-            <Link to="/mi-vigo" className={styles.primaryLink}>
+            {/* The list of screens is on «Pantalla y mejoras» (the hub shows it only while no screen is connected). */}
+            <Link to={SCREEN_PATH} className={styles.primaryLink}>
               Ver pantallas conectadas
             </Link>
             {/* specs/vault-onboarding.md Phase B: the next steps instead of a dead end. */}
@@ -93,7 +105,18 @@ export default function LinkCarPage() {
               aparece en la pantalla. Vence a los 10 minutos.
             </p>
 
-            {error && <Alert type="danger">{error}</Alert>}
+            {error && (
+              <Alert type="danger">
+                {error}
+                {capReached && (
+                  <>
+                    {' '}
+                    {/* #196: never a dead end; the list, with «Desconectar», is on «Pantalla y mejoras». */}
+                    <Link to={SCREEN_PATH}>Ver pantallas conectadas</Link>
+                  </>
+                )}
+              </Alert>
+            )}
 
             <div className={formStyles.field}>
               <label className={formStyles.label} htmlFor="pairing-code">
@@ -107,6 +130,7 @@ export default function LinkCarPage() {
                 onChange={(e) => {
                   setCode(normalizePairingCode(e.target.value).slice(0, PAIRING_CODE_LENGTH))
                   setError(null)
+                  setCapReached(false)
                 }}
                 placeholder="K7Q2M9"
                 autoComplete="off"
