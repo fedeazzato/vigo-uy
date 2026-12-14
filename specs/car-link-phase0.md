@@ -153,7 +153,7 @@ the same car's screens.
 Lead's decisions (2026-12-14, car repository #1287): «Silent claim by the installer» and «Consent at activation». After an install, the
 car's screen should end up connected to the owner's vehicle without anyone scanning the QR or pressing anything on WikiVigo.
 
-- **Consent.** On «Activar el instalador», a checkbox (on by default), «Conectar la pantalla de este auto a mi vehículo de WikiVigo», is
+- **Consent.** On «Activar el instalador», a checkbox (on by default), «Conectar la pantalla de este auto a mi Vigo en WikiVigo», is
   sent right after the install code is issued: `installer_link_consent(p_request, p_consent)` (authenticated). It records one row in
   `car_link_consents` (account, car hash, the account's vehicle **at that moment**, a **48-hour** window). It is refused (`{ok:false,
   reason}`) without an install code issued to the caller for that car in the last hour (`no_activation`: a consent is given only at

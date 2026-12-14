@@ -193,7 +193,7 @@ describe('the consent to connect the screen (0103)', () => {
 
   it('words: the end of the window, and nothing when the box was unticked', () => {
     expect(linkConsentMessage({ kind: 'on', until: '2026-12-16T13:30:00Z' })).toMatch(
-      /^La pantalla del auto se va a conectar sola a tu vehículo la primera vez que tenga internet, hasta el 16 de diciembre a las \d\d:30\./
+      /^La pantalla del auto se va a conectar sola a tu Vigo la primera vez que tenga internet, hasta el 16 de diciembre a las \d\d:30\./
     )
     expect(linkConsentMessage({ kind: 'on', until: null })).toMatch(/^La pantalla del auto se va a conectar sola/)
     expect(linkConsentMessage({ kind: 'off' })).toBeNull()

@@ -394,17 +394,17 @@ database side are in `specs/car-link-phase0.md`, R7 (migration `0103_car_link_co
 
 ### Connect the screen (the page)
 
-- In step 1, under «Código de pedido», a checkbox **ticked by default**: «Conectar la pantalla de este auto a mi vehículo de WikiVigo»,
+- In step 1, under «Código de pedido», a checkbox **ticked by default**: «Conectar la pantalla de este auto a mi Vigo en WikiVigo»,
   with the hint «Se conecta sola la primera vez que tenga internet, sin escanear ningún código. Vale una sola vez, durante 48 horas.»
 - After the install code is issued (only then: the consent needs the code issued a moment ago), the page calls
   `installer_link_consent(<the same request code>, <ticked>)` and shows one line under the install code:
-  - recorded: «La pantalla del auto se va a conectar sola a tu vehículo la primera vez que tenga internet, hasta el {día} a las {hora}.
+  - recorded: «La pantalla del auto se va a conectar sola a tu Vigo la primera vez que tenga internet, hasta el {día} a las {hora}.
     Después la ves en «Pantalla y mejoras», donde la podés desconectar.»
-  - `no_vehicle`: «La pantalla no se va a conectar sola: tu cuenta todavía no tiene un vehículo en WikiVigo. Podés conectarla después desde
+  - `no_vehicle`: «La pantalla no se va a conectar sola: todavía no creaste tu Vigo ni te uniste a una familia en WikiVigo. Podés conectarla después desde
     Mi Vigo, en el auto.»
-  - `view_only`: «La pantalla no se va a conectar sola: en tu vehículo solo tenés permiso para ver. Pedile a quien creó el vehículo que te dé
+  - `view_only`: «La pantalla no se va a conectar sola: en tu familia solo tenés permiso para ver. Pedile a quien creó la familia que te dé
     control, o que la conecte esa persona.»
-  - `linked`: «Ya hay una pantalla de este auto conectada a tu vehículo, así que no se conecta otra sola. Si reinstalaste, conectá la nueva
+  - `linked`: «Ya hay una pantalla de este auto conectada a tu Vigo, así que no se conecta otra sola. Si reinstalaste, conectá la nueva
     desde Mi Vigo con el código que muestra: reemplaza a la anterior.»
   - anything else (offline, 0103 not applied, `no_activation`, `bad_code`): «No pudimos guardar el permiso para conectar la pantalla.
     Podés conectarla después desde Mi Vigo, en el auto.»

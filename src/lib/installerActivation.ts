@@ -205,16 +205,16 @@ export function linkConsentMessage(r: LinkConsentResult): string | null {
   switch (r.kind) {
     case 'on':
       return r.until
-        ? `La pantalla del auto se va a conectar sola a tu vehículo la primera vez que tenga internet, hasta el ${untilInWords(r.until)}. Después la ves en «Pantalla y mejoras», donde la podés desconectar.`
-        : 'La pantalla del auto se va a conectar sola a tu vehículo la primera vez que tenga internet. Después la ves en «Pantalla y mejoras», donde la podés desconectar.'
+        ? `La pantalla del auto se va a conectar sola a tu Vigo la primera vez que tenga internet, hasta el ${untilInWords(r.until)}. Después la ves en «Pantalla y mejoras», donde la podés desconectar.`
+        : 'La pantalla del auto se va a conectar sola a tu Vigo la primera vez que tenga internet. Después la ves en «Pantalla y mejoras», donde la podés desconectar.'
     case 'off':
       return null
     case 'no_vehicle':
-      return 'La pantalla no se va a conectar sola: tu cuenta todavía no tiene un vehículo en WikiVigo. Podés conectarla después desde Mi Vigo, en el auto.'
+      return 'La pantalla no se va a conectar sola: todavía no creaste tu Vigo ni te uniste a una familia en WikiVigo. Podés conectarla después desde Mi Vigo, en el auto.'
     case 'view_only':
-      return 'La pantalla no se va a conectar sola: en tu vehículo solo tenés permiso para ver. Pedile a quien creó el vehículo que te dé control, o que la conecte esa persona.'
+      return 'La pantalla no se va a conectar sola: en tu familia solo tenés permiso para ver. Pedile a quien creó la familia que te dé control, o que la conecte esa persona.'
     case 'linked':
-      return 'Ya hay una pantalla de este auto conectada a tu vehículo, así que no se conecta otra sola. Si reinstalaste, conectá la nueva desde Mi Vigo con el código que muestra: reemplaza a la anterior.'
+      return 'Ya hay una pantalla de este auto conectada a tu Vigo, así que no se conecta otra sola. Si reinstalaste, conectá la nueva desde Mi Vigo con el código que muestra: reemplaza a la anterior.'
     default:
       return 'No pudimos guardar el permiso para conectar la pantalla. Podés conectarla después desde Mi Vigo, en el auto.'
   }

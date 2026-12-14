@@ -195,7 +195,7 @@ export default function ActivateInstallerPage() {
             <label className={styles.consent}>
               <input type="checkbox" checked={linkScreen} onChange={(e) => setLinkScreen(e.target.checked)} />
               <span>
-                Conectar la pantalla de este auto a mi vehículo de WikiVigo
+                Conectar la pantalla de este auto a mi Vigo en WikiVigo
                 <span className={styles.consentHint}>
                   Se conecta sola la primera vez que tenga internet, sin escanear ningún código. Vale una sola vez, durante 48 horas.
                 </span>

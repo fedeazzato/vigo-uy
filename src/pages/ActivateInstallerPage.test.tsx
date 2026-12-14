@@ -215,8 +215,8 @@ describe('ActivateInstallerPage: the linked car', () => {
     expect(screen.queryByRole('button', { name: /mi auto vinculado/ })).toBeNull()
   })
 
-  // 0103 (issue #202): «Conectar la pantalla de este auto a mi vehículo de WikiVigo»
-  const box = () => screen.getByRole<HTMLInputElement>('checkbox', { name: /Conectar la pantalla de este auto a mi vehículo de WikiVigo/ })
+  // 0103 (issue #202): «Conectar la pantalla de este auto a mi Vigo en WikiVigo»
+  const box = () => screen.getByRole<HTMLInputElement>('checkbox', { name: /Conectar la pantalla de este auto a mi Vigo en WikiVigo/ })
 
   it('offers to connect the screen, ticked by default, and records the consent for the same request code after the code', async () => {
     mocks.requestInstallCode.mockResolvedValue(ISSUED)
@@ -224,7 +224,7 @@ describe('ActivateInstallerPage: the linked car', () => {
     fireEvent.change(await screen.findByLabelText('Código de pedido'), { target: { value: REQUEST } })
     expect(box().checked).toBe(true)
     ask()
-    expect(await screen.findByText(/La pantalla del auto se va a conectar sola a tu vehículo la primera vez que tenga internet./)).toBeTruthy()
+    expect(await screen.findByText(/La pantalla del auto se va a conectar sola a tu Vigo la primera vez que tenga internet./)).toBeTruthy()
     expect(mocks.recordLinkConsent).toHaveBeenCalledWith(REQUEST, true)
     expect(screen.getByText(/«Pantalla y mejoras», donde la podés desconectar/)).toBeTruthy()
   })
@@ -252,9 +252,9 @@ describe('ActivateInstallerPage: the linked car', () => {
   })
 
   it.each([
-    ['no_vehicle', /tu cuenta todavía no tiene un vehículo en WikiVigo/],
+    ['no_vehicle', /todavía no creaste tu Vigo ni te uniste a una familia en WikiVigo/],
     ['view_only', /solo tenés permiso para ver/],
-    ['linked', /Ya hay una pantalla de este auto conectada a tu vehículo/],
+    ['linked', /Ya hay una pantalla de este auto conectada a tu Vigo/],
     ['error', /No pudimos guardar el permiso para conectar la pantalla/],
   ])('says why the screen will not connect by itself (%s), and still shows the install code', async (kind, text) => {
     mocks.requestInstallCode.mockResolvedValue(ISSUED)
