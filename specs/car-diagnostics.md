@@ -89,7 +89,7 @@ This spec is the server side.
           "log":"2026-11-21 10:22:33.123 -0300 I Carga: …\n","crashes":["=== crash … thread main\n…"]}]}
 ```
 
-Apps that are not apps send a file through Mi Vigo's `diag_in` folder and show as `"app":"file:vtbox.log"`, `"state":"file"`.
+Apps that are not apps send a file through Mi Vigo's `diag_in` folder and show as `"app":"file:vtbox.log"`, `"state":"file"`. One of them, `logcat.log`, is a filtered Android system log. Since vigo-hack #1510 (project lead, 2026-12-16) it also carries Android system log lines about apps, audio and the car's settings, so a report can show which apps are installed and were opened, the phone's name and the car's settings. The installer's notice and Mi Vigo's diagnostic page tell the owner so; the report is still sent only when the owner presses «Enviar» (D1).
 
 ## Test plan
 
