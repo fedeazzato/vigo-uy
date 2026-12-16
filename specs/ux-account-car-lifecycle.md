@@ -1,8 +1,8 @@
 # UX study: the account and car lifecycle on WikiVigo (#207)
 
-**Status:** design study, 2026-12-16, issue #207. **Nothing is built, applied or deployed by this document.** Every product behaviour below is
-a **proposal**; the lead decides (section 5 lists the open questions, each with a recommendation). Implementation, if accepted, gets its own
-issues (section 6).
+**Status:** design study, 2026-12-16, issue #207; **decided** the same day: the lead answered all 15 questions (section 5, quoted from the
+comments on #207). **Nothing is built, applied or deployed by this document.** The journeys below describe the decided design; what no
+question covered is marked «proposal, not decided». Implementation is filed as its own issues (section 6).
 
 **Request (lead, 2026-12-16):** «we also need a UX design expert to work on WikiVigo user profile, to streamline the experience, from the
 account linking with the car setup, to synchronization of vault keys, and inviting family members to a shared car. also consider what happens
@@ -45,12 +45,15 @@ them again). Index in section 8.
 - **Promoting a beta** already works with the same files: `release.ps1 -Promote rN` signs a **new** stable release made of the beta's exact
   bytes, and it is pasted into «Versiones del auto» `[code]` (vigo-hack `updater/tools/release.ps1:54-58`; `CarReleasesAdmin.tsx`). What the
   publisher lacks is a view that says «same files as beta 19, installed on 3 of 4 beta cars, no rollback» before publishing, and a cautious
-  default limit. Recommendation: that view (option C, section 3.6). A one-tap promotion with **no new signature** is also possible, because the
-  channel is a database column, not part of the signed text (option B).
+  default limit. **Decided (Q9): that view (option C, section 3.6)**, starting at 10 %. A one-tap promotion with **no new signature** is
+  technically possible, because the channel is a database column, not part of the signed text (option B); it is **not decided**.
+- **Decided (lead, 2026-12-16):** the seller releases the car and the buyer connects it as a new car (Q1); the car's «Desconectar» stays
+  without the PIN and the previous family is told at once (Q2, Q3); the family is handed over and the server refuses a headless one (Q5);
+  invites by link or QR (Q10); account deletion and export (Q11, Q13); the setup checklist (Q14). Section 5 has all 15.
 
-Recommended order of work, by value: (1) selling a car (release flow, the notice to the previous family, the buyer's guide), (2) the family
-handover and closing F2, (3) «Empezar con tu Vigo», (4) account safety (sign out everywhere, delete account, export), (5) the promotion view,
-(6) family invites by link, (7) the rest of section 3.6.
+Suggested order of work, by value (the study's suggestion; the issues carry their own priority): (1) selling a car (release flow, the notice to
+the previous family, the buyer's guide), (2) the family handover and closing F2, (3) «Empezar con tu Vigo», (4) account safety (delete
+account, export), (5) the promotion view, (6) family invites by link.
 
 ---
 
@@ -73,8 +76,8 @@ The physical car is never an object of the database `[code]`. It is known only t
 (stored as a hash per screen, `installer-activation.md` addendum #159). So:
 
 - **«Selling the car» has nothing to transfer.** What a seller can do is end the link of the screen to their family; what a buyer does is link
-  the screen to theirs. The seller's history stays in the seller's family, because it is attached to the family, not to the car. This study
-  recommends keeping it that way (Q1).
+  the screen to theirs. The seller's history stays in the seller's family, because it is attached to the family, not to the car. Decided
+  (Q1): it stays that way.
 - **Two cars in one family are one «Vigo».** Their screens share one status, one location and one data set (`VehicleFacts` reads «the newest
   report among the active screens», `CLAUDE.md` «User preferences») `[code]`. See 3.7.
 - **A family member is not a car user.** Members see the car of the family they are in, whichever car that is.
@@ -203,16 +206,19 @@ the beta cars (the data is there: `admin_list_car_updates` lists per car the ser
 
 - Phone first (360-412 px), laptop second: one column, the main action at the bottom of the card, 44 px targets; at 900 px and wider the
   area buttons and two columns (`specs/my-vigo-ia.md` W3a, W7).
-- One concept, one name, one glyph (`CLAUDE.md`). New words proposed here: «Vender o entregar el auto» (the flow), «Liberar el auto» (its
-  action), «Empezar con tu Vigo» (setup), «Administra» (the creator's role label, replacing «creador»).
+- One concept, one name, one glyph (`CLAUDE.md`). New words: «Vender o entregar el auto» (the flow), «Liberar el auto» (its action, Q1),
+  «Empezar con tu Vigo» (setup, Q14), «Administra la familia» (the creator's role label, replacing «creador», Q15), «Pasar la
+  administración» (the handover, Q5).
 - Say what happens before it happens, and what does **not** happen («Tu historial queda con vos»).
 - Never reveal one account to another: the seller is never told who connected the car next, the buyer never who had it.
 - Nothing irreversible without a confirmation that names the consequence; nothing automatic against a person on a suspicion.
 
 ### 3.2 J1 «Empezar con tu Vigo» (setup)
 
-**Where:** a card at the top of the hub while any step is open (it replaces today's «Conectá la pantalla» card there, `MyVigoHub.tsx`), and
-its own page `/mi-vigo/empezar` for the details; it disappears when the five steps are done (a link stays in Cuenta). Mock-up `01-empezar-390.png`.
+**Decided (Q14):** «Yes». A card at the top of the hub while any step is open (it replaces today's «Conectá la pantalla» card there,
+`MyVigoHub.tsx`): five steps ticked from real data, the next step's link, the waiting and expired states; it cannot be dismissed and is gone
+once all five are done. Its own page `/mi-vigo/empezar` for the details, and a link to it in Cuenta after it is gone, are proposals, not
+decided. Mock-up `01-empezar-390.png`.
 
 **Steps and how each is known** (only what the site can see):
 
@@ -245,7 +251,8 @@ named in step 3's text.
 
 ### 3.3 J2 Vault across devices and the car
 
-Keep what exists; add two things. Mock-up `04-boveda-390.png`.
+**Proposal, not decided** (none of the 15 questions covered it, so no issue was filed; section 6). Keep what exists; add three things.
+Mock-up `04-boveda-390.png`.
 
 1. **The single-passkey warning goes to the top of the Bóveda as a warning alert** (today it is a sentence inside «Llaves de la Bóveda»,
    `KeysCard.tsx:129`), with the button «Agregar otra llave». The hub item stays.
@@ -264,20 +271,25 @@ car's key can be the one who connects its screen.
 
 Mock-up `03-familia-390.png`.
 
-- **Invite with a link and a QR**, the role chosen first: «¿Qué va a poder hacer?» Solo ver / Ver y controlar. The link opens a new page
-  `/mi-vigo/familia/unirse?c=XXXXXXXX` that keeps the code across the login detour (as `RequireAuth` does for `vincular`). The code stays the
-  0082 code (one use, 24 hours, hash only); the role rides with the invite (new column `vehicle_invites.car_role`, migration). The typed code
-  stays as a fallback.
+- **Invite with a link and a QR, the permission chosen first** (decided, Q10: «Link/QR, permission first»): «¿Qué va a poder hacer?» Solo
+  ver / Ver y controlar, then a single-use link or QR valid 24 hours. The link opens a new page `/mi-vigo/familia/unirse?c=XXXXXXXX`, where
+  the invitee taps «Sumarme», signing up on the way if needed (the page keeps the code across the login detour, as `RequireAuth` does for
+  `vincular`). The link carries the 0082 code (one use, 24 hours, hash only); the permission rides with the invite (new column
+  `vehicle_invites.car_role`, migration). **The typed family code goes away**: «¿Te pasaron un código?» (`VehicleCard.tsx:123-131`) is
+  removed. Not chosen: keeping the typed code as a second way; the code only.
 - **The invitee's page says what changes before joining**: who invited, what they will see and do, that they leave their current Vigo and
   that their logged trips stay where they are (`trip_logs.vehicle_id` is frozen, `CLAUDE.md`) `[code]`.
 - **«Qué puede hacer cada uno»**: one table on Familia (mock-up), from the real rules: status, notices and data (all); location and orders
   (creator and control, `0083_car_location.sql:187`, `0070`); invite and connect the screen (creator and control, `0082:183-184`, R6);
   roles and removing (creator, `0070:101`, `0015:141`) `[code]`.
-- **Label the creator «Administra la familia»** instead of «creador» (the person who manages, not the one who happened to sign up first).
-- **Hand over the family** («Pasar la administración»): the creator picks a member; the member accepts on their phone (a notification and a
-  page); then `created_by` moves (a new SECURITY DEFINER function, migration). Until a handover exists, close F2 on the server: the creator
-  cannot join another family or reset while other members remain (`join_vehicle_by_code`, `reset_my_vehicle`; a migration), with the page
-  saying «Antes de irte, elegí quién administra la familia».
+- **Label the creator «Administra la familia»** instead of «creador» (decided, Q15): under the administrator's name in the member list, and
+  an «Administra» column in the permissions table (mock-up 03).
+- **Hand over the family** (decided, Q5: «Hand over + refuse»): «Pasar la administración» to another member, then `created_by` moves (a new
+  SECURITY DEFINER function, migration). The server refuses that the administrator leaves a family that still has other members until they
+  hand it over: joining another family, `reset_my_vehicle` and account deletion (`join_vehicle_by_code`, `reset_my_vehicle`; a migration),
+  with the page saying «Antes de irte, pasale la administración a alguien». Not chosen: automatic promotion on leave; refusing only. Whether
+  the chosen member must accept on their phone first (a notification and a page) is a proposal, not decided: it is an open question of the
+  implementation issue.
 - **Removing a member** stays as it is (confirmation, the member gets their own Vigo). Add a notice to the removed person: no notification
   kind for it was found in the migrations `[code]` (searched for the kinds of `0058_notifications.sql:60` and its later additions).
 
@@ -285,29 +297,32 @@ Mock-up `03-familia-390.png`.
 
 #### Concepts
 
-- **Liberar el auto** (the seller): end every link between this car and the seller's account: disconnect the family's screens of that car,
-  withdraw an open consent, take the car out of the seller's installer activation set, and tell the seller's family. The seller's history,
-  privacy keys and family stay theirs. This is the answer to «can the previous owner unlink their account from the car and leave it available»:
-  yes, and most of it exists today as separate buttons.
-- **Conectar** (the buyer): the existing pairing, plus a short «auto usado» checklist.
-- **No account-to-account transfer** (recommended, Q1): nothing personal moves from the seller to the buyer. It keeps the model simple, avoids
-  moving location and trip history between strangers, and needs no coordination between the two people.
+- **Liberar el auto** (the seller; decided, Q1: «Seller releases», with or without the buyer present): end every link between this car and
+  the seller's account: disconnect the family's screens of that car, withdraw an open consent, delete its locations (Q7), start the waiting
+  period that frees the seller's installer slot (Q4), and tell the seller's family. The seller's history, privacy keys and family stay theirs.
+  This is the answer to «can the previous owner unlink their account from the car and leave it available»: yes, and most of it exists today
+  as separate buttons.
+- **Conectar** (the buyer): the existing pairing from the car, like a new car, plus a short «auto usado» checklist.
+- **No account-to-account transfer** (decided, Q1; not chosen: transferring the whole Vigo with its history): nothing personal moves from the
+  seller to the buyer. It keeps the model simple, avoids moving location and trip history between strangers, and needs no coordination.
+- **Nothing deactivates a sold car's apps** `[doc]`: activation is per car hash, checked offline, never by account (vigo-hack
+  `installer/ACTIVATION.md` 4.1, 13.3), so the buyer's apps keep working (asked before Q4, 2026-12-16).
 
 #### What happens to each object
 
-| Object | Recommended | Alternative (lead decides) |
+| Object | At «Liberar el auto» | Decided by |
 |---|---|---|
-| Screens of that car in the seller's family | disconnected at «Liberar» (the same revoke as today) | — |
-| Location points (7 days) | deleted at «Liberar» for that car's screens | kept until they age out |
-| Car data, trips, charges, drafts, diagnostics | kept in the seller's account; the existing per-kind delete is offered as one checkbox in the flow (`delete_my_car_data`) | delete by default |
-| Remote orders waiting | cancelled at «Liberar» | — |
-| Family members | unchanged; notified «{nombre} liberó el auto» | — |
-| The seller's privacy keys (Bóveda) | kept: they open the seller's own recordings | offered for deletion |
-| Installer activation slot | released by the seller (self-service version of `admin_installer_activation_remove_car`; the audit row stays, it is immutable) | stays with moderators |
-| Beta flag of the family | unchanged (it is the family's) | cleared |
-| The car's apps and their activation | stay on the car; the buyer keeps them | — |
-| Seller's PIN, guest mode, recordings, Google account, Bluetooth phones, wallpaper photos | the seller's car-side checklist (the site cannot see the car) | a car-side «Entregar el auto» in Mi Vigo (car repository) |
-| The buyer's privacy key | the buyer makes a new one (car-side «clave nueva», see section 6) | — |
+| Screens of that car in the seller's family | disconnected (the same revoke as today) | Q1 |
+| Location points (7 days) | **deleted at once** for that car's screens. A car disconnected from the car side is not a release: the previous family's «No fui yo» path still shows the last location it sent (mock-up 06) | Q7 («Delete on release»; not chosen: keep until the 7 days expire) |
+| Car data, trips, charges, notices, odometer, drafts, diagnostics | **kept** in the seller's account; the release screen has an **unticked** «Borrar también los datos que mandó este auto» (the existing per-kind delete, `delete_my_car_data`) | Q6 («Keep, offer to delete»; not chosen: keep with no option; delete on release) |
+| Remote orders waiting | cancelled | proposal, not decided (follows from the revoke) |
+| Family members | unchanged; notified «{nombre} liberó el auto» | Q3 (the notice); wording a proposal |
+| The seller's privacy keys (Bóveda) | kept: they open the seller's own recordings | proposal, not decided |
+| Installer activation slot | **frees itself after a waiting period** (proposed 30 days), so it cannot be cycled to install other owners' cars; within that period a moderator can free it as today (`admin_installer_activation_remove_car`; the audit row stays, it is immutable) | Q4 («Frees after a delay») |
+| Beta flag of the family | unchanged (it is the family's) | proposal, not decided |
+| The car's apps and their activation | stay on the car; the buyer keeps them (activation is per car hash, checked offline) | fact, not a choice `[doc]` |
+| Seller's PIN, guest mode, recordings, Google account, Bluetooth phones, wallpaper photos | the seller's car-side checklist (the site cannot see the car) and a car-side handover checklist in Mi Vigo (car repository, section 6) | section 6 |
+| The buyer's privacy key | the buyer makes a new one (an owner-facing «clave nueva» on the car, car repository, section 6) | section 6 |
 
 #### Coordinated (both present)
 
@@ -321,16 +336,17 @@ Mock-ups `05-vender-390.png`, `09-vender-1280.png`.
 4. Buyer: signs up, opens Mi Vigo › Mi cuenta on the car, taps «Conectar la pantalla» (a screen that was linked once does not ask by itself
    again, vigo-hack `MIVIGO.md` §53) and scans the QR. The success page adds «Este auto ya tuvo dueño» with the buyer's checklist (mock-up `06-comprador-390.png`, first frame).
 
-The order matters only in one place: the seller should leave guest mode and remove the PIN before handing over (step 3), because afterwards
-only the buyer's family can recover the PIN remotely.
+The order matters only in one place: the seller should leave guest mode before handing over (step 3), because in guest mode the car refuses
+«Desconectar». Removing the PIN stays on the seller's checklist as a courtesy; a buyer who gets the car with the seller's PIN clears it
+remotely once connected (Q8).
 
 #### Uncoordinated
 
 | Case | Flow |
 |---|---|
 | The seller released the car, then left | The buyer connects as in step 4. Nothing to coordinate. |
-| The seller is gone and never released it | The buyer presses «Desconectar» on the car (no PIN needed today), then connects. **New:** the seller's family gets «Tu auto se desconectó desde el propio auto» (mock-up `06-comprador-390.png`, second frame) with «Lo vendí o lo entregué» (closes the notice, offers the rest of «Liberar»: the activation slot, the data checkbox) and «No fui yo». |
-| The car is in guest mode, or has the seller's PIN | The buyer cannot leave guest mode or use what the PIN guards. **Proposal (car repository):** a member with control of the **now** linked family can remove the PIN remotely (a new order, like the remote guest «off»), so the buyer, once connected, recovers without the seller. In guest mode «Desconectar» is blocked on the car, so a car sold in guest mode needs the seller (remote «off»), or a reinstall with the cable `[inferred]`. Q8. |
+| The seller is gone and never released it | The buyer presses «Desconectar» on the car (no PIN, decided Q2), then connects. **New (Q2, Q3):** the seller's family is told at once, «Tu auto se desconectó» (mock-up `06-comprador-390.png`, second frame), with «Lo vendí o lo entregué» (closes the notice and offers the rest of «Liberar»: the data checkbox, and the slot's waiting period starts then `[inferred]` from Q4) and «No fui yo». Never where the car went or to which account. |
+| The car is in guest mode, or has the seller's PIN | The buyer cannot leave guest mode or use what the PIN guards. **Decided (Q8: «Yes, new family only»):** a control member of the family the car is **newly** linked to can clear the owner PIN remotely; the car then asks for a new one (car repository, section 6; not chosen: at any time; no). In guest mode «Desconectar» is blocked on the car, so a car sold in guest mode needs the seller (remote «off»), or a reinstall with the cable `[inferred]`. |
 | Bought used from someone who never used WikiVigo | Nothing is linked; the buyer installs or connects as a new owner. |
 | The seller wants to release the car after the buyer already disconnected it | «Vender o entregar» shows the screen as already disconnected and offers only what is left (slot, data). |
 
@@ -343,13 +359,14 @@ only the buyer's family can recover the PIN remotely.
 - Moderators already see a car reported by two accounts (`car_activation_flags`, `installer-activation.md` addendum #192) `[code]`; a «No fui
   yo» report would point to that record. No automatic action (consistent with the lead's rule for flags, 2026-12-11).
 - **The trade-off (Q2):** «Desconectar» without the PIN is what lets a buyer start without the seller; it also lets a thief stop the owner's
-  view. Recommendation: keep it without the PIN, and add the notice, so the owner learns at once; the last location stays visible to them.
+  view. Decided («No PIN, notify»): it stays without the PIN (still refused in guest mode), and the notice tells the owner at once; the last
+  location stays visible to them. Not chosen: requiring the PIN; the PIN with a waiting period.
 
 ### 3.6 J5 Promoting a beta to every non-beta car (the publisher's view)
 
 Three options. All keep the files byte for byte; they differ in what is signed again.
 
-| | A. Today | B. Change the channel of the beta row | C. Today's signing + a promotion view (recommended) |
+| | A. Today | B. Change the channel of the beta row (not decided) | C. Today's signing + a promotion view (**decided**, Q9) |
 |---|---|---|---|
 | What the publisher does | `release.ps1 -Promote rN` on the PC, paste manifest + signature, choose «Estable» | one button on the beta row: «Pasar a estable», confirm | `-Promote rN` on the PC, paste; the page recognises it as beta rN and shows its record |
 | What is signed again | the manifest (new serial, expiry; same blobs) | **nothing** | the manifest |
@@ -358,26 +375,31 @@ Three options. All keep the files byte for byte; they differ in what is signed a
 | Cost | none | a migration (`admin_promote_car_release`) and the release record (`updater/releases.log`) updated by hand or by the tool | web only, no migration `[inferred]`: the record comes from `admin_list_car_updates` |
 | Risks | — | the expiry is the beta's (90 days at most from its signing, so less left); several betas are not merged (works only when the newest beta is fully contained, the tool's default); a beta **step** (`after`) needs its stable base; the car repository's release record and notes drift unless the tool learns it | — |
 
-**Recommendation: C, with a cautious default.** Mock-up `07-promover-1280.png`. On the beta row: its age and expiry, «3 de 4 autos beta la
-tienen», rollbacks, cars that never took it; the button «Pasar a estable…» opens the form with the paste; on paste, the page compares the new
-manifest's files with the beta's (`file` lines: size and sha256) and says «Son los mismos archivos que la beta 19» or lists what differs
-(and refuses to call it a promotion). The limit defaults to 10 % (the server already caps, `car-updates.md` D6, «publish with a limit»), with
-25 / 50 / Todos one tap away later. A rollback reported for that beta in the last days shows a danger alert that must be confirmed.
+**Decided (lead, 2026-12-16, Q9 as corrected): «C: checked paste, staged».** Mock-up `07-promover-1280.png`. On the beta row: its age and
+expiry, «3 de 4 autos beta la tienen», rollbacks, cars that never took it; the button «Pasar a estable…» opens the form with the paste of the
+manifest made by `release.ps1 -Promote rN`; on paste, the page compares the new manifest's files with the beta's (`file` lines: size and
+sha256) and says «Son los mismos archivos que la beta 19» or lists what differs (and refuses to call it a promotion). It starts at a 10 %
+rollout, raised later without signing again: the server's cap does that (`rollout_cap`, `0059_car_updates.sql:34-35,186`: the effective
+percent is the lower of the signed one and the cap) `[code]`, so it works up to the percent the manifest signs, and the promotion manifest
+should sign 100 `[inferred]`. A rollback reported for that beta in the last days shows a danger alert that must be confirmed.
 
-B is the only way to promote **from a phone without signing** (the lead's «without changing a thing», taken literally). It is a reasonable
-second step if the lead wants it; it needs the release tool to learn that a promotion happened on the site (Q9).
+B is the only way to promote **from a phone without signing** (the lead's «without changing a thing», taken literally). The lead first chose
+«C, then one-tap later», then corrected it the same day: the later one-tap promotion without a new signature is **not decided**. It would
+need a security review and the release tool to learn that a promotion happened on the site.
 
 ### 3.7 J6 Other scenarios, ranked by value
 
-| Rank | Scenario | Today | Proposal |
+Rows 2, 3 and 5 are decided (Q11, Q13, Q12); the others are proposals that no question covered, not decided and not filed (section 6).
+
+| Rank | Scenario | Today | Design |
 |---|---|---|---|
 | 1 | **Lost or stolen phone** | sign-out is local only (`AuthContext.tsx:90-92`, `supabase.auth.signOut()`) `[code]`; login passkeys can be removed from another device (`LoginPasskeysCard`) | «Cerrar sesión en todos los dispositivos» (supabase-js `signOut({ scope: 'global' })`, `@supabase/auth-js` `types.d.ts:1555`) `[code]`; a Bóveda passkey of the lost phone removable from another device (exists in «Llaves de la Bóveda») |
-| 2 | **Delete my account** | not possible `[code]`; deleting needs the admin API (`auth.admin.deleteUser`, service role) → an Edge Function | «Borrar mi cuenta» in Cuenta (mock-up `08-cuenta-1280.png`): what goes (profile, Bóveda, car data, published entries: today's foreign keys **cascade** service, trips and parts, `0002:6`, `0003:6`, `0016:13`), the family handover first if the person administers one with other members. 50 references to `auth.users` found, all `cascade` or `set null` `[code]`; a full audit belongs to the work item. Q11 |
-| 3 | **Data export** | none | «Descargar mis datos»: one JSON (and CSV for records) of what the account and its car sent; no Bóveda content (ciphertext is useless). Q13 |
+| 2 | **Delete my account** | not possible `[code]`; deleting needs the admin API (`auth.admin.deleteUser`, service role) → an Edge Function | **Decided (Q11: «Delete them, say so»):** «Borrar mi cuenta» in Cuenta (mock-up `08-cuenta-1280.png`) deletes the person's published entries as the database does today (foreign keys **cascade** service, trips and parts, `0002:6`, `0003:6`, `0016:13`); before confirming, the page lists what goes with counts (profile, Bóveda, car data, published entries) and offers the export first; the family handover first if the person administers one with other members (Q5). 50 references to `auth.users` found, all `cascade` or `set null` `[code]`; a full audit belongs to the work item. Not chosen: keep them anonymous; the person chooses |
+| 3 | **Data export** | none | **Decided (Q13: «Yes, JSON + CSV»):** «Descargar mis datos» in the account page: one JSON file with everything the account and its car sent, plus CSV for trips and charges; no Bóveda content (ciphertext is useless) |
 | 4 | **Head unit replaced or reinstalled** | a reinstall replaces the old screen (0102); a replaced unit reports another code, so the old screen stays listed and moderators may see a `changed_code` flag (#192) `[code]` | a screen offline for 7+ days shows «¿Pasó algo con el auto?» with three answers (mock-up `02-pantalla-390.png`, second frame); no automatic unlink |
-| 5 | **Two cars in one family** | merged into one «Vigo» (1.1) | not now; say it on the screen list («Una familia, un auto») and open a research issue on a family with several cars (large: every car table is keyed by family). Q12 |
+| 5 | **Two cars in one family** | merged into one «Vigo» (1.1) | **Decided (Q12: «Not now, research issue»):** one car per family stays; a research issue covers what several cars per family would take (large: every car table is keyed by family). Saying «Una familia, un auto» on the screen list is a proposal, part of that issue |
 | 6 | **One account shared by two people** | works (same e-mail inbox), but one Bóveda and one name | discourage in the invite copy («Cada persona con su cuenta»); nothing to build |
-| 7 | **The family's administrator is gone** (death, conflict, lost access) | nobody can manage the family (F2) | a moderator can hand over the administration on request (the same function as 3.4, behind `assert_moderator()`) |
+| 7 | **The family's administrator is gone** (death, conflict, lost access) | nobody can manage the family (F2) | a moderator can hand over the administration on request (the same function as 3.4, behind `assert_moderator()`); listed as an option in the Q5 issue |
 | 8 | **Change of e-mail address** | not in the site `[code]` (no `updateUser` call in `src/`) | «Cambiar e-mail» with the new address's code; low |
 | 9 | **A member leaves with the car** (separation) | the members who stay keep the car's screen; the one who leaves gets their own empty Vigo `[code]` | the leaver connects the screen again with the code; the family gets «La pantalla se desconectó» (the same notice as J4) |
 
@@ -396,57 +418,72 @@ second step if the lead wants it; it needs the release tool to learn that a prom
 | Versiones del auto (publisher) | — | 07 | beta record, «same files» check, limit, notes |
 | Cuenta | — | 08 | sign out everywhere, export, delete with the family handover first |
 
-Not drawn (described in the text): the loading skeletons (as `HubTodo`), the family handover request and acceptance, the moderator view of a
+Not drawn (described in the text): the loading skeletons (as `HubTodo`), the family handover («Pasar la administración»), the moderator view of a
 «No fui yo» report, light theme on the phone (tokens are shared; the laptop mock-ups are the day theme).
 
 ---
 
-## 5. Open questions for the lead
+## 5. Decisions (lead, 2026-12-16)
 
-Each is the lead's decision; the recommendation is the study's.
+The lead answered all 15 questions on 2026-12-16, one comment per decision on #207; those comments are the source. The answers are quoted
+(«…»); «Not chosen» lists the options offered and not taken.
 
-| # | Question | Recommendation | Alternatives |
+| # | Question | Decision (lead, 2026-12-16) | Not chosen |
 |---|---|---|---|
-| Q1 | Selling: release + the buyer's own connection, or an account-to-account transfer of the «Vigo» (history included)? | **Release + connect.** Nothing personal moves; no coordination needed | transfer of the family with its history; a «handover code» the seller gives the buyer that carries only the installer slot and beta flag |
-| Q2 | The car's «Desconectar» without the PIN (a buyer can start alone; a thief can cut the owner's view) | **Keep it without the PIN, and notify the previous family at once** | require the PIN (the buyer then needs the seller or a cable reinstall) |
-| Q3 | Notify the family when its screen is disconnected from the car, or connected elsewhere? | **Yes, at the disconnect; never say where it went** | no notice; notice only to the creator |
-| Q4 | Self-service release of the installer activation slot in «Vender o entregar» | **Yes** (today it is the moderator's `_remove_car`) | keep it with moderators |
-| Q5 | Family handover, and refusing that the creator leaves a family with other members without one | **Yes to both; the server refusal first** (it closes F2) | handover only by moderators |
-| Q6 | The seller's car data after the sale | **Kept; deletion offered in the flow** | deleted by default |
-| Q7 | Location points at «Liberar» | **Deleted for that car's screens** | kept 7 days as today |
-| Q8 | A remote «quitar el PIN» order for a control member of the linked family (car repository) | **Yes**, and the PIN removed from the seller's checklist | only the seller can remove it on the car |
-| Q9 | Promotion | **C (view + same-files check + 10 % default)**; B later if a phone-only path is wanted | A as today; B now |
-| Q10 | Family invite by link/QR with the role chosen first | **Yes**, the typed code stays | typed code only |
-| Q11 | Account deletion: published entries | **Delete them, as the foreign keys do today, and say so** | keep them anonymous (changes 0002/0003/0016 semantics and the leaderboard) |
-| Q12 | Several cars per family | **Not now**; say «una familia, un auto» and open a research issue | design it now |
-| Q13 | Data export | **Yes, JSON + CSV** | not now |
-| Q14 | «Empezar con tu Vigo» on the hub | **Yes** | a page only, linked from «Para hacer» |
-| Q15 | Label of the creator | **«Administra la familia»** | keep «creador» |
+| Q1 | Selling: release + the buyer's own connection, or an account-to-account transfer of the «Vigo» (history included)? | **«Seller releases».** The seller taps «Liberar el auto» (with or without the buyer present); the car leaves the seller's account and the history stays with the seller; the buyer connects the screen to their own account from the car, like a new car | transferring the whole Vigo with its history |
+| Q2 | The car's «Desconectar» without the PIN (a buyer can start alone; a thief can cut the owner's view) | **«No PIN, notify».** Mi Vigo › Mi cuenta › «Desconectar» stays without the owner PIN (still refused in guest mode), so a buyer whose seller is gone is never stuck | requiring the PIN; the PIN with a waiting period |
+| Q3 | Notify the family when its screen is disconnected from the car? | (with Q2) WikiVigo notifies the previous family at once, «Tu auto se desconectó», with «Lo vendí o lo entregué» / «No fui yo», never saying where the car went or to which account | no notice; notice only to the creator |
+| Q4 | The seller's installer activation slot | **«Frees after a delay».** «Liberar el auto» frees the seller's slot (their distinct-cars allowance, `installer-activation.md` rule 6) by itself after a waiting period (proposed 30 days), so it cannot be cycled to install other owners' cars; within that period a moderator can free it as today. Asked after the lead's question of what deactivates a sold car: nothing; activation is per car hash, checked offline, never by account (vigo-hack `installer/ACTIVATION.md` 4.1, 13.3) | the comment names none; the study had offered a self-service release at once, or keeping it with moderators |
+| Q5 | Family handover, and refusing that the administrator leaves a family with other members | **«Hand over + refuse».** «Pasar la administración» to another member; the server refuses that the administrator leaves a family that still has other members until they hand it over | automatic promotion on leave; refusing only |
+| Q6 | The seller's car data after the sale | **«Keep, offer to delete».** The seller keeps the car data it sent (trips, charges, notices, odometer); the release screen has an unticked «Borrar también los datos que mandó este auto» | keep with no option; delete on release |
+| Q7 | Location points at «Liberar» | **«Delete on release».** Releasing deletes its stored locations at once. A car disconnected from the car side (Q2) is not a release: «No fui yo» still shows the last location it sent (mock-up 06) | keep until the 7 days expire |
+| Q8 | A remote «Quitar el PIN» order (car repository) | **«Yes, new family only».** A control member of the family the car is newly linked to can clear the owner PIN remotely; the car then asks for a new one | at any time; no |
+| Q9 | Promotion of a beta | **«C: checked paste, staged»** (the lead's correction of the same day, which stands). Moderación › Versiones del auto takes the manifest made by `release.ps1 -Promote rN`, confirms «same files as beta N» (size and sha256), shows how the beta did on the beta cars, and starts at a 10 % rollout raised later without signing again | the earlier answer «C, then one-tap later»: the later one-tap promotion without a new signature is **not decided**; A as today; B now |
+| Q10 | Family invites | **«Link/QR, permission first».** The administrator chooses «Solo ver» / «Ver y controlar» before sharing a single-use link or QR valid 24 hours; the invitee taps «Sumarme» (signing up on the way if needed); the typed family code goes away | keeping the code as a second way; code only |
+| Q11 | Account deletion: published entries | **«Delete them, say so».** A future «Borrar mi cuenta» deletes the person's published entries as the database does today; the page lists what goes (with counts) before confirming and offers the export first | keep them anonymous; the person chooses |
+| Q12 | Several cars per family | **«Not now, research issue».** One car per family stays; a research issue covers what several cars per family would take | design it now |
+| Q13 | Data export | **«Yes, JSON + CSV».** «Descargar mis datos» in the account page: one JSON file with everything, plus CSV for trips and charges | not now |
+| Q14 | «Empezar con tu Vigo» on the hub | **«Yes».** The checklist at the top of Mi Vigo (mock-up 01): five steps ticked from real data, the next step's link, waiting and expired states; gone once all five are done | dismissable; no |
+| Q15 | Label of the creator | **«Administra la familia»** under the administrator's name in the member list, and an «Administra» column in the permissions table | keep «creador» |
 
-Defaults if a question is left open: none of these is built without the lead's answer; Q5's server refusal and Q3's notice are the two that
-reduce risk without changing what owners see day to day.
+**Not covered by a question, so not decided** (proposals of the study; no issue filed): «Cerrar sesión en todos los dispositivos» (3.7, 1);
+the Bóveda additions (3.3); a screen offline for 7+ days (3.7, 4); «Cambiar e-mail» (3.7, 8); cancelling waiting orders, keeping the beta
+flag and the privacy keys at a release (3.5, table); whether the chosen member accepts a handover first, and a moderator handover (Q5 issue).
 
 ---
 
-## 6. Work items if accepted (proposed, not opened)
+## 6. Work items (filed 2026-12-16)
 
-`vigo-uy` (each its own issue, pull request and, where noted, a migration that needs the lead's OK):
+`vigo-uy`, one issue per independently deliverable item (each its own pull request; a migration or an Edge Function deploy needs the lead's
+OK). Each issue lists the questions the decisions left open for its own design.
 
-1. Notice on a disconnect from the car + «Lo vendí» / «No fui yo» (migration: notification kind, `car_unpair` change; `car-device` unchanged
-   `[inferred]`).
-2. «Vender o entregar el auto» (migration: a `release_car` function that revokes, cancels orders, deletes location points, releases the
-   activation slot, notifies; page; the public guide «Compré un Vigo usado»).
-3. Close F2 on the server; then the family handover (migration each).
-4. «Empezar con tu Vigo» (migration: `my_link_consent()`; hub card and page).
-5. «Cerrar sesión en todos los dispositivos» (web only).
-6. «Borrar mi cuenta» (Edge Function with the service role, cascade audit) and «Descargar mis datos».
-7. Promotion view on «Versiones del auto» (web only).
-8. Family invite link/QR with role (migration: `vehicle_invites.car_role`; route `/mi-vigo/familia/unirse`).
-9. Bóveda: «Abrir la Bóveda en este teléfono», the warning on top, «who gets the car's key» on the screen card.
-10. Screen offline for 7+ days: «¿Pasó algo con el auto?».
+| Issue | Item | Decision | Kind of change | Priority |
+|---|---|---|---|---|
+| #209 | Notice on a disconnect from the car, «Lo vendí o lo entregué» / «No fui yo» | Q2, Q3 | migration (notification kind, `car_unpair`) + pages | High |
+| #210 | «Liberar el auto» server function: revoke, withdraw the consent, delete locations, optional data delete, notify | Q1, Q6, Q7 | migration | High |
+| #211 | A released car frees the seller's installer slot after a waiting period (proposed 30 days) | Q4 | migration + text | Medium |
+| #212 | «Vender o entregar el auto» pages, the buyer's «Este auto ya tuvo dueño», the guide «Compré un Vigo usado» | Q1, Q6, Q7, Q4 | pages | High |
+| #213 | «Pasar la administración», the server refusal, «Administra la familia» and the permissions table | Q5, Q15 | migration + pages | High |
+| #214 | Invites by a single-use link or QR, permission first; the typed code removed | Q10 | migration (`vehicle_invites.car_role`) + route `/mi-vigo/familia/unirse` | Medium |
+| #215 | «Descargar mis datos»: JSON + CSV for trips and charges | Q13 | web | Medium |
+| #216 | «Borrar mi cuenta» with counts and the export first | Q11 | Edge Function (service role), cascade audit, page | Medium |
+| #217 | «Empezar con tu Vigo» on the hub | Q14 | migration (`my_link_consent()`) + hub card | Medium |
+| #218 | Promotion of a beta: checked paste, beta record, 10 % start | Q9 | web | Medium |
+| #219 | Research: several cars in one family | Q12 | study | Low |
+| #220 | Remote «Quitar el PIN» for the newly linked family (web and server) | Q8 | migration (order kind) + Controles | Medium |
 
-Car repository (for the lead to file; this study opens nothing there): a car-side «Entregar el auto» checklist in Mi Vigo; a remote «quitar el
-PIN» order; an owner-facing «clave de privacidad nueva» for a used car; the «auto usado» path in the installer's guide.
+Car repository (`vigo-hack`, private), each cross-linked to its `vigo-uy` issue:
+
+| Issue | Item | Milestone | Priority |
+|---|---|---|---|
+| vigo-hack #1463 | Mi Vigo clears the owner PIN on the remote order from the newly linked family (Q8; with #220) | M12 | Medium |
+| vigo-hack #1464 | «Entregar el auto», the handover checklist on the car (with #212) | M13 | Low |
+| vigo-hack #1465 | An owner-facing new privacy key on request, for a used car (with #212) | M12 | Medium |
+| vigo-hack #1466 | The used-car path in the installer's guide (with #212, #211) | M13 | Low |
+
+**Not filed** (no question covered them, so they are not decided): «Cerrar sesión en todos los dispositivos»; the Bóveda additions of 3.3
+(«Abrir la Bóveda en este teléfono», the single-passkey warning on top, «who gets the car's key» on the screen card); a screen offline for 7+
+days («¿Pasó algo con el auto?»); «Cambiar e-mail». They stay proposals of this study until the lead asks for them.
 
 ---
 
@@ -459,6 +496,8 @@ PIN» order; an owner-facing «clave de privacidad nueva» for a used car; the �
 - The Supabase admin API and the global sign-out were read in the installed `@supabase/auth-js` types, not run.
 - No real account, car or browser session was used; the mock-ups were never shown on a phone; no accessibility check (screen reader) was done.
 - Legal duties around deleting or exporting personal data were not reviewed.
+- Whether a manifest made by `release.ps1 -Promote` signs a 100 % rollout by default (the 10 % start of Q9 is a server cap, which can only lower
+  the signed percent) `[unverified]`.
 
 ---
 
@@ -475,8 +514,8 @@ laptop at 1280 px (day theme).
 | `04-boveda-390.png` | One passkey warning; a new phone without a passkey |
 | `05-vender-390.png` | The seller: start, review, done with the car checklist |
 | `06-comprador-390.png` | The buyer connected; the previous family's notice; «No fui yo» |
-| `07-promover-1280.png` | The publisher: beta record and «same files» check (option C) |
-| `08-cuenta-1280.png` | Cuenta: sign out everywhere, export, delete with the handover first |
+| `07-promover-1280.png` | The publisher: beta record and «same files» check (option C, decided Q9) |
+| `08-cuenta-1280.png` | Cuenta: sign out everywhere (proposal), export, delete with the counts, the export and the handover first |
 | `09-vender-1280.png` | The seller's review step at laptop width |
 
 ![Empezar con tu Vigo](audit-images/ux-lifecycle/01-empezar-390.png)

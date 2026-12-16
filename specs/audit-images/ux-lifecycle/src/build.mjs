@@ -308,7 +308,7 @@ const s05 = sheet('05 · Vender o entregar el auto: quien vende (teléfono)', [
     card('', '', `
       ${row('screen', 'Pantalla', 'Se desconecta: deja de mandarte datos y de recibir órdenes de tu familia.')}
       ${row('pin', 'Ubicación', 'Dejás de ver dónde está. Los lugares de los últimos 7 días se borran.')}
-      ${row('download', 'Instalador', 'El auto deja de contar en tu cuenta: podés activar otro.')}
+      ${row('download', 'Instalador', 'El auto deja de contar en tu cuenta a los 30 días: después podés activar otro.')}
       ${row('chart', 'Tu historial', 'Viajes, cargas y datos quedan en tu cuenta.')}
       ${check(false, 'Borrar también los datos que mandó este auto (cargas, viajes, avisos, odómetro)')}
       ${row('privacyKey', 'Tus claves de privacidad', 'Quedan en tu Bóveda: abren las grabaciones que hiciste vos.')}
@@ -332,7 +332,7 @@ const s06 = sheet('06 · Auto usado: quien compra, y el aviso a la familia anter
   frame('Quien compra conectó la pantalla', phone({ h: 900, body: back('Mi Vigo') + `<h1>${icon('link', 22)}Conectar la pantalla</h1>` +
     alert('success', 'success', 'Listo, la pantalla quedó conectada a tu Vigo.') +
     card('Este auto ya tuvo dueño', 'car', `<p class="small">Estaba conectado a otra cuenta, que ya no recibe nada de él. Para que quede tuyo del todo, en el auto:</p>
-      ${check(false, 'Elegí tu propio PIN de desbloqueo')}
+      ${check(false, '¿Pide un PIN que no sabés? Quitalo desde Mi Vigo › Controles y elegí el tuyo en el auto')}
       ${check(false, 'Hacé una clave de privacidad nueva y guardala en tu Bóveda')}
       ${check(false, 'Revisá los teléfonos de Bluetooth y el fondo de pantalla')}
       <div class="btns"><span class="btn pri full">Seguir con «Empezar con tu Vigo»</span></div>`) }) ),
@@ -349,7 +349,7 @@ const s06 = sheet('06 · Auto usado: quien compra, y el aviso a la familia anter
 
 // ── 07 Promote a beta (laptop, day) ──
 const s07 = sheet('07 · Publicar como estable una beta, sin cambiar los archivos (computadora)', [
-  frame('Moderación › Versiones del auto: la beta 19 y su paso a estable (opción C del documento)', laptop({ on: 'Moderación', h: 820, body:
+  frame('Moderación › Versiones del auto: la beta 19 y su paso a estable (opción C, decidida)', laptop({ on: 'Moderación', h: 820, body:
     `<h1>${icon('shield', 22)}Moderación</h1><div class="tabs"><span>Contenido</span><span>Usuarios</span><span class="on">Versiones del auto</span><span>Instalador</span></div>
     <div class="cols"><div>
     ${card('Versión 19 · Beta', 'package', `<p class="small">Publicada hace 9 días · vence en 81 días</p>
@@ -385,9 +385,10 @@ const s08 = sheet('08 · Cuenta: sesiones, tus datos y borrar la cuenta (computa
     </div><div>
     ${card('Tus datos', 'download', `<p class="small">Un archivo con lo que cargaste vos y lo que mandó tu auto: viajes, cargas, service, repuestos, datos del auto. No incluye tu Bóveda (está cifrada).</p>
       <div class="btns"><span class="btn sec">${icon('download', 18)}Descargar mis datos</span></div>`)}
-    ${card('Borrar mi cuenta', 'danger', `<p class="small">Se borran tu perfil, tu Bóveda, lo que mandó tu auto y lo que publicaste (viajes, service, repuestos). No se puede deshacer.</p>
-      ${alert('warning', 'warning', 'Administrás una familia con 2 personas más. Antes de borrar tu cuenta, elegí quién la administra.')}
-      <div class="btns"><span class="btn sec">Elegir quién administra</span><span class="btn dan">Borrar mi cuenta…</span></div>`)}
+    ${card('Borrar mi cuenta', 'danger', `<p class="small">Se borran tu perfil, tu Bóveda, lo que mandó tu auto y lo que publicaste (viajes, service, repuestos). Antes de confirmar te mostramos cuántos de cada uno. No se puede deshacer.</p>
+      <div class="btns" style="margin-top:4px"><span class="tb">Descargar mis datos primero</span></div>
+      ${alert('warning', 'warning', 'Administrás una familia con 2 personas más. Antes de borrar tu cuenta, pasale la administración a alguien.')}
+      <div class="btns"><span class="btn sec">Pasar la administración</span><span class="btn dan">Borrar mi cuenta…</span></div>`)}
     </div></div>` }) ),
 ], 'day')
 
@@ -403,7 +404,7 @@ const s09 = sheet('09 · Vender o entregar el auto (computadora)', [
     ${card('Antes de liberarlo', 'info', `
       ${row('screen', 'Pantalla', 'Se desconecta: deja de mandarte datos y de recibir órdenes de tu familia.')}
       ${row('pin', 'Ubicación', 'Dejás de ver dónde está. Los lugares de los últimos 7 días se borran.')}
-      ${row('download', 'Instalador', 'El auto deja de contar en tu cuenta.')}
+      ${row('download', 'Instalador', 'El auto deja de contar en tu cuenta a los 30 días.')}
       ${row('chart', 'Tu historial', 'Viajes, cargas y datos quedan en tu cuenta.')}
       ${check(false, 'Borrar también los datos que mandó este auto')}
       ${row('privacyKey', 'Tus claves de privacidad', 'Quedan en tu Bóveda: abren las grabaciones que hiciste vos.')}
