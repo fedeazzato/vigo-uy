@@ -191,7 +191,7 @@ describe('MyVigoHub rows (specs/my-vigo-ia.md W3a)', () => {
     // the states: from what the page already knows
     await waitFor(() => expect(row('Bóveda').textContent).toMatch(/Activada · 2 llaves/))
     expect(row('Cuenta').textContent).toMatch(/Ana · Salto/)
-    await waitFor(() => expect(row('Familia').textContent).toMatch(/2 integrantes · vos: creador/))
+    await waitFor(() => expect(row('Familia').textContent).toMatch(/2 integrantes · vos: administrás la familia/))
     await waitFor(() => expect(row('Pantalla y mejoras').textContent).toMatch(/Pantalla DFRD_TEST/))
   })
 
@@ -230,7 +230,7 @@ describe('MyVigoHub rows that are pages of their own (W3b, W3c, W3d)', () => {
   it('«Familia» is a page of its own: no member card on the hub, and the row says the people and the role', async () => {
     counts.members = 1
     renderSignedIn('Ana')
-    await waitFor(() => expect(row('Familia').textContent).toMatch(/1 integrante · vos: creador/))
+    await waitFor(() => expect(row('Familia').textContent).toMatch(/1 integrante · vos: administrás la familia/))
     expect(screen.queryByRole('heading', { name: /Mi familia/ })).toBeNull()
   })
 
@@ -238,7 +238,7 @@ describe('MyVigoHub rows that are pages of their own (W3b, W3c, W3d)', () => {
     counts.members = null
     renderSignedIn('Ana')
     await waitFor(() => expect(counts.membered).toBe(1))
-    expect(row('Familia').textContent).toMatch(/Vos creaste este grupo/)
+    expect(row('Familia').textContent).toMatch(/Vos administrás la familia/)
   })
 
   it('«Cuenta» is a page now: its row is a link and the hub holds neither the profile nor the sign-out', async () => {

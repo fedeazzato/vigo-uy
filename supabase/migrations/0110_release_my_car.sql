@@ -71,7 +71,7 @@ alter table public.car_handovers enable row level security;
 revoke all on table public.car_handovers from public, anon, authenticated;
 
 -- 2. The notice kind ----------------------------------------------------------------------------------------------------------------------------
--- The list as 0103 last set it (0098's plus the two family_admin_* kinds), plus 'car_released'.
+-- 0120's list (applied: 0098's plus the two family_admin_* kinds, #213), plus 'car_released'. 0110 is applied after 0120.
 
 alter table public.notifications drop constraint if exists notifications_kind_check;
 alter table public.notifications add constraint notifications_kind_check
