@@ -137,7 +137,9 @@ export function fixtures(scenario) {
 }
 
 /** What each RPC answers; anything not listed answers an empty list. */
-const RPC = { my_car_role: 'control', car_firmware_versions: [], battery_health_community: [], admin_list_users: [], admin_list_car_beta_requests: [], admin_list_car_updates: [] }
+// my_setup_progress (0140): on the installer list with one car, and a consent still open for 30 hours (the «waiting» state while no
+// screen is connected; with one, the screen step is simply done).
+const RPC = { my_setup_progress: { installer: { allowed: true, cars: 1 }, consent: { expires_at: new Date(now.getTime() + 30 * 3600000).toISOString(), used: false } }, my_car_role: 'control', car_firmware_versions: [], battery_health_community: [], admin_list_users: [], admin_list_car_beta_requests: [], admin_list_car_updates: [] }
 export const rpcFixture = (name) => (name in RPC ? RPC[name] : [])
 export const knownRpc = (name) => name in RPC
 
