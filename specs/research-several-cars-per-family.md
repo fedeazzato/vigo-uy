@@ -1,5 +1,7 @@
 # Research: several cars in one family (#219)
 
+**Decision (lead, 2026-12-18, #230):** design C. The design and its steps (#233-#241) are in `specs/several-cars-per-family.md`.
+
 **Status:** research finding, 2026-12-18, issue #219. **No product code, no migration.** The lead decided in the lifecycle study
 (`specs/ux-account-car-lifecycle.md`, Q12: «Not now, research issue») that one car per family stays; this document says what several cars
 per family would take, compares designs with their cost, and recommends. Questions for the lead are in section 7, each with a recommended
