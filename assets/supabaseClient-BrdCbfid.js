@@ -1,0 +1,1 @@
+console.warn(`Supabase env vars missing (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY) — auth and community features are disabled.`);
