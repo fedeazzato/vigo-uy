@@ -128,6 +128,7 @@ the distribution — satisfied by this file.
 | `iceberg-js` | Copyright (c) 2025 Supabase |
 | `js-tokens` | Copyright (c) 2014-2018 Simon Lydell |
 | `loose-envify` | Copyright (c) 2015 Andres Suarez |
+| `qrcode-generator` (the family invite's QR code; «QR Code» is a registered trademark of DENSO WAVE INCORPORATED) | Copyright (c) 2009 Kazuhiko Arase |
 | `tslib` (0BSD — no attribution condition, listed for completeness) | Copyright (c) Microsoft Corporation |
 
 Full license text for each package is the standard MIT (or 0BSD) license and

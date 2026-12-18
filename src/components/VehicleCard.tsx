@@ -1,4 +1,5 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { Card, CardTitle, Alert } from './UI'
 import { supabase } from '../lib/supabaseClient'
 import { toFriendlyError } from '../lib/errors'
@@ -7,17 +8,10 @@ import { fetchAuthorNames } from '../lib/communityData'
 import type { Vehicle } from '../types'
 import { canControl, ROLE_LABELS, setMemberCarRole, type MemberCarRole } from '../lib/carRole'
 import { useCarLink } from '../context/CarLinkContext'
-import {
-  createFamilyInvite,
-  formatInviteCode,
-  INVITE_TTL_HOURS,
-  inviteShareText,
-  type FamilyInvite,
-} from '../lib/familyInvite'
+import { INVITE_PATH } from '../lib/familyInvite'
 import styles from './accountCards.module.css'
 import formStyles from '../styles/formControls.module.css'
 import { confirmDialog } from '../lib/confirmDialog'
-import { InlineIcon } from './InlineIcon'
 import FamilyPermissionsTable from './FamilyPermissionsTable'
 import {
   ADMIN_LABEL,
@@ -49,21 +43,16 @@ async function fetchMemberRows(): Promise<MemberRow[]> {
   return plain.data ?? []
 }
 
-// Shared-vehicle management: members and the two
-// code flows — sharing YOUR code (others join you) vs entering SOMEONE
-// ELSE'S code (you join them).
+// The family: its members and what each may do, the handover (#213), and the way to invite someone, which opens «Invitar a tu
+// familia» (a single-use link or QR, #214). Joining someone else's family happens on the page their link opens; nobody types a code.
 export default function VehicleCard() {
   const { user } = useAuth()
 
   const [vehicle, setVehicle] = useState<Vehicle | null>(null)
   const [members, setMembers] = useState<Member[]>([])
-  const [joinCode, setJoinCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
-  // One-time invite (0082): never shown by default; each tap on "Sumar a tu familia" makes a new one.
-  const [invite, setInvite] = useState<FamilyInvite | null>(null)
   const { role: myRole } = useCarLink()
   // «Pasar la administración» (0120, #213): unavailable before the migration, which hides the handover and keeps today's page.
   const [handover, setHandover] = useState<{ available: boolean; offer: FamilyHandover | null }>({
@@ -112,54 +101,6 @@ export default function VehicleCard() {
     }
     setMessage(successMsg)
     void loadVehicle()
-  }
-
-  async function newInvite() {
-    setBusy(true)
-    setError(null)
-    setMessage(null)
-    setCopied(false)
-    const result = await createFamilyInvite()
-    setBusy(false)
-    if (result.error) setError(result.error)
-    setInvite(result.invite)
-  }
-
-  async function copyInvite() {
-    if (!invite) return
-    await navigator.clipboard.writeText(invite.code)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
-
-  async function shareInvite() {
-    if (!invite) return
-    const text = inviteShareText(invite.code)
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ text })
-      } catch {
-        // canceled by the user
-      }
-      return
-    }
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
-  }
-
-  async function joinVehicle(e: FormEvent) {
-    e.preventDefault()
-    if (!joinCode.trim()) return
-    if (!(await confirmDialog('Vas a dejar tu familia actual y sumarte a la de otra persona. ¿Continuar?')))
-      return
-    await run(async () => {
-      const { data, error } = await supabase!.rpc('join_vehicle_by_code', { code: joinCode.trim() })
-      if (error) return { error }
-      // An invalid code returns null instead of raising, so the server can
-      // record the failed attempt for rate limiting (migration 0021).
-      if (!data) return { error: { message: 'Código no válido.' } }
-      return { error: null }
-    }, 'Listo, ya compartís el auto con tu familia.')
-    setJoinCode('')
   }
 
   async function resetVehicle() {
@@ -362,87 +303,23 @@ export default function VehicleCard() {
           <div className={styles.block}>
             <span className={styles.blockTitle}>Sumar a tu familia</span>
             <p className={styles.blockText}>
-              ¿Manejan el mismo auto en familia? Creá un código y pasáselo a una persona: al escribirlo se
-              suma a esta familia y los kilómetros de todos cuentan juntos. Ve el estado del auto y los
-              avisos; para mandarle órdenes, dale permiso de control en la lista de arriba.
+              ¿Manejan el mismo auto en familia? Elegí qué va a poder hacer la persona y mandale un enlace o
+              mostrale un código QR: se suma con su propia cuenta y los kilómetros de todos cuentan juntos.
             </p>
             {canControl(myRole) ? (
-              <>
-                {invite && (
-                  <div className={styles.invite} role="status">
-                    <code
-                      className={styles.joinCode}
-                      aria-label={`Código ${invite.code.split('').join(' ')}`}
-                    >
-                      {formatInviteCode(invite.code)}
-                    </code>
-                    <p className={styles.blockText}>
-                      Vence en {INVITE_TTL_HOURS} h, sirve para una persona. Si creás otro, este deja de
-                      servir.
-                    </p>
-                    <div className={styles.buttonRow}>
-                      <button type="button" className={styles.secondaryBtn} onClick={() => void copyInvite()}>
-                        {copied ? (
-                          <>
-                            <InlineIcon name="check" />
-                            Copiado
-                          </>
-                        ) : (
-                          'Copiar'
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.secondaryBtn}
-                        onClick={() => void shareInvite()}
-                      >
-                        Compartir
-                      </button>
-                    </div>
-                  </div>
-                )}
-                <button
-                  type="button"
-                  className={styles.secondaryBtn}
-                  onClick={() => void newInvite()}
-                  disabled={busy}
-                >
-                  {invite ? 'Crear otro código (el anterior deja de servir)' : 'Sumar a tu familia'}
-                </button>
-              </>
+              <Link to={INVITE_PATH} className={styles.secondaryBtn}>
+                Invitar a alguien
+              </Link>
             ) : (
               <p className={formStyles.hint}>
-                Pedile el código a quien administra la familia o a alguien con permiso de control.
+                Tu permiso es solo ver: pedile a quien administra la familia que invite a la persona.
               </p>
             )}
-          </div>
-
-          <form className={styles.block} onSubmit={joinVehicle}>
-            <span className={styles.blockTitle}>¿Te pasaron un código?</span>
-            <p className={styles.blockText}>
-              Escribilo acá para sumarte a la familia de otra persona. Vas a dejar tu familia actual y tus
-              próximos viajes van a sumar a la nueva familia.
+            <p className={formStyles.hint}>
+              ¿Te invitaron a otra familia? Abrí el enlace que te mandaron.
+              {mustHandOver && ` ${HAND_OVER_FIRST}`}
             </p>
-            {mustHandOver ? (
-              <p className={formStyles.hint}>{HAND_OVER_FIRST}</p>
-            ) : (
-              <div className={styles.inlineRow}>
-                <input
-                  id="join-code"
-                  type="text"
-                  className={formStyles.input}
-                  value={joinCode}
-                  onChange={(e) => setJoinCode(e.target.value)}
-                  placeholder="Código de 8 caracteres"
-                  aria-label="Código para sumarte"
-                  autoComplete="off"
-                />
-                <button type="submit" className={styles.secondaryBtn} disabled={busy || !joinCode.trim()}>
-                  Sumarme
-                </button>
-              </div>
-            )}
-          </form>
+          </div>
         </div>
       )}
     </Card>

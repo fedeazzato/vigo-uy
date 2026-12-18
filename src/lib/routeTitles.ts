@@ -16,6 +16,8 @@ export const ROUTE_TITLES: readonly { path: string; title: string }[] = [
   { path: '/mi-vigo/datos', title: 'Datos' },
   { path: '/mi-vigo/pantalla', title: 'Pantalla y mejoras' },
   { path: '/mi-vigo/familia', title: 'Familia' },
+  { path: '/mi-vigo/familia/invitar', title: 'Invitar a tu familia' },
+  { path: '/mi-vigo/familia/unirse', title: 'Sumarte a una familia' },
   { path: '/mi-vigo/cuenta', title: 'Cuenta' },
   { path: '/mi-vigo/vehiculo', title: 'Tu Vigo' },
   { path: '/mi-vigo/vincular', title: 'Conectar la pantalla' },

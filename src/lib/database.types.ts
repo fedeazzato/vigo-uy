@@ -3209,6 +3209,7 @@ export type Database = {
       }
       vehicle_invites: {
         Row: {
+          car_role: string
           code_hash: string
           created_at: string
           created_by: string
@@ -3220,6 +3221,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          car_role?: string
           code_hash: string
           created_at?: string
           created_by: string
@@ -3230,6 +3232,7 @@ export type Database = {
           vehicle_id: string
         }
         Update: {
+          car_role?: string
           code_hash?: string
           created_at?: string
           created_by?: string
@@ -4007,8 +4010,9 @@ export type Database = {
         Returns: Json
       }
       create_family_invite: {
-        Args: Record<PropertyKey, never>
+        Args: { p_role?: string }
         Returns: {
+          car_role: string
           code: string
           expires_at: string
         }[]
@@ -4017,6 +4021,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      family_invite_preview: { Args: { p_code: string }; Returns: Json }
       delete_my_car_data: { Args: { p_kind: string }; Returns: number }
       eco_league: {
         Args: { p_month?: string }
