@@ -13,6 +13,7 @@ import InsuranceAddonsAdmin from '../components/InsuranceAddonsAdmin'
 import CarReleasesAdmin from '../components/CarReleasesAdmin'
 import CarDataAdmin from '../components/CarDataAdmin'
 import InstallerActivationAdmin from '../components/InstallerActivationAdmin'
+import ModeratorFamilyHandover from '../components/ModeratorFamilyHandover'
 import { INSURANCE_COVERAGE_LABELS } from '../types'
 import type {
   AdminUserRow,
@@ -630,6 +631,9 @@ export default function ModerationPage() {
                           >
                             {u.banned_at ? 'Desbanear' : 'Banear'}
                           </button>
+                          {u.vehicle_member_count > 1 && !u.banned_at && (
+                            <ModeratorFamilyHandover userId={u.id} name={u.display_name} />
+                          )}
                         </div>
                       )}
                     </li>

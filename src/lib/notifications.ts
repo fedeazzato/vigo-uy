@@ -22,6 +22,8 @@ export type NotificationKind =
   | 'car_guest_mode'
   | 'car_chain_expiring'
   | 'car_vault_restore'
+  | 'family_admin_offer'
+  | 'family_admin_answer'
 
 export type FollowKind = 'station' | 'trip_log' | 'service_entry' | 'part_purchase'
 export interface FollowTarget {
@@ -50,6 +52,8 @@ export const NOTIFICATION_ICON: Record<NotificationKind, IconName> = {
   car_guest_mode: 'guest',
   car_chain_expiring: 'clock',
   car_vault_restore: 'privacyKey',
+  family_admin_offer: 'community',
+  family_admin_answer: 'community',
 }
 
 // Where tapping a notification goes. Content has no per-item page yet, so
@@ -75,6 +79,9 @@ export function notificationLink(
       return '/mi-vigo'
     case 'car_vault_restore':
       return '/mi-vigo/boveda'
+    case 'family_admin_offer':
+    case 'family_admin_answer':
+      return '/mi-vigo/familia'
     default:
       if (n.part_purchase_id) return '/cuidar/repuestos'
       if (n.service_entry_id) return '/costos'

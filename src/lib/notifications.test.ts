@@ -17,6 +17,8 @@ describe('notifications helpers', () => {
     expect(notificationLink({ ...n, kind: 'car_guest_mode' })).toBe('/mi-vigo/controles')
     expect(notificationLink({ ...n, kind: 'car_chain_expiring' })).toBe('/moderacion?tab=versiones')
     expect(notificationLink({ ...n, kind: 'car_vault_restore' })).toBe('/mi-vigo/boveda')
+    expect(notificationLink({ ...n, kind: 'family_admin_offer' })).toBe('/mi-vigo/familia')
+    expect(notificationLink({ ...n, kind: 'family_admin_answer' })).toBe('/mi-vigo/familia')
   })
 
   it('counts unread rows', () => {
@@ -37,12 +39,13 @@ describe('notifications helpers', () => {
 describe('NOTIFICATION_ICON', () => {
   it('gives every notification kind a line glyph of the icon set, one concept each', () => {
     const kinds = Object.keys(NOTIFICATION_ICON)
-    expect(kinds).toHaveLength(12)
+    expect(kinds).toHaveLength(14)
     for (const glyph of Object.values(NOTIFICATION_ICON)) expect(isIconName(glyph)).toBe(true)
-    // A beta request and a beta are the same concept (the flask); nothing else shares a glyph.
+    // A beta request and a beta are the same concept (the flask), and so are the two notices of a family handover (the family's
+    // glyph); nothing else shares one.
     const shared = Object.entries(NOTIFICATION_ICON).filter(
       ([, g], _i, all) => all.filter(([, other]) => other === g).length > 1
     )
-    expect(shared.map(([k]) => k).sort()).toEqual(['car_beta', 'car_beta_request'])
+    expect(shared.map(([k]) => k).sort()).toEqual(['car_beta', 'car_beta_request', 'family_admin_answer', 'family_admin_offer'])
   })
 })
