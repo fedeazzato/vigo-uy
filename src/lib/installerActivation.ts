@@ -41,6 +41,25 @@ export function carsLine(carsUsed: number, maxCars: number): string {
   return `Autos habilitados: ${carsUsed} de ${maxCars}. ${rest}`
 }
 
+/** «19 de diciembre» for a timestamp (any ISO time), read in Uruguay. */
+export function dayInWords(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleDateString('es-UY', { day: 'numeric', month: 'long', timeZone: 'America/Montevideo' })
+}
+
+/**
+ * The cars the family released that still count (specs/selling-a-car.md R2): «Liberaste un auto: todavía cuenta. Se libera el 17 de
+ * enero.» One line per car, earliest first; none when nothing waits.
+ */
+export function releasedLines(cars: Pick<MyActivationCar, 'freesAt'>[] = []): string[] {
+  return cars
+    .map((c) => c.freesAt)
+    .filter((f): f is string => typeof f === 'string' && !Number.isNaN(Date.parse(f)))
+    .sort((a, b) => Date.parse(a) - Date.parse(b))
+    .map((f) => `Liberaste un auto: todavía cuenta. Se libera el ${dayInWords(f)}.`)
+}
+
 // ---- the account's own status ------------------------------------------------------------------------------------------------------
 
 export interface MyActivationCar {
@@ -48,6 +67,8 @@ export interface MyActivationCar {
   status: 'linked' | 'not_seen'
   lastSeenAt: string | null
   lastIssuedAt: string
+  /** When a car the family released (0110) stops counting (migration 0111); null when it was not released, or before 0111. */
+  freesAt: string | null
 }
 
 /** The car a linked screen of the account's own vehicle reports: already in the account's set (`known`) or not, and when it was last seen. */
@@ -87,7 +108,7 @@ export function parseMyActivation(raw: unknown): MyActivation | null {
   for (const c of Array.isArray(o.cars) ? o.cars : []) {
     const r = record(c)
     if (!r || (r.status !== 'linked' && r.status !== 'not_seen')) continue
-    cars.push({ status: r.status, lastSeenAt: str(r.last_seen_at), lastIssuedAt: str(r.last_issued_at) ?? '' })
+    cars.push({ status: r.status, lastSeenAt: str(r.last_seen_at), lastIssuedAt: str(r.last_issued_at) ?? '', freesAt: str(r.frees_at) })
   }
   const lc = record(o.linked_car)
   const linkedCar: MyLinkedCar | null = lc && typeof lc.known === 'boolean' ? { known: lc.known, lastSeenAt: str(lc.last_seen_at) } : null
@@ -249,6 +270,10 @@ export interface ActivationCar {
   lastSeenAt: string | null
   /** Another account's screen reports this car (a flag, also when this account's own does too: never a block). */
   otherAccount: boolean
+  /** Released by the account's family (migration 0111): when, when it stops counting, and whether it already did. */
+  releasedAt: string | null
+  freesAt: string | null
+  freed: boolean
 }
 
 export interface ActivationAccount {
@@ -304,6 +329,9 @@ export function parseActivationAccounts(raw: unknown): ActivationAccount[] {
         status: r.status === 'linked' || r.status === 'other_account' ? r.status : 'not_seen',
         lastSeenAt: str(r.last_seen_at),
         otherAccount: r.other_account === true,
+        releasedAt: str(r.released_at),
+        freesAt: str(r.frees_at),
+        freed: r.freed === true,
       })
     }
     out.push({
@@ -369,6 +397,13 @@ export function agoInWords(iso: string, now: number = Date.now()): string {
   const h = Math.round(min / 60)
   if (h < 48) return `hace ${h} h`
   return `hace ${Math.round(h / 24)} días`
+}
+
+/** What a moderator reads about a released car: «Liberado: cuenta hasta el 17 de enero» or «Liberado: ya no cuenta»; null if not released. */
+export function releasedLabel(c: Pick<ActivationCar, 'freesAt' | 'freed'>): string | null {
+  if (c.freed) return 'Liberado: ya no cuenta'
+  if (c.freesAt) return `Liberado: cuenta hasta el ${dayInWords(c.freesAt)}`
+  return null
 }
 
 /** The first characters of a car hash, enough to tell cars apart on a screen (the whole hash is in the title). */
