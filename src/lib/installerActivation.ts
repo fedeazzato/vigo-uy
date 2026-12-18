@@ -233,7 +233,7 @@ export function linkConsentMessage(r: LinkConsentResult): string | null {
     case 'no_vehicle':
       return 'La pantalla no se va a conectar sola: todavía no creaste tu Vigo ni te uniste a una familia en WikiVigo. Podés conectarla después desde Mi Vigo, en el auto.'
     case 'view_only':
-      return 'La pantalla no se va a conectar sola: en tu familia solo tenés permiso para ver. Pedile a quien creó la familia que te dé control, o que la conecte esa persona.'
+      return 'La pantalla no se va a conectar sola: en tu familia solo tenés permiso para ver. Pedile a quien administra la familia que te dé control, o que la conecte esa persona.'
     case 'linked':
       return 'Ya hay una pantalla de este auto conectada a tu Vigo, así que no se conecta otra sola. Si reinstalaste, conectá la nueva desde Mi Vigo con el código que muestra: reemplaza a la anterior.'
     default:

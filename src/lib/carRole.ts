@@ -13,7 +13,7 @@ export const ROLE_LABELS: Record<MemberCarRole, string> = {
 
 export const VIEW_ONLY_NOTICE =
   'Tu permiso en esta familia es solo ver: podés ver el estado y los avisos del auto, pero no enviarle órdenes. ' +
-  'Pedile a quien creó la familia que te dé control.'
+  'Pedile a quien administra la familia que te dé control.'
 
 export function isCarRole(v: unknown): v is CarRole {
   return v === 'owner' || v === 'control' || v === 'view'

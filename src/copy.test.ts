@@ -55,6 +55,18 @@ describe('names and words', () => {
     }
     expect(offenders).toEqual([])
   })
+
+  it('the family has an administrator, never a «creador» (#213, the lead’s decision Q15)', () => {
+    // errors.ts matches the server's old sentences («quien creó el vehículo») to reword them
+    const offenders: string[] = []
+    for (const [path, text] of Object.entries(SOURCES)) {
+      if (path.startsWith('./data/')) continue
+      const shown = code(text).replace(file(path) === 'errors.ts' ? /[Qq]uien creó el vehículo/g : /$^/g, '')
+      const left = shown.match(/[^\n]*(creador|[Qq]uien (la )?creó|creaste este grupo)[^\n]*/g)
+      if (left) offenders.push(`${file(path)}: ${left[0].trim().slice(0, 90)}`)
+    }
+    expect(offenders).toEqual([])
+  })
 })
 
 // Restarting the screen (#173): a long press of the Mode button on the right side of the steering wheel ([car] lead's report,
