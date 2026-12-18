@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { Card, Alert } from '../components/UI'
 import VehicleIdentityCard from '../components/VehicleIdentityCard'
 import CarNowSummary from '../components/CarNowSummary'
-import CarDevicesCard from '../components/CarDevicesCard'
+import SetupCard from '../components/SetupCard'
 import HubTodo from '../components/HubTodo'
 import HubAreas from '../components/HubGroups'
 import { useAuth } from '../context/AuthContext'
@@ -11,6 +11,8 @@ import { useCarLink } from '../context/CarLinkContext'
 import { useVehicleFacts } from '../lib/useVehicleFacts'
 import { softwareSummary } from '../lib/vehicleFacts'
 import { useHubSummary } from '../lib/useHubSummary'
+import { useSetupProgress } from '../lib/useSetupProgress'
+import { canControl } from '../lib/carRole'
 import {
   accountState,
   isPlaceholderName,
@@ -33,16 +35,21 @@ export default function MyVigoHub() {
   // The default name is a «Para hacer» item that opens Cuenta, where the name is chosen; it stays until the name changes.
   const showNamePrompt = profile != null && isPlaceholderName(profile.display_name)
 
-  // Whether the vehicle has a connected screen; null until known. Without one «connect the screen» is the first thing to do, so its
-  // card replaces «Tu auto ahora» at the top (UX audit F-6). It is the first answer of the shared car link, kept: a screen
-  // connected or disconnected while the hub is open does not move the card from one place to the other (it would lose its state).
+  // Whether the vehicle has a connected screen; null until known. Without one there is no «Tu auto ahora», and the setup checklist is
+  // sure to show (step 4 is open), so it may draw its skeleton. It is the first answer of the shared car link, kept: a screen connected
+  // or disconnected while the hub is open does not move the cards around.
   const link = useCarLink({ enabled: signedIn })
   const [hasCar, setHasCar] = useState<boolean | null>(null)
   if (hasCar === null && link.hasCar !== null) setHasCar(link.hasCar)
 
   const { facts } = useVehicleFacts({ enabled: signedIn })
   const summary = useHubSummary(signedIn)
+  // «Empezar con tu Vigo» (specs/setup-checklist.md): first on the hub until all five steps are done; it replaces the «Conectá la
+  // pantalla» card (the list of screens is on «Pantalla y mejoras»). The summary's passkey count saves the key read when there is no Bóveda.
+  const setup = useSetupProgress({ enabled: signedIn, vaultKeys: summary.loaded ? summary.vaultKeys : 'loading' })
+  const setupShown = signedIn && !setup.remembered && setup.view?.complete !== true
   const todo = buildTodo({
+    setupShown,
     drafts: summary.drafts,
     service: summary.service,
     vaultKeys: summary.vaultKeys,
@@ -67,12 +74,20 @@ export default function MyVigoHub() {
         <Alert type="danger">Tu cuenta está suspendida: no podés publicar contenido nuevo.</Alert>
       )}
 
+      {signedIn && (
+        <SetupCard
+          progress={setup}
+          certain={hasCar === false}
+          family={summary.members === 1 && link.roleLoaded && canControl(link.role)}
+        />
+      )}
+
       {/* Which Vigo this is (model and color, the car's odometer): the editor is «Tu Vigo» (/mi-vigo/vehiculo). */}
       <VehicleIdentityCard signedIn={signedIn} />
 
       {signedIn && (
         <>
-          {hasCar === false ? <CarDevicesCard /> : <CarNowSummary />}
+          {hasCar !== false && <CarNowSummary />}
           <HubTodo items={todo} loaded={summary.loaded} />
           <HubAreas
             states={{

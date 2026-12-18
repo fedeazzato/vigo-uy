@@ -41,6 +41,7 @@ const NewPartPurchasePage = lazy(() => import('./pages/NewPartPurchasePage'))
 const CommunityFeedPage = lazy(() => import('./pages/CommunityFeedPage'))
 const ModerationPage = lazy(() => import('./pages/ModerationPage'))
 const LinkCarPage = lazy(() => import('./pages/LinkCarPage'))
+const SetupPage = lazy(() => import('./pages/SetupPage'))
 const VaultPage = lazy(() => import('./pages/VaultPage'))
 const VaultCarPage = lazy(() => import('./pages/VaultCarPage'))
 const VaultAddKeyPage = lazy(() => import('./pages/VaultAddKeyPage'))
@@ -116,6 +117,8 @@ export default function App() {
             <Route path="notificaciones" element={<NotificationsPage />} />
             {/* The car's QR opens #/mi-vigo/vincular?c=CODE (specs/car-link-phase0.md). */}
             <Route path="mi-vigo/vincular" element={<LinkCarPage />} />
+            {/* «Empezar con tu Vigo», the details of the hub's setup checklist (specs/setup-checklist.md). */}
+            <Route path="mi-vigo/empezar" element={<SetupPage />} />
             {/* End-to-end encrypted secrets, passkey PRF (specs/secret-vault.md). */}
             <Route path="mi-vigo/boveda" element={<VaultPage />} />
             {/* The car's QR opens #/mi-vigo/boveda/auto?k=CODE (specs/vault-find-key.md). */}

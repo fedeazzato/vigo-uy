@@ -217,8 +217,9 @@ the beta cars (the data is there: `admin_list_car_updates` lists per car the ser
 
 **Decided (Q14):** «Yes». A card at the top of the hub while any step is open (it replaces today's «Conectá la pantalla» card there,
 `MyVigoHub.tsx`): five steps ticked from real data, the next step's link, the waiting and expired states; it cannot be dismissed and is gone
-once all five are done. Its own page `/mi-vigo/empezar` for the details, and a link to it in Cuenta after it is gone, are proposals, not
-decided. Mock-up `01-empezar-390.png`.
+once all five are done. **Decided (lead, 2026-12-18, #217): «Page yes, Cuenta link no»**: its own page `/mi-vigo/empezar` for the details,
+no link to it in Cuenta after it is gone. Mock-up `01-empezar-390.png`. **As built:** `specs/setup-checklist.md` (the consent read became
+`my_setup_progress()`, migration 0140, which also carries the installer status so the hub pays one request).
 
 **Steps and how each is known** (only what the site can see):
 
@@ -467,7 +468,7 @@ OK). Each issue lists the questions the decisions left open for its own design.
 | #214 | Invites by a single-use link or QR, permission first; the typed code removed | Q10 | migration (`vehicle_invites.car_role`) + route `/mi-vigo/familia/unirse` | Medium |
 | #215 | «Descargar mis datos»: JSON + CSV for trips and charges | Q13 | web | Medium |
 | #216 | «Borrar mi cuenta» with counts and the export first | Q11 | Edge Function (service role), cascade audit, page | Medium |
-| #217 | «Empezar con tu Vigo» on the hub | Q14 | migration (`my_link_consent()`) + hub card | Medium |
+| #217 | «Empezar con tu Vigo» on the hub | Q14 | migration (`my_setup_progress()`, 0140) + hub card + `/mi-vigo/empezar` (`specs/setup-checklist.md`) | Medium |
 | #218 | Promotion of a beta: checked paste, beta record, 10 % start | Q9 | web | Medium |
 | #219 | Research: several cars in one family | Q12 | study | Low |
 | #220 | Remote «Quitar el PIN» for the newly linked family (web and server) | Q8 | migration (order kind) + Controles | Medium |
