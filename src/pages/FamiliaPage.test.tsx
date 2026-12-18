@@ -143,37 +143,6 @@ describe('Familia page', () => {
     expect(await screen.findByText('Beto ya no integra tu familia.')).toBeTruthy()
   })
 
-  it('joining someone else asks first, sends the code only when confirmed and says so', async () => {
-    h.rows = [{ user_id: 'u1', car_role: 'control' }] // alone: nothing to hand over
-    view()
-    const input = await screen.findByLabelText('Código para sumarte')
-    fireEvent.change(input, { target: { value: 'ABCD2345' } })
-
-    h.confirm.mockResolvedValueOnce(false)
-    fireEvent.click(screen.getByRole('button', { name: 'Sumarme' }))
-    await waitFor(() =>
-      expect(h.confirm).toHaveBeenCalledWith(
-        'Vas a dejar tu familia actual y sumarte a la de otra persona. ¿Continuar?'
-      )
-    )
-    expect(h.rpc).not.toHaveBeenCalledWith('join_vehicle_by_code', expect.anything())
-
-    // a declined join keeps the typed code only until the form is submitted again
-    fireEvent.change(screen.getByLabelText('Código para sumarte'), { target: { value: 'ABCD2345' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Sumarme' }))
-    await waitFor(() => expect(h.rpc).toHaveBeenCalledWith('join_vehicle_by_code', { code: 'ABCD2345' }))
-    expect(await screen.findByText('Listo, ya compartís el auto con tu familia.')).toBeTruthy()
-  })
-
-  it('an invalid code is refused with the same message', async () => {
-    h.rows = [{ user_id: 'u1', car_role: 'control' }]
-    h.rpc.mockResolvedValue({ data: null, error: null })
-    view()
-    fireEvent.change(await screen.findByLabelText('Código para sumarte'), { target: { value: 'XXXXXXXX' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Sumarme' }))
-    expect(await screen.findByText(/Código no válido/)).toBeTruthy()
-  })
-
   it('the administrator alone has nothing to leave: no «Dejar esta familia» section', async () => {
     h.rows = [{ user_id: 'u1', car_role: 'control' }]
     view()
@@ -191,8 +160,8 @@ describe('Familia page', () => {
       )
     ).toBeTruthy()
     expect(within(leave.parentElement!).queryByRole('button')).toBeNull()
-    // the typed code is not offered either: joining would leave the family without an administrator
-    expect(screen.queryByLabelText('Código para sumarte')).toBeNull()
+    // the invite link of another family would be refused too: the card says so
+    expect(screen.getByText(/¿Te invitaron a otra familia\? Abrí el enlace que te mandaron\. Antes de irte/)).toBeTruthy()
   })
 
   it('«Pasar la administración»: choose a member, confirm, and the offer is sent; nothing is sent when declined', async () => {
@@ -245,6 +214,9 @@ describe('Familia page', () => {
         .getAllByRole('columnheader')
         .map((c) => c.textContent)
     ).toEqual(['Administra', 'Controla', 'Solo ve'])
+    // only the administrator invites with control (#214)
+    const invite = within(table).getByRole('row', { name: /Invitar con control/ })
+    expect(within(invite).getAllByRole('cell').map((c) => c.textContent)).toEqual(['Sí', 'No', 'No'])
     const row = within(table).getByRole('row', { name: /Permisos, quitar a alguien/ })
     expect(
       within(row)
@@ -339,11 +311,11 @@ describe('Familia page', () => {
       ]
     })
 
-    it('cannot create invite codes, change permissions or remove anyone', async () => {
+    it('cannot invite, change permissions or remove anyone', async () => {
       view()
       await screen.findByText('Beto', { selector: 'span' })
-      expect(screen.queryByRole('button', { name: 'Sumar a tu familia' })).toBeNull()
-      expect(screen.getByText(/Pedile el código a quien administra la familia/)).toBeTruthy()
+      expect(screen.queryByRole('link', { name: 'Invitar a alguien' })).toBeNull()
+      expect(screen.getByText(/pedile a quien administra la familia que invite/)).toBeTruthy()
       expect(screen.queryByRole('button', { name: 'Quitar' })).toBeNull()
       expect(screen.queryByLabelText('Permiso de Beto')).toBeNull()
       expect(screen.getByText('Solo ve el auto')).toBeTruthy()
