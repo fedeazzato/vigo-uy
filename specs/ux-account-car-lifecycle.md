@@ -381,7 +381,7 @@ manifest made by `release.ps1 -Promote rN`; on paste, the page compares the new 
 sha256) and says «Son los mismos archivos que la beta 19» or lists what differs (and refuses to call it a promotion). It starts at a 10 %
 rollout, raised later without signing again: the server's cap does that (`rollout_cap`, `0059_car_updates.sql:34-35,186`: the effective
 percent is the lower of the signed one and the cap) `[code]`, so it works up to the percent the manifest signs, and the promotion manifest
-should sign 100 `[inferred]`. A rollback reported for that beta in the last days shows a danger alert that must be confirmed.
+signs 100 (lead, 2026-12-18: confirmed for `release.ps1 -Promote`; the reach is then narrowed on the server without signing). A rollback reported for that beta in the last days shows a danger alert that must be confirmed.
 
 B is the only way to promote **from a phone without signing** (the lead's «without changing a thing», taken literally). The lead first chose
 «C, then one-tap later», then corrected it the same day: the later one-tap promotion without a new signature is **not decided**. It would
@@ -394,7 +394,7 @@ Rows 2, 3 and 5 are decided (Q11, Q13, Q12); the others are proposals that no qu
 | Rank | Scenario | Today | Design |
 |---|---|---|---|
 | 1 | **Lost or stolen phone** | sign-out is local only (`AuthContext.tsx:90-92`, `supabase.auth.signOut()`) `[code]`; login passkeys can be removed from another device (`LoginPasskeysCard`) | «Cerrar sesión en todos los dispositivos» (supabase-js `signOut({ scope: 'global' })`, `@supabase/auth-js` `types.d.ts:1555`) `[code]`; a Bóveda passkey of the lost phone removable from another device (exists in «Llaves de la Bóveda») |
-| 2 | **Delete my account** | not possible `[code]`; deleting needs the admin API (`auth.admin.deleteUser`, service role) → an Edge Function | **Decided (Q11: «Delete them, say so»):** «Borrar mi cuenta» in Cuenta (mock-up `08-cuenta-1280.png`) deletes the person's published entries as the database does today (foreign keys **cascade** service, trips and parts, `0002:6`, `0003:6`, `0016:13`); before confirming, the page lists what goes with counts (profile, Bóveda, car data, published entries) and offers the export first; the family handover first if the person administers one with other members (Q5). 50 references to `auth.users` found, all `cascade` or `set null` `[code]`; a full audit belongs to the work item. Not chosen: keep them anonymous; the person chooses. **Built offline:** #216, `specs/account-deletion.md` (migration 0130 and the function `account-delete` not applied; the audit found 50 references, all `cascade` or `set null`) |
+| 2 | **Delete my account** | not possible `[code]`; deleting needs the admin API (`auth.admin.deleteUser`, service role) → an Edge Function | **Decided (Q11: «Delete them, say so»):** «Borrar mi cuenta» in Cuenta (mock-up `08-cuenta-1280.png`) deletes the person's published entries as the database does today (foreign keys **cascade** service, trips and parts, `0002:6`, `0003:6`, `0016:13`); before confirming, the page lists what goes with counts (profile, Bóveda, car data, published entries) and offers the export first; the family handover first if the person administers one with other members (Q5). 50 references to `auth.users` found, all `cascade` or `set null` `[code]`; a full audit belongs to the work item. Not chosen: keep them anonymous; the person chooses. **Built offline:** #216, `specs/account-deletion.md` (migration 0130 and the function `account-delete`; the audit found 50 references, all `cascade` or `set null`) |
 | 3 | **Data export** | none | **Decided (Q13: «Yes, JSON + CSV»):** «Descargar mis datos» in the account page: one JSON file with everything the account and its car sent, plus CSV for trips and charges; no Bóveda content (ciphertext is useless). **Built:** #215, `specs/account-data-export.md` (one ZIP) |
 | 4 | **Head unit replaced or reinstalled** | a reinstall replaces the old screen (0102); a replaced unit reports another code, so the old screen stays listed and moderators may see a `changed_code` flag (#192) `[code]` | a screen offline for 7+ days shows «¿Pasó algo con el auto?» with three answers (mock-up `02-pantalla-390.png`, second frame); no automatic unlink |
 | 5 | **Two cars in one family** | merged into one «Vigo» (1.1) | **Decided (Q12: «Not now, research issue»):** one car per family stays; a research issue covers what several cars per family would take (large: every car table is keyed by family). Saying «Una familia, un auto» on the screen list is a proposal, part of that issue |
@@ -468,7 +468,7 @@ OK). Each issue lists the questions the decisions left open for its own design.
 | #215 | «Descargar mis datos»: JSON + CSV for trips and charges | Q13 | web | Medium |
 | #216 | «Borrar mi cuenta» with counts and the export first | Q11 | Edge Function (service role), cascade audit, page | Medium |
 | #217 | «Empezar con tu Vigo» on the hub | Q14 | migration (`my_link_consent()`) + hub card | Medium |
-| #218 | Promotion of a beta: checked paste, beta record, 10 % start | Q9 | web | Medium |
+| #218 | Promotion of a beta: checked paste, beta record, 10 % start (built: `car-release-promote.md`) | Q9 | web | Medium |
 | #219 | Research: several cars in one family | Q12 | study | Low |
 | #220 | Remote «Quitar el PIN» for the newly linked family (web and server) | Q8 | migration (order kind) + Controles | Medium |
 
@@ -496,8 +496,6 @@ days («¿Pasó algo con el auto?»); «Cambiar e-mail». They stay proposals of
 - The Supabase admin API and the global sign-out were read in the installed `@supabase/auth-js` types, not run.
 - No real account, car or browser session was used; the mock-ups were never shown on a phone; no accessibility check (screen reader) was done.
 - Legal duties around deleting or exporting personal data were not reviewed.
-- Whether a manifest made by `release.ps1 -Promote` signs a 100 % rollout by default (the 10 % start of Q9 is a server cap, which can only lower
-  the signed percent) `[unverified]`.
 
 ---
 
