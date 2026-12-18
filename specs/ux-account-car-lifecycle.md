@@ -381,7 +381,7 @@ manifest made by `release.ps1 -Promote rN`; on paste, the page compares the new 
 sha256) and says «Son los mismos archivos que la beta 19» or lists what differs (and refuses to call it a promotion). It starts at a 10 %
 rollout, raised later without signing again: the server's cap does that (`rollout_cap`, `0059_car_updates.sql:34-35,186`: the effective
 percent is the lower of the signed one and the cap) `[code]`, so it works up to the percent the manifest signs, and the promotion manifest
-should sign 100 `[inferred]`. A rollback reported for that beta in the last days shows a danger alert that must be confirmed.
+signs 100 (lead, 2026-12-18: confirmed for `release.ps1 -Promote`; the reach is then narrowed on the server without signing). A rollback reported for that beta in the last days shows a danger alert that must be confirmed.
 
 B is the only way to promote **from a phone without signing** (the lead's «without changing a thing», taken literally). The lead first chose
 «C, then one-tap later», then corrected it the same day: the later one-tap promotion without a new signature is **not decided**. It would
@@ -496,8 +496,6 @@ days («¿Pasó algo con el auto?»); «Cambiar e-mail». They stay proposals of
 - The Supabase admin API and the global sign-out were read in the installed `@supabase/auth-js` types, not run.
 - No real account, car or browser session was used; the mock-ups were never shown on a phone; no accessibility check (screen reader) was done.
 - Legal duties around deleting or exporting personal data were not reviewed.
-- Whether a manifest made by `release.ps1 -Promote` signs a 100 % rollout by default (the 10 % start of Q9 is a server cap, which can only lower
-  the signed percent) `[unverified]`.
 
 ---
 

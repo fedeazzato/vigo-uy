@@ -25,7 +25,7 @@ default limit was none (finding F8 of the study).
 | P4 | «Pasar a estable…» opens «Pasar la versión N a estable»: the paste of the manifest made by `release.ps1 -Promote rN`, the signature, the download folder, a note, and «¿A cuántos autos primero?» 10 % (default) / 25 % / 50 % / Todos. The channel is fixed to stable. |
 | P5 | On paste the page compares the new manifest's apps and `file` lines with the beta's, by package, versionCode, file name, **size and sha256**. Equal: «Son los mismos archivos que la beta N: K de K con el mismo tamaño y la misma huella (sha256). Cambian el número de versión (S), el vencimiento y la firma.» Different: the list of what differs, «No es una promoción», and the publish button stays off. A different manifest is **never** called a promotion; the general form below still publishes anything signed. |
 | P6 | A beta that is a **step** (`after`) is compared with its whole chain (the fully contained base and each step up to it, the newest app version winning), because `-Promote rN` takes the files released as beta up to rN. A pasted manifest that is itself a step, a kill switch, or whose serial is not above the beta's is not a promotion. |
-| P7 | The start is the server cap (`rollout_cap`, `p_cap` of `admin_publish_car_release`, 0087): 10 % by default; «Todos» = no cap. Raising it later needs no signature, but only up to the percent the manifest signs: when the paste signs less than 100 the form says so and offers only the choices at or under it. The list's limit actions read «Subir a N %» when N is above the current cap. |
+| P7 | The start is the server cap (`rollout_cap`, `p_cap` of `admin_publish_car_release`, 0087): 10 % by default; «Todos» = no cap. Raising it later needs no signature, but only up to the percent the manifest signs: `release.ps1 -Promote` signs 100 % (lead, 2026-12-18), so a promotion can reach every car and be narrowed again (Pausar, Limitar) without signing; a paste that signs less than 100 (signed by hand) gets a warning and only the choices at or under it. The list's limit actions read «Subir a N %» when N is above the current cap. |
 | P8 | The browser checks the signature and the signed `source` line as the general form does; the server rules (serial above every published one, publisher only) are unchanged. |
 
 ## Requirements / files
@@ -55,9 +55,14 @@ default limit was none (finding F8 of the study).
   publishes with `p_cap: 10` on stable; «Todos» publishes without `p_cap`; a different paste says «No es una promoción» and the button is
   disabled; a recent rollback needs the tick.
 
-## Open questions (defaults taken)
+## Settled
 
-- Whether `-Promote` signs 100 % today `[unverified]`: the form warns when it does not and limits the choices.
+- `release.ps1 -Promote` signs a 100 % rollout, and the reach is then set and narrowed on the server, without signing again (lead,
+  2026-12-18, on PR #227).
+
+## Defaults taken (for the lead to confirm)
+
+- A pasted step is never a promotion (a stable step would need its stable base first).
 - The mock-up's «Revisé las notas» tick is not built: the page cannot see the car repository's notes; the note field stays.
 - «La tienen» counts cars on this serial or newer; a car that jumped straight to a newer beta counts too.
 
