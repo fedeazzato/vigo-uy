@@ -1,8 +1,9 @@
 # Selling or handing over a car
 
 **Status:** R1 built 2026-12-18 (issue #210, branch `feat/210-release-car`); migration `0110_release_my_car.sql` **not applied** (needs
-the lead's explicit OK). R2 (#211, the installer slot), R3 (#212, the pages) and the remote «Quitar el PIN» (#220, `car-remote-e3.md`)
-are their own changes.
+the lead's explicit OK). R2 built 2026-12-18 (issue #211, branch `feat/211-installer-slot-frees`, on top of R1); migration
+`0111_installer_slot_release.sql` **not applied**. R3 (#212, the pages) and the remote «Quitar el PIN» (#220, `car-remote-e3.md`) are their
+own changes.
 
 Study: `ux-account-car-lifecycle.md` §3.5 (J4) and its decisions Q1, Q3, Q4, Q6, Q7, Q8 (lead, 2026-12-16). Lead's answers of 2026-12-18:
 #210 «Also members with control» may release; #211 waiting period 30 days; #212 «Este auto ya tuvo dueño» always after a first connection;
@@ -27,6 +28,7 @@ connects the screen to their own account like a new car. Until now the pieces we
 | S6 | Each release that disconnected at least one screen is recorded in `car_handovers` (family, who, when, the request-code hashes the released screens reported, whether the data went). No client reads it; the installer slot (R2) does. |
 | S7 | A second call is harmless: with no active screen it records nothing and notifies nobody, and still deletes what is left (locations, and the data when asked). This is the «already disconnected» row of the study (§3.5, uncoordinated). |
 | S8 | A released screen learns it on its next call (the guard `car_device_accept` refuses a revoked device), exactly as after «Desconectar»; no Edge Function change. |
+| S9 | The installer slot (Q4, lead 2026-12-18: 30 days): a released car keeps counting in the distinct-cars allowance of every member of the releasing family whose set holds it, for **30 days** from the release, then stops counting with nobody acting (no scheduled job: the rule is applied when the allowance is counted). Asking again for that car inside the period puts it back (the release is forgotten); after it, the car is new for the limit. A moderator can remove it earlier as today. Both ways are audited (`installer_activation_car_events`, append-only). «Activar el instalador» says «Liberaste un auto: todavía cuenta. Se libera el {día}.»; Moderación › Instalador shows «Liberado: cuenta hasta el {día}» / «Liberado: ya no cuenta». |
 
 ## Requirements / files
 
@@ -46,6 +48,22 @@ connects the screen to their own account like a new car. Until now the pieces we
   entregar el auto», «Liberar el auto» and its notice. Not `exit` (leaving a family), `refresh` or `undo`.
 - `scripts/db-checks/release_my_car.mjs`: the PGlite check (test plan).
 
+- R2 `supabase/migrations/0111_installer_slot_release.sql` (needs 0096, 0097, 0110):
+  - `installer_activation_cars.released_at`; `installer_activation_car_events` (RLS on, no policy, no client grant, append-only trigger:
+    only the foreign keys' own `set null` passes);
+  - `installer_activation_car_counts(released_at)` (the one place the 30 days live, with `installer_activation_car_frees_at`);
+  - `installer_activation_mark_released(vehicle, hashes, by, at)` (internal; marks the sets of the family's members and administrator,
+    keeps a first date, writes the audit) and the `after insert` trigger on `car_handovers` that calls it. #209's «Lo vendí o lo entregué»
+    starts the period the same way;
+  - replaced with the counting rule only: `installer_activation_begin`, `installer_activation_record` (also clears `released_at`),
+    `my_installer_activation` (lists only cars that count, each with `frees_at`), `admin_installer_activation_list` (+ `released_at`,
+    `frees_at`, `freed`); `admin_installer_activation_remove_car` also writes the audit. Same signatures: no Edge Function change.
+- R2 web: `src/lib/installerActivation.ts` (`freesAt`, `releasedLines`, `releasedLabel`, `dayInWords` read in Uruguay's time zone),
+  `ActivateInstallerPage` (the line under «Autos habilitados»), `InstallerActivationAdmin` (the badge; «autos N de M» counts only cars that
+  still count). Before 0111 the fields are absent and nothing changes on screen.
+- R2 tests: `scripts/db-checks/installer_slot_release.mjs` (PGlite), `src/installerSlotReleaseMigration.test.ts` (the migration's shape),
+  `installerActivation.test.ts`, `ActivateInstallerPage.test.tsx`.
+
 ## Acceptance criteria
 
 - [ ] One call releases the car: no active screen, no open consent, no waiting order or guest request, no location point of the family
@@ -55,6 +73,9 @@ connects the screen to their own account like a new car. Until now the pieces we
 - [ ] The other members get one notice; no account other than the family's is named.
 - [ ] A «view» member and an account with no family are refused; a second call records and notifies nothing.
 - [ ] A member with control can again send and cancel remote orders (#224).
+- [ ] R2: after a release the car still counts in the seller's allowance until 30 days have passed, then no longer, with no action by anyone.
+- [ ] R2: a moderator can free it earlier; the audit records both.
+- [ ] R2: «Activar el instalador» says when the slot frees itself («Se libera el {día}»).
 
 ## Test plan
 
@@ -65,7 +86,14 @@ connects the screen to their own account like a new car. Until now the pieces we
 - `npm test`: `notifications.test.ts` (the kind's link and glyph), `Icon.test.tsx` (the new glyph), `siteIcons.test.ts`.
 - After the migration is applied, with a test screen: release, the screen's next call says revoked, the other member's notice.
 
+- R2: `node scripts/db-checks/installer_slot_release.mjs`: the family's sets marked (not another family's), a second release keeps the first
+  date, still counted at 29 days (begin and record), freed at 30 (clock moved by back-dating), a freed car asked again needs a slot, a new code
+  inside the period clears the release, frees_at 30 days out and no hash for the account, the moderators' fields, the removal audited, the
+  audit immutable (and an account deletion still passes), privileges. The older checks `installer_activation*.mjs`, `car_activation_flags.mjs`
+  and `car_link_consent.mjs` still pass (they do not apply 0111).
+
 ## Deploy
 
-1. Lead's OK, then `npx supabase db push` (applies 0110), then `npm run gen:types` (replaces the hand-written entry).
-2. No Edge Function deploy. The site needs no deploy for R1 alone (nothing calls the function before R3).
+1. Lead's OK, then `npx supabase db push` (applies 0110, then 0111), then `npm run gen:types` (replaces the hand-written entries).
+2. No Edge Function deploy. The site needs no deploy for R1 alone (nothing calls the function before R3); R2's lines appear after a site
+   deploy, and only once 0111 answers with `frees_at`.
