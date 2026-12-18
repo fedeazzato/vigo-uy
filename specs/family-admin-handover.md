@@ -100,7 +100,7 @@ where exists (select 1 from vehicle_members m where m.vehicle_id = v.id)
 
 A moderator fixes one with R8 when one of its members asks.
 
-## Open questions (defaults taken)
+## Decisions (lead, 2026-12-18: every default below accepted)
 
 1. The offer lasts **7 days**.
 2. The old administrator stays with **control** after the handover.
