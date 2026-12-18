@@ -864,6 +864,52 @@ export type Database = {
           },
         ]
       }
+      car_handovers: {
+        Row: {
+          car_hashes: string[]
+          data_deleted: boolean
+          id: string
+          released_at: string
+          released_by: string | null
+          screens: number
+          vehicle_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          car_hashes?: string[]
+          data_deleted?: boolean
+          id?: string
+          released_at?: string
+          released_by?: string | null
+          screens: number
+          vehicle_id: string
+        }
+        Update: {
+          car_hashes?: string[]
+          data_deleted?: boolean
+          id?: string
+          released_at?: string
+          released_by?: string | null
+          screens?: number
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "car_handovers_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_km_leaderboard"
+            referencedColumns: ["vehicle_id"]
+          },
+          {
+            foreignKeyName: "car_handovers_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       car_link_consents: {
         Row: {
           car_hash: string
@@ -1917,12 +1963,41 @@ export type Database = {
         }
         Relationships: []
       }
+      installer_activation_car_events: {
+        Row: {
+          at: string
+          by_user: string | null
+          car_hash: string
+          event: string
+          id: number
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          by_user?: string | null
+          car_hash: string
+          event: string
+          id?: never
+          user_id?: string | null
+        }
+        Update: {
+          at?: string
+          by_user?: string | null
+          car_hash?: string
+          event?: string
+          id?: never
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       installer_activation_cars: {
         Row: {
           car_hash: string
           first_issued_at: string
           issue_count: number
           last_issued_at: string
+          released_at: string | null
           user_id: string
         }
         ComputedFields: never
@@ -1931,6 +2006,7 @@ export type Database = {
           first_issued_at?: string
           issue_count?: number
           last_issued_at?: string
+          released_at?: string | null
           user_id: string
         }
         Update: {
@@ -1938,6 +2014,7 @@ export type Database = {
           first_issued_at?: string
           issue_count?: number
           last_issued_at?: string
+          released_at?: string | null
           user_id?: string
         }
         Relationships: [
@@ -4098,6 +4175,14 @@ export type Database = {
         }
         Returns: Json
       }
+      installer_activation_car_counts: {
+        Args: { p_released_at: string }
+        Returns: boolean
+      }
+      installer_activation_car_frees_at: {
+        Args: { p_released_at: string }
+        Returns: string
+      }
       installer_activation_car_status: {
         Args: { p_hash: string; p_user: string }
         Returns: {
@@ -4110,6 +4195,15 @@ export type Database = {
       installer_activation_linked_hash: {
         Args: { p_user: string }
         Returns: string
+      }
+      installer_activation_mark_released: {
+        Args: {
+          p_at?: string
+          p_by: string
+          p_hashes: string[]
+          p_vehicle: string
+        }
+        Returns: number
       }
       installer_activation_new_tag: {
         Args: Record<PropertyKey, never>

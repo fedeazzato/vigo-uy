@@ -4,8 +4,9 @@ Issue #220. Study `specs/ux-account-car-lifecycle.md` (decision Q8 of 2026-12-16
 2026-12-18: **«Any time, PIN predates the link»**. Car side: the private car repository (vigo-hack#1463). Part of the «selling a car» set
 with #210 («Liberar el auto», `specs/selling-a-car.md`), #211 and #212 (the buyer's guide points here).
 
-Status: migration `0112_car_clear_pin.sql` **written, not applied**; `car-device` **not deployed**; the button is behind
-`VITE_CAR_CLEAR_PIN=1`, **off** until the car release that runs the order (lead's OK needed for each step, see Delivery).
+Status: migration `0112_car_clear_pin.sql` **applied 2026-12-18** (lead's OK); `car-device` **not deployed** (it must accept the two new
+codes before a car can answer them); the button is behind `VITE_CAR_CLEAR_PIN=1`, **off** until the car release that runs the order
+(lead's OK needed for each remaining step, see Delivery).
 
 ## Context
 
