@@ -7,6 +7,22 @@
   align-items: center;
 }
 
+/* A select and its button: side by side when they fit, the button under the select on a phone. */
+.wrapRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wrapRow > select {
+  flex: 1 1 12rem;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .block {
   border-top: 1px solid var(--border);
   padding-top: 14px;
@@ -43,6 +59,7 @@
 
 .memberRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -53,6 +70,23 @@
 }
 .memberRow:last-child {
   border-bottom: none;
+}
+
+/* The name on the first line, what the person may do under it (mock-up 03 of specs/ux-account-car-lifecycle.md). */
+.memberWho {
+  display: flex;
+  flex: 1 1 9rem;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* The administrator's permission select and «Quitar»: together, on the next line when the name needs the room. */
+.memberActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .memberTag {
@@ -76,6 +110,10 @@
   border-radius: var(--radius-md);
   padding: 10px 14px;
   text-align: center;
+}
+
+.primaryBtn {
+  composes: primary from '../styles/buttons.module.css';
 }
 
 .secondaryBtn {

@@ -42,12 +42,12 @@ describe('server sentences that said «vehículo» (SW-11)', () => {
   it('says «la familia» for the group and «Vigo» for the car', () => {
     const shown = (message: string) => toFriendlyError({ code: 'P0001', message })
     expect(shown('Solo quien creó el vehículo puede quitar integrantes.')).toBe(
-      'Solo quien creó la familia puede quitar integrantes.'
+      'Solo quien administra la familia puede quitar integrantes.'
     )
-    expect(shown('Quien creó el vehículo siempre tiene control.')).toBe('Quien creó la familia siempre tiene control.')
+    expect(shown('Quien creó el vehículo siempre tiene control.')).toBe('Quien administra la familia siempre tiene control.')
     expect(shown('Ese usuario no es integrante de tu vehículo.')).toBe('Ese usuario no es integrante de tu familia.')
     expect(shown('Tu permiso en este vehículo es solo ver. Pedile a quien creó el vehículo que te dé control.')).toBe(
-      'Tu permiso en esta familia es solo ver. Pedile a quien creó la familia que te dé control.'
+      'Tu permiso en esta familia es solo ver. Pedile a quien administra la familia que te dé control.'
     )
     expect(shown('Para salir del vehículo usá "Volver a mi propio vehículo".')).toBe(
       'Para salir de la familia usá "Volver a mi propio Vigo".'
