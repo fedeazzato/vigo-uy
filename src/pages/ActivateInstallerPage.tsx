@@ -4,6 +4,7 @@ import { Alert, Card, CardTitle, Skeleton } from '../components/UI'
 import {
   agoInWords,
   carsLine,
+  releasedLines,
   checkRequestCode,
   dateInWords,
   fetchMyActivation,
@@ -208,6 +209,13 @@ export default function ActivateInstallerPage() {
             </div>
           </form>
           {cars && <p className={styles.note}>{cars}</p>}
+          {mine?.allowed &&
+            !mine.revoked &&
+            releasedLines(mine.cars).map((line, i) => (
+              <p key={i} className={styles.note}>
+                {line}
+              </p>
+            ))}
         </Card>
       )}
 

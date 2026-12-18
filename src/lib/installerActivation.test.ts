@@ -22,8 +22,11 @@ import {
   fetchActivationAccounts,
   fetchActivationFlags,
   fetchActivationIssues,
+  dayInWords,
   fetchMyActivation,
   issuedMessage,
+  releasedLabel,
+  releasedLines,
   linkConsentMessage,
   parseActivationAccounts,
   parseActivationFlags,
@@ -221,7 +224,7 @@ describe('moderators', () => {
     const rows = parseActivationAccounts([account, { user_id: 5 }, null])
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({ userId: 'u1', email: 't1@example.com', accountTag: 2712847316, maxCars: 2, requests24h: 3, note: 'prueba' })
-    expect(rows[0].cars).toEqual([{ carHash: '0e2b29c59811810e9611', firstIssuedAt: 'a', lastIssuedAt: 'b', issueCount: 2, shared: true, status: 'not_seen', lastSeenAt: null, otherAccount: false }])
+    expect(rows[0].cars).toEqual([{ carHash: '0e2b29c59811810e9611', firstIssuedAt: 'a', lastIssuedAt: 'b', issueCount: 2, shared: true, status: 'not_seen', lastSeenAt: null, otherAccount: false, releasedAt: null, freesAt: null, freed: false }])
     expect(parseActivationAccounts(null)).toEqual([])
   })
 
@@ -300,6 +303,50 @@ describe('my status with the cars and the linked car', () => {
     expect(parseMyActivation(base)).toMatchObject({ cars: [], linkedCar: null })
     expect(parseMyActivation({ ...base, linked_car: { known: 'yes' } })).toMatchObject({ linkedCar: null })
     expect(parseMyActivation({ ...base, linked_car: null })).toMatchObject({ linkedCar: null })
+  })
+})
+
+describe('a released car (0111, specs/selling-a-car.md R2)', () => {
+  const base = { allowed: true, revoked: false, max_cars: 1, cars_used: 1, validity_days: 14 }
+
+  it('reads frees_at, and its absence (before 0111 or not released) as null', () => {
+    const parsed = parseMyActivation({
+      ...base,
+      cars: [
+        { status: 'not_seen', last_issued_at: 'a', frees_at: '2027-01-17T15:00:00Z' },
+        { status: 'linked', last_issued_at: 'b' },
+      ],
+    })
+    expect(parsed && parsed.allowed ? parsed.cars.map((c) => c.freesAt) : null).toEqual(['2027-01-17T15:00:00Z', null])
+  })
+
+  it('says when each released car stops counting, earliest first, and nothing when none waits', () => {
+    expect(releasedLines([{ freesAt: '2027-02-01T15:00:00Z' }, { freesAt: null }, { freesAt: '2027-01-17T15:00:00Z' }])).toEqual([
+      'Liberaste un auto: todavía cuenta. Se libera el 17 de enero.',
+      'Liberaste un auto: todavía cuenta. Se libera el 1 de febrero.',
+    ])
+    expect(releasedLines([{ freesAt: null }])).toEqual([])
+    expect(releasedLines([{ freesAt: 'not a date' }])).toEqual([])
+    expect(releasedLines(undefined)).toEqual([])
+  })
+
+  it('reads the day in Uruguay (a release late at night counts on that day)', () => {
+    expect(dayInWords('2027-01-18T02:00:00Z')).toBe('17 de enero')
+  })
+
+  it('gives moderators the released state of a car', () => {
+    const [account] = parseActivationAccounts([
+      {
+        user_id: 'u1', account_tag: 1, max_cars: 1, validity_days: 14, daily_limit: 10,
+        cars: [
+          { car_hash: 'aa', released_at: '2026-12-18T15:00:00Z', frees_at: '2027-01-17T15:00:00Z', freed: false },
+          { car_hash: 'bb', released_at: '2026-11-01T15:00:00Z', frees_at: '2026-12-01T15:00:00Z', freed: true },
+          { car_hash: 'cc' },
+        ],
+      },
+    ])
+    expect(account.cars.map((c) => [c.releasedAt !== null, c.freed])).toEqual([[true, false], [true, true], [false, false]])
+    expect(account.cars.map((c) => releasedLabel(c))).toEqual(['Liberado: cuenta hasta el 17 de enero', 'Liberado: ya no cuenta', null])
   })
 })
 
