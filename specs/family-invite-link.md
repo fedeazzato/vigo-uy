@@ -74,7 +74,7 @@ Study `specs/ux-account-car-lifecycle.md` (#207) 2.3 and 3.4, finding F6: an 8-c
 - Not tested: the migration on the real project; a real phone scanning the QR (the QR is the library's, checked for shape only); the
   system share sheet (a browser API).
 
-## Open questions (defaults taken)
+## Decisions (lead, 2026-12-18: every default below accepted)
 
 1. **Dependency:** `qrcode-generator` 2.0.4 (MIT, no dependencies) draws the QR; it is loaded only with the invite page.
 2. A control member who picks nothing invites with «Solo ver» and is told why; they do not see the «Ver y controlar» option at all.
