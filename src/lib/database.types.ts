@@ -1821,48 +1821,56 @@ export type Database = {
       }
       family_admin_handovers: {
         Row: {
-          id: string
-          vehicle_id: string
-          from_user: string | null
-          to_user: string
-          offered_by: string | null
+          accepted: boolean | null
+          answered_at: string | null
           by_moderator: boolean
-          reason: string | null
+          canceled_at: string | null
           created_at: string
           expires_at: string
-          answered_at: string | null
-          accepted: boolean | null
-          canceled_at: string | null
-        }
-        Insert: {
-          id?: string
-          vehicle_id: string
-          from_user?: string | null
+          from_user: string | null
+          id: string
+          offered_by: string | null
+          reason: string | null
           to_user: string
-          offered_by?: string | null
+          vehicle_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted?: boolean | null
+          answered_at?: string | null
           by_moderator?: boolean
-          reason?: string | null
+          canceled_at?: string | null
           created_at?: string
           expires_at: string
-          answered_at?: string | null
-          accepted?: boolean | null
-          canceled_at?: string | null
+          from_user?: string | null
+          id?: string
+          offered_by?: string | null
+          reason?: string | null
+          to_user: string
+          vehicle_id: string
         }
         Update: {
-          id?: string
-          vehicle_id?: string
-          from_user?: string | null
-          to_user?: string
-          offered_by?: string | null
+          accepted?: boolean | null
+          answered_at?: string | null
           by_moderator?: boolean
-          reason?: string | null
+          canceled_at?: string | null
           created_at?: string
           expires_at?: string
-          answered_at?: string | null
-          accepted?: boolean | null
-          canceled_at?: string | null
+          from_user?: string | null
+          id?: string
+          offered_by?: string | null
+          reason?: string | null
+          to_user?: string
+          vehicle_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "family_admin_handovers_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_km_leaderboard"
+            referencedColumns: ["vehicle_id"]
+          },
           {
             foreignKeyName: "family_admin_handovers_vehicle_id_fkey"
             columns: ["vehicle_id"]
@@ -3677,11 +3685,11 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      cancel_car_order: { Args: { p_id: string }; Returns: Json }
       cancel_family_admin_offer: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
-      cancel_car_order: { Args: { p_id: string }; Returns: Json }
       car_act_store: {
         Args: { p_act: Json; p_device: string }
         Returns: undefined
@@ -4035,6 +4043,7 @@ export type Database = {
           vehicle_id: string
         }[]
       }
+      family_admin_must_hand_over: { Args: { p_uid: string }; Returns: boolean }
       family_invite_hash: { Args: { p_code: string }; Returns: string }
       fault_code_counts: {
         Args: Record<PropertyKey, never>
@@ -4137,17 +4146,9 @@ export type Database = {
         Args: { p_ids?: string[] }
         Returns: undefined
       }
-      offer_family_admin: {
-        Args: { p_reason?: string; p_user: string }
-        Returns: string
-      }
       my_car_beta: { Args: Record<PropertyKey, never>; Returns: Json }
       my_car_role: { Args: Record<PropertyKey, never>; Returns: string }
       my_installer_activation: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
-      }
-      my_setup_progress: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
@@ -4159,6 +4160,7 @@ export type Database = {
           token_expires_at: string
         }[]
       }
+      my_setup_progress: { Args: Record<PropertyKey, never>; Returns: Json }
       ocm_tiles_begin: {
         Args: { p_can_fetch?: boolean; p_client: string; p_tiles: string[] }
         Returns: Json
@@ -4168,6 +4170,10 @@ export type Database = {
         Returns: undefined
       }
       ocm_tiles_store: { Args: { p_tiles: Json }; Returns: number }
+      offer_family_admin: {
+        Args: { p_reason?: string; p_user: string }
+        Returns: string
+      }
       poll_car_pairing: { Args: { p_code: string }; Returns: Json }
       reject_car_vault_confirm: {
         Args: { p_request_id: string }
