@@ -18,7 +18,7 @@ import {
   invalidateCommunityCache,
 } from '../lib/communityData'
 import { useToggleSet } from '../lib/useToggleSet'
-import { toCsv, downloadCsv } from '../lib/csvExport'
+import { toCsv, downloadCsv, tripLogsCsv } from '../lib/csvExport'
 import { purchaseCategoryTitle } from '../lib/purchaseCatalog'
 import ContentReactions from '../components/ContentReactions'
 import PurchaseThumbnail from '../components/PurchaseThumbnail'
@@ -227,37 +227,7 @@ export default function DashboardPage() {
   }
 
   function exportTripsCsv() {
-    const headers = [
-      'Fecha',
-      'Título',
-      'Origen',
-      'Destino',
-      'Distancia (km)',
-      'Modelo',
-      'Batería al salir (%)',
-      'Batería al llegar (%)',
-      'Velocidad media (km/h)',
-      'Calificación',
-      'Paradas de carga',
-      'Notas',
-      'Público',
-    ]
-    const rows = trips.map((t) => [
-      t.trip_date,
-      t.title,
-      t.origin,
-      t.destination,
-      t.distance_km,
-      t.model,
-      t.starting_charge_percentage,
-      t.ending_charge_percentage,
-      t.average_speed_kmh,
-      t.rating,
-      JSON.stringify(t.charging_stops),
-      t.notes,
-      t.is_public ? 'Sí' : 'No',
-    ])
-    downloadCsv('viajes.csv', toCsv(headers, rows))
+    downloadCsv('viajes.csv', tripLogsCsv(trips))
   }
 
   function exportPurchasesCsv() {

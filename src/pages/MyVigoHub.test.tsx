@@ -95,6 +95,25 @@ vi.mock('../lib/hubSummary', async (importOriginal) => ({
     return Promise.resolve(counts.members)
   },
 }))
+// «Empezar con tu Vigo» (specs/setup-checklist.md): the server's part (null = the read failed) and the Bóveda's saved keys.
+interface SetupMock {
+  server: import('../lib/setupProgress').SetupServer | null
+  keys: number | null
+  serverReads: number
+  keyReads: number
+}
+const setupMock = vi.hoisted((): SetupMock => ({ server: null, keys: 0, serverReads: 0, keyReads: 0 }))
+vi.mock('../lib/setupProgress', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/setupProgress')>()),
+  fetchSetupServer: () => {
+    setupMock.serverReads++
+    return Promise.resolve(setupMock.server)
+  },
+  fetchSavedKeyCount: () => {
+    setupMock.keyReads++
+    return Promise.resolve(setupMock.keys)
+  },
+}))
 vi.mock('../lib/serviceReminder', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/serviceReminder')>()),
   fetchServiceEntries: () => {
@@ -128,6 +147,9 @@ beforeEach(() => {
   counts.members = 2
   counts.drafted = counts.vaulted = counts.membered = counts.entries = 0
   reads.devices = reads.status = reads.role = reads.beta = 0
+  setupMock.server = { installer: { allowed: true, cars: 1 }, consent: null }
+  setupMock.keys = 0
+  setupMock.serverReads = setupMock.keyReads = 0
   signOut.mockReset()
   localStorage.clear()
 })
@@ -191,7 +213,7 @@ describe('MyVigoHub rows (specs/my-vigo-ia.md W3a)', () => {
     // the states: from what the page already knows
     await waitFor(() => expect(row('Bóveda').textContent).toMatch(/Activada · 2 llaves/))
     expect(row('Cuenta').textContent).toMatch(/Ana · Salto/)
-    await waitFor(() => expect(row('Familia').textContent).toMatch(/2 integrantes · vos: creador/))
+    await waitFor(() => expect(row('Familia').textContent).toMatch(/2 integrantes · vos: administrás la familia/))
     await waitFor(() => expect(row('Pantalla y mejoras').textContent).toMatch(/Pantalla DFRD_TEST/))
   })
 
@@ -230,7 +252,7 @@ describe('MyVigoHub rows that are pages of their own (W3b, W3c, W3d)', () => {
   it('«Familia» is a page of its own: no member card on the hub, and the row says the people and the role', async () => {
     counts.members = 1
     renderSignedIn('Ana')
-    await waitFor(() => expect(row('Familia').textContent).toMatch(/1 integrante · vos: creador/))
+    await waitFor(() => expect(row('Familia').textContent).toMatch(/1 integrante · vos: administrás la familia/))
     expect(screen.queryByRole('heading', { name: /Mi familia/ })).toBeNull()
   })
 
@@ -238,7 +260,7 @@ describe('MyVigoHub rows that are pages of their own (W3b, W3c, W3d)', () => {
     counts.members = null
     renderSignedIn('Ana')
     await waitFor(() => expect(counts.membered).toBe(1))
-    expect(row('Familia').textContent).toMatch(/Vos creaste este grupo/)
+    expect(row('Familia').textContent).toMatch(/Vos administrás la familia/)
   })
 
   it('«Cuenta» is a page now: its row is a link and the hub holds neither the profile nor the sign-out', async () => {
@@ -251,9 +273,11 @@ describe('MyVigoHub rows that are pages of their own (W3b, W3c, W3d)', () => {
 })
 
 describe('MyVigoHub «Para hacer» (what the data supports)', () => {
-  it('lists drafts, a vault that was never set up and the default name, each where it is done', async () => {
+  it('lists drafts, a vault that was never set up and the default name, each where it is done (setup remembered as done)', async () => {
     counts.drafts = 2
     counts.vaultKeys = 0
+    car.hasCar = true
+    localStorage.setItem('vigo-setup-done', JSON.stringify(['user-1']))
     renderSignedIn('Miembro 0421')
     const list = await screen.findByRole('list')
     expect(within(list).getByText('Hay 2 borradores del auto esperando tu revisión.')).toBeTruthy()
@@ -288,10 +312,14 @@ describe('MyVigoHub «Para hacer» (what the data supports)', () => {
     expect(counts.entries).toBe(1)
   })
 
-  it('the default-name to-do links to «Cuenta», where the name is chosen', async () => {
+  it('the default name is step 1 of «Empezar con tu Vigo», which links to «Cuenta»; «Para hacer» does not repeat it', async () => {
+    counts.vaultKeys = 0
     renderSignedIn('Miembro 0421')
-    const todo = await screen.findByRole('link', { name: /Elegí cómo querés aparecer/ })
-    expect(todo.getAttribute('href')).toBe('/mi-vigo/cuenta')
+    const step = await screen.findByRole('link', { name: /Tu cuenta.*Elegí cómo querés aparecer/ })
+    expect(step.getAttribute('href')).toBe('/mi-vigo/cuenta')
+    await screen.findByText('No tenés nada pendiente.')
+    expect(screen.getAllByText(/Elegí cómo querés aparecer/)).toHaveLength(1)
+    expect(screen.queryByText(/Activá la Bóveda/)).toBeNull()
   })
 
   it('does not nag a user with a custom name', async () => {
@@ -305,6 +333,7 @@ describe('MyVigoHub «Para hacer» (what the data supports)', () => {
     car.withStatus = true
     counts.drafts = 1
     counts.vaultKeys = 1
+    localStorage.setItem('vigo-setup-done', JSON.stringify(['user-1']))
     renderSignedIn('Miembro 0421')
     await screen.findByRole('link', { name: /borrador del auto/ })
     const items = () => screen.getAllByRole('listitem').filter((li) => li.className.includes('item'))
@@ -325,14 +354,66 @@ describe('MyVigoHub «Tu auto ahora» and the screen card', () => {
     expect(screen.getByRole('link', { name: /abrir Controles/ }).getAttribute('href')).toBe('/mi-vigo/controles')
   })
 
-  it('puts the connect-the-screen card first when there is no car, and only once', async () => {
+  it('with no car, «Empezar con tu Vigo» is the first card and replaces «Pantalla del auto conectada» (#217)', async () => {
     renderSignedIn('Ana')
-    const connect = await screen.findByRole('heading', { name: /Pantalla del auto conectada/ })
+    const setup = await screen.findByRole('heading', { name: 'Empezar con tu Vigo' })
     const identity = screen.getByRole('heading', { name: 'Tu Vigo' })
-    expect(connect).toBeTruthy()
+    expect(setup.compareDocumentPosition(identity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.queryByText('Tu auto ahora')).toBeNull()
-    expect(identity.compareDocumentPosition(connect) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getAllByRole('heading', { name: /Pantalla del auto conectada/ })).toHaveLength(1)
+    expect(screen.queryByRole('heading', { name: /Pantalla del auto conectada/ })).toBeNull()
+    // the connect step is a link to the code path
+    expect(screen.getByRole('link', { name: /Conectar la pantalla/ }).getAttribute('href')).toBe('/mi-vigo/vincular')
+    expect(await screen.findByText('2 de 5 pasos')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Ver los pasos en detalle' }).getAttribute('href')).toBe('/mi-vigo/empezar')
+  })
+
+  it('has no dismiss control', async () => {
+    renderSignedIn('Ana')
+    await screen.findByText('2 de 5 pasos')
+    expect(screen.queryByRole('button', { name: /cerrar|ocultar|descartar/i })).toBeNull()
+  })
+
+  it('is gone once all five are done, and the hub remembers it: the next visit reads nothing for it', async () => {
+    car.hasCar = true
+    setupMock.keys = 1
+    const { unmount } = renderSignedIn('Ana')
+    await screen.findByText('Tu auto ahora')
+    await waitFor(() => expect(localStorage.getItem('vigo-setup-done')).toBe(JSON.stringify(['user-1'])))
+    expect(screen.queryByRole('heading', { name: 'Empezar con tu Vigo' })).toBeNull()
+    expect(setupMock.serverReads).toBe(1)
+    unmount()
+    setupMock.serverReads = setupMock.keyReads = 0
+    renderSignedIn('Ana')
+    await screen.findByText('Tu auto ahora')
+    await screen.findByText('No tenés nada pendiente.')
+    expect(setupMock.serverReads + setupMock.keyReads).toBe(0)
+    expect(screen.queryByRole('heading', { name: 'Empezar con tu Vigo' })).toBeNull()
+  })
+
+  it('does not read the saved keys when there is no Bóveda (the summary already counted 0 passkeys)', async () => {
+    counts.vaultKeys = 0
+    renderSignedIn('Ana')
+    await screen.findByText('2 de 5 pasos')
+    expect(setupMock.serverReads).toBe(1)
+    expect(setupMock.keyReads).toBe(0)
+  })
+
+  it('a failed read is an error with «Reintentar», never a guess; retrying reads again', async () => {
+    setupMock.server = null
+    renderSignedIn('Ana')
+    expect(await screen.findByText(/No pudimos cargar tu progreso/)).toBeTruthy()
+    expect(screen.queryByText(/de 5 pasos/)).toBeNull()
+    setupMock.server = { installer: { allowed: true, cars: 1 }, consent: null }
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('2 de 5 pasos')).toBeTruthy()
+    expect(setupMock.serverReads).toBe(2)
+  })
+
+  it('offers «Sumar a tu familia» to a creator alone in the family', async () => {
+    counts.members = 1
+    renderSignedIn('Ana')
+    const invite = await screen.findByRole('link', { name: 'Invitar a alguien' })
+    expect(invite.getAttribute('href')).toBe('/mi-vigo/familia')
   })
 
   it('with a car the screen card is on the page of «Pantalla y mejoras», not on the hub', async () => {

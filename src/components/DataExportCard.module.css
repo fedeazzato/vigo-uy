@@ -1,0 +1,15 @@
+/* «Tus datos» (specs/account-data-export.md): the text and the car's secondary button, as the other cards of Cuenta. */
+.text {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.button {
+  composes: secondary from '../styles/buttons.module.css';
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}

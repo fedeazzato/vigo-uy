@@ -217,8 +217,9 @@ the beta cars (the data is there: `admin_list_car_updates` lists per car the ser
 
 **Decided (Q14):** «Yes». A card at the top of the hub while any step is open (it replaces today's «Conectá la pantalla» card there,
 `MyVigoHub.tsx`): five steps ticked from real data, the next step's link, the waiting and expired states; it cannot be dismissed and is gone
-once all five are done. Its own page `/mi-vigo/empezar` for the details, and a link to it in Cuenta after it is gone, are proposals, not
-decided. Mock-up `01-empezar-390.png`.
+once all five are done. **Decided (lead, 2026-12-18, #217): «Page yes, Cuenta link no»**: its own page `/mi-vigo/empezar` for the details,
+no link to it in Cuenta after it is gone. Mock-up `01-empezar-390.png`. **As built:** `specs/setup-checklist.md` (the consent read became
+`my_setup_progress()`, migration 0140, which also carries the installer status so the hub pays one request).
 
 **Steps and how each is known** (only what the site can see):
 
@@ -394,8 +395,8 @@ Rows 2, 3 and 5 are decided (Q11, Q13, Q12); the others are proposals that no qu
 | Rank | Scenario | Today | Design |
 |---|---|---|---|
 | 1 | **Lost or stolen phone** | sign-out is local only (`AuthContext.tsx:90-92`, `supabase.auth.signOut()`) `[code]`; login passkeys can be removed from another device (`LoginPasskeysCard`) | «Cerrar sesión en todos los dispositivos» (supabase-js `signOut({ scope: 'global' })`, `@supabase/auth-js` `types.d.ts:1555`) `[code]`; a Bóveda passkey of the lost phone removable from another device (exists in «Llaves de la Bóveda») |
-| 2 | **Delete my account** | not possible `[code]`; deleting needs the admin API (`auth.admin.deleteUser`, service role) → an Edge Function | **Decided (Q11: «Delete them, say so»):** «Borrar mi cuenta» in Cuenta (mock-up `08-cuenta-1280.png`) deletes the person's published entries as the database does today (foreign keys **cascade** service, trips and parts, `0002:6`, `0003:6`, `0016:13`); before confirming, the page lists what goes with counts (profile, Bóveda, car data, published entries) and offers the export first; the family handover first if the person administers one with other members (Q5). 50 references to `auth.users` found, all `cascade` or `set null` `[code]`; a full audit belongs to the work item. Not chosen: keep them anonymous; the person chooses |
-| 3 | **Data export** | none | **Decided (Q13: «Yes, JSON + CSV»):** «Descargar mis datos» in the account page: one JSON file with everything the account and its car sent, plus CSV for trips and charges; no Bóveda content (ciphertext is useless) |
+| 2 | **Delete my account** | not possible `[code]`; deleting needs the admin API (`auth.admin.deleteUser`, service role) → an Edge Function | **Decided (Q11: «Delete them, say so»):** «Borrar mi cuenta» in Cuenta (mock-up `08-cuenta-1280.png`) deletes the person's published entries as the database does today (foreign keys **cascade** service, trips and parts, `0002:6`, `0003:6`, `0016:13`); before confirming, the page lists what goes with counts (profile, Bóveda, car data, published entries) and offers the export first; the family handover first if the person administers one with other members (Q5). 50 references to `auth.users` found, all `cascade` or `set null` `[code]`; a full audit belongs to the work item. Not chosen: keep them anonymous; the person chooses. **Built:** #216, `specs/account-deletion.md` (migration 0130 and the function `account-delete`; the audit found 50 references, all `cascade` or `set null`) |
+| 3 | **Data export** | none | **Decided (Q13: «Yes, JSON + CSV»):** «Descargar mis datos» in the account page: one JSON file with everything the account and its car sent, plus CSV for trips and charges; no Bóveda content (ciphertext is useless). **Built:** #215, `specs/account-data-export.md` (one ZIP) |
 | 4 | **Head unit replaced or reinstalled** | a reinstall replaces the old screen (0102); a replaced unit reports another code, so the old screen stays listed and moderators may see a `changed_code` flag (#192) `[code]` | a screen offline for 7+ days shows «¿Pasó algo con el auto?» with three answers (mock-up `02-pantalla-390.png`, second frame); no automatic unlink |
 | 5 | **Two cars in one family** | merged into one «Vigo» (1.1) | **Decided (Q12: «Not now, research issue»):** one car per family stays; a research issue covers what several cars per family would take (large: every car table is keyed by family). Saying «Una familia, un auto» on the screen list is a proposal, part of that issue |
 | 6 | **One account shared by two people** | works (same e-mail inbox), but one Bóveda and one name | discourage in the invite copy («Cada persona con su cuenta»); nothing to build |
@@ -467,7 +468,7 @@ OK). Each issue lists the questions the decisions left open for its own design.
 | #214 | Invites by a single-use link or QR, permission first; the typed code removed | Q10 | migration (`vehicle_invites.car_role`) + route `/mi-vigo/familia/unirse` | Medium |
 | #215 | «Descargar mis datos»: JSON + CSV for trips and charges | Q13 | web | Medium |
 | #216 | «Borrar mi cuenta» with counts and the export first | Q11 | Edge Function (service role), cascade audit, page | Medium |
-| #217 | «Empezar con tu Vigo» on the hub | Q14 | migration (`my_link_consent()`) + hub card | Medium |
+| #217 | «Empezar con tu Vigo» on the hub | Q14 | migration (`my_setup_progress()`, 0140) + hub card + `/mi-vigo/empezar` (`specs/setup-checklist.md`) | Medium |
 | #218 | Promotion of a beta: checked paste, beta record, 10 % start (built: `car-release-promote.md`) | Q9 | web | Medium |
 | #219 | Research: several cars in one family | Q12 | study | Low |
 | #220 | Remote «Quitar el PIN» for the newly linked family (web and server) | Q8 | migration (order kind) + Controles | Medium |

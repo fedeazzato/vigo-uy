@@ -2,6 +2,9 @@
 
 Status: built 2026-11-23 (wave3-service), migration `0070_family_car_roles.sql` NOT applied.
 
+Later: the creator is «quien administra la familia» and can hand the family over (`specs/family-admin-handover.md`, #213, migration 0120);
+`created_by` then moves only through `answer_family_admin_offer` (R5 below stays for every other client update).
+
 ## Context
 Vehicles already have several members (join code, `vehicle_members`). Every member reads the car's status, orders, notices
 (`car_status`, `car_orders`, `notifications` RLS: `current_user_vehicle_id()`), and until now every member could also send

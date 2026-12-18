@@ -1819,6 +1819,59 @@ export type Database = {
           },
         ]
       }
+      family_admin_handovers: {
+        Row: {
+          id: string
+          vehicle_id: string
+          from_user: string | null
+          to_user: string
+          offered_by: string | null
+          by_moderator: boolean
+          reason: string | null
+          created_at: string
+          expires_at: string
+          answered_at: string | null
+          accepted: boolean | null
+          canceled_at: string | null
+        }
+        Insert: {
+          id?: string
+          vehicle_id: string
+          from_user?: string | null
+          to_user: string
+          offered_by?: string | null
+          by_moderator?: boolean
+          reason?: string | null
+          created_at?: string
+          expires_at: string
+          answered_at?: string | null
+          accepted?: boolean | null
+          canceled_at?: string | null
+        }
+        Update: {
+          id?: string
+          vehicle_id?: string
+          from_user?: string | null
+          to_user?: string
+          offered_by?: string | null
+          by_moderator?: boolean
+          reason?: string | null
+          created_at?: string
+          expires_at?: string
+          answered_at?: string | null
+          accepted?: boolean | null
+          canceled_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "family_admin_handovers_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       installer_activation_accounts: {
         Row: {
           account_tag: number
@@ -3416,6 +3469,12 @@ export type Database = {
       }
     }
     Functions: {
+      account_delete_finish: { Args: { p_vehicles: string[] }; Returns: number }
+      account_delete_prepare: { Args: { p_user: string }; Returns: Json }
+      account_deletion_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_car_activation_flag_review: {
         Args: { p_flag: number; p_note?: string; p_reviewed?: boolean }
         Returns: undefined
@@ -3591,6 +3650,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      answer_family_admin_offer: {
+        Args: { p_accept: boolean; p_id: string }
+        Returns: undefined
+      }
       assert_moderator: { Args: Record<PropertyKey, never>; Returns: undefined }
       battery_health_community: {
         Args: Record<PropertyKey, never>
@@ -3613,6 +3676,10 @@ export type Database = {
       cancel_car_guest_request: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      cancel_family_admin_offer: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       cancel_car_order: { Args: { p_id: string }; Returns: Json }
       car_act_store: {
@@ -4070,9 +4137,17 @@ export type Database = {
         Args: { p_ids?: string[] }
         Returns: undefined
       }
+      offer_family_admin: {
+        Args: { p_reason?: string; p_user: string }
+        Returns: string
+      }
       my_car_beta: { Args: Record<PropertyKey, never>; Returns: Json }
       my_car_role: { Args: Record<PropertyKey, never>; Returns: string }
       my_installer_activation: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      my_setup_progress: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }

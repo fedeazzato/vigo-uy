@@ -69,6 +69,8 @@ export interface HubTodoInput {
   vaultKeys: number | null
   /** The signed-in profile still carries the name assigned at sign-up. */
   placeholderName: boolean
+  /** «Empezar con tu Vigo» is on the hub: its steps 1 and 5 already say «choose a name» and «save the key», so those two items go. */
+  setupShown?: boolean
 }
 
 export function draftsText(count: number): string {
@@ -76,14 +78,14 @@ export function draftsText(count: number): string {
 }
 
 /** The to-do list: only what the data supports, most useful first. Missing data adds nothing. */
-export function buildTodo({ drafts, service, vaultKeys, placeholderName }: HubTodoInput): HubTodoItem[] {
+export function buildTodo({ drafts, service, vaultKeys, placeholderName, setupShown = false }: HubTodoInput): HubTodoItem[] {
   const items: HubTodoItem[] = []
   if (drafts != null && drafts > 0) items.push({ id: 'drafts', text: draftsText(drafts), to: DRAFTS_PATH })
   if (service === 'due') items.push({ id: 'service', text: 'Te toca el próximo service.', to: DATA_PATH })
   else if (service === 'soon') items.push({ id: 'service', text: 'Se acerca el próximo service.', to: DATA_PATH })
-  if (placeholderName)
+  if (placeholderName && !setupShown)
     items.push({ id: 'name', text: 'Elegí cómo querés aparecer en la comunidad.', to: ACCOUNT_PATH })
-  if (vaultKeys === 0) items.push({ id: 'vault', text: 'Activá la Bóveda para guardar tu clave de privacidad.', to: VAULT_PATH })
+  if (vaultKeys === 0 && !setupShown) items.push({ id: 'vault', text: 'Activá la Bóveda para guardar tu clave de privacidad.', to: VAULT_PATH })
   else if (vaultKeys === 1)
     items.push({ id: 'vault-one', text: 'Tenés una sola llave en la Bóveda: sumá otra por si perdés este aparato.', to: VAULT_PATH })
   return items
@@ -111,19 +113,19 @@ export function screenState(hasCar: boolean | null, software: string | null): st
 }
 
 const FAMILY_ROLE_WORDS: Record<CarRole, string> = {
-  owner: 'creador',
+  owner: 'administrás la familia',
   control: 'con control',
   view: 'solo ver',
 }
 
-/** «2 integrantes · vos: creador»; without the count (not read yet, or the read failed) only what the role allows. */
+/** «2 integrantes · vos: administrás la familia»; without the count (not read yet, or the read failed) only what the role allows. */
 export function familyState(role: CarRole | null, members: number | null = null): string {
   if (members != null && members > 0 && role) {
     return `${members} ${members === 1 ? 'integrante' : 'integrantes'} · vos: ${FAMILY_ROLE_WORDS[role]}`
   }
   switch (role) {
     case 'owner':
-      return 'Vos creaste este grupo'
+      return 'Vos administrás la familia'
     case 'control':
       return 'Podés ver y controlar el auto'
     case 'view':

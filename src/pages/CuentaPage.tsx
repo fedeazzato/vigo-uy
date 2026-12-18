@@ -4,6 +4,8 @@ import AreaPage from '../components/AreaPage'
 import ProfileCard from '../components/ProfileCard'
 import PasskeyCard from '../components/PasskeyCard'
 import LoginPasskeysCard from '../components/LoginPasskeysCard'
+import DataExportCard from '../components/DataExportCard'
+import AccountDeletionCard from '../components/AccountDeletionCard'
 import { Alert, Card, CardTitle } from '../components/UI'
 import { useAuth } from '../context/AuthContext'
 import { isPlaceholderName } from '../lib/hubSummary'
@@ -13,6 +15,7 @@ import styles from './CuentaPage.module.css'
 // sin código»; the places to add and to remove them), the notifications and signing out. The cards moved from the hub's «Cuenta»
 // group unchanged apart from the new name of the passkey card. The Bóveda is its own area: nothing of it is here, and the passkeys
 // on this page are the login ones only. The suspended-account notice stays at the top of the hub, where it cannot be missed.
+// «Tus datos» (#215, specs/account-data-export.md) comes after the session: the account's data, then its deletion (#216, specs/account-deletion.md), last.
 export default function CuentaPage() {
   const { profile, user, signOut } = useAuth()
   const [namePromptDismissed, setNamePromptDismissed] = useState(false)
@@ -51,6 +54,8 @@ export default function CuentaPage() {
           Cerrar sesión
         </button>
       </Card>
+      <DataExportCard />
+      <AccountDeletionCard />
     </AreaPage>
   )
 }
