@@ -17,6 +17,7 @@ describe('notifications helpers', () => {
     expect(notificationLink({ ...n, kind: 'car_guest_mode' })).toBe('/mi-vigo/controles')
     expect(notificationLink({ ...n, kind: 'car_chain_expiring' })).toBe('/moderacion?tab=versiones')
     expect(notificationLink({ ...n, kind: 'car_vault_restore' })).toBe('/mi-vigo/boveda')
+    expect(notificationLink({ ...n, kind: 'car_released' })).toBe('/mi-vigo/pantalla')
     expect(notificationLink({ ...n, kind: 'family_admin_offer' })).toBe('/mi-vigo/familia')
     expect(notificationLink({ ...n, kind: 'family_admin_answer' })).toBe('/mi-vigo/familia')
   })
@@ -39,7 +40,7 @@ describe('notifications helpers', () => {
 describe('NOTIFICATION_ICON', () => {
   it('gives every notification kind a line glyph of the icon set, one concept each', () => {
     const kinds = Object.keys(NOTIFICATION_ICON)
-    expect(kinds).toHaveLength(14)
+    expect(kinds).toHaveLength(15)
     for (const glyph of Object.values(NOTIFICATION_ICON)) expect(isIconName(glyph)).toBe(true)
     // A beta request and a beta are the same concept (the flask), and so are the two notices of a family handover (the family's
     // glyph); nothing else shares one.

@@ -99,18 +99,6 @@
   white-space: nowrap;
 }
 
-.joinCode {
-  font-family: monospace;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 3px;
-  color: var(--text-primary);
-  background: var(--fill-secondary);
-  border: 1.5px dashed var(--border-strong);
-  border-radius: var(--radius-md);
-  padding: 10px 14px;
-  text-align: center;
-}
 
 .primaryBtn {
   composes: primary from '../styles/buttons.module.css';
@@ -124,17 +112,6 @@
   composes: danger from '../styles/buttons.module.css';
 }
 
-/* One-time family invite (0082): the code big, then copy/share. */
-.invite {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-start;
-}
-
-.invite .joinCode {
-  font-size: 28px;
-}
 
 .buttonRow {
   display: flex;

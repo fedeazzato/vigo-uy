@@ -21,6 +21,8 @@ const MyVigoHub = lazy(() => import('./pages/MyVigoHub'))
 const ControlesPage = lazy(() => import('./pages/ControlesPage'))
 const DatosPage = lazy(() => import('./pages/DatosPage'))
 const FamiliaPage = lazy(() => import('./pages/FamiliaPage'))
+const FamilyInvitePage = lazy(() => import('./pages/FamilyInvitePage'))
+const JoinFamilyPage = lazy(() => import('./pages/JoinFamilyPage'))
 const CuentaPage = lazy(() => import('./pages/CuentaPage'))
 const PantallaPage = lazy(() => import('./pages/PantallaPage'))
 const MyVigoLayout = lazy(() => import('./pages/MyVigoLayout'))
@@ -106,6 +108,9 @@ export default function App() {
           <Route path="mi-vigo/preparar/que-agrega" element={<InstallerFeaturesPage />} />
           {/* «Tu Vigo»: model and color editor, plate and the car's facts, each once with its source (specs/my-vigo-ia.md W2). */}
           <Route path="mi-vigo/vehiculo" element={<VehiclePage />} />
+          {/* A family invite link opens #/mi-vigo/familia/unirse?c=CODE (specs/family-invite-link.md): public, the page sends a signed-out
+              visitor through sign-in and back. The path is in every shared link: never change it. */}
+          <Route path="mi-vigo/familia/unirse" element={<JoinFamilyPage />} />
           <Route path="login" element={<LoginPage />} />
           {/* Publicly readable since Phase 6 (anon RLS policies); submitting still requires auth. */}
           <Route path="comunidad" element={<CommunityFeedPage />} />
@@ -117,6 +122,8 @@ export default function App() {
             <Route path="notificaciones" element={<NotificationsPage />} />
             {/* The car's QR opens #/mi-vigo/vincular?c=CODE (specs/car-link-phase0.md). */}
             <Route path="mi-vigo/vincular" element={<LinkCarPage />} />
+            {/* «Invitar a tu familia»: the permission first, then a single-use link and its QR (specs/family-invite-link.md). */}
+            <Route path="mi-vigo/familia/invitar" element={<FamilyInvitePage />} />
             {/* «Empezar con tu Vigo», the details of the hub's setup checklist (specs/setup-checklist.md). */}
             <Route path="mi-vigo/empezar" element={<SetupPage />} />
             {/* End-to-end encrypted secrets, passkey PRF (specs/secret-vault.md). */}
