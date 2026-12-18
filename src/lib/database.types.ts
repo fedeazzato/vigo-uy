@@ -4152,6 +4152,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      my_setup_progress: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       my_installer_sign_ins: {
         Args: Record<PropertyKey, never>
         Returns: {

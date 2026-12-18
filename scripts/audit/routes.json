@@ -36,6 +36,8 @@
     { "path": "/mi-vigo/cuenta", "kind": "auth", "tags": ["hub"] },
     { "path": "/notificaciones", "kind": "auth", "tags": ["err"] },
     { "path": "/mi-vigo/vincular", "kind": "auth", "tags": ["hub"] },
+    { "path": "/mi-vigo/empezar", "kind": "auth", "tags": ["hub"] },
+    { "path": "/mi-vigo/instalador", "kind": "auth" },
     { "path": "/mi-vigo/vincular?c=ABCD2345", "kind": "auth" },
     { "path": "/mi-vigo/boveda", "kind": "auth", "tags": ["hub", "err"] },
     { "path": "/mi-vigo/boveda/agregar", "kind": "auth" },
