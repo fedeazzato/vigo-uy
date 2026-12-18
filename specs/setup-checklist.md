@@ -1,6 +1,6 @@
 # «Empezar con tu Vigo»: the setup checklist on the Mi Vigo hub (issue #217)
 
-Status: **built on `feat/217-empezar`**, migration 0140 **written, not applied** (needs the lead's explicit OK). The site works before it
+Status: **built on `feat/217-empezar`** (open questions decided 2026-12-18, see the end), migration 0140 **written, not applied** (needs the lead's explicit OK). The site works before it
 (see «Before the migration»).
 
 ## Context
@@ -117,10 +117,13 @@ step 2 and has no consent (no waiting/expired state). Types: `src/lib/database.t
 - `scripts/db-checks/setup_progress.mjs` (manual, PGlite): own row only, the vehicle filter, revoked allow list, signed out, privileges.
 - Screenshots of the built hub and page at 360 px and 1280 px.
 
-## Open questions (defaults taken)
+## Decisions on the open questions (lead, 2026-12-18, PR #231: «ok to all»)
 
-1. **Step 5 for a view-only member or a member who did not connect the screen**: the car sends its key to the account that connected it
-   (F7), so such a member may never tick step 5 and keep the card. Default: as the study (only 2-4 change for a view-only member).
-2. **A consent given by another member** (study edge case «shown as waiting, with their name»): the issue asks for the caller's own row only.
-   Default: own row only; another member's consent shows nothing until the screen connects.
+The four defaults of the pull request are decided as built:
+
+1. **Step 5 for a view-only member or a member who did not connect the screen** stays as the study has it: only steps 2-4 change for a
+   view-only member. (The car sends its key to the account that connected it, F7, so such a member may keep the card until a key is saved,
+   for example by typing the 24 words.)
+2. **A consent given by another member**: the caller's own consent only; another member's consent shows nothing until the screen connects.
 3. **Step 5 precision** (R1): «at least one key saved», not «the connected screen's key».
+4. **The «done» memory on the device** (R5): kept. Only data sets it; a missing screen or the page clears it.
