@@ -4102,6 +4102,7 @@ export type Database = {
         Args: { p_request_id: string }
         Returns: undefined
       }
+      release_my_car: { Args: { p_delete_data?: boolean }; Returns: Json }
       remove_vehicle_member: {
         Args: { target_user: string }
         Returns: undefined

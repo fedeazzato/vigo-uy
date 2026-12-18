@@ -378,6 +378,9 @@ export const GLYPHS = {
     </>
   ),
   star: <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.5 2.9 1-6.1L3.1 9.5l6.1-.9z" />,
+  // Selling a car (specs/selling-a-car.md, #210): «Vender o entregar el auto», «Liberar el auto» and its notice. Two arrows that pass
+  // each other (`refresh` turns in a circle, `undo` comes back, `exit` is leaving a group).
+  handover: <path d="M4 8h14m-3-3 3 3-3 3M20 16H6m3-3-3 3 3 3" />,
 } satisfies Record<string, ReactNode>
 
 export type IconName = keyof typeof GLYPHS

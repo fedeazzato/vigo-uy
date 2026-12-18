@@ -17,6 +17,7 @@ describe('notifications helpers', () => {
     expect(notificationLink({ ...n, kind: 'car_guest_mode' })).toBe('/mi-vigo/controles')
     expect(notificationLink({ ...n, kind: 'car_chain_expiring' })).toBe('/moderacion?tab=versiones')
     expect(notificationLink({ ...n, kind: 'car_vault_restore' })).toBe('/mi-vigo/boveda')
+    expect(notificationLink({ ...n, kind: 'car_released' })).toBe('/mi-vigo/pantalla')
   })
 
   it('counts unread rows', () => {
@@ -37,7 +38,7 @@ describe('notifications helpers', () => {
 describe('NOTIFICATION_ICON', () => {
   it('gives every notification kind a line glyph of the icon set, one concept each', () => {
     const kinds = Object.keys(NOTIFICATION_ICON)
-    expect(kinds).toHaveLength(12)
+    expect(kinds).toHaveLength(13)
     for (const glyph of Object.values(NOTIFICATION_ICON)) expect(isIconName(glyph)).toBe(true)
     // A beta request and a beta are the same concept (the flask); nothing else shares a glyph.
     const shared = Object.entries(NOTIFICATION_ICON).filter(

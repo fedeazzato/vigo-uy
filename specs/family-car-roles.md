@@ -15,6 +15,9 @@ owner decides who may act on it.
 - R4. Enforcement by triggers on `car_orders` (insert/update: create, cancel, supersede) and `car_devices` (insert = link,
   update of `revoked_at` = unlink) for signed-in callers only (`auth.uid()` not null). The car's own service-role writes pass.
   Triggers, not edits inside `create_car_order`, so a later `create or replace` of those functions keeps the check.
+  **Fix (issue #224, migration 0110):** 0070's `car_role_guard()` read `new.revoked_at` in the same expression that tested the table name;
+  PL/pgSQL plans that field for `car_orders` too, so every signed-in insert or update of `car_orders` raised «record "new" has no field
+  "revoked_at"». 0110 replaces it with the same rules, the field read only for `car_devices` (checked in `scripts/db-checks/release_my_car.mjs`).
 - R5. RLS review fix: `prevent_join_code_update` also pins `created_by`, `id`, `created_at` for client sessions. Before, the row-level
   update policy let any member make themself the creator.
 - R6. Web: VehicleCard shows a role select per member to the creator ("Solo ver el auto" / "Ver y controlar el auto"), a member sees
