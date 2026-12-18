@@ -1,0 +1,1 @@
+import{bn as e}from"./index-COJrPE8Z.js";import{t}from"./formControls.module-Dykmx_IQ.js";import{t as n}from"./vendor-react-HfAFCMT3.js";var r=n();function i({name:n,size:i=16}){return(0,r.jsx)(e,{name:n,size:i,className:t.labelGlyph})}export{i as t};
