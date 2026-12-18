@@ -73,6 +73,34 @@
   composes: primary from '../styles/buttons.module.css';
 }
 
+/* «Quitar el PIN» (specs/car-clear-pin.md R3): one row under the limit, the same rhythm. */
+.pinRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.pinText {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+
+.pinNote {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.pinButton {
+  composes: secondary from '../styles/buttons.module.css';
+}
+
 .orders {
   margin: 8px 0 0;
   padding-top: 12px;

@@ -1151,6 +1151,10 @@ describe('parseCarRequest: wave 2 status keys', () => {
   it('accepts the navigate result code no_app', () => {
     expect(parseCarRequest(resultBody({ code: 'no_app' }))).toMatchObject({ code: 'no_app' })
   })
+
+  it.each(['pin_current', 'no_pin'])('accepts the clear_pin result code %s (specs/car-clear-pin.md R2)', (code) => {
+    expect(parseCarRequest(resultBody({ code }))).toMatchObject({ code })
+  })
 })
 
 describe('parseCarRequest: order_result', () => {
