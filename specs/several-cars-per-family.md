@@ -206,15 +206,15 @@ issue, one pull request, at most one migration (lead's OK before `db push`), its
 
 | Step | Issue | What | Depends on | Priority | Size `[estimate]` |
 |---|---|---|---|---|---|
-| **S1** | #ISSUE_S1 | **The car record and per-car orders**: `cars`, the backfill, screen → car (2.2), the caps, the guard's `accepted_car`, orders and guest requests per car, `choose_car` refusal; web: the error's wording, `car_id` read on `car_devices`, the claim page's car question when the server asks | #210 merged (PR #226: 0110 fixes `car_role_guard` on `car_orders`, `0110_release_my_car.sql:23-50` on its branch, and takes the same advisory lock) | **High** | migration ~350-450 lines (basis: 0102, 233 lines, rewrote the claim; 0097's poll section ~100; plus the table, trigger and backfill) |
-| **S2** | #ISSUE_S2 | **Live state per car**: status, location, parking spots, guest state; their writers and readers; `carLinkStore` keeps one status per car; with one car nothing visible changes | S1 | High | ~300-400 lines (basis: the writers in 0054, 0083, 0085) |
-| **S3** | #ISSUE_S3 | **The car picker and names in Mi Vigo**: the picker in `MyVigoLayout`, the selected car in the store, `rename_car`, `move_car_screen`, the hub and the areas per car, the car's own model and color, the plate (Q6), the data export's `cars` | S2 | High | migration ~100; web ~15-20 files (basis: 13 `useCarLink` users, research 2) |
-| **S4** | #ISSUE_S4 | **Car data per car**: odometer, samples, faults, drafts, data status, community views | S3 | Medium | ~400-500 lines (basis: 0061, 530 lines) |
-| **S5** | #ISSUE_S5 | **Updates and beta per car** | S3 | Medium | ~250-350 lines (basis: 0059 and 0091's member and car functions) |
-| **S6** | #ISSUE_S6 | **Diagnostics and moderators' views per car** | S1 | Low | ~150 lines |
-| **S7** | #ISSUE_S7 | **The Bóveda names the car**: inbox, confirmation and restore cards say which car (through the screen); no vault table or function changes | S3 | Medium | web only, ~5 files |
-| **S8** | #ISSUE_S8 | **Records per car**: optional `car_id` on trips, services, parts, insurance; «¿Con qué auto?» in the four entry forms when the family has two cars | S3 | Low | ~80 lines; 4 forms |
-| **S9** | #ISSUE_S9 | **Selling one car of several**: `release_my_car(p_car)`, `cars.released_at`, `car_handovers.car_id`; the selling pages pick the car | S3, #210, #211, #212 | Medium | ~150 lines; the #212 pages |
+| **S1** | #233 | **The car record and per-car orders**: `cars`, the backfill, screen → car (2.2), the caps, the guard's `accepted_car`, orders and guest requests per car, `choose_car` refusal; web: the error's wording, `car_id` read on `car_devices`, the claim page's car question when the server asks | #210 merged (PR #226: 0110 fixes `car_role_guard` on `car_orders`, `0110_release_my_car.sql:23-50` on its branch, and takes the same advisory lock) | **High** | migration ~350-450 lines (basis: 0102, 233 lines, rewrote the claim; 0097's poll section ~100; plus the table, trigger and backfill) |
+| **S2** | #234 | **Live state per car**: status, location, parking spots, guest state; their writers and readers; `carLinkStore` keeps one status per car; with one car nothing visible changes | S1 | High | ~300-400 lines (basis: the writers in 0054, 0083, 0085) |
+| **S3** | #235 | **The car picker and names in Mi Vigo**: the picker in `MyVigoLayout`, the selected car in the store, `rename_car`, `move_car_screen`, the hub and the areas per car, the car's own model and color, the plate (Q6), the data export's `cars` | S2 | High | migration ~100; web ~15-20 files (basis: 13 `useCarLink` users, research 2) |
+| **S4** | #236 | **Car data per car**: odometer, samples, faults, drafts, data status, community views | S3 | Medium | ~400-500 lines (basis: 0061, 530 lines) |
+| **S5** | #237 | **Updates and beta per car** | S3 | Medium | ~250-350 lines (basis: 0059 and 0091's member and car functions) |
+| **S6** | #238 | **Diagnostics and moderators' views per car** | S1 | Low | ~150 lines |
+| **S7** | #239 | **The Bóveda names the car**: inbox, confirmation and restore cards say which car (through the screen); no vault table or function changes | S3 | Medium | web only, ~5 files |
+| **S8** | #240 | **Records per car**: optional `car_id` on trips, services, parts, insurance; «¿Con qué auto?» in the four entry forms when the family has two cars | S3 | Low | ~80 lines; 4 forms |
+| **S9** | #241 | **Selling one car of several**: `release_my_car(p_car)`, `cars.released_at`, `car_handovers.car_id`; the selling pages pick the car | S3, #210, #211, #212 | Medium | ~150 lines; the #212 pages |
 
 Total `[estimate]`: 9 work items, ~1,800-2,300 migration lines, in the research's range (7-10, 1,500-2,500).
 
