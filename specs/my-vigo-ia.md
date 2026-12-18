@@ -505,3 +505,15 @@ Line glyphs instead of emoji in Mi Vigo. **Decision (lead, 2026-12-02, «make al
   `credentials.test.ts` keeps the two credentials and the Bóveda on three different glyphs and checks that no source hard-codes the credential glyphs. The two credentials stay different concepts: the key never appears on a login screen, the fingerprint never on the Bóveda.
 - **Left on purpose** `[code]`: (1) the login page's «👆 Entrar sin código» button (outside Mi Vigo; it reads `LOGIN_PASSKEY.emoji`). (2) The notifications list, `FirmwareCard` (Novedades), `TripCard`, `ServiceEntryCard`, `SendToCarButton`, `CommunityCarData` and the rest of the shared components keep their emoji: pages outside Mi Vigo show them. (3) «★» (ratings) and «↗» (external link) on «Mis registros», and the «→» and «✓» of texts: typography, not icons. (3b) The record cards of «Mis registros» (`TripCard`, `ServiceEntryCard`, `ContentReactions`, `FollowButton`) are shared with the community pages and keep their small in-text emoji (the 👍 is a reaction, content); the measured scan of the rendered Mi Vigo pages found only those, plus the © of the map attribution. (4) The 🟠 of the charge popup on the drafts map became a CSS dot in the marker's accent color.
 - **Tests.** `Icon.test.tsx` (every new glyph renders as a decorative 24-grid line glyph in `currentColor`, the size rule, the `label` case, no two names share a drawing), `UI.test.tsx` (the glyph, step and emoji cases of `CardTitle`, `PageHeader`, `SectionDivider`, `AreaRow`), `miVigoIcons.test.ts` (scanned the Mi Vigo sources for any emoji and checked that every glyph name they use exists; replaced by the site-wide `siteIcons.test.ts`, SW-3d), `credentials.test.ts`, and the page tests that queried the emoji or the «‹» (they query the glyph by `data-icon` and the link by its text).
+
+## 16. «Empezar con tu Vigo» as built (issue #217)
+
+The setup checklist of the study `ux-account-car-lifecycle.md` §3.2 (Q14, lead 2026-12-16; page yes, Cuenta link no, lead 2026-12-18).
+Full spec: `setup-checklist.md`. `[code]` on `feat/217-empezar`.
+
+- **Hub:** `SetupCard` is the first card while any of the five steps is open (name, installer, install, screen, privacy key) and cannot be
+  dismissed; it replaces `CarDevicesCard` on the hub (the list of screens stays on «Pantalla y mejoras», §10). With no screen the hub shows
+  no «Tu auto ahora», as before. While the card shows, «Para hacer» drops the default name and «Activá la Bóveda» (the card's steps 1 and 5).
+- **Page:** `/mi-vigo/empezar` (`SetupPage`, `AreaHeader` back to the hub, glyph `flag`), linked from the card's «Ver los pasos en detalle».
+- **Requests (W5):** one new read on the hub, `my_setup_progress()` (migration 0140); the saved-key count (a head request) only when the
+  Bóveda has a passkey; once all five are done the hub remembers it on the device (`vigo-setup-done`) and reads neither again.

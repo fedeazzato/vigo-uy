@@ -31,6 +31,12 @@ describe('buildTodo: only what the data supports', () => {
     expect(items[3]).toMatchObject({ to: '/mi-vigo/boveda' })
   })
 
+  it('drops the default name and «Activá la Bóveda» while «Empezar con tu Vigo» shows (its steps 1 and 5); keeps the rest', () => {
+    const items = buildTodo({ drafts: 3, service: 'due', vaultKeys: 0, placeholderName: true, setupShown: true })
+    expect(items.map((i) => i.id)).toEqual(['drafts', 'service'])
+    expect(buildTodo({ ...none, vaultKeys: 1, setupShown: true }).map((i) => i.id)).toEqual(['vault-one'])
+  })
+
   it('says «se acerca» for a service that is soon, and asks for a second vault key only with exactly one', () => {
     expect(buildTodo({ ...none, service: 'soon' })[0].text).toBe('Se acerca el próximo service.')
     expect(buildTodo({ ...none, vaultKeys: 1 })[0].id).toBe('vault-one')

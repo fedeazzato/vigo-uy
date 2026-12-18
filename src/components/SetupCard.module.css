@@ -1,0 +1,148 @@
+/* «Empezar con tu Vigo» (specs/setup-checklist.md): a progress line, then one row per step. Rows that lead somewhere are links over their
+   whole width (44 px or more); a done step shows a check in a gray ring, an open one its number, the next one in the accent. */
+.count {
+  margin: -6px 0 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* The progress bar (a bar is one of the two round shapes the look allows). */
+.bar {
+  height: 4px;
+  margin-bottom: 8px;
+  border-radius: 2px;
+  background: var(--fill-secondary);
+  overflow: hidden;
+}
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.step {
+  border-top: 1px solid var(--border);
+}
+.step:first-child {
+  border-top: none;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 0;
+  box-sizing: border-box;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.action {
+  cursor: pointer;
+}
+.action:hover .go {
+  color: var(--accent-text);
+}
+.action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.markerBox {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding-top: 1px;
+}
+
+/* A dot-like ring: round, like the step numbers of CardTitle. */
+.marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--text-secondary);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-secondary);
+}
+.next {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.done {
+  border-color: var(--border-strong);
+  background: var(--fill-secondary);
+  color: var(--text-primary);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.detail,
+.more {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.go {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--text-secondary);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.textLink {
+  composes: textButton from '../styles/touch.module.css';
+  margin-top: 4px;
+  margin-left: -8px;
+}
+
+.text {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.button {
+  composes: secondary from '../styles/buttons.module.css';
+}
+
+.retry {
+  composes: secondary from '../styles/buttons.module.css';
+}
