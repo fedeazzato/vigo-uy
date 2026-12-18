@@ -1,9 +1,8 @@
 # Selling or handing over a car
 
-**Status:** R1 built 2026-12-18 (issue #210, branch `feat/210-release-car`); migration `0110_release_my_car.sql` **not applied** (needs
-the lead's explicit OK). R2 built 2026-12-18 (issue #211, branch `feat/211-installer-slot-frees`, on top of R1); migration
-`0111_installer_slot_release.sql` **not applied**. R3 built 2026-12-18 (issue #212, branch `feat/212-sell-car-pages`, on top of R1; no
-migration). The remote «Quitar el PIN» (#220, `car-clear-pin.md`) is its own change.
+**Status:** R1 (issue #210, migration `0110_release_my_car.sql`) and R2 (issue #211, migration `0111_installer_slot_release.sql`) built,
+merged and **applied 2026-12-18** (lead's OK). R3 built 2026-12-18 (issue #212, the pages; no migration). The remote «Quitar el PIN»
+(#220, `car-clear-pin.md`) is its own change.
 
 Study: `ux-account-car-lifecycle.md` §3.5 (J4) and its decisions Q1, Q3, Q4, Q6, Q7, Q8 (lead, 2026-12-16). Lead's answers of 2026-12-18:
 #210 «Also members with control» may release; #211 waiting period 30 days; #212 «Este auto ya tuvo dueño» always after a first connection;
