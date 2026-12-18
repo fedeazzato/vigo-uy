@@ -60,3 +60,10 @@ default limit was none (finding F8 of the study).
 - Whether `-Promote` signs 100 % today `[unverified]`: the form warns when it does not and limits the choices.
 - The mock-up's «Revisé las notas» tick is not built: the page cannot see the car repository's notes; the note field stays.
 - «La tienen» counts cars on this serial or newer; a car that jumped straight to a newer beta counts too.
+
+## Screenshots
+
+The real `CarReleasesAdmin` with sample data (a temporary harness, not the signed-in page): `audit-images/car-release-promote/`
+(`218-list-*`: the list with the beta record; `218-promote-same-*` and `218-promote-diff-*`: the form after a same-files and a
+different paste, at 360 and 1280 px). The shared `listPatterns.module.css .itemActions` now wraps: a release row's actions widened a
+phone page before this change, and «Pasar a estable…» made the row longer.
