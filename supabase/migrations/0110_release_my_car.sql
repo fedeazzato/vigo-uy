@@ -71,12 +71,13 @@ alter table public.car_handovers enable row level security;
 revoke all on table public.car_handovers from public, anon, authenticated;
 
 -- 2. The notice kind ----------------------------------------------------------------------------------------------------------------------------
--- 0098's list plus 'car_released'. (A parallel migration that also extends this list is merged by the coordinator.)
+-- The list as 0103 last set it (0098's plus the two family_admin_* kinds), plus 'car_released'.
 
 alter table public.notifications drop constraint if exists notifications_kind_check;
 alter table public.notifications add constraint notifications_kind_check
   check (kind in ('station_failure', 'comment', 'reaction', 'vehicle_trip', 'vehicle_service', 'car_rollback', 'car_charge_draft',
-                  'car_beta_request', 'car_beta', 'car_guest_mode', 'car_chain_expiring', 'car_vault_restore', 'car_released'));
+                  'car_beta_request', 'car_beta', 'car_guest_mode', 'car_chain_expiring', 'car_vault_restore',
+                  'family_admin_offer', 'family_admin_answer', 'car_released'));
 
 -- 3. The release --------------------------------------------------------------------------------------------------------------------------------
 
