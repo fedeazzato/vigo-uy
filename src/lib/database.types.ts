@@ -4035,7 +4035,6 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
-      family_invite_preview: { Args: { p_code: string }; Returns: Json }
       delete_my_car_data: { Args: { p_kind: string }; Returns: number }
       eco_league: {
         Args: { p_month?: string }
@@ -4050,6 +4049,27 @@ export type Database = {
       }
       family_admin_must_hand_over: { Args: { p_uid: string }; Returns: boolean }
       family_invite_hash: { Args: { p_code: string }; Returns: string }
+      family_invite_open: {
+        Args: { p_code: string }
+        Returns: {
+          car_role: string
+          code_hash: string
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          used_at: string | null
+          used_by: string | null
+          vehicle_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "vehicle_invites"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      family_invite_preview: { Args: { p_code: string }; Returns: Json }
       fault_code_counts: {
         Args: Record<PropertyKey, never>
         Returns: {

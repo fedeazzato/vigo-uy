@@ -54,6 +54,22 @@ describe('ActivateInstallerPage', () => {
     expect(input()).toBeTruthy()
   })
 
+  it('says when a car the family released stops counting (specs/selling-a-car.md R2)', async () => {
+    mocks.fetchMyActivation.mockResolvedValue({
+      ...ALLOWED,
+      cars: [{ status: 'not_seen', lastSeenAt: null, lastIssuedAt: '2026-12-01T10:00:00Z', freesAt: '2027-01-17T15:00:00Z' }],
+    })
+    renderPage()
+    expect(await screen.findByText('Liberaste un auto: todavía cuenta. Se libera el 17 de enero.')).toBeTruthy()
+  })
+
+  it('says nothing about a release when no car waits', async () => {
+    mocks.fetchMyActivation.mockResolvedValue({ ...ALLOWED, cars: [{ status: 'linked', lastSeenAt: null, lastIssuedAt: 'x', freesAt: null }] })
+    renderPage()
+    await screen.findByText(/Autos habilitados/)
+    expect(screen.queryByText(/Se libera el/)).toBeNull()
+  })
+
   it('shows a plain notice, and no form, to an account that is not on the list', async () => {
     mocks.fetchMyActivation.mockResolvedValue({ allowed: false })
     renderPage()

@@ -5,6 +5,7 @@ import {
   addActivationAccount,
   agoInWords,
   carStatusLabel,
+  releasedLabel,
   dateInWords,
   fetchActivationAccounts,
   fetchActivationFlags,
@@ -253,7 +254,7 @@ function AccountRow({ account, onChange, onError }: { account: ActivationAccount
           {who(account)} {account.revokedAt && <Badge color="red">Suspendida</Badge>}
         </div>
         <div className={listStyles.itemMeta}>
-          Etiqueta {account.accountTag} · autos {account.cars.length} de {account.maxCars} · códigos duran {account.validityDays} días ·
+          Etiqueta {account.accountTag} · autos {account.cars.filter((c) => !c.freed).length} de {account.maxCars} · códigos duran {account.validityDays} días ·
           pedidos en 24 h: {account.requests24h} de {account.dailyLimit} · agregada {when(account.createdAt)}
           {account.note && ` · ${account.note}`}
         </div>
@@ -268,6 +269,7 @@ function AccountRow({ account, onChange, onError }: { account: ActivationAccount
                   {c.issueCount === 1 ? '1 código' : `${c.issueCount} códigos`} · último {when(c.lastIssuedAt)}
                 </span>
                 {c.shared && <Badge color="amber">También en otra cuenta</Badge>}
+                {releasedLabel(c) && <Badge color="gray">{releasedLabel(c)}</Badge>}
                 <Badge color={c.status === 'linked' ? 'green' : c.status === 'other_account' ? 'amber' : 'gray'}>{carStatusLabel(c)}</Badge>
                 <button
                   type="button"
