@@ -188,6 +188,12 @@ car's screen should end up connected to the owner's vehicle without anyone scann
   disconnected, a screen of the same car already linked and R6's manual replacement, another vehicle, two consents for one car, malformed or
   absent `p_act`, the refusals before the link, privileges, one overload each).
 
+### R8. «Liberar el auto» (migration `0110_release_my_car.sql`, issue #210)
+
+A family that sells or hands over its car revokes **every** active screen in one call, together with the open consent, the waiting orders
+and the stored location (`release_my_car`, `selling-a-car.md` R1). The screen learns it on its next call through the guard, as after R4's
+«Desconectar»; nothing changes in the device protocol.
+
 ### Explicit non-goals (later phases)
 
 - No `car_submit_*`, drafts inbox, car status, backups or releases yet (PLAN phases 1-5). The heartbeat is the template they copy.

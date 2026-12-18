@@ -17,15 +17,18 @@ const SITE_GLYPHS = [
   'flag', 'thumbUp', 'building', 'camera', 'star',
 ] as const
 
+// Selling a car (specs/selling-a-car.md, #210): one concept, «Vender o entregar / Liberar el auto».
+const LIFECYCLE_GLYPHS = ['handover'] as const
+
 describe('Icon', () => {
   it('has the 17 site glyphs on top of the 55 that existed (72 in all, no name twice)', () => {
     expect(SITE_GLYPHS).toHaveLength(17)
     expect(new Set(SITE_GLYPHS).size).toBe(17)
     for (const name of SITE_GLYPHS) expect(MI_VIGO_GLYPHS).not.toContain(name)
-    expect(ICON_NAMES).toHaveLength(72)
+    expect(ICON_NAMES).toHaveLength(72 + LIFECYCLE_GLYPHS.length)
   })
 
-  it.each([...MI_VIGO_GLYPHS, ...SITE_GLYPHS])('draws «%s» as a decorative 24-grid line glyph in currentColor', (name) => {
+  it.each([...MI_VIGO_GLYPHS, ...SITE_GLYPHS, ...LIFECYCLE_GLYPHS])('draws «%s» as a decorative 24-grid line glyph in currentColor', (name) => {
     expect(isIconName(name)).toBe(true)
     const { container } = render(<Icon name={name} />)
     const svg = container.querySelector('svg')!

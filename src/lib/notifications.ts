@@ -22,6 +22,7 @@ export type NotificationKind =
   | 'car_guest_mode'
   | 'car_chain_expiring'
   | 'car_vault_restore'
+  | 'car_released'
   | 'family_admin_offer'
   | 'family_admin_answer'
 
@@ -52,6 +53,7 @@ export const NOTIFICATION_ICON: Record<NotificationKind, IconName> = {
   car_guest_mode: 'guest',
   car_chain_expiring: 'clock',
   car_vault_restore: 'privacyKey',
+  car_released: 'handover',
   family_admin_offer: 'community',
   family_admin_answer: 'community',
 }
@@ -79,6 +81,8 @@ export function notificationLink(
       return '/mi-vigo'
     case 'car_vault_restore':
       return '/mi-vigo/boveda'
+    case 'car_released':
+      return '/mi-vigo/pantalla'
     case 'family_admin_offer':
     case 'family_admin_answer':
       return '/mi-vigo/familia'
