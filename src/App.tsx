@@ -57,6 +57,10 @@ const LicencesPage = lazy(() => import('./pages/LicencesPage'))
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'))
 const RoutePlannerPage = lazy(() => import('./pages/RoutePlannerPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
+const SellCarPage = lazy(() => import('./pages/SellCarPage'))
+const SellCarReviewPage = lazy(() => import('./pages/SellCarReviewPage'))
+const SellCarDonePage = lazy(() => import('./pages/SellCarDonePage'))
+const UsedCarGuidePage = lazy(() => import('./pages/UsedCarGuidePage'))
 
 export default function App() {
   return (
@@ -67,6 +71,7 @@ export default function App() {
           <Route index element={<HomePage />} />
           <Route path="aprender" element={<GuidePage />} />
           <Route path="aprender/glosario" element={<GlossaryPage />} />
+          <Route path="aprender/auto-usado" element={<UsedCarGuidePage />} />
           <Route path="guia" element={<Navigate to="/aprender" replace />} />
           {/* Mi Vigo tabs: Mi auto / Mis registros (owner decision 2026-11-24 #1). */}
           <Route path="mi-vigo" element={<MyVigoLayout />}>
@@ -116,6 +121,10 @@ export default function App() {
             <Route path="notificaciones" element={<NotificationsPage />} />
             {/* The car's QR opens #/mi-vigo/vincular?c=CODE (specs/car-link-phase0.md). */}
             <Route path="mi-vigo/vincular" element={<LinkCarPage />} />
+            {/* «Vender o entregar el auto» (specs/selling-a-car.md R3) */}
+            <Route path="mi-vigo/vender" element={<SellCarPage />} />
+            <Route path="mi-vigo/vender/antes" element={<SellCarReviewPage />} />
+            <Route path="mi-vigo/vender/listo" element={<SellCarDonePage />} />
             {/* End-to-end encrypted secrets, passkey PRF (specs/secret-vault.md). */}
             <Route path="mi-vigo/boveda" element={<VaultPage />} />
             {/* The car's QR opens #/mi-vigo/boveda/auto?k=CODE (specs/vault-find-key.md). */}

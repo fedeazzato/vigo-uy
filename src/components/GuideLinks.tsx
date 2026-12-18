@@ -88,6 +88,13 @@ export const GUIDE_LINKS: GuideLinkItem[] = [
     description: 'Qué quiere decir kWh, VIN, aforo y otras palabras raras.',
     group: 'conoce',
   },
+  {
+    to: '/aprender/auto-usado',
+    label: 'Compré un Vigo usado',
+    icon: 'handover',
+    description: 'Cómo hacerlo tuyo en WikiVigo y en el auto.',
+    group: 'conoce',
+  },
 ]
 
 interface GuideLinksProps {

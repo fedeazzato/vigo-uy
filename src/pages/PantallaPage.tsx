@@ -6,6 +6,7 @@ import CarBetaCard from '../components/CarBetaCard'
 import CarDiagnosticsCard from '../components/CarDiagnosticsCard'
 import OwnFirmwareLine from '../components/OwnFirmwareLine'
 import { INSTALLER_FEATURES_PATH } from '../lib/installerFeatures'
+import { SELL_PATH } from '../lib/carRelease'
 import { useInstallerFeaturesAccess } from '../lib/installerFeaturesAccess'
 import styles from './PantallaPage.module.css'
 
@@ -51,6 +52,14 @@ export default function PantallaPage() {
         </ol>
         <Link to="/mi-vigo/configuracion" className={styles.link}>
           Ver qué cambió en el auto
+        </Link>
+      </Card>
+      {/* «Vender o entregar el auto» (specs/selling-a-car.md R3): the seller's way out; the pages say who may release. */}
+      <Card>
+        <CardTitle icon="handover">Vender o entregar el auto</CardTitle>
+        <p className={styles.text}>Si el auto deja de ser tuyo, liberalo: quien lo recibe lo conecta a su cuenta. Tu historial queda con vos.</p>
+        <Link to={SELL_PATH} className={styles.link}>
+          Vender o entregar el auto
         </Link>
       </Card>
       <CarDiagnosticsCard collapsible="Más detalles (para curiosos)" className={styles.more} />

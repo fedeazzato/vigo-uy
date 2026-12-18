@@ -4,6 +4,7 @@ import { Card, CardTitle, Alert } from '../components/UI'
 import AreaHeader from '../components/AreaHeader'
 import { SCREEN_PATH } from '../lib/hubSummary'
 import VaultChecklist from '../components/VaultChecklist'
+import UsedCarCard from '../components/UsedCarCard'
 import { supabase } from '../lib/supabaseClient'
 import {
   MAX_DEVICE_NAME_LENGTH,
@@ -95,6 +96,8 @@ export default function LinkCarPage() {
               Ver pantallas conectadas
             </Link>
             {/* specs/vault-onboarding.md Phase B: the next steps instead of a dead end. */}
+            {/* specs/selling-a-car.md R3: after a first connection (not a reinstall that replaced this family's own screen). */}
+            {linked.replaced === 0 && <UsedCarCard />}
             <VaultChecklist />
           </div>
         ) : (

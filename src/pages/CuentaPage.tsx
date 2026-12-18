@@ -7,6 +7,7 @@ import LoginPasskeysCard from '../components/LoginPasskeysCard'
 import { Alert, Card, CardTitle } from '../components/UI'
 import { useAuth } from '../context/AuthContext'
 import { isPlaceholderName } from '../lib/hubSummary'
+import { SELL_PATH } from '../lib/carRelease'
 import styles from './CuentaPage.module.css'
 
 // «Cuenta» (/mi-vigo/cuenta, specs/my-vigo-ia.md 3.2, W3d): the account itself: public name and city, the login passkey («Entrar
@@ -37,6 +38,13 @@ export default function CuentaPage() {
         <p className={styles.text}>Los avisos de tu auto y de lo que seguís en la comunidad.</p>
         <Link to="/notificaciones" className={styles.link}>
           Ver mis notificaciones
+        </Link>
+      </Card>
+      <Card>
+        <CardTitle icon="handover">Vender o entregar el auto</CardTitle>
+        <p className={styles.text}>Liberá el auto de tu cuenta para que quien lo recibe lo conecte a la suya.</p>
+        <Link to={SELL_PATH} className={styles.link}>
+          Vender o entregar el auto
         </Link>
       </Card>
       {/* The only sign-out on a phone: the sidebar's is hidden at 700 px and below (UX audit F-4). */}
