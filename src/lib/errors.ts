@@ -48,8 +48,8 @@ const SERVER_WORDING: Record<string, string> = {
 // migrations and fails when a message reaches the screen with the old word.
 const VEHICLE_WORDING: [RegExp, string][] = [
   [/Tu permiso en este vehículo/g, 'Tu permiso en esta familia'],
-  [/quien creó el vehículo/g, 'quien creó la familia'],
-  [/Quien creó el vehículo/g, 'Quien creó la familia'],
+  [/quien creó el vehículo/g, 'quien administra la familia'],
+  [/Quien creó el vehículo/g, 'Quien administra la familia'],
   [/integrante de tu vehículo/g, 'integrante de tu familia'],
 ]
 // claim_car_pairing's device cap (0045) carries the number, so it can't be an exact key.

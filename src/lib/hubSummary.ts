@@ -111,19 +111,19 @@ export function screenState(hasCar: boolean | null, software: string | null): st
 }
 
 const FAMILY_ROLE_WORDS: Record<CarRole, string> = {
-  owner: 'creador',
+  owner: 'administrás la familia',
   control: 'con control',
   view: 'solo ver',
 }
 
-/** «2 integrantes · vos: creador»; without the count (not read yet, or the read failed) only what the role allows. */
+/** «2 integrantes · vos: administrás la familia»; without the count (not read yet, or the read failed) only what the role allows. */
 export function familyState(role: CarRole | null, members: number | null = null): string {
   if (members != null && members > 0 && role) {
     return `${members} ${members === 1 ? 'integrante' : 'integrantes'} · vos: ${FAMILY_ROLE_WORDS[role]}`
   }
   switch (role) {
     case 'owner':
-      return 'Vos creaste este grupo'
+      return 'Vos administrás la familia'
     case 'control':
       return 'Podés ver y controlar el auto'
     case 'view':
