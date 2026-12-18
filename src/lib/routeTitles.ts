@@ -19,6 +19,7 @@ export const ROUTE_TITLES: readonly { path: string; title: string }[] = [
   { path: '/mi-vigo/cuenta', title: 'Cuenta' },
   { path: '/mi-vigo/vehiculo', title: 'Tu Vigo' },
   { path: '/mi-vigo/vincular', title: 'Conectar la pantalla' },
+  { path: '/mi-vigo/empezar', title: 'Empezar con tu Vigo' },
   { path: '/mi-vigo/boveda', title: 'Bóveda' },
   { path: '/mi-vigo/boveda/auto', title: 'Confirmar desde el auto' },
   { path: '/mi-vigo/boveda/agregar', title: 'Agregar una clave a la Bóveda' },

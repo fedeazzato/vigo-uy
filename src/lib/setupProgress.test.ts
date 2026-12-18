@@ -17,7 +17,11 @@ import {
 import type { CarRole } from './carRole'
 
 // The client the fetchers use: rpc answers are set per test.
-const rpc = vi.hoisted(() => ({ answers: {} as Record<string, { data: unknown; error: unknown }>, calls: [] as string[] }))
+interface RpcMock {
+  answers: Record<string, { data: unknown; error: unknown }>
+  calls: string[]
+}
+const rpc = vi.hoisted((): RpcMock => ({ answers: {}, calls: [] }))
 vi.mock('./supabaseClient', () => ({
   supabase: {
     rpc: (fn: string) => {
@@ -53,7 +57,7 @@ describe('buildSetup: each step from its own data', () => {
   it('every combination of the five sources ticks exactly its steps', () => {
     for (const name of ['Miembro 0001', 'Ana']) {
       for (const cars of [0, 2]) {
-        for (const devices of [[], [revoked], [active]]) {
+        for (const devices of [[], [revoked], [active]] as { revoked_at: string | null }[][]) {
           for (const used of [null, false, true]) {
             for (const keys of [0, 1]) {
               const consent = used === null ? null : { expiresAt: LATER, used }
