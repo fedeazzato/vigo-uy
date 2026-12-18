@@ -410,6 +410,10 @@ verify_jwt = true
 [functions.installer-report]
 verify_jwt = false
 
+# «Borrar mi cuenta» (specs/account-deletion.md, #216): the signed-in person deletes their own account (Auth admin API, service role).
+[functions.account-delete]
+verify_jwt = true
+
 [analytics]
 enabled = true
 port = 54327
