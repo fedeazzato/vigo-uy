@@ -271,6 +271,9 @@ export const ORDER_RESULT_CODES = [
   'expired_on_car',
   // navigate (specs/car-navigate-b2.md R3): Waze is not installed or did not accept the link.
   'no_app',
+  // clear_pin (specs/car-clear-pin.md R2): the PIN was chosen after the current link (the car keeps it), or the car has no PIN.
+  'pin_current',
+  'no_pin',
 ] as const
 export type OrderResultCode = (typeof ORDER_RESULT_CODES)[number]
 export const ORDER_TEXT_MAX = 200

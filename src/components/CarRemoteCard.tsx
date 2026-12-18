@@ -22,6 +22,7 @@ import { canControl, VIEW_ONLY_NOTICE } from '../lib/carRole'
 import { useCarLink } from '../context/CarLinkContext'
 import styles from './CarRemoteCard.module.css'
 import { confirmDialog } from '../lib/confirmDialog'
+import { CAR_CLEAR_PIN_ENABLED } from '../lib/carClearPinFlag'
 
 // "Control remoto" (specs/car-remote-e3.md R6): orders for the linked car (windows, ventilate, charge limit, stop charging)
 // and the last orders with their result. Owner decision 2026-11-24 #2: buttons only, rendered inside the one "Tu auto ahora"
@@ -35,7 +36,11 @@ import { confirmDialog } from '../lib/confirmDialog'
 const CONFIRM: Partial<Record<CarOrderKind, string>> = {
   windows_open_all: '¿Abrir las 4 ventanas?',
   ventilate: '¿Abrir las 4 ventanas para ventilar el auto?',
+  clear_pin:
+    '¿Quitar el PIN del auto? El auto lo quita solo si el PIN se eligió antes de conectarlo a tu familia, y enseguida pide uno nuevo.',
 }
+/** The confirm button says what it does (the dialog default is «Aceptar»). */
+const CONFIRM_LABEL: Partial<Record<CarOrderKind, string>> = { clear_pin: 'Quitar el PIN' }
 
 /**
  * "Ventilar" stays off on the web while the car cannot open the windows partly (owner 2026-11-22, option B: research offline,
@@ -105,7 +110,8 @@ export default function CarRemoteCard() {
 
   async function send(kind: CarOrderKind, pct?: number) {
     const question = CONFIRM[kind]
-    if (question && !(await confirmDialog(question))) return
+    const confirmLabel = CONFIRM_LABEL[kind]
+    if (question && !(await confirmDialog(question, confirmLabel ? { confirmLabel } : {}))) return
     setBusy(kind)
     setError(null)
     const result = await createCarOrder(kind, pct)
@@ -207,6 +213,27 @@ export default function CarRemoteCard() {
               Aplicar
             </button>
           </div>
+
+          {/* «Quitar el PIN» (specs/car-clear-pin.md R3, #220): no time limit on the site; the car is the judge (R2). */}
+          {CAR_CLEAR_PIN_ENABLED && (
+            <div className={styles.pinRow}>
+              <p className={styles.pinText}>
+                <span className={styles.limitLabel}>PIN del auto</span>
+                <span className={styles.pinNote}>
+                  Si el auto quedó con el PIN de quien lo tenía antes, quitalo desde acá. El auto enseguida te
+                  pide uno nuevo.
+                </span>
+              </p>
+              <button
+                type="button"
+                className={styles.pinButton}
+                disabled={busy !== null}
+                onClick={() => void send('clear_pin')}
+              >
+                Quitar el PIN
+              </button>
+            </div>
+          )}
         </>
       )}
 

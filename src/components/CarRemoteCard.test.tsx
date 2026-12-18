@@ -35,6 +35,14 @@ vi.mock('../lib/carRole', async (importOriginal) => ({
   fetchMyCarRole: mocks.fetchMyCarRole,
 }))
 
+// «Quitar el PIN» is behind its own build flag (specs/car-clear-pin.md R3); the tests switch it.
+const pinFlag = vi.hoisted(() => ({ on: false }))
+vi.mock('../lib/carClearPinFlag', () => ({
+  get CAR_CLEAR_PIN_ENABLED() {
+    return pinFlag.on
+  },
+}))
+
 import CarRemoteCard from './CarRemoteCard'
 
 // The site's confirm dialog (lib/confirmDialog) is answered through the window.confirm spy below.
@@ -115,6 +123,7 @@ describe('CarRemoteCard', () => {
     mocks.createCarOrder.mockReset().mockResolvedValue({ error: null })
     mocks.cancelCarOrder.mockReset().mockResolvedValue({ error: null })
     mocks.fetchMyCarRole.mockReset().mockResolvedValue(null)
+    pinFlag.on = false
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -335,5 +344,55 @@ describe('CarRemoteCard', () => {
     render(<CarRemoteCard />)
     expect(await screen.findByText('Abrir todas las ventanas')).toBeTruthy()
     expect(screen.queryByText(/solo ver/)).toBeNull()
+  })
+
+  // specs/car-clear-pin.md R3 (#220): «Quitar el PIN», control members only, with a confirmation; the car is the judge.
+  describe('«Quitar el PIN»', () => {
+    it('is hidden while the build flag is off', async () => {
+      given(data())
+      render(<CarRemoteCard />)
+      await screen.findByRole('button', { name: 'Cerrar todas las ventanas' })
+      expect(screen.queryByRole('button', { name: 'Quitar el PIN' })).toBeNull()
+    })
+
+    it('asks for a confirmation that says the car decides, then sends clear_pin', async () => {
+      pinFlag.on = true
+      mocks.fetchMyCarRole.mockResolvedValue('control')
+      given(data())
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      render(<CarRemoteCard />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Quitar el PIN' }))
+      await waitFor(() => expect(confirmSpy).toHaveBeenCalledTimes(1))
+      expect(confirmSpy.mock.calls[0][0]).toMatch(/antes de conectarlo a tu familia/)
+      expect(mocks.createCarOrder).not.toHaveBeenCalled()
+      confirmSpy.mockReturnValue(true)
+      fireEvent.click(screen.getByRole('button', { name: 'Quitar el PIN' }))
+      await waitFor(() => expect(mocks.createCarOrder).toHaveBeenCalledWith('clear_pin', undefined))
+    })
+
+    it('is not offered to a view-only member', async () => {
+      pinFlag.on = true
+      mocks.fetchMyCarRole.mockResolvedValue('view')
+      given(data())
+      render(<CarRemoteCard />)
+      await screen.findByText(/Tu permiso en esta familia es solo ver/)
+      expect(screen.queryByRole('button', { name: 'Quitar el PIN' })).toBeNull()
+    })
+
+    it('shows the car refusal in words in the order list', async () => {
+      const refused: CarOrder = {
+        ...data().orders[1],
+        id: 'o3',
+        kind: 'clear_pin',
+        result_code: 'pin_current',
+        result_text: null,
+      }
+      given(data({ orders: [refused] }))
+      render(<CarRemoteCard />)
+      expect(await screen.findByText('Quitar el PIN', { selector: 'span' })).toBeTruthy()
+      expect(
+        screen.getByText(/Falló: el PIN se eligió después de conectar el auto a tu familia/)
+      ).toBeTruthy()
+    })
   })
 })

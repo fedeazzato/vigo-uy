@@ -12,7 +12,13 @@ import type { IconName } from '../components/Icon'
 export { formatRemain, isLiveFresh, LIVE_FRESH_MS } from './carStatus'
 
 export type CarOrderKind =
-  'windows_open_all' | 'windows_close_all' | 'ventilate' | 'charge_limit' | 'charge_stop' | 'navigate'
+  | 'windows_open_all'
+  | 'windows_close_all'
+  | 'ventilate'
+  | 'charge_limit'
+  | 'charge_stop'
+  | 'navigate'
+  | 'clear_pin'
 
 /** A destination for a `navigate` order (specs/car-navigate-b2.md R1): coordinates plus the name the car shows. */
 export interface CarDestination {
@@ -161,6 +167,8 @@ export function orderKindLabel(o: Pick<CarOrder, 'kind' | 'args'>): string {
       const pct = argPct(o.args)
       return pct == null ? 'Límite de carga' : `Límite de carga: ${pct} %`
     }
+    case 'clear_pin':
+      return 'Quitar el PIN'
     case 'navigate': {
       const label =
         typeof o.args === 'object' && o.args !== null ? (o.args as Record<string, unknown>).label : null
@@ -183,6 +191,9 @@ export const RESULT_WORDS: Record<string, string> = {
   no_executor: 'Copiloto no respondió (¿está instalado?)',
   expired_on_car: 'le llegó tarde al auto y no la ejecutó',
   no_app: 'Waze no está instalado en el auto o no abrió el destino',
+  // clear_pin (specs/car-clear-pin.md R2): the car keeps a PIN chosen after it was linked to this family.
+  pin_current: 'el PIN se eligió después de conectar el auto a tu familia; se cambia desde el auto',
+  no_pin: 'el auto no tiene PIN',
   not_picked_up: 'el auto no la recibió en 2 minutos',
   superseded: 'la reemplazó una orden más nueva',
 }

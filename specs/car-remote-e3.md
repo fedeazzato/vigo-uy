@@ -69,6 +69,9 @@ Hard constraints (measured on the car, `car-status-e1.md`):
 differs) · `busy` (Copiloto rate limit) · `no_executor` (Copiloto not installed / did not answer) · `expired_on_car` (taken after
 `expires_at` on the car's clock: not run). Server-only: `not_picked_up`, `superseded`.
 
+Later kinds add their own codes: `navigate` → `no_app` (`car-navigate-b2.md`); `clear_pin` («Quitar el PIN», migration 0112,
+`car-clear-pin.md` R2) → `pin_current` (the PIN was chosen after the current link; the car keeps it) and `no_pin`.
+
 ## R4. Edge Function `car-device`: actions `orders` and `order_result` (wire v1, same signing as every car call)
 
 ```
