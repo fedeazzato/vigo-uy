@@ -25,7 +25,8 @@ export interface ManifestApp {
   pkg: string
   versionCode: number
   versionName: string
-  files: { name: string; size: number; blob: string }[]
+  /** sha256 = the hex digest the signed `file` line carries (the car checks every download against it). */
+  files: { name: string; size: number; sha256: string; blob: string }[]
 }
 
 export interface ManifestNotice {
@@ -96,7 +97,7 @@ export function parseManifest(text: string): { summary: ManifestSummary } | { er
         break
       case 'file':
         if (!cur) return { error: `Línea "file" antes de una "app": ${l}` }
-        cur.files.push({ name: f[1], size: n(2), blob: f[4] })
+        cur.files.push({ name: f[1], size: n(2), sha256: f[3] ?? '', blob: f[4] })
         break
       case 'notice':
         s.notices!.push({ pkg: f[1], versionCode: n(2), label: (f[3] ?? '').replace(/_/g, ' ') })
@@ -477,6 +478,161 @@ export async function withdrawRelease(id: string): Promise<string | null> {
   if (!supabase) return 'Sin conexión con el servidor.'
   const { error } = await supabase.rpc('admin_withdraw_car_release', { p_release: id })
   return error ? toFriendlyError(error) : null
+}
+
+// ---- promote a beta to stable (specs/car-release-promote.md) ----
+
+/**
+ * The apps a release brings with its chain (the fully contained base and each step up to it), newest version per package,
+ * and the files lines of each. `missing` names a release of the chain that is not in `rows` (then the files are incomplete).
+ */
+export function releaseFiles(
+  rows: Pick<CarReleaseRow, 'serial' | 'manifest' | 'expires_at' | 'channel' | 'is_kill'>[],
+  serial: number
+): { apps: ManifestApp[]; firmware: string[]; missing: number | null } {
+  const { serials, links } = releaseChain(rows, serial)
+  const byPkg = new Map<string, ManifestApp>()
+  let firmware: string[] = []
+  for (const r of links) {
+    const p = parseManifest(r.manifest)
+    if (!('summary' in p)) continue
+    for (const a of p.summary.apps) byPkg.set(a.pkg, a)
+    if (p.summary.firmware.length > 0) firmware = p.summary.firmware
+  }
+  const missing = serials.length > links.length ? serials[0] : null
+  return { apps: [...byPkg.values()], firmware, missing }
+}
+
+export interface PromotionCheck {
+  /** True only when the paste brings exactly the beta's files: the only case the page calls a promotion. */
+  promotion: boolean
+  /** Files lines in the pasted manifest. */
+  files: number
+  /** What differs, one line each, in Spanish. */
+  differences: string[]
+}
+
+/** Compares a pasted manifest with the files of beta `betaSerial` (apps from `releaseFiles`), by size and sha256. */
+export function compareForPromotion(
+  beta: { serial: number; apps: ManifestApp[]; firmware: string[] },
+  promo: ManifestSummary
+): PromotionCheck {
+  const diff: string[] = []
+  if (promo.kill) diff.push('Es un kill switch, no una versión con archivos.')
+  if (promo.after !== undefined)
+    diff.push(`Es un paso (después de la ${promo.after}): para estable hace falta una versión completa.`)
+  if (promo.serial <= beta.serial)
+    diff.push(
+      `El número de versión (${promo.serial}) tiene que ser mayor que el de la beta (${beta.serial}).`
+    )
+  const label = (a: ManifestApp) => `${appName(a.pkg)} ${a.versionName}`
+  const mine = new Map(promo.apps.map((a) => [a.pkg, a]))
+  const theirs = new Map(beta.apps.map((a) => [a.pkg, a]))
+  for (const b of beta.apps) {
+    const p = mine.get(b.pkg)
+    if (!p) {
+      diff.push(`Falta ${label(b)}.`)
+      continue
+    }
+    if (p.versionCode !== b.versionCode) {
+      diff.push(`${appName(b.pkg)}: la beta trae ${b.versionName}, el manifiesto ${p.versionName}.`)
+      continue
+    }
+    const pf = new Map(p.files.map((f) => [f.name, f]))
+    for (const bf of b.files) {
+      const f = pf.get(bf.name)
+      if (!f) diff.push(`${label(b)}: falta el archivo ${bf.name}.`)
+      else if (f.size !== bf.size) diff.push(`${label(b)}: ${bf.name} cambia de tamaño.`)
+      else if (f.sha256.toLowerCase() !== bf.sha256.toLowerCase())
+        diff.push(`${label(b)}: ${bf.name} cambia de huella (sha256).`)
+    }
+    const bNames = new Set(b.files.map((f) => f.name))
+    for (const f of p.files)
+      if (!bNames.has(f.name)) diff.push(`${label(p)}: el archivo ${f.name} no está en la beta.`)
+  }
+  for (const p of promo.apps) if (!theirs.has(p.pkg)) diff.push(`${label(p)} no está en la beta.`)
+  if (promo.firmware.join(' ') !== beta.firmware.join(' ')) diff.push('Cambian las líneas de firmware.')
+  return {
+    promotion: diff.length === 0 && promo.apps.length > 0,
+    files: promo.apps.reduce((n, a) => n + a.files.length, 0),
+    differences:
+      diff.length === 0 && promo.apps.length === 0 ? ['El manifiesto no trae ningún archivo.'] : diff,
+  }
+}
+
+/** A car that reported going back from release `serial` (the rule car_update_report notifies by, 0059). */
+export function isRollback(
+  car: Pick<CarUpdateAdminRow, 'serial' | 'phase' | 'last_line'>,
+  serial: number
+): boolean {
+  return car.serial === serial && (car.phase === 'ROLLING_BACK' || /^rollback/i.test(car.last_line ?? ''))
+}
+
+export interface RollbackNotice {
+  title: string
+  created_at: string
+}
+
+/** How recent a rollback must be to ask for a confirmation before promoting. */
+export const ROLLBACK_WARN_DAYS = 7
+const DAY = 86400_000
+
+export interface BetaRecord {
+  ageDays: number
+  expiresInDays: number
+  betaCars: number
+  /** Beta cars that report this release or a newer one (and are not going back from it). */
+  have: number
+  rollbacks: number
+  /** A rollback of this release seen in the last ROLLBACK_WARN_DAYS days. */
+  recentRollback: boolean
+  /** Beta cars on an older release or none, and the oldest last check among them. */
+  notYet: number
+  notYetOldestCheck: string | null
+}
+
+/** How a beta release did on the beta cars (admin_list_car_updates rows + the moderator's own rollback notices). */
+export function betaRecord(
+  release: Pick<CarReleaseRow, 'serial' | 'created_at' | 'expires_at'>,
+  cars: CarUpdateAdminRow[],
+  notices: RollbackNotice[],
+  now: number = Date.now()
+): BetaRecord {
+  const s = release.serial
+  const beta = cars.filter((c) => c.beta)
+  const back = cars.filter((c) => isRollback(c, s))
+  const have = beta.filter((c) => c.serial != null && c.serial >= s && !isRollback(c, s))
+  const notYet = beta.filter((c) => c.serial == null || c.serial < s)
+  const mine = notices.filter((n) => n.title.endsWith(`(serial ${s})`))
+  // "Rollback en N autos (serial S)": N counts the cars at the time of the notice
+  const noticed = Math.max(0, ...mine.map((n) => Number(/Rollback en (\d+)/.exec(n.title)?.[1] ?? 1)))
+  const recent = (iso: string | null) => !!iso && now - Date.parse(iso) < ROLLBACK_WARN_DAYS * DAY
+  const checks = notYet.map((c) => c.checked_at).filter((x): x is string => !!x)
+  return {
+    ageDays: Math.max(0, Math.floor((now - Date.parse(release.created_at)) / DAY)),
+    expiresInDays: Math.ceil((Date.parse(release.expires_at) - now) / DAY),
+    betaCars: beta.length,
+    have: have.length,
+    rollbacks: Math.max(back.length, noticed),
+    recentRollback: back.some((c) => recent(c.reported_at)) || mine.some((n) => recent(n.created_at)),
+    notYet: notYet.length,
+    notYetOldestCheck: checks.length > 0 ? checks.sort()[0] : null,
+  }
+}
+
+/** The moderator's own rollback notices of the last 30 days; any error reads as none (the record still shows the cars). */
+export async function fetchRollbackNotices(): Promise<RollbackNotice[]> {
+  if (!supabase) return []
+  try {
+    const { data, error } = await supabase
+      .from('notifications')
+      .select('title, created_at')
+      .eq('kind', 'car_rollback')
+      .gte('created_at', new Date(Date.now() - 30 * DAY).toISOString())
+    return error || !data ? [] : data
+  } catch {
+    return []
+  }
 }
 
 export async function fetchCarUpdates(): Promise<{ rows: CarUpdateAdminRow[]; error: string | null }> {
