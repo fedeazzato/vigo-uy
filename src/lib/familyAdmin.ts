@@ -101,14 +101,15 @@ export type FamilyPermission = 'admin' | 'control' | 'view'
 /**
  * «Qué puede hacer cada uno» (mock-up 03), from the server's rules: status, notices and data are every member's (RLS of car_status,
  * notifications); location and orders need control (0083 car_location, 0070 car_role_guard); inviting and connecting the screen need
- * control (create_family_invite 0082, car_devices guard 0070); permissions, removing and the handover are the administrator's (0070
+ * control (create_family_invite 0082, car_devices guard 0070), and an invite with control is the administrator's (0121); permissions, removing and the handover are the administrator's (0070
  * set_vehicle_member_role, 0015 remove_vehicle_member, 0120).
  */
 export const FAMILY_PERMISSIONS: { what: string; who: Record<FamilyPermission, boolean> }[] = [
   { what: 'Estado, avisos y datos', who: { admin: true, control: true, view: true } },
   { what: 'Dónde está el auto', who: { admin: true, control: true, view: false } },
   { what: 'Órdenes al auto', who: { admin: true, control: true, view: false } },
-  { what: 'Invitar, conectar la pantalla', who: { admin: true, control: true, view: false } },
+  { what: 'Conectar la pantalla, invitar a ver', who: { admin: true, control: true, view: false } },
+  { what: 'Invitar con control', who: { admin: true, control: false, view: false } },
   { what: 'Permisos, quitar a alguien', who: { admin: true, control: false, view: false } },
   { what: 'Pasar la administración', who: { admin: true, control: false, view: false } },
 ]

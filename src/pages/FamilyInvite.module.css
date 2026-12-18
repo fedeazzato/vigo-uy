@@ -1,0 +1,78 @@
+/* «Invitar a tu familia» and «Sumarte a una familia» (issue #214, mock-up 03 of specs/ux-account-car-lifecycle.md). */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.question {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.text {
+  font-size: 14px;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+/* The two permissions, one chosen: the car's segmented control (selected = the selected fill). */
+.segments {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: var(--fill-secondary);
+  border-radius: var(--radius-md);
+}
+
+.segment {
+  composes: base from '../styles/buttons.module.css';
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.segmentOn {
+  composes: segment;
+  background: var(--fill-selected);
+  color: var(--text-on-fill-selected);
+}
+
+.qrBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.wide {
+  composes: secondary from '../styles/buttons.module.css';
+  width: 100%;
+}
+
+.primary {
+  composes: primary from '../styles/buttons.module.css';
+}
+
+.secondary {
+  composes: secondary from '../styles/buttons.module.css';
+}
+
+.buttonRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.divider {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}

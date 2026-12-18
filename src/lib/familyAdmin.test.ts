@@ -100,6 +100,7 @@ describe('FAMILY_PERMISSIONS', () => {
       'Estado, avisos y datos',
     ])
     expect(FAMILY_PERMISSIONS.filter((r) => !r.who.control).map((r) => r.what)).toEqual([
+      'Invitar con control',
       'Permisos, quitar a alguien',
       'Pasar la administración',
     ])
