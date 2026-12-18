@@ -1,7 +1,7 @@
 # «Borrar mi cuenta»: delete the account, with the counts and the export first
 
-**Status:** built offline (issue #216). **Migration 0130 is not applied and the Edge Function `account-delete` is not deployed** (both
-need the lead's OK). Until then the page says deletion is not available yet; the export (#215) works. Study:
+**Status:** built (issue #216). Migration 0130 applied and the Edge Function `account-delete` deployed on 2026-12-18 (lead's OK:
+«ok all»). Before them the page said deletion was not available yet; it still does if they are missing. Study:
 `specs/ux-account-car-lifecycle.md` §3.7 row 2 (Q11); the export it offers first is `specs/account-data-export.md`.
 
 ## Context

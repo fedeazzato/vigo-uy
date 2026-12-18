@@ -3416,14 +3416,8 @@ export type Database = {
       }
     }
     Functions: {
-      account_delete_finish: {
-        Args: { p_vehicles: string[] }
-        Returns: number
-      }
-      account_delete_prepare: {
-        Args: { p_user: string }
-        Returns: Json
-      }
+      account_delete_finish: { Args: { p_vehicles: string[] }; Returns: number }
+      account_delete_prepare: { Args: { p_user: string }; Returns: Json }
       account_deletion_summary: {
         Args: Record<PropertyKey, never>
         Returns: Json
