@@ -468,7 +468,7 @@ OK). Each issue lists the questions the decisions left open for its own design.
 | #215 | «Descargar mis datos»: JSON + CSV for trips and charges | Q13 | web | Medium |
 | #216 | «Borrar mi cuenta» with counts and the export first | Q11 | Edge Function (service role), cascade audit, page | Medium |
 | #217 | «Empezar con tu Vigo» on the hub | Q14 | migration (`my_link_consent()`) + hub card | Medium |
-| #218 | Promotion of a beta: checked paste, beta record, 10 % start | Q9 | web | Medium |
+| #218 | Promotion of a beta: checked paste, beta record, 10 % start (built: `car-release-promote.md`) | Q9 | web | Medium |
 | #219 | Research: several cars in one family | Q12 | study | Low |
 | #220 | Remote «Quitar el PIN» for the newly linked family (web and server) | Q8 | migration (order kind) + Controles | Medium |
 

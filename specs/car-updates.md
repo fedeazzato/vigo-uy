@@ -7,6 +7,7 @@ Design source: vigo-hack `updater/SPEC_car-updates.md` (kept in sync).
 Withdrawing a published release (migration 0088, changes D5, D9 and "Novedades") is in `car-release-withdraw.md`.
 Releases that must be applied in order ("after <serial>", migration 0091) are in `car-updates-incremental.md`; it changes
 D5 (choice of release), the wire (`applied`, `formats`, `pending`) and publishing for such releases.
+Promoting a beta to stable (the beta record, the «same files» check and the 10 % start, #218) is in `car-release-promote.md`.
 
 ## Context
 
