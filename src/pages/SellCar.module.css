@@ -1,0 +1,135 @@
+/* «Vender o entregar el auto» and the guide «Compré un Vigo usado» (specs/selling-a-car.md R3). */
+.text {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.legend {
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-title);
+}
+
+/* A choice or a tick: the whole row is the label, at least 44 px high. */
+.choice {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.choice:first-of-type {
+  border-top: none;
+}
+
+.choice input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+
+.choiceText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.choiceTitle {
+  font-weight: 500;
+  color: var(--text-title);
+}
+
+.choiceHint {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* What happens to each thing at the release: a list of facts. */
+.facts {
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.fact {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.fact:first-child {
+  border-top: none;
+}
+
+.factGlyph {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--text-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.primary {
+  composes: primary from '../styles/buttons.module.css';
+}
+
+.secondary {
+  composes: secondary from '../styles/buttons.module.css';
+}
+
+.danger {
+  composes: danger from '../styles/buttons.module.css';
+}
+
+.note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+/* The guide's steps. */
+.steps {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.steps li + li {
+  margin-top: 8px;
+}
+
+@media (min-width: 900px) {
+  .page {
+    max-width: 720px;
+  }
+}

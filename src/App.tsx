@@ -60,6 +60,10 @@ const LicencesPage = lazy(() => import('./pages/LicencesPage'))
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'))
 const RoutePlannerPage = lazy(() => import('./pages/RoutePlannerPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
+const SellCarPage = lazy(() => import('./pages/SellCarPage'))
+const SellCarReviewPage = lazy(() => import('./pages/SellCarReviewPage'))
+const SellCarDonePage = lazy(() => import('./pages/SellCarDonePage'))
+const UsedCarGuidePage = lazy(() => import('./pages/UsedCarGuidePage'))
 
 export default function App() {
   return (
@@ -70,6 +74,7 @@ export default function App() {
           <Route index element={<HomePage />} />
           <Route path="aprender" element={<GuidePage />} />
           <Route path="aprender/glosario" element={<GlossaryPage />} />
+          <Route path="aprender/auto-usado" element={<UsedCarGuidePage />} />
           <Route path="guia" element={<Navigate to="/aprender" replace />} />
           {/* Mi Vigo tabs: Mi auto / Mis registros (owner decision 2026-11-24 #1). */}
           <Route path="mi-vigo" element={<MyVigoLayout />}>
@@ -122,6 +127,10 @@ export default function App() {
             <Route path="notificaciones" element={<NotificationsPage />} />
             {/* The car's QR opens #/mi-vigo/vincular?c=CODE (specs/car-link-phase0.md). */}
             <Route path="mi-vigo/vincular" element={<LinkCarPage />} />
+            {/* «Vender o entregar el auto» (specs/selling-a-car.md R3) */}
+            <Route path="mi-vigo/vender" element={<SellCarPage />} />
+            <Route path="mi-vigo/vender/antes" element={<SellCarReviewPage />} />
+            <Route path="mi-vigo/vender/listo" element={<SellCarDonePage />} />
             {/* «Invitar a tu familia»: the permission first, then a single-use link and its QR (specs/family-invite-link.md). */}
             <Route path="mi-vigo/familia/invitar" element={<FamilyInvitePage />} />
             {/* «Empezar con tu Vigo», the details of the hub's setup checklist (specs/setup-checklist.md). */}

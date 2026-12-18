@@ -42,7 +42,7 @@ describe('GuidePage («Aprender»)', () => {
   it('does not change the other cards of «Aprender»', () => {
     auth.profile = null
     renderGuide()
-    // the nine guide pages, plus the two of the «Sobre WikiVigo» group
-    expect(screen.getAllByRole('link')).toHaveLength(11)
+    // the ten guide pages (with «Compré un Vigo usado», specs/selling-a-car.md R3), plus the two of the «Sobre WikiVigo» group
+    expect(screen.getAllByRole('link')).toHaveLength(12)
   })
 })
