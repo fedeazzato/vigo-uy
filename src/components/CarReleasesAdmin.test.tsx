@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   verifyManifestSignature: vi.fn(),
   withdrawRelease: vi.fn(),
   confirmDialog: vi.fn(),
+  fetchRollbackNotices: vi.fn(),
 }))
 
 vi.mock('../lib/confirmDialog', () => ({ confirmDialog: mocks.confirmDialog }))
@@ -22,6 +23,7 @@ vi.mock('../lib/carReleases', async (importOriginal) => ({
   publishRelease: mocks.publishRelease,
   verifyManifestSignature: mocks.verifyManifestSignature,
   withdrawRelease: mocks.withdrawRelease,
+  fetchRollbackNotices: mocks.fetchRollbackNotices,
 }))
 vi.mock('../lib/carBeta', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/carBeta')>()),
@@ -44,6 +46,7 @@ const REQ = {
 describe('CarReleasesAdmin beta requests', () => {
   beforeEach(() => {
     for (const m of Object.values(mocks)) m.mockReset()
+    mocks.fetchRollbackNotices.mockResolvedValue([])
     mocks.fetchReleases.mockResolvedValue({ rows: [], error: null })
     mocks.fetchCarUpdates.mockResolvedValue({ rows: [], error: null })
   })
@@ -100,6 +103,7 @@ describe('CarReleasesAdmin publishing with a limit', () => {
 
   beforeEach(() => {
     for (const m of Object.values(mocks)) m.mockReset()
+    mocks.fetchRollbackNotices.mockResolvedValue([])
     mocks.fetchReleases.mockResolvedValue({ rows: [], error: null })
     mocks.fetchCarUpdates.mockResolvedValue({ rows: [], error: null })
     mocks.fetchBetaRequests.mockResolvedValue({ rows: [], error: null })
@@ -197,6 +201,7 @@ describe('CarReleasesAdmin release list with steps', () => {
 
   beforeEach(() => {
     for (const m of Object.values(mocks)) m.mockReset()
+    mocks.fetchRollbackNotices.mockResolvedValue([])
     mocks.fetchBetaRequests.mockResolvedValue({ rows: [], error: null })
   })
 
@@ -267,6 +272,7 @@ describe('CarReleasesAdmin withdraw', () => {
   beforeEach(() => {
     cleanup()
     for (const m of Object.values(mocks)) m.mockReset()
+    mocks.fetchRollbackNotices.mockResolvedValue([])
     mocks.fetchBetaRequests.mockResolvedValue({ rows: [], error: null })
     mocks.fetchCarUpdates.mockResolvedValue({ rows: [], error: null })
     mocks.withdrawRelease.mockResolvedValue(null)
@@ -335,5 +341,152 @@ describe('CarReleasesAdmin withdraw', () => {
     expect(await screen.findByRole('button', { name: 'Pausar' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Retirar' })).toBeNull()
     expect(screen.queryByText('Retirada')).toBeNull()
+  })
+})
+
+describe('CarReleasesAdmin promote a beta (specs/car-release-promote.md)', () => {
+  const nl = String.fromCharCode(10)
+  const BASE = 'https://github.com/fedeazzato/vigo-releases/releases/download/r20/'
+  const FILES = [
+    'app com.vigo.carga 41 0.41 app/Carga',
+    `file Carga.apk 1000 ${'a'.repeat(64)} Carga-0.41.apk`,
+  ]
+  const text = (serial: number, files: string[], rollout = 100) =>
+    [
+      'vigo-update 1',
+      `serial ${serial}`,
+      'issued 1795000000',
+      'expires 1797600000',
+      'kill 0',
+      `rollout ${rollout} r${serial}`,
+      ...files,
+      `source ${BASE}`,
+      'end',
+      '',
+    ].join(nl)
+  const BETA = {
+    id: 'id19',
+    serial: 19,
+    channel: 'beta',
+    manifest: text(19, FILES),
+    is_kill: false,
+    rollout_percent: 100,
+    rollout_cap: null,
+    note: null,
+    created_at: new Date(Date.now() - 9 * 86400_000).toISOString(),
+    expires_at: new Date(Date.now() + 81 * 86400_000 - 3600_000).toISOString(),
+    withdrawn_at: null,
+  }
+  const car = (id: string, serial: number | null, extra: Record<string, unknown> = {}) => ({
+    vehicle_id: id,
+    members: id,
+    beta: true,
+    installed: {},
+    phase: 'IDLE',
+    serial,
+    checked_at: new Date().toISOString(),
+    reported_at: new Date().toISOString(),
+    ...extra,
+  })
+
+  beforeEach(() => {
+    cleanup()
+    for (const m of Object.values(mocks)) m.mockReset()
+    mocks.fetchRollbackNotices.mockResolvedValue([])
+    mocks.fetchBetaRequests.mockResolvedValue({ rows: [], error: null })
+    mocks.fetchReleases.mockResolvedValue({ rows: [BETA], error: null })
+    mocks.fetchCarUpdates.mockResolvedValue({
+      rows: [car('Ana', 19), car('Beto', 19), car('Caro', 19), car('Dani', 18)],
+      error: null,
+    })
+    mocks.verifyManifestSignature.mockResolvedValue(true)
+    mocks.publishRelease.mockResolvedValue(null)
+  })
+
+  async function open(paste: string) {
+    render(<CarReleasesAdmin />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Pasar a estable…' }))
+    expect(screen.getByRole('heading', { name: /Pasar la versión 19 a estable/ })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText(/Manifiesto firmado/), { target: { value: paste } })
+    fireEvent.change(screen.getByLabelText(/^Firma/), { target: { value: 'c2ln' } })
+    fireEvent.change(screen.getByLabelText(/Carpeta de descarga/), { target: { value: BASE } })
+  }
+
+  it('shows the beta record on the beta row', async () => {
+    render(<CarReleasesAdmin />)
+    expect(
+      await screen.findByText(/3 de 4 autos beta la tienen · 0 vueltas atrás · 1 todavía no la tomó/)
+    ).toBeTruthy()
+    expect(screen.getByText(/Publicada hace 9 días · vence en 81 días/)).toBeTruthy()
+  })
+
+  it('same files: says so and publishes on stable with a 10 % start', async () => {
+    await open(text(20, FILES))
+    expect(screen.getByText('Son los mismos archivos que la beta 19')).toBeTruthy()
+    expect(screen.getByText(/1 de 1 con el mismo tamaño y la misma huella/)).toBeTruthy()
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: '10 %' }).checked).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar como estable' }))
+    await waitFor(() => expect(mocks.publishRelease).toHaveBeenCalledTimes(1))
+    expect(mocks.publishRelease.mock.calls[0][0]).toMatchObject({
+      channel: 'stable',
+      cap: 10,
+      downloadBase: BASE,
+    })
+  })
+
+  it('«Todos» publishes without a limit', async () => {
+    await open(text(20, FILES))
+    fireEvent.click(screen.getByRole('radio', { name: 'Todos' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar como estable' }))
+    await waitFor(() => expect(mocks.publishRelease).toHaveBeenCalledTimes(1))
+    expect(mocks.publishRelease.mock.calls[0][0]).toMatchObject({ channel: 'stable', cap: null })
+  })
+
+  it('different files: never called a promotion, and nothing can be published', async () => {
+    await open(text(20, [FILES[0], FILES[1].replace('1000', '1001')]))
+    expect(screen.getByText('No es una promoción')).toBeTruthy()
+    expect(screen.getByText('Carga 0.41: Carga.apk cambia de tamaño.')).toBeTruthy()
+    expect(screen.queryByText(/Son los mismos archivos/)).toBeNull()
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Publicar como estable' })
+    expect(button.disabled).toBe(true)
+  })
+
+  it('a manifest signed under 100 % says so and offers no start above it', async () => {
+    await open(text(20, FILES, 25))
+    expect(screen.getByText(/El manifiesto firma 25 %/)).toBeTruthy()
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: '50 %' }).disabled).toBe(true)
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: '25 %' }).disabled).toBe(false)
+  })
+
+  it('a recent rollback must be confirmed before publishing', async () => {
+    mocks.fetchCarUpdates.mockResolvedValue({
+      rows: [car('Ana', 19, { phase: 'ROLLING_BACK' })],
+      error: null,
+    })
+    await open(text(20, FILES))
+    expect(screen.getByText(/Hubo una vuelta atrás de la beta 19/)).toBeTruthy()
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Publicar como estable' })
+    expect(button.disabled).toBe(true)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Lo revisé/ }))
+    expect(button.disabled).toBe(false)
+  })
+
+  it('Cancelar brings back the general form', async () => {
+    await open(text(20, FILES))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByRole('heading', { name: 'Publicar una versión' })).toBeTruthy()
+  })
+
+  it('a limited release offers to raise its limit without signing', async () => {
+    mocks.fetchReleases.mockResolvedValue({
+      rows: [{ ...BETA, channel: 'stable', serial: 20, id: 'id20', rollout_cap: 10 }],
+      error: null,
+    })
+    render(<CarReleasesAdmin />)
+    expect(await screen.findByRole('button', { name: 'Subir a 25 %' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Subir a 50 %' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sin límite' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Limitar a 10 %' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Pasar a estable…' })).toBeNull()
   })
 })

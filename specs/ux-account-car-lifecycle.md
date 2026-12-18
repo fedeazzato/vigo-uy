@@ -381,7 +381,7 @@ manifest made by `release.ps1 -Promote rN`; on paste, the page compares the new 
 sha256) and says «Son los mismos archivos que la beta 19» or lists what differs (and refuses to call it a promotion). It starts at a 10 %
 rollout, raised later without signing again: the server's cap does that (`rollout_cap`, `0059_car_updates.sql:34-35,186`: the effective
 percent is the lower of the signed one and the cap) `[code]`, so it works up to the percent the manifest signs, and the promotion manifest
-should sign 100 `[inferred]`. A rollback reported for that beta in the last days shows a danger alert that must be confirmed.
+signs 100 (lead, 2026-12-18: confirmed for `release.ps1 -Promote`; the reach is then narrowed on the server without signing). A rollback reported for that beta in the last days shows a danger alert that must be confirmed.
 
 B is the only way to promote **from a phone without signing** (the lead's «without changing a thing», taken literally). The lead first chose
 «C, then one-tap later», then corrected it the same day: the later one-tap promotion without a new signature is **not decided**. It would
@@ -468,7 +468,7 @@ OK). Each issue lists the questions the decisions left open for its own design.
 | #215 | «Descargar mis datos»: JSON + CSV for trips and charges | Q13 | web | Medium |
 | #216 | «Borrar mi cuenta» with counts and the export first | Q11 | Edge Function (service role), cascade audit, page | Medium |
 | #217 | «Empezar con tu Vigo» on the hub | Q14 | migration (`my_link_consent()`) + hub card | Medium |
-| #218 | Promotion of a beta: checked paste, beta record, 10 % start | Q9 | web | Medium |
+| #218 | Promotion of a beta: checked paste, beta record, 10 % start (built: `car-release-promote.md`) | Q9 | web | Medium |
 | #219 | Research: several cars in one family | Q12 | study | Low |
 | #220 | Remote «Quitar el PIN» for the newly linked family (web and server) | Q8 | migration (order kind) + Controles | Medium |
 
@@ -496,8 +496,6 @@ days («¿Pasó algo con el auto?»); «Cambiar e-mail». They stay proposals of
 - The Supabase admin API and the global sign-out were read in the installed `@supabase/auth-js` types, not run.
 - No real account, car or browser session was used; the mock-ups were never shown on a phone; no accessibility check (screen reader) was done.
 - Legal duties around deleting or exporting personal data were not reviewed.
-- Whether a manifest made by `release.ps1 -Promote` signs a 100 % rollout by default (the 10 % start of Q9 is a server cap, which can only lower
-  the signed percent) `[unverified]`.
 
 ---
 
