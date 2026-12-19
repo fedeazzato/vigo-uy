@@ -10,24 +10,38 @@ import GlossaryLink from '../components/GlossaryLink'
 import ShotViewer from '../components/ShotViewer'
 import { INSTALLER_FEATURES_PATH } from '../lib/installerFeatures'
 import { useInstallerFeaturesAccess } from '../lib/installerFeaturesAccess'
+import { ACTIVATION_PATH } from '../lib/installerActivation'
+import { INSTALLER_PATH } from '../lib/installerReports'
 
 // "Preparar mi Vigo" (specs/prepare-my-vigo.md): guides the owner through the engineering menu (Factory + Master codes) and links
-// the Windows installer. The PDSN stays in component state: never sent, never stored (D2).
+// the Windows installer: one exe, its steps and pictures of its window (D12, #165). The PDSN stays in component state: never sent, never stored (D2).
 
-/** The hosted installer zip; null until it is published (D6). */
+/** The hosted installer exe; null until it is published (D6). */
 export const INSTALLER_URL: string | null = null
+
+/** How the installer's file name starts (D12): the exe is `<this>.<package>.exe`, and the final name is not decided yet. */
+export const INSTALLER_FILE_NAME = 'VigoInstaller'
+
+/** About how much the installer downloads the first time (D12; the issue's figure, to be confirmed by the lead). */
+export const COMPONENTS_SIZE = 'unos 200 MB'
 
 const BASE = import.meta.env.BASE_URL
 
-/** A picture of the car's screen (opens large on a tap) with a one-line caption. The pictures are 1280x720. */
-function Shot({ file, alt, caption }: { file: string; alt: string; caption: string }) {
+/**
+ * A picture (opens large on a tap) with a one-line caption. The car's pictures are 1280x720; the installer window's (D12) are 1280 wide
+ * and give their own height.
+ */
+function Shot({ file, alt, caption, height = 720 }: { file: string; alt: string; caption: string; height?: number }) {
   return (
     <figure className={styles.shot}>
-      <ShotViewer src={`${BASE}installer/${file}`} alt={alt} width={1280} height={720} />
+      <ShotViewer src={`${BASE}installer/${file}`} alt={alt} width={1280} height={height} />
       <figcaption>{caption}</figcaption>
     </figure>
   )
 }
+
+/** The installer window's pictures (D12): day theme, title bar cropped, 1280x747 unless they say otherwise. */
+const WINDOW_HEIGHT = 747
 
 function Code({ value, label }: { value: string; label: string }) {
   return (
@@ -196,7 +210,14 @@ export default function PrepareCarPage() {
             <CardTitle icon="accessories">Qué necesitás</CardTitle>
             <ul className={styles.list}>
               <li>El auto encendido y en P (no hace falta andar).</li>
-              <li>Una computadora con Windows.</li>
+              <li>
+                Una computadora con Windows 10 u 11, con internet: la primera vez el instalador baja sus componentes
+                ({COMPONENTS_SIZE}).
+              </li>
+              <li>
+                Tu cuenta de WikiVigo habilitada para el instalador. Si todavía no lo está, «Activar el instalador» te
+                lo dice y nos escribís para pedir acceso.
+              </li>
               <li>
                 Un cable <strong>USB-A a USB-C</strong>: la punta USB-A (la rectangular de siempre) va a la
                 computadora y la USB-C al puerto <strong>izquierdo</strong> de la consola central (el derecho no
@@ -313,31 +334,13 @@ export default function PrepareCarPage() {
           </Card>
 
           <Card>
-            <CardTitle step={4}>Instalá las mejoras</CardTitle>
+            <CardTitle step={4}>Bajá el instalador y abrilo</CardTitle>
             {showFeatures && (
               <p className={styles.text}>
                 ¿Qué vas a tener después? Mirá{' '}
                 <Link to={INSTALLER_FEATURES_PATH}>qué agrega el instalador</Link>.
               </p>
             )}
-            <ol className={styles.list}>
-              <li>Descargá el instalador y descomprimilo en la computadora.</li>
-              <li>
-                Conectá la computadora al puerto USB-C izquierdo del auto, con el cable USB-A a USB-C.
-              </li>
-              <li>
-                Hacé doble clic en <strong>Iniciar.cmd</strong>, leé el aviso, tocá «Buscar el auto» y después
-                «Instalar».
-              </li>
-              <li>
-                El instalador te pide los archivos de Google: elegí juntos los 3 que bajaste (
-                <Link to="/mi-vigo/preparar/archivos-google">Archivos de Google para el instalador</Link>).
-              </li>
-              <li>
-                Al terminar, tocá «Reiniciar la pantalla». Si la pantalla no se reinicia sola, mantené apretado
-                unos 6 segundos el botón «Mode» del lado derecho del volante.
-              </li>
-            </ol>
             {INSTALLER_URL ? (
               <a className={styles.download} href={INSTALLER_URL}>
                 Descargar el instalador para Windows
@@ -347,6 +350,33 @@ export default function PrepareCarPage() {
                 Descargar el instalador para Windows · Próximamente
               </button>
             )}
+            <ol className={styles.list}>
+              <li>
+                El instalador es <strong>un solo archivo</strong>: su nombre empieza con{' '}
+                <span className={styles.mono}>{INSTALLER_FILE_NAME}</span> y termina en{' '}
+                <span className={styles.mono}>.exe</span>. No hay nada que descomprimir.
+              </li>
+              <li>
+                Creá una carpeta solo para él (por ejemplo «Vigo», en Documentos) y guardalo ahí. Al lado de él, el
+                instalador guarda lo que baja y sus registros.
+              </li>
+              <li>
+                En esa carpeta, creá otra que se llame <strong>«componentes»</strong> y copiá ahí los 3 archivos de
+                Google (<Link to="/mi-vigo/preparar/archivos-google">Archivos de Google para el instalador</Link>):
+                el instalador los encuentra solo.
+              </li>
+              <li>
+                Hacé doble clic en el instalador. Se abre una ventana: leé el aviso, aceptalo y seguí los pasos
+                (abajo te contamos cada uno).
+              </li>
+            </ol>
+            <Alert type="info">
+              <strong>Si Windows avisa antes de abrirlo.</strong> El instalador todavía no tiene firma digital, así que
+              Windows puede decir que es de un «editor desconocido» o mostrar «Windows protegió su PC». Si lo bajaste
+              de WikiVigo, tocá «Más información» y después «Ejecutar de todas formas». Si Windows lo bloquea sin
+              darte esa opción (puede pasar con el «Control inteligente de aplicaciones» de Windows 11), no apagues
+              esa protección: escribinos y vemos cómo seguir.
+            </Alert>
             <p className={styles.text}>
               El instalador calcula solo la contraseña de administrador del auto; no tenés que escribirla ni
               la va a mostrar.
@@ -360,7 +390,97 @@ export default function PrepareCarPage() {
           </Card>
 
           <Card>
-            <CardTitle step={5}>Instalá Waze e iniciá sesión</CardTitle>
+            <CardTitle step={5}>Seguí los pasos del instalador</CardTitle>
+            <p className={styles.text}>
+              La ventana tiene los pasos a la izquierda y te lleva de uno a otro. Esto es lo que vas a ver, en orden.
+            </p>
+            <h3 className={styles.subStep}>Tu cuenta</h3>
+            <p className={styles.text}>
+              El instalador te ofrece conectar tu cuenta de WikiVigo, para poder mandarnos un informe si algo falla.
+              Con «Conectar mi cuenta» se abre WikiVigo en tu navegador y confirmás un código: en el instalador no
+              escribís ningún correo ni contraseña. Podés tocar «Ahora no» y hacerlo después.
+            </p>
+            <Shot
+              file="instalador-cuenta.jpg"
+              height={WINDOW_HEIGHT}
+              alt="La ventana del instalador en el paso «Tu cuenta», con el título «Conectá tu cuenta de WikiVigo» y el botón «Conectar mi cuenta» marcado con un recuadro rojo"
+              caption="«Conectar mi cuenta», marcado en rojo. A su izquierda está «Ahora no»."
+            />
+            <h3 className={styles.subStep}>Preparar el auto</h3>
+            <p className={styles.text}>
+              Si es la primera vez, elegí <strong>«Primera vez»</strong>. El instalador te muestra los mismos pasos 1
+              a 3 de esta página y también te calcula el código de fábrica: si ya los hiciste, solo seguí adelante.
+              «Ya la tiene» es para un auto que ya tiene las mejoras.
+            </p>
+            <Shot
+              file="instalador-preparar.jpg"
+              height={WINDOW_HEIGHT}
+              alt="La ventana del instalador en el paso «Preparar el auto», con dos opciones: «Es la primera vez con el instalador», con el botón «Primera vez» marcado con un recuadro rojo, y «Ya tiene las mejoras de Vigo», con el botón «Ya la tiene»"
+              caption="El botón «Primera vez», marcado en rojo."
+            />
+            <h3 className={styles.subStep}>Conectar y activar</h3>
+            <p className={styles.text}>
+              Conectá la computadora al puerto USB-C izquierdo del auto, con el cable USB-A a USB-C. La primera vez
+              el instalador baja una herramienta de Google para hablar con el auto; después encuentra el auto solo.
+            </p>
+            <p className={styles.text}>
+              La primera vez con cada auto dice <strong>«Falta activar el instalador»</strong>. Se hace una sola
+              vez por auto:
+            </p>
+            <ol className={styles.list}>
+              <li>Tocá «Copiar» al lado del «Código de pedido».</li>
+              <li>
+                Tocá «Abrir WikiVigo»: se abre{' '}
+                <Link to={ACTIVATION_PATH}>Activar el instalador</Link>. Con tu cuenta, pegá el código de pedido,
+                tocá «Pedir código» y después «Copiar».
+              </li>
+              <li>
+                Volvé al instalador, pegá el código de instalación en «Código de instalación» y tocá «Activar».
+              </li>
+            </ol>
+            <Shot
+              file="instalador-activar.jpg"
+              height={WINDOW_HEIGHT}
+              alt="La ventana del instalador en el paso «Conectar», con la tarjeta «Activar el instalador»: el código de pedido de ejemplo con el botón «Copiar», y el botón «Abrir WikiVigo», los dos marcados con un recuadro rojo; abajo, la casilla «Código de instalación» y el botón «Activar»"
+              caption="El código de pedido con «Copiar», y «Abrir WikiVigo», marcados en rojo. El código de la foto es de ejemplo: el de tu auto es otro."
+            />
+            <h3 className={styles.subStep}>Revisar mi auto</h3>
+            <p className={styles.text}>
+              Tocá <strong>«Revisar mi auto»</strong>: todavía no se instala nada. La primera vez el instalador baja
+              sus componentes ({COMPONENTS_SIZE}) y los revisa. Dejá la computadora con internet y el cable puesto;
+              si se corta, sigue desde donde quedó. Lo que bajó queda guardado y no se vuelve a bajar.
+            </p>
+            <Shot
+              file="instalador-componentes.jpg"
+              height={WINDOW_HEIGHT}
+              alt="La ventana del instalador con el título «Revisando tu auto. No desconectes el cable» y la tarjeta «Bajando los componentes del instalador», con su barra de avance, marcada con un recuadro rojo"
+              caption="La tarjeta «Bajando los componentes del instalador», marcada en rojo, con su barra de avance. Los números de la foto son de ejemplo."
+            />
+            <h3 className={styles.subStep}>Instalar, reiniciar y tu PIN</h3>
+            <ol className={styles.list}>
+              <li>
+                «Archivos de Google»: el instalador toma los 3 archivos de la carpeta «componentes» y los revisa. Si
+                no los encuentra, podés tocar «Elegirlos a mano».
+              </li>
+              <li>«Android Auto» es opcional: marcá la casilla solo si lo querés.</li>
+              <li>«Instalá las mejoras» muestra todo lo que se pone en la pantalla: tocá «Instalar».</li>
+              <li>
+                Al terminar, tocá «Reiniciar la pantalla». Si la pantalla no se reinicia sola, mantené apretado
+                unos 6 segundos el botón «Mode» del lado derecho del volante.
+              </li>
+              <li>
+                «Elegí tu PIN en el auto»: en la pantalla del auto, Mi Vigo te pide un PIN de 4 a 8 números. Se
+                escribe solo en el auto, nunca en la computadora.
+              </li>
+              <li>
+                «Listo»: dejá el cable puesto mientras hacés el paso 6 en la pantalla; el instalador lo va revisando.
+                Cuando dice «Ya podés desenchufar el cable», terminaste.
+              </li>
+            </ol>
+          </Card>
+
+          <Card>
+            <CardTitle step={6}>Instalá Waze e iniciá sesión</CardTitle>
             <p className={styles.text}>
               Después del reinicio, con la pantalla conectada a internet por Wi-Fi y el auto en P, instalá Waze
               desde la Play Store de la pantalla (Mi Vigo › Versiones › «Apps de Google» › «Waze» › «Instalar»).
@@ -368,6 +488,36 @@ export default function PrepareCarPage() {
               pide una llave de acceso («passkey»), tocá <strong>«Probar otra manera»</strong> y elegí la
               contraseña u otro método.
             </p>
+          </Card>
+
+          <Card>
+            <CardTitle icon="chat">Si algo falla, mandanos un informe</CardTitle>
+            <p className={styles.text}>
+              En el instalador, tocá <strong>«Ayuda»</strong>. En «Mandanos un informe» contá qué pasó (sin nombres
+              ni teléfonos) y tocá <strong>«Enviar informe»</strong>. Si no conectaste tu cuenta en «Tu cuenta», el
+              instalador te lo pide antes.
+            </p>
+            <Shot
+              file="instalador-informe.jpg"
+              height={382}
+              alt="La pantalla «Ayuda» del instalador, con la tarjeta «Mandanos un informe», la casilla para contar qué pasó, «Ver lo que se manda» y el botón «Enviar informe» marcado con un recuadro rojo"
+              caption="El botón «Enviar informe», marcado en rojo."
+            />
+            <ul className={styles.list}>
+              <li>
+                El informe lleva los registros de la instalación y tu nota. Antes de salir de tu computadora se les
+                sacan las contraseñas, los números de serie y el nombre de tu usuario de Windows. La copia de tus
+                ajustes no se manda nunca.
+              </li>
+              <li>
+                Se manda solo cuando tocás «Enviar informe». Con «Ver lo que se manda» ves todo lo que lleva antes
+                de mandarlo.
+              </li>
+              <li>
+                Los informes que mandaste están en{' '}
+                <Link to={INSTALLER_PATH}>Informes del instalador</Link>.
+              </li>
+            </ul>
           </Card>
 
           <Card>
