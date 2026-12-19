@@ -1,10 +1,11 @@
 // The Mi Vigo route table (specs/my-vigo-ia.md W3a, migration note 5.1): the real App routes, with the site chrome stood in for.
 import { Suspense } from 'react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, configure } from '@testing-library/react'
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Outlet, createMemoryRouter, RouterProvider, useLocation } from 'react-router'
 import { UserPrefsProvider } from './context/UserPrefsContext'
 import App from './App'
+import { tolerateLoad } from './test/loadTolerance'
 
 const auth = vi.hoisted(() => ({ current: {} }))
 vi.mock('./context/AuthContext', () => ({ useAuth: () => auth.current }))
@@ -48,8 +49,20 @@ const at = (path: string) => (
   </MemoryRouter>
 )
 
-// The pages are lazy chunks: the first one compiles on demand, which can take longer than 1 s when the whole suite runs.
-configure({ asyncUtilTimeout: 8000 })
+// The pages are lazy chunks, compiled on demand the first time a test renders them: under load that took more than 5 s (#225).
+// Load them once before the tests, with the time compiling really needs, so each test only waits for its route to render.
+tolerateLoad()
+beforeAll(async () => {
+  await Promise.all([
+    import('./pages/MyVigoLayout'),
+    import('./pages/MyVigoHub'),
+    import('./pages/ControlesPage'),
+    import('./pages/DatosPage'),
+    import('./pages/FamiliaPage'),
+    import('./pages/CuentaPage'),
+    import('./pages/PantallaPage'),
+  ])
+}, 120_000)
 
 beforeEach(() => {
   localStorage.clear()

@@ -221,7 +221,9 @@ describe('the reports', () => {
     expect(await fetchInstallerReport({ id: ID, parts: 1 })).toBeNull()
   })
 
-  it('says "too_large" for a report that unpacks past the 4 MB cap, and never opens it', async () => {
+  // Packs and unpacks a little over 4 MB through the web (de)compression streams: about 0.2 s alone, past 5 s on a busy machine
+  // (#225). The cap under test is the real default, so the work stays; the timeout is for that work.
+  it('says "too_large" for a report that unpacks past the 4 MB cap, and never opens it', { timeout: 30_000 }, async () => {
     db.state.tables.installer_report_parts = [{ part: 0, data: await b64('a'.repeat(4 * 1024 * 1024 + 1)) }]
     expect(await fetchInstallerReport({ id: ID, parts: 1 })).toBe('too_large')
     // a normal report right after still opens

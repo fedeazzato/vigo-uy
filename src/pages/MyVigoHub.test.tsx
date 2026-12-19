@@ -5,6 +5,10 @@ import { UserPrefsProvider } from '../context/UserPrefsContext'
 import type { Profile } from '../types'
 import MyVigoHub from './MyVigoHub'
 import { CarLinkProvider } from '../context/CarLinkContext'
+import { tolerateLoad } from '../test/loadTolerance'
+
+// Many cards mount and read at once; under load their waits ran past 1 s (#201).
+tolerateLoad()
 
 // Mutable holder so each test can vary the signed-in profile. supabase is
 // null in tests, so the page's own vehicle fetches are skipped.

@@ -6,6 +6,10 @@ import { renderVaultAt } from '../test/renderVault'
 import { FakeAuthenticator, uninstallFakeAuthenticator } from '../test/fakeAuthenticator'
 import { RECOVERY_VECTORS } from '../lib/vault/testVectors'
 import type { VaultCarConfirmRow, VaultInboxRow, VaultItemRow, VaultKeyRow } from '../types'
+import { tolerateLoad } from '../test/loadTolerance'
+
+// Saving a sending opens and re-wraps it with real WebCrypto; under load that ran past the 1 s wait (#225).
+tolerateLoad()
 
 const WORDS = RECOVERY_VECTORS[3].words
 const USER = '6f1c2b4e-8d3a-4c5b-9e7f-0a1b2c3d4e5f'

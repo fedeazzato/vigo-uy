@@ -9,6 +9,11 @@ import { RESTORE_VECTOR as V } from '../lib/vault/restoreVectors'
 import { RECOVERY_VECTORS } from '../lib/vault/testVectors'
 import { CAR_CONFIRM_VECTOR as CV } from '../lib/vault/carConfirmVectors'
 import type { VaultCarConfirmRow, VaultCarRestoreRow, VaultInboxRow, VaultItemRow, VaultKeyRow } from '../types'
+import { tolerateLoad } from '../test/loadTolerance'
+
+// Sending seals the keys with real WebCrypto; under load that ran past the 1 s wait, and the late answer then landed in the next
+// test's `db.answers` (#225).
+tolerateLoad()
 
 const flags = vi.hoisted(() => ({ inbox: true, restore: true }))
 vi.mock('../lib/vault/inboxFlag', () => ({
