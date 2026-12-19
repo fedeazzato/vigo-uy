@@ -91,7 +91,9 @@ describe('carDiagnostics', () => {
     expect(await gunzipBase64(await b64('ubicación ñandú'))).toBe('ubicación ñandú')
   })
 
-  it('stops a gzip bomb at the cap: a few KB that claim megabytes are never unpacked', async () => {
+  // Packs a little over 4 MB and unpacks up to the cap through the web (de)compression streams: about 0.1 s alone, past 5 s on a busy
+  // machine (#225). The cap under test is the real default, so the work stays; the timeout is for that work.
+  it('stops a gzip bomb at the cap: a few KB that claim megabytes are never unpacked', { timeout: 30_000 }, async () => {
     const bomb = await b64('a'.repeat(GUNZIP_MAX_BYTES + 1))
     expect(bomb.length).toBeLessThan(10_000) // small on the wire, over the cap once unpacked
     await expect(gunzipBase64(bomb)).rejects.toBeInstanceOf(ReportTooLargeError)

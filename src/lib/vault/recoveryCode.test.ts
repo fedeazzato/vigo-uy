@@ -71,12 +71,14 @@ describe('shared vectors', () => {
     expect(SAMPLE_PAYLOAD.startsWith('vigovault:dashcam:1:')).toBe(true)
   })
 
-  it('round-trips random scalars', async () => {
-    for (let i = 0; i < 200; i++) {
-      const scalar = crypto.getRandomValues(new Uint8Array(32))
-      const words = await encodeRecoveryScalar(scalar)
-      expect(bytesToHex(await decodeRecoveryWords(words))).toBe(bytesToHex(scalar))
-    }
+  // The 200 round trips run side by side: each one awaits two SHA-256 digests, and one after the other those 400 waits on Node's
+  // crypto thread pool ran past 5 s on a busy machine (#225). Same scalars, same check; the timeout covers a very busy machine.
+  it('round-trips random scalars', { timeout: 30_000 }, async () => {
+    const scalars = Array.from({ length: 200 }, () => crypto.getRandomValues(new Uint8Array(32)))
+    const decoded = await Promise.all(
+      scalars.map(async (scalar) => decodeRecoveryWords(await encodeRecoveryScalar(scalar)))
+    )
+    expect(decoded.map(bytesToHex)).toEqual(scalars.map(bytesToHex))
   })
 })
 

@@ -9,6 +9,10 @@ export default tseslint.config(
       'dev-dist',
       'node_modules',
       'src/lib/database.types.ts',
+      // Other checkouts of this repository inside this one (agents' git worktrees, #201): their branches are linted in their own
+      // checkout. Anchored at this config's folder, like vitest.config.ts's exclude.
+      '.claude/',
+      '.worktrees/',
       // Deno entry points of the Edge Functions (Deno globals, `.ts` imports);
       // their logic lives in supabase/functions/_shared, which IS linted and
       // type-checked (tsconfig.functions.json).
