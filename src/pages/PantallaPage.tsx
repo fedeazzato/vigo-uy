@@ -3,7 +3,7 @@ import AreaPage from '../components/AreaPage'
 import { Card, CardTitle } from '../components/UI'
 import CarDevicesCard from '../components/CarDevicesCard'
 import CarBetaCard from '../components/CarBetaCard'
-import CarDiagnosticsCard from '../components/CarDiagnosticsCard'
+import CarMoreDetails from '../components/CarMoreDetails'
 import OwnFirmwareLine from '../components/OwnFirmwareLine'
 import { INSTALLER_FEATURES_PATH } from '../lib/installerFeatures'
 import { SELL_PATH } from '../lib/carRelease'
@@ -11,7 +11,7 @@ import { useInstallerFeaturesAccess } from '../lib/installerFeaturesAccess'
 import styles from './PantallaPage.module.css'
 
 // «Pantalla y mejoras» (/mi-vigo/pantalla, specs/my-vigo-ia.md 3.2, W3b): the screen linked to the car and the software on it, the
-// community's improvements, the beta, the service steps and, folded away, the diagnostics. The cards are the ones «Configuración
+// community's improvements, the beta, the service steps and, folded away, the diagnostics and the installer's reports. The cards are the ones «Configuración
 // y service» held, unchanged and in the same order; each decides for itself whether it shows (role, beta, what the car reported).
 // The route that links a screen (/mi-vigo/vincular?c=, printed by the car as a QR) is not part of this page and does not change.
 export default function PantallaPage() {
@@ -62,7 +62,7 @@ export default function PantallaPage() {
           Vender o entregar el auto
         </Link>
       </Card>
-      <CarDiagnosticsCard collapsible="Más detalles (para curiosos)" className={styles.more} />
+      <CarMoreDetails summary="Más detalles (para curiosos)" className={styles.more} />
     </AreaPage>
   )
 }

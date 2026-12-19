@@ -13,6 +13,7 @@ import InsuranceAddonsAdmin from '../components/InsuranceAddonsAdmin'
 import CarReleasesAdmin from '../components/CarReleasesAdmin'
 import CarDataAdmin from '../components/CarDataAdmin'
 import InstallerActivationAdmin from '../components/InstallerActivationAdmin'
+import { InstallerReportsModerationCard } from '../components/InstallerReportsCard'
 import ModeratorFamilyHandover from '../components/ModeratorFamilyHandover'
 import { INSURANCE_COVERAGE_LABELS } from '../types'
 import type {
@@ -280,7 +281,12 @@ export default function ModerationPage() {
         </>
       )}
 
-      {tab === 'instalador' && <InstallerActivationAdmin />}
+      {tab === 'instalador' && (
+        <>
+          <InstallerReportsModerationCard />
+          <InstallerActivationAdmin />
+        </>
+      )}
 
       {tab === 'contenido' &&
         (loading ? (
