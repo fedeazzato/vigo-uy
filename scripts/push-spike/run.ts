@@ -11,56 +11,28 @@
 //   NODE_EXTRA_CA_CERTS=cert.pem deno run -A --unsafely-ignore-certificate-errors=localhost scripts/push-spike/run.ts [cert.pem key.pem]
 //
 // Exit code 0 only when every library passed every check.
+import { LIBS, makeSender, throwawayVapidKeys, type LibName } from './senders.ts'
 import { approvalPayload } from '../../supabase/functions/_shared/approvalPush.ts'
 import { sendToTargets, type PushSender, type PushTarget } from '../../supabase/functions/_shared/webPush.ts'
-import { b64u, makeFakePush, makeTestSubscription, type TestSubscription } from '../../supabase/functions/_shared/webPushTestKit.ts'
+import { makeFakePush, makeTestSubscription, type TestSubscription } from '../../supabase/functions/_shared/webPushTestKit.ts'
 
 const [certFile = 'cert.pem', keyFile = 'key.pem'] = Deno.args
 const SUBJECT = 'https://fedeazzato.github.io/vigo-uy/'
 
-// ---- the libraries, each as a PushSender ---------------------------------------------------------------------------------
+// ---- the libraries (senders.ts) ------------------------------------------------------------------------------------------
 interface Lib {
-  name: string
-  /** VAPID keys in the form the library wants, and the public key the fake checks. */
-  make: () => Promise<{ publicKey: string; sender: PushSender; sizeNote?: string }>
+  name: LibName
+  /** A fresh VAPID key pair, the library as a PushSender, and the public key the fake checks. */
+  make: () => Promise<{ publicKey: string; sender: PushSender }>
 }
 
-const libs: Lib[] = ['4.0.0', '3.6.7'].map((version) => ({
-  name: `npm:web-push@${version}`,
+const libs: Lib[] = LIBS.map((name) => ({
+  name,
   make: async () => {
-    const mod = await import(`npm:web-push@${version}`)
-    const webPush = mod.default ?? mod
-    const keys = webPush.generateVAPIDKeys() as { publicKey: string; privateKey: string }
-    const sender: PushSender = async (t, body, o) => {
-      const res = await webPush.sendNotification(
-        { endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } },
-        body,
-        { vapidDetails: { subject: SUBJECT, ...keys }, TTL: o.ttl, urgency: o.urgency, topic: o.topic, timeout: o.timeoutMs },
-      )
-      return (res as { statusCode: number }).statusCode
-    }
-    return { publicKey: keys.publicKey, sender }
+    const keys = await throwawayVapidKeys(SUBJECT)
+    return { publicKey: keys.publicKey, sender: await makeSender(name, keys) }
   },
 }))
-
-libs.push({
-  name: 'npm:@block65/webcrypto-web-push@2.0.0',
-  make: async () => {
-    const { buildPushPayload } = await import('npm:@block65/webcrypto-web-push@2.0.0')
-    const pair = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])) as CryptoKeyPair
-    const privateKey = (await crypto.subtle.exportKey('jwk', pair.privateKey)).d as string
-    const publicKey = b64u(new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey)))
-    const sender: PushSender = async (t, body, o) => {
-      const request = await buildPushPayload(
-        { data: body, options: { ttl: o.ttl, urgency: o.urgency, topic: o.topic } },
-        { endpoint: t.endpoint, expirationTime: null, keys: { p256dh: t.p256dh, auth: t.auth } },
-        { subject: SUBJECT, publicKey, privateKey },
-      )
-      return (await fetch(t.endpoint, { ...request, signal: AbortSignal.timeout(o.timeoutMs) })).status
-    }
-    return { publicKey, sender }
-  },
-})
 
 // ---- the scenario ---------------------------------------------------------------------------------------------------------
 type Check = [name: string, ok: boolean, detail?: unknown]
