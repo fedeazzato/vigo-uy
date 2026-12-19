@@ -67,6 +67,12 @@ The page: `?c=CODE` shows the code, the sentence of R9 and «Permitir»; the acc
 (date, code, last step, result, note; «Ver registros», «Descargar .txt», «Borrar» with a second tap, as «Diagnósticos del auto»); a
 paragraph saying what a report holds, what is removed, the limits and what is copied to the private repository; moderators see whose
 account each report is and can search by name. `?codigo=` (the link in the maintainer's issue) fills the search box.
+
+**Ways in** (#250; before it only the installer's `?c=` and the issue's `?codigo=` opened the page): Mi Vigo › Pantalla y mejoras,
+«Más detalles (para curiosos)» holds the card «Informes del instalador» next to «Diagnósticos del auto» (`CarMoreDetails`, same look,
+glyph `pulse` like the page's header), shown when the account has a report or a connected installer (a moderator: any report) and,
+like the diagnostics, nothing while there is none; Moderación › Instalador starts with a card «Informes del instalador» that links to
+the page (`InstallerReportsModerationCard`), because moderators see every report there and search by name.
 Until `npm run gen:types` has run after the migration, the library calls the new tables through a small hand-written interface
 (`src/lib/installerReports.ts`); switch it to the typed client in the commit that regenerates the types.
 
@@ -81,6 +87,9 @@ Until `npm run gen:types` has run after the migration, the library calls the new
 - `installerReports.test.ts`, `InstallerReportsPage.test.tsx`: the code as pasted, claim / revoke / list answers, the parts joined and
   gunzipped, plain text, delete and the closing call, «Permitir» (success, failure, incomplete code), the warning sentence, who sees whose
   report, search, `?codigo=`; `carDiagnostics.test.ts` and `installerReports.test.ts`: the 4 MB cap (a small payload that unpacks past it is refused, exactly the cap is read, normal reports still open, the car diagnostics' reader unchanged), «Informe demasiado grande» on the page.
+- Ways in (#250): `CarMoreDetails.test.tsx` (no section without diagnostics, reports or installers, or when the reads fail; the
+  installer card next to the diagnostics card with its link; alone for an installer with no report), `AreaPages.test.tsx` (Pantalla y
+  mejoras), `InstallerReportsCard.test.tsx` (the Moderación card and its link).
 - `scripts/db-checks/installer_reports.mjs` (manual, PGlite; it applies 0099 and 0100): **R10: 20 codes an hour for one source pass and the 21st is refused with `retry_after`, nothing issued or recorded for it, another source and a call without a source are not affected, the boundary moves with time (59 minutes refused, 61 passes), source rows older than two hours go with the next `pair`, a malformed source is refused, the global 200 an hour still applies with `retry_after`, no grants, one function only**; the code alphabet, the 200-an-hour cap, single use, 10 failed claims an
   hour, banned users, revoke, expiry, 3 reports per day **even when the owner deletes between attempts and with two sign-ins of one user** (9 attempts give 3), retries under one upload id counting once, the per-user lock (PGlite has one connection and cannot race two, so the function text is checked: the honest limit of this check), housekeeping that runs with nobody sending, the missing-0090 stop, 120 calls per hour, a report of another user, the parts counters, the 90-day and
   20-report clean-up, the issue claim / release / set and the closure queue, who reads, and the privileges (service role only for the

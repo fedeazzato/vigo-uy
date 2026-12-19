@@ -16,7 +16,7 @@ vi.mock('../context/AuthContext', () => ({
   }),
 }))
 
-const car = vi.hoisted(() => ({ hasCar: true, withData: false, moderator: false, diagnostics: 0 }))
+const car = vi.hoisted(() => ({ hasCar: true, withData: false, moderator: false, diagnostics: 0, installerReports: 0 }))
 vi.mock('../lib/carLink', async (importOriginal) => {
   const fixtures = await import('../test/carLinkFixtures')
   return {
@@ -55,6 +55,11 @@ vi.mock('../lib/carDiagnostics', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/carDiagnostics')>()),
   fetchDiagnostics: () => Promise.resolve(Array.from({ length: car.diagnostics }, (_, i) => ({ id: `d${i}` }))),
 }))
+vi.mock('../lib/installerReports', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/installerReports')>()),
+  fetchInstallerReports: () => Promise.resolve(Array.from({ length: car.installerReports }, (_, i) => ({ id: `r${i}` }))),
+  fetchConnectedInstallers: () => Promise.resolve([]),
+}))
 vi.mock('../lib/carData', async (orig) => ({
   ...(await orig<typeof import('../lib/carData')>()),
   fetchMyCarData: vi.fn(),
@@ -67,6 +72,7 @@ beforeEach(() => {
   car.hasCar = true
   car.moderator = false
   car.diagnostics = 0
+  car.installerReports = 0
   vi.mocked(carData.fetchMyCarData).mockResolvedValue(empty)
 })
 
@@ -178,5 +184,16 @@ describe('Pantalla y mejoras (W3b)', () => {
     expect(details.open).toBe(false)
     expect(details.textContent).toMatch(/Hay 2 diagnósticos enviados/)
     expect(screen.getByRole('link', { name: 'Ver diagnósticos', hidden: true }).getAttribute('href')).toBe('/mi-vigo/diagnosticos')
+  })
+
+  it('puts «Informes del instalador» under «Más detalles», next to the diagnostics (#250)', async () => {
+    car.diagnostics = 1
+    car.installerReports = 2
+    view(<PantallaPage />)
+    const summary = await screen.findByText('Más detalles (para curiosos)')
+    const details = summary.closest('details')!
+    expect(details.textContent).toMatch(/Hay 2 informes enviados/)
+    expect(details.textContent).toMatch(/Hay un diagnóstico enviado/)
+    expect(screen.getByRole('link', { name: 'Ver informes del instalador', hidden: true }).getAttribute('href')).toBe('/mi-vigo/instalador')
   })
 })
