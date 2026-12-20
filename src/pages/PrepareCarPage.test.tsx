@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import PrepareCarPage from './PrepareCarPage'
+import PrepareCarPage, { COMPONENTS_SIZE, INSTALLER_FILE_NAME } from './PrepareCarPage'
+import activationSource from './ActivateInstallerPage.tsx?raw'
 import { MemoryRouter } from 'react-router'
 import type { CarBetaState } from '../lib/carBeta'
 
@@ -131,7 +132,8 @@ describe('PrepareCarPage › pictures of the car (#148)', () => {
     const { container } = renderPage()
     expect(container.querySelectorAll('img')).toHaveLength(0)
     accept()
-    const imgs = Array.from(container.querySelectorAll('img'))
+    // the car's pictures come first (steps 1 to 3); the installer window's follow (#165, below)
+    const imgs = Array.from(container.querySelectorAll('img')).slice(0, FILES.length)
     expect(imgs.map((i) => (i.getAttribute('src') ?? '').split('/').pop())).toEqual(FILES)
     for (const img of imgs) {
       expect(img.getAttribute('alt')).toMatch(/^(La ventana|El cuadro|El menú)/)
@@ -222,5 +224,92 @@ describe('PrepareCarPage › Qué agrega el instalador gate', () => {
     renderPage()
     accept()
     expect(screen.queryByRole('link', { name: /qué agrega el instalador/i })).toBeNull()
+  })
+})
+
+describe('PrepareCarPage › the one-exe installer (#165, D12)', () => {
+  const WINDOW = ['instalador-cuenta.jpg', 'instalador-preparar.jpg', 'instalador-activar.jpg', 'instalador-componentes.jpg', 'instalador-informe.jpg']
+
+  function pageText() {
+    const { container } = renderPage()
+    accept()
+    return { container, text: (container.textContent ?? '').split(/\s+/).join(' ') }
+  }
+
+  it('describes one exe file, with no zip and no Iniciar.cmd', () => {
+    const { text } = pageText()
+    expect(text).toContain('un solo archivo')
+    expect(text).toContain(`empieza con ${INSTALLER_FILE_NAME} y termina en .exe`)
+    expect(text).toContain('No hay nada que descomprimir')
+    expect(text).not.toMatch(/Iniciar\.cmd|descomprimilo|\.zip/)
+  })
+
+  it('names the file in one constant and keeps the download «Próximamente»', () => {
+    expect(INSTALLER_FILE_NAME).toBe('VigoInstaller')
+    const { container } = pageText()
+    expect(container.innerHTML.split(INSTALLER_FILE_NAME).length - 1).toBe(1)
+    expect(screen.getByRole('button', { name: /Próximamente/ })).toHaveProperty('disabled', true)
+  })
+
+  it('says the components come down once, with internet, and their size', () => {
+    const { text } = pageText()
+    expect(text.split(COMPONENTS_SIZE).length - 1).toBe(2)
+    expect(text).toContain('La primera vez el instalador baja sus componentes')
+    expect(text).toContain('Lo que bajó queda guardado y no se vuelve a bajar')
+    expect(text).toMatch(/Una computadora con Windows 10 u 11, con internet/)
+  })
+
+  it("describes Windows' warning without telling the owner to turn a protection off", () => {
+    const { text } = pageText()
+    expect(text).toContain('«editor desconocido»')
+    expect(text).toContain('«Control inteligente de aplicaciones»')
+    expect(text).toContain('no apagues esa protección')
+    expect(text).not.toMatch(/(desactivá|apagá|deshabilitá)[^.]*(SmartScreen|Control inteligente|antivirus|Defender)/i)
+  })
+
+  it("walks the installer's screens in order: account, prepare, activation, components, install, PIN, done", () => {
+    const { text } = pageText()
+    const order = ['Conectar mi cuenta', 'Primera vez', 'Falta activar el instalador', 'Revisar mi auto', 'Elegirlos a mano', 'Instalar', 'Elegí tu PIN en el auto', 'Ya podés desenchufar el cable']
+    let at = 0
+    for (const words of order) {
+      const i = text.indexOf(words, at)
+      expect(i, words).toBeGreaterThanOrEqual(0)
+      at = i
+    }
+  })
+
+  it("uses the activation page's own words and links it", () => {
+    const { text } = pageText()
+    for (const words of ['«Código de pedido»', '«Copiar»', '«Abrir WikiVigo»', '«Pedir código»', '«Código de instalación»', '«Activar»']) expect(text).toContain(words)
+    // the same labels on «Activar el instalador»
+    for (const label of ['Código de pedido', 'Pedir código', 'Copiar', 'Activar el instalador']) expect(activationSource).toContain(label)
+    expect(screen.getByRole('link', { name: 'Activar el instalador' }).getAttribute('href')).toBe('/mi-vigo/activar-instalador')
+  })
+
+  it('explains «Enviar informe»: what it carries, that it goes only when tapped, and where the reports are', () => {
+    const { text } = pageText()
+    expect(text).toContain('tocá «Enviar informe»')
+    expect(text).toContain('Se manda solo cuando tocás «Enviar informe»')
+    expect(text).toContain('La copia de tus ajustes no se manda nunca')
+    expect(screen.getByRole('link', { name: 'Informes del instalador' }).getAttribute('href')).toBe('/mi-vigo/instalador')
+  })
+
+  it('shows the five pictures of the installer window, 1280 wide, with Spanish alt texts and a caption on the red outline', () => {
+    const { container } = pageText()
+    const imgs = Array.from(container.querySelectorAll('img')).filter((i) => /instalador-/.test(i.getAttribute('src') ?? ''))
+    expect(imgs.map((i) => (i.getAttribute('src') ?? '').split('/').pop())).toEqual(WINDOW)
+    for (const img of imgs) {
+      expect(img.getAttribute('alt')).toMatch(/^La (ventana|pantalla «Ayuda») del instalador/)
+      expect(img.getAttribute('alt')).toContain('recuadro rojo')
+      expect(img.getAttribute('width')).toBe('1280')
+    }
+    // every window picture's caption says what the red outline marks
+    for (const img of imgs) expect(img.closest('figure')?.querySelector('figcaption')?.textContent).toMatch(/marcad[oa]s? en rojo/)
+    expect(container.textContent).toContain('El código de la foto es de ejemplo')
+  })
+
+  it('has every installer picture file in public/installer', () => {
+    const present = Object.keys(import.meta.glob('../../public/installer/instalador-*.jpg')).map((k) => k.split('/').pop())
+    expect(present.sort()).toEqual([...WINDOW].sort())
   })
 })

@@ -45,8 +45,9 @@ export default function GoogleFilesPage() {
           originales tal cual los firma Google.
         </p>
         <p className={styles.text}>
-          Son <strong>3 archivos</strong>. Cuando el instalador te pida «Elegir archivos de Google», elegí los
-          tres juntos.
+          Son <strong>3 archivos</strong>. Copialos a la carpeta <strong>«componentes»</strong>, junto al
+          instalador (si no existe, creala): el instalador los encuentra solo. Si no, en su paso «Archivos de Google»
+          podés tocar «Elegirlos a mano».
         </p>
         <p className={styles.text}>
           <strong>Waze no se baja acá.</strong> Se instala en el auto: después del reinicio lo bajás desde la
@@ -148,7 +149,7 @@ export default function GoogleFilesPage() {
         <CardTitle icon="success">Antes de abrir el instalador</CardTitle>
         <ul className={styles.list}>
           <li>
-            Guardá los 3 archivos en una misma carpeta: la Play Store y los servicios de Google Play (por lo
+            Guardá los 3 archivos en la carpeta «componentes», junto al instalador: la Play Store y los servicios de Google Play (por lo
             general <span className={styles.mono}>.apkm</span>) y Google Services Framework (un{' '}
             <span className={styles.mono}>.apk</span>).
           </li>

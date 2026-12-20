@@ -96,6 +96,9 @@
   composes: primary from '../styles/buttons.module.css';
   margin: 4px 0 12px;
   text-decoration: none;
+  /* «Descargar el instalador para Windows · Próximamente» is wider than a phone: let it wrap instead of overflowing */
+  max-width: 100%;
+  white-space: normal;
 }
 
 .featuresLink {
@@ -112,4 +115,12 @@
 
 .shot figcaption {
   margin-top: 4px;
+}
+
+/* One screen of the installer window inside step 5 (D12): a heading under the card title, as the disclaimer's. */
+.subStep {
+  margin: 16px 0 4px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-title);
 }
