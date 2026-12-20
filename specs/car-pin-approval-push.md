@@ -1,13 +1,15 @@
 # Confirm an action on the car from your phone: Web Push (spike result and design)
 
-**Status:** research spike, 2026-12-05, issue #152 (companion: the private car repository's issue #646). **Nothing is deployed:** no
-migration applied, no Edge Function deployed, no secret created, no service worker change. What exists: a tested sender wrapper, a
-tested notification-content helper, a fake push service for tests, and a Deno runner (`scripts/push-spike/`). The tables, functions
-and screens below are a **design**.
+**Status:** research spike, 2026-12-05, issue #152 (companion: the private car repository's issue #646); **real push services
+reached on 2026-12-19** (§1 «Real push services»). **Nothing is deployed:** no migration applied, no Edge Function deployed, no
+secret created, no service worker change. What exists: a tested sender wrapper, a tested notification-content helper, a fake push
+service for tests, a Deno runner against that fake (`scripts/push-spike/run.ts`) and an end-to-end run through the real push
+services of Google and Microsoft (`scripts/push-spike/real-browser.mjs`). The tables, functions and screens below are a **design**.
 
 Evidence tags as in `CLAUDE.md`, plus `[spike]` = observed in the local run of this spike on 2026-12-05 (`scripts/push-spike/run.ts`,
-Deno 1.46.3, 2.1.10 and 2.9.6, a local fake push service; no real push service, no phone). The first run was re-done from scratch
-the same day by a second pass, which also re-read the sources below (what changed is in «Second pass» at the end).
+Deno 1.46.3, 2.1.10 and 2.9.6, a local fake push service), and `[real]` = observed on 2026-12-19 through a real push service, from a
+laptop, with throwaway keys (`real-browser.mjs`, details in §1). The first run was re-done from scratch the same day by a second pass,
+which also re-read the sources below (what changed is in «Second pass» at the end; the 2026-12-19 pass is «Third pass»).
 
 ## Context
 
@@ -63,6 +65,9 @@ Package ages: every version above is more than two weeks old on 2026-12-05 (the 
   the same changelog mentions a fallback to Deno 1.45, and Supabase's Deno 2 guide called Deno 2 alpha when read, so **which Deno the
   hosted default runs today is not settled** `[unverified]`). That is why the runner was also run on **Deno 1.46.3**, a 1.x line:
   all three libraries pass there too `[spike]`.
+- Through the real push services (2026-12-19) both kinds delivered, but `web-push`'s `node:https` took 21 s for its first connection on
+  Deno 2.1.10 over a network without IPv6, past the 5 s send timeout; `@block65`'s `fetch` took about 1 s `[real]` (§1 «Real push
+  services»).
 - 47 KB against 452 KB; one tiny dependency against sixteen.
 - Cost of that choice: a small package from a small project. Examined on 2026-12-05 `[doc]`: first published 2023-04, ten releases
   (the last, 2.0.0, on 2026-09-03), two npm maintainers (one person, one the organization's bot), repository
@@ -73,9 +78,47 @@ Package ages: every version above is more than two weeks old on 2026-12-05 (the 
   3,584 stars, last push 2026-11-23, 45 open issues; its npm maintainer works at Mozilla).
 - Switching is one adapter of about ten lines (`PushSender` in `webPush.ts`), and `run.ts` checks both with the same assertions.
 
+### Real push services (2026-12-19)
+
+`scripts/push-spike/real-browser.mjs` closes the «no real push service» gap **without deploying anything**: a page on
+`http://127.0.0.1` (a secure context) registers a minimal service worker in the **installed** browser (driven by `playwright-core`),
+subscribes with a **throwaway** VAPID key pair made for that run, and `send-real.ts` (Deno) sends one approval push per library through
+`vapidConfig` and `sendToTargets` **with the real endpoint allow-list**; the worker shows the notification and posts the decrypted text
+back, which must equal what was sent; then the page unsubscribes and sends are repeated for up to 30 s. The VAPID subject of these runs
+is `https://example.com/`, so no request names the project or a person. Run on Windows 11 from a home connection without working IPv6.
+
+| Browser → push service | Deno | `@block65@2.0.0` | `web-push@3.6.7` | `web-push@4.0.0` | After unsubscribe |
+|---|---|---|---|---|---|
+| Chrome 159 → `fcm.googleapis.com` | 2.9.6 | **201, arrived intact** (6 of 6 runs with a 5 s wait after subscribing) | 201, arrived | 201, arrived | `410` within 0 to 10 s, removed `[real]` |
+| Chrome 159 → `fcm.googleapis.com` | 2.1.10 | 201, arrived, about 1 s | **timed out at 5 s**; with a 40 s timeout: 201, arrived after about 21 s | same as 3.6.7 | `410`, removed `[real]` |
+| Edge 159 → `*.notify.windows.com` | 2.9.6 | 201, arrived | 201, arrived | 201, arrived | **still `201` after 30 s** (2 of 2 runs) `[real]` |
+| Headless Chrome | 2.1.10 | `410` at once (headless Chrome does not register with FCM: use a visible window) | timed out | timed out | — |
+
+What this shows, and what it changes:
+
+- **The messages our code builds are accepted and decrypted by real push services**, Google's and Microsoft's, for all three libraries.
+  `[real]` This is no longer only the fake's word. Apple (`web.push.apple.com`) and Mozilla were **not** reached: no Mac, no iPhone and
+  no Firefox on this machine `[unverified]`.
+- **A brand-new subscription can answer `410` once.** Without the 5 s wait, the first send to a just-made Chrome subscription came back
+  `410` in 2 of 4 runs, and the next sends to the same subscription were `201` and arrived `[real]`. With the rule «remove on
+  `404`/`410`» that would delete a working subscription right after the owner turned notifications on (for example with a «Probar el
+  aviso» button). **Change made:** `sendToTargets` keeps a subscription younger than `GONE_GRACE_MS` (2 minutes) on a gone answer and
+  counts it as not reached (`createdAtMs` on `PushTarget`, tested). Whether a phone does the same is `[unverified]` (the runs used a fresh
+  browser profile, the worst case).
+- **Microsoft does not report an unsubscribed endpoint as gone**, at least not within 30 s `[real]`; Google did within 10 s. So
+  `404`/`410` cannot be the only cleanup: the page removes its own row when the owner turns notifications off
+  (`remove_push_subscription`, already in §3), and rows the page has not confirmed for a long time are pruned (`last_seen_at`, §4,
+  open question 6).
+- **Why `web-push` timed out on Deno 2.1.10:** this network has no working IPv6 (`curl -6` to FCM: no answer in 8 s; `curl -4`: 0.2 s),
+  and Deno 2.1.10's `node:https`, which `web-push` uses, took **21 s** for its first connection to FCM, then under 1 s; `fetch` in
+  the same process took about 1 s the first time `[real]`. `[inferred]` `node:https` there waits for IPv6 to fail before trying IPv4,
+  where `fetch` tries both; Deno 2.9.6 did not show it. Whether the hosted runtime has working IPv6 is `[unverified]`. It is one more
+  reason for the `fetch`-based library: with the 5 s send timeout, `web-push` would have reported «unreachable» for every push here.
+
 **Not verified, and it matters:** none of this ran **inside the hosted Edge Runtime** (the Supabase CLI's local runtime needs Docker,
-which is not installed here), and no real push service (Google, Mozilla, Apple) was contacted. Before shipping, run the same checks
-once in a staging function and send one real push to a phone (an owner OK is needed to deploy).
+which is not installed here), Apple's and Mozilla's push services were not reached, and no phone received a push. Before shipping, run
+the same checks once in a staging function and send one real push to an Android phone and to an iPhone with the app on the Home
+Screen (an owner OK is needed to deploy).
 
 ### Size, cold start, free-tier limits
 
@@ -196,7 +239,10 @@ create table if not exists public.push_subscriptions (
   auth        text not null check (length(auth) between 22 and 24), -- 16 bytes
   -- which VAPID public key this subscription was made with: after a key rotation these are re-registered
   key_hash    text not null check (length(key_hash) = 43),     -- base64url of sha256(applicationServerKey)
-  created_at  timestamptz not null default now(),
+  created_at  timestamptz not null default now(),          -- also the GONE_GRACE_MS clock (createdAtMs of PushTarget)
+  -- the last time the page on this browser confirmed the row (push_subscription_status on open): Microsoft's service keeps
+  -- accepting an unsubscribed endpoint, so rows not seen for a long time are pruned (how long: open question 6)
+  last_seen_at timestamptz not null default now(),
   last_ok_at  timestamptz,
   last_error  text         check (last_error in ('rejected','throttled','unreachable'))
 );
@@ -219,7 +265,9 @@ create or replace function public.push_subscription_status(p_endpoint text, p_ke
 - The `endpoint` check is **a security control, not tidiness**: the function POSTs to whatever is in this column, so without an
   allow-list any signed-in person could aim it at an internal address (server-side request forgery). `isAllowedPushEndpoint()` repeats
   it in code (tested). `[inferred]` The host list comes from the endpoints browsers hand out today; check it again before shipping.
-- Dead subscriptions are removed only on `404` and `410` (RFC 8030: gone). `401`/`403` mean *our* token is wrong or the key changed;
+- Dead subscriptions are removed only on `404` and `410` (RFC 8030: gone), and **never in the first 2 minutes of a row**
+  (`GONE_GRACE_MS`: a new Chrome subscription answered `410` once, §1 «Real push services»). The function passes `created_at` as
+  `createdAtMs`. `401`/`403` mean *our* token is wrong or the key changed;
   deleting on those would let one bug wipe every subscription. They are counted (`last_error`) and logged by id.
 - `delete cascade` from `auth.users`, plus removal when a member leaves the family (the push is addressed by member, the role is
   checked again when answering, so a leftover row asks nobody for anything).
@@ -232,6 +280,7 @@ create or replace function public.push_subscription_status(p_endpoint text, p_ke
 | **iPhone / iPad** | Web Push from **iOS/iPadOS 16.4**, **only for a site added to the Home Screen** (the manifest, `display: standalone`, is already there); the permission prompt must follow a tap; **every push must show a notification** or Safari revokes the permission; endpoint host `*.push.apple.com`; works with the **Focus** modes; no Apple Developer account needed | [Apple docs](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers) `[doc]`; [WebKit blog, 2023-02-16](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/) `[doc]` |
 | **Android** | Chrome (and Chromium browsers): endpoints on `fcm.googleapis.com`, no Firebase project with VAPID. Firefox for Android: Mozilla's push service `[unverified]` here | [Chrome for Developers](https://developer.chrome.com/blog/web-push-interop-wins) `[doc]` (a 2016-era post: still the only source read; not rechecked for changes) |
 | **Desktop** | Chrome, Edge, Firefox; Safari 16 on macOS 13 or later | [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Push_API), [caniuse](https://caniuse.com/push-api) `[doc]` (its Android version numbers disagree between snapshots; not relied on) |
+| **iOS 26** (rechecked 2026-12-19) | no change to push itself found; a site added to the Home Screen now **opens as a web app by default** («Open as Web App» on), which removes one way an owner could add it wrongly. Removing the icon deletes the web app's data **and its push subscription**; a «No permitir» answer is not asked again | [heise, iOS 26 web app behaviour](https://heise.de/-10749652), [OneSignal, web push for iOS](https://documentation.onesignal.com/docs/web-push-for-ios) `[doc]` (secondary sources; Apple's page states the Home Screen and tap rules, §5 row 1) |
 | **Declarative Web Push** (iOS 18.4) | a way to show a notification with no service worker; **not needed**: we use a normal service worker | [WebKit](https://webkit.org/?p=16535) `[doc]`, not read in full |
 
 - The phone must be **online** to receive anything; a push waits at the push service up to its TTL. With `TTL: 60` an approval
@@ -306,6 +355,14 @@ Why it holds:
 4. **Number of digits:** 2 (as asked) gives the 3 % blind-guess figure above; 3 digits would make it 0.3 % at the cost of a longer
    entry. Default if unanswered: 2.
 5. **Where the send lives:** inside `car-device` (recommended: no new function, no extra invocation) or a function of its own.
+6. **Pruning rows nobody confirms** (§4 `last_seen_at`): Microsoft's push service keeps accepting a dead endpoint, so a row is
+   pruned when its page has not opened WikiVigo on that browser for **N days**. Recommended N = 90 (an owner who has not opened the
+   site in three months gets no approval pushes until they open it once, which re-registers silently). Default if unanswered: 90.
+7. **What needs your OK next, in order** (nothing of it is done): (a) deploy a **staging** Edge Function that runs `send-real.ts`'s
+   send with the chosen library and secrets for a throwaway key pair, to prove the hosted runtime (one deploy, removed afterwards);
+   (b) the service worker change (§3) on the live site, so a phone can subscribe; (c) the migration of §4 and §6 and the three
+   VAPID secrets; (d) one push to an Android phone and one to an iPhone on the Home Screen. (a) and (c) are the deploy and migration
+   OKs the project rules require; (b) is a site deploy of a behavior change.
 
 ## Second pass (2026-12-05)
 
@@ -317,19 +374,33 @@ and the tap rule all quoted correctly); checked the npm metadata of the three li
 `@block65` project; and added `pushforge.ts` so the `@pushforge/builder` verdict can be reproduced. The only change to the helpers was a
 comment about the notification `tag`.
 
+## Third pass (2026-12-19)
+
+Re-ran `run.ts` on Windows with Deno 2.1.10 and 2.9.6 (8/8 for each library, 24/24 each run) and `deno check` on the runners (it found
+a type error the earlier runs never checked: `@block65` has no `very-low` urgency; fixed in `senders.ts`). Moved the three library
+adapters into `senders.ts`, shared by `run.ts` and the new `send-real.ts`. Added `real-browser.mjs` and reached Google's and
+Microsoft's real push services (§1 «Real push services»). Added `GONE_GRACE_MS` to `sendToTargets` (tested), `last_seen_at` to
+the table design and open questions 6 and 7. Rechecked the Supabase limits (unchanged: 500,000 invocations, 2 s CPU, 150 s wall clock,
+256 MB, 20 MB; the billing page lists **25 functions** on Free where the limits page says 100 `[doc]`, which does not matter here: no
+function is added) and the iOS rules (iOS 26, §5).
+
 ## Files in this change
 
 `supabase/functions/_shared/webPush.ts` (+ test): VAPID settings, accepted endpoints, status meaning, dead-subscription removal,
 send timeout. `approvalPush.ts` (+ test): the push content, parsing, the notification text and page. `webPushTestKit.ts` (+ test):
-the fake push service. `scripts/push-spike/run.ts` (+ `deno.json`): the Deno runner; `scripts/push-spike/pushforge.ts`: why that library is out (on Deno 1.x pass `--no-config`: `deno.json` uses a Deno 2 setting). `eslint.config.mjs`: ignores the Deno-only
-runner. Nothing is imported by any Edge Function or by the site.
+the fake push service. `scripts/push-spike/run.ts` (+ `deno.json`): the Deno runner against the fake; `senders.ts`: the three libraries as `PushSender`s;
+`send-real.ts` + `real-browser.mjs`: the run through real push services (a scratch install of `playwright-core` and `deno`, not
+dependencies of the repository; commands in the header of `real-browser.mjs`); `scripts/push-spike/pushforge.ts`: why that library is out (on Deno 1.x pass `--no-config`: `deno.json` uses a Deno 2 setting). `eslint.config.mjs`: ignores the Deno-only
+runners. Nothing is imported by any Edge Function or by the site.
 
 ## Test plan
 
 - `npm run type-check`, `npm run lint`, `npm test` (the new tests run under Vitest, the repository's way for `_shared` modules).
 - The Deno runner (needs `deno` and `openssl`; commands in the header of `scripts/push-spike/run.ts`): `8/8` for each library, on
-  Deno 1.46.3, 2.1.10 and 2.9.6. Result of 2026-12-05: all passed `[spike]`.
-- **Still to do before shipping (need the lead's OK to deploy):** the same runner inside the hosted Edge Runtime; one real push to an
+  Deno 1.46.3, 2.1.10 and 2.9.6. Result of 2026-12-05: all passed `[spike]`; 2026-12-19 on Windows, Deno 2.1.10 and 2.9.6: all passed.
+- The real-service run (`real-browser.mjs`, a visible browser window, `PUSH_SETTLE_MS=5000`): every library's push arrives intact
+  through FCM (Chrome) and WNS (Edge). Result of 2026-12-19: passed `[real]` (table in §1).
+- **Still to do before shipping (need the lead's OK to deploy):** the same send inside the hosted Edge Runtime; Apple's and Mozilla's push services; one real push to an
   Android phone and one to an iPhone on the Home Screen; the push when the phone is locked and in Doze; the built `sw.js` compared
   with today's for the six behaviors; the update flow on an installed copy (`specs/pwa-updates.md` manual test); a car test of
   the whole approval.
@@ -340,5 +411,6 @@ runner. Nothing is imported by any Edge Function or by the site.
 - [x] The VAPID contact is a site URL, enforced by `vapidConfig`
 - [x] The service worker change is designed with the update flow's invariants listed
 - [x] The subscription table and the approval protocol are designed with the role check in the database
-- [x] Dead subscriptions (`404`, `410`), a 60 s TTL and urgency `high` are tested
-- [ ] (not done here, by design) anything deployed, migrated or sent to a real push service
+- [x] Dead subscriptions (`404`, `410`, with a 2-minute grace for new rows), a 60 s TTL and urgency `high` are tested
+- [x] Real push services (Google FCM, Microsoft WNS) accept and deliver what the code builds, from Deno, with no deploy
+- [ ] (not done here, by design) anything deployed or migrated; Apple's service and a phone

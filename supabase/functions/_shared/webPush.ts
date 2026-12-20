@@ -11,6 +11,9 @@ export const APPROVAL_URGENCY = 'high'
 export const SEND_TIMEOUT_MS = 5000
 /** The push services guarantee 4096 bytes of ciphertext; aes128gcm adds 103 bytes of header and tag (RFC 8291). */
 export const MAX_PAYLOAD_BYTES = 3993
+/** A subscription younger than this is never removed on a `404`/`410`: in the real-service run (scripts/push-spike/real-browser.mjs,
+ *  2026-12-19) a brand-new Chrome subscription answered `410` to a send made at once, then `201` to the next ones. */
+export const GONE_GRACE_MS = 120_000
 
 export type Urgency = 'very-low' | 'low' | 'normal' | 'high'
 
@@ -73,6 +76,8 @@ export interface PushTarget {
   endpoint: string
   p256dh: string
   auth: string
+  /** When the row was created (epoch ms). Within `GONE_GRACE_MS` of it a `404`/`410` does not remove the row. */
+  createdAtMs?: number
 }
 
 export interface SendOptions {
@@ -122,6 +127,8 @@ export interface SendDeps {
   log?: (message: string) => void
   /** Which endpoints may be called; `isAllowedPushEndpoint` by default. Only the local spike (scripts/push-spike) passes another. */
   allowEndpoint?: (endpoint: string) => boolean
+  /** The clock for `GONE_GRACE_MS`; `Date.now` by default. */
+  nowMs?: () => number
 }
 
 /** Sends `payload` to every target; never throws. Dead subscriptions (404, 410) are removed; nothing is retried (the approval
@@ -160,7 +167,10 @@ export async function sendToTargets(
         }
         result = resultOfStatus(status)
       }
-      log(`push ${t.id}: ${result}${status === null ? '' : ` (${status})`}`)
+      const young = result === 'gone' && t.createdAtMs !== undefined && (deps.nowMs ?? Date.now)() - t.createdAtMs < GONE_GRACE_MS
+      log(`push ${t.id}: ${result}${status === null ? '' : ` (${status})`}${young ? ', kept: created less than 2 min ago' : ''}`)
+      // a young subscription answered gone is kept, and counted as not reached (the push did not arrive)
+      if (young) result = 'unreachable'
       if (result === 'sent') summary.sent++
       else if (result === 'gone') summary.gone.push(t.id)
       else summary[result]++

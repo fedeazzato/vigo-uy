@@ -5,6 +5,7 @@ import { describe, it, expect, vi } from 'vitest'
 import {
   APPROVAL_TTL_SECONDS,
   APPROVAL_URGENCY,
+  GONE_GRACE_MS,
   MAX_PAYLOAD_BYTES,
   isAllowedPushEndpoint,
   resultOfStatus,
@@ -151,6 +152,18 @@ describe('sendToTargets', () => {
     expect(text).toContain('push a: gone (410)')
     expect(text).toContain('push b: sent (201)')
     expect(text).not.toMatch(/SECRET|googleapis|fcm\/send|P256|"A"/)
+  })
+
+  it('keeps a subscription younger than 2 minutes that the service calls gone (a new Chrome subscription can answer 410 at once)', async () => {
+    const now = 1_000_000_000
+    const removeTargets = vi.fn(() => Promise.resolve())
+    const logs: string[] = []
+    const targets = [{ ...target('new'), createdAtMs: now - GONE_GRACE_MS + 1 }, { ...target('old'), createdAtMs: now - GONE_GRACE_MS }, target('unknown')]
+    const s = await sendToTargets(targets, '{}', { send: () => Promise.resolve(410), removeTargets, nowMs: () => now, log: (m) => logs.push(m) })
+    expect(GONE_GRACE_MS).toBe(120_000)
+    expect(s).toEqual({ sent: 0, gone: ['old', 'unknown'], throttled: 0, rejected: 0, unreachable: 1 })
+    expect(removeTargets).toHaveBeenCalledWith(['old', 'unknown'])
+    expect(logs.join('\n')).toContain('push new: gone (410), kept: created less than 2 min ago')
   })
 
   it('does nothing for no subscriptions', async () => {
