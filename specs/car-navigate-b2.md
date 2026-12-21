@@ -61,6 +61,49 @@ E3's R3 plus `no_app`. On the page: "Waze no está instalado en el auto o no abr
   OpenStreetMap Nominatim, `searchPlaces`, up to 5 results).
 - The "Control remoto" order list words a navigate order "Navegar a <label>".
 
+## R6. Shared links: «Compartir» from Google Maps or Waze, and pasted links (issue #256)
+
+Research: https://github.com/fedeazzato/vigo-uy/issues/256#issuecomment-7900113103. Lead, 2026-12-20: «Build both, deploy the function»;
+route `#/enviar`; the share menu name stays the manifest `short_name` («Vigo Wiki»).
+
+- **Share target** (`vite.config.ts`): `share_target` GET to `./` with our own param names `compartido_titulo`, `compartido_texto`,
+  `compartido_url`. Android shows the app in the share sheet only once it is **installed** (Chrome «Instalar app»); an app installed
+  before gets it when Chrome updates its WebAPK from the new manifest (`[unverified]` when). iPhone has no share target: the paste
+  fallback below. On Android the link arrives in `text` and `url` is empty `[doc]`, so the three fields are read together.
+- **Capture** (`src/lib/sharedPlace.ts`, called by `src/main.tsx` before the router): the fields go to `sessionStorage`
+  (`vigo-shared-place`, 2000 characters each) and the address becomes `/vigo-uy/#/enviar` with `history.replaceState`, so the link
+  leaves the address bar and the history at once. The share is forgotten once it is sent (or when the tab closes).
+- **Parser** (`src/lib/placeLink.ts`, pure), in this order: links (Google Maps: the place's pin `!3d…!4d…` before the view's
+  `@lat,lon`; `destination` / `query` / `q` / `ll`; the last stop of `/maps/dir/`; `/maps/search/`; any `google.<country>` domain. Waze:
+  `/ul/h<geohash>`, `ll=`, `live-map/directions?to=ll.`. `geo:` URIs, with `?q=lat,lon(Label)`), plain decimal coordinates (decimals
+  required: «Calle 18, 25» is an address), degrees-minutes-seconds (N/S/E/W/O), a full Plus Code (Open Location Code, decoded offline),
+  a short link (`maps.app.goo.gl`, `goo.gl/maps/`), then the words as a search. (0, 0) and out-of-range points are refused, as
+  `validDestination`. The label: the place name of the URL, the `(Label)` of a `geo:`, the text shared with the link, else «Lugar
+  compartido»; always through `cleanLabel`. Short Plus Codes with a locality go to the search (not decoded).
+- **Short links** (`src/lib/placeLinkExpand.ts`): the Edge Function `place-link` (`specs/place-link-function.md`) expands them and the
+  URL it returns is parsed again. Any failure (not deployed, refused, timeout) is «not recognized», with the shared name in the search box.
+- **Words** go to the existing Nominatim `searchPlaces` (R5): up to 5 results to pick from.
+- **Page `#/enviar`** (`src/pages/SharedPlacePage.tsx`, public route, header «‹ Controles»). States (es-419,
+  `SHARED_PLACE_TEXTS`):
+
+  | State | Text |
+  |---|---|
+  | Resolving | «Buscando el lugar…» |
+  | Found | a small map with the pin (`SharedPlaceMap`, lazy), the place, and the existing «Enviar al auto» (its confirmation «Navegar a …», delivery and driving notices, remote-off warning with «Enviar igual», and «Destino enviado. Seguí si el auto lo recibió en Mi Vigo › Controles.», all unchanged) |
+  | Several matches | «Elegí el lugar:» and the results |
+  | Not recognized | «No pude reconocer el lugar.» «Probá abrir el enlace en Google Maps y compartirlo desde ahí, o buscá la dirección:» and the search box, prefilled with the words we got |
+  | Signed out | «Iniciá sesión para enviar este lugar a tu auto.» and «Iniciar sesión» (back to `#/enviar`; the share waits) |
+  | No linked car | «Para enviar lugares, primero vinculá tu auto.» and «Vincular tu auto» (`#/mi-vigo/vincular`) |
+  | View-only member | the existing `VIEW_ONLY_NOTICE` (`src/lib/carRole.ts`) |
+  | No share | «Buscá un lugar o una dirección, o pegá un enlace de Google Maps o Waze.» and the search box |
+
+  Nothing is resolved (no Nominatim, no function call) until the person is signed in with a car they may control.
+- **Paste fallback**: the Mi Vigo card «Enviar un destino al auto» (`SendPlaceCard`) runs the same resolver on what is typed or pasted
+  (placeholder «Lugar, dirección o enlace de Google Maps / Waze»), on an iPhone and a PC too, and says «Desde el celular también podés
+  compartir un lugar de Google Maps o Waze a Vigo Wiki (con la app instalada).» («Vigo Wiki» is the name the share sheet shows.)
+- Not covered: WhatsApp location messages (`[unverified]` whether they can be shared as text; the path is to open the pin in Google
+  Maps, then «Compartir»), live location, short Plus Codes.
+
 ## Non-goals
 
 Route planning with stops, sending a whole trip, other navigation apps, location of the car, waking the car.
@@ -78,6 +121,12 @@ Route planning with stops, sending a whole trip, other navigation apps, location
 - Edge Function (`carDevice.test.ts`): `no_app` accepted; status keys (R2) incl. the cross-language pin `ORDERS_BODY_W2`.
 - Web: `carNavigate.test.ts` (validation, RPC args, cache, missing column, list wording), `SendToCarButton.test.tsx` (hidden cases,
   confirm + send, remote-off warning, error), `nominatimGeocoding.test.ts` (`searchPlaces`).
+- Web, R6: `placeLink.test.ts` (every format above; the examples are **synthetic**, built from the documented shapes, until real
+  Android captures from Google Maps, Waze and WhatsApp exist), `placeLinkExpand.test.ts` (short link through the function, its failure,
+  the search), `sharedPlace.test.ts` (capture, address rewrite, blocked storage, the manifest's param names), `SharedPlacePage.test.tsx`
+  (every state), `SendPlaceCard.test.tsx`; the function: `specs/place-link-function.md`.
+- Phone (R6): install the app from Chrome on Android, share a place from Google Maps and from Waze, and a link from WhatsApp; `#/enviar`
+  finds it. Record the three shared fields as fixtures.
 - SQL (PGlite harness, not in the repo, 37 assertions for 0054-0056): navigate validation and normalization, other kinds unchanged, client
   insert refused, check refuses bad args, poll hands args + sender, `no_app` result, privileges.
 - vigo-hack: Mi Vigo `Wave2Tests` (navigate parse, remote-off executor, fallback), Copiloto `NavigateTests` (no gear/speed needed, switch,

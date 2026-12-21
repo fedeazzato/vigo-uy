@@ -62,6 +62,7 @@ export const ROUTE_TITLES: readonly { path: string; title: string }[] = [
   { path: '/comunidad', title: 'Comunidad' },
   { path: '/notificaciones', title: 'Notificaciones' },
   { path: '/login', title: 'Iniciar sesión' },
+  { path: '/enviar', title: 'Enviar al auto' },
   { path: '/moderacion', title: 'Moderación' },
 ]
 

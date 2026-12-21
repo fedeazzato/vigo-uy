@@ -1,13 +1,19 @@
-// B2 "Enviar al auto" (specs/car-navigate-b2.md R5): any place or address. Mi Vigo card for members with a linked car: search
-// (OpenStreetMap Nominatim, as the trip map's geocoding), pick a result, send it with the shared SendToCarButton.
+// B2 "Enviar al auto" (specs/car-navigate-b2.md R5, R6): any place or address. Mi Vigo card for members with a linked car: search
+// (OpenStreetMap Nominatim, as the trip map's geocoding) or paste a Google Maps / Waze link or coordinates (the shared-link
+// resolver, src/lib/placeLinkExpand.ts: the fallback without the installed app, also on an iPhone or a PC), pick a result, send
+// it with the shared SendToCarButton.
 import { useState, type FormEvent } from 'react'
-import { searchPlaces, type FoundPlace } from '../lib/nominatimGeocoding'
+import type { FoundPlace } from '../lib/nominatimGeocoding'
+import { resolvePlace } from '../lib/placeLinkExpand'
 import { canControl } from '../lib/carRole'
 import { useCarLink } from '../context/CarLinkContext'
 import { Card, CardTitle } from './UI'
 import SendToCarButton from './SendToCarButton'
 import styles from './SendToCarButton.module.css'
 import formStyles from '../styles/formControls.module.css'
+
+export const SHARE_HINT =
+  'Desde el celular también podés compartir un lugar de Google Maps o Waze a Vigo Wiki (con la app instalada).'
 
 export default function SendPlaceCard() {
   // A view-only member gets no destination form (the server refuses their orders, 0070); an unknown role keeps it.
@@ -23,7 +29,13 @@ export default function SendPlaceCard() {
     e.preventDefault()
     setSearching(true)
     setPicked(null)
-    setResults(await searchPlaces(query))
+    const r = await resolvePlace(query)
+    if (r.kind === 'found') {
+      setResults(null)
+      setPicked(r.place)
+    } else {
+      setResults(r.kind === 'choose' ? r.places : [])
+    }
     setSearching(false)
   }
 
@@ -31,17 +43,18 @@ export default function SendPlaceCard() {
     <Card>
       <CardTitle icon="route">Enviar un destino al auto</CardTitle>
       <p className={styles.note}>
-        Buscá un lugar o una dirección y mandalo a Waze en el auto. También podés enviar estaciones de carga
-        desde su mapa y paradas desde el mapa de un viaje.
+        Buscá un lugar o una dirección, o pegá un enlace de Google Maps o Waze, y mandalo a Waze en el auto. También podés enviar
+        estaciones de carga desde su mapa y paradas desde el mapa de un viaje.
       </p>
+      <p className={styles.note}>{SHARE_HINT}</p>
       <form onSubmit={search} className={styles.row} style={{ marginTop: 8 }}>
         <input
           type="search"
           className={formStyles.input}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Ej.: Plaza Independencia, Montevideo"
-          aria-label="Lugar o dirección"
+          placeholder="Lugar, dirección o enlace de Google Maps / Waze"
+          aria-label="Lugar, dirección o enlace"
           style={{ flex: 1, minWidth: 0 }}
         />
         <button type="submit" className={styles.send} disabled={searching || query.trim().length < 3}>

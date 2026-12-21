@@ -23,6 +23,14 @@ export default defineConfig({
         // Stable identity of the installed app, independent of start_url (specs/pwa-updates.md). Never change it: a new id is a new app.
         id: '/vigo-uy/',
         start_url: '.',
+        // «Enviar al auto» from Google Maps / Waze «Compartir» (specs/car-navigate-b2.md R6, #256). GET to the base: the routes live in
+        // the hash, so src/main.tsx reads these params before the router (src/lib/sharedPlace.ts SHARE_PARAMS, same names) and moves
+        // to #/enviar. Own names, so they cannot collide with anything else.
+        share_target: {
+          action: './',
+          method: 'GET',
+          params: { title: 'compartido_titulo', text: 'compartido_texto', url: 'compartido_url' },
+        },
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

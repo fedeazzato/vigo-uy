@@ -40,7 +40,7 @@ describe('SendPlaceCard', () => {
   it.each(['owner', 'control', null] as const)('shows the destination form to the %s role', async (role) => {
     mocks.fetchMyCarRole.mockResolvedValue(role)
     renderCard()
-    expect(await screen.findByLabelText('Lugar o dirección')).toBeTruthy()
+    expect(await screen.findByLabelText('Lugar, dirección o enlace')).toBeTruthy()
     expect(screen.getByRole('heading', { name: /Enviar un destino al auto/ })).toBeTruthy()
   })
 

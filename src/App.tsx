@@ -60,6 +60,7 @@ const LicencesPage = lazy(() => import('./pages/LicencesPage'))
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'))
 const RoutePlannerPage = lazy(() => import('./pages/RoutePlannerPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
+const SharedPlacePage = lazy(() => import('./pages/SharedPlacePage'))
 const SellCarPage = lazy(() => import('./pages/SellCarPage'))
 const SellCarReviewPage = lazy(() => import('./pages/SellCarReviewPage'))
 const SellCarDonePage = lazy(() => import('./pages/SellCarDonePage'))
@@ -116,6 +117,9 @@ export default function App() {
           {/* A family invite link opens #/mi-vigo/familia/unirse?c=CODE (specs/family-invite-link.md): public, the page sends a signed-out
               visitor through sign-in and back. The path is in every shared link: never change it. */}
           <Route path="mi-vigo/familia/unirse" element={<JoinFamilyPage />} />
+          {/* «Enviar al auto» from Google Maps / Waze «Compartir» (specs/car-navigate-b2.md R6): main.tsx moves a share here. Public, so a
+              signed-out owner is told to sign in; the share waits in sessionStorage. */}
+          <Route path="enviar" element={<SharedPlacePage />} />
           <Route path="login" element={<LoginPage />} />
           {/* Publicly readable since Phase 6 (anon RLS policies); submitting still requires auth. */}
           <Route path="comunidad" element={<CommunityFeedPage />} />

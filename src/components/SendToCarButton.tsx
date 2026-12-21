@@ -26,17 +26,19 @@ interface SendToCarButtonProps {
   destination: CarDestination
   /** Overrides the build flag (tests, or a page that already checked it). */
   enabled?: boolean
+  /** Called once the order is queued (the shared-place page forgets the share then). */
+  onSent?: () => void
 }
 
 type Phase = 'idle' | 'confirm' | 'sending' | 'sent'
 
-export default function SendToCarButton({ destination, enabled = CAR_REMOTE_ENABLED }: SendToCarButtonProps) {
+export default function SendToCarButton({ destination, enabled = CAR_REMOTE_ENABLED, onSent }: SendToCarButtonProps) {
   // Off builds render nothing and touch no context (maps are also rendered outside the auth provider in tests).
   if (!enabled) return null
-  return <SendToCar destination={destination} />
+  return <SendToCar destination={destination} onSent={onSent} />
 }
 
-function SendToCar({ destination }: { destination: CarDestination }) {
+function SendToCar({ destination, onSent }: { destination: CarDestination; onSent?: () => void }) {
   const { status } = useAuth()
   const [link, setLink] = useState<CarLink | null>(null)
   // null = unknown (old backend, no answer): the button stays, as before roles existed.
@@ -72,6 +74,7 @@ function SendToCar({ destination }: { destination: CarDestination }) {
       setPhase('confirm')
     } else {
       setPhase('sent')
+      onSent?.()
     }
   }
 
