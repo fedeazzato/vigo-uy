@@ -414,6 +414,11 @@ verify_jwt = false
 [functions.account-delete]
 verify_jwt = true
 
+# «Enviar al auto» from a shared link (specs/place-link-function.md, #256): a signed-in person's Google Maps short link is expanded to
+# the Maps URL it points to (exact host allow-list on every redirect step, nothing stored, no database access).
+[functions.place-link]
+verify_jwt = true
+
 [analytics]
 enabled = true
 port = 54327
