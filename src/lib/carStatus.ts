@@ -10,13 +10,16 @@ const CAR_STATUS_COLUMNS =
 // Columns of migration 0054 that other Mi Vigo cards read from the same row (service reminder, own firmware line, "Enviar al
 // auto"). They come in the same request; before 0054 is applied the read falls back to the base columns.
 const CAR_STATUS_EXTRA_COLUMNS = `${CAR_STATUS_COLUMNS}, odometer_km, remote_on, fw_version`
+// The cycle of the range (migration 0141, specs/range-cycle.md R2): a step of its own, so before 0141 the 0054 columns still come.
+const CAR_STATUS_CYCLE_COLUMNS = `${CAR_STATUS_EXTRA_COLUMNS}, range_cycle`
 const UNDEFINED_COLUMN = '42703'
 
-/** The status row plus the 0054 columns when the database has them (absent before that migration). */
+/** The status row plus the 0054 and 0141 columns when the database has them (absent before those migrations). */
 export type CarLinkStatus = CarStatus & {
   odometer_km?: number | null
   remote_on?: boolean | null
   fw_version?: string | null
+  range_cycle?: string | null
 }
 
 /** A live snapshot older than this (server receive time) is not shown as live (specs/car-remote-e3.md R2). */
@@ -88,6 +91,13 @@ export async function fetchCarStatus(): Promise<CarLinkStatus | null> {
       return { row: null, failed: true, code: undefined }
     }
   }
+  if (extraColumnsWork && cycleColumnWorks) {
+    const all = await read(CAR_STATUS_CYCLE_COLUMNS)
+    if (!all.failed) return all.row
+    // Only a missing column says the database is older; the reads below then find out which one. Anything else is asked again next time.
+    if (all.code === UNDEFINED_COLUMN) cycleColumnWorks = false
+    else return (await read(CAR_STATUS_COLUMNS)).row
+  }
   if (extraColumnsWork) {
     const full = await read(CAR_STATUS_EXTRA_COLUMNS)
     if (!full.failed) return full.row
@@ -100,10 +110,12 @@ export async function fetchCarStatus(): Promise<CarLinkStatus | null> {
 }
 
 let extraColumnsWork = true
+let cycleColumnWorks = true
 
-/** Test hook: ask for the 0054 columns again. */
+/** Test hook: ask for the 0054 and 0141 columns again. */
 export function resetCarStatusColumns(): void {
   extraColumnsWork = true
+  cycleColumnWorks = true
 }
 
 /** True for a live snapshot the server received recently (server clock: the car's clock may be off). */
@@ -136,6 +148,8 @@ const REASON_WORDS: Record<string, string> = {
 export interface CarStatusView {
   battery: string | null
   range: string | null
+  /** The label of `range`: "Autonomía (NEDC)", or "Autonomía" when the car did not say which cycle it is. */
+  rangeLabel: string
   plug: string | null
   when: string
   /** A fresh live row: the car is on and sending right now. */
@@ -147,10 +161,10 @@ export interface CarStatusView {
 }
 
 /**
- * Spanish wording of a status row: "Batería 80 %", "Autonomía 266 km", "Enchufado", "al terminar una carga: llegó al límite · hace 2 h";
+ * Spanish wording of a status row: "Batería 80 %", "Autonomía 266 km" (or "Autonomía (NEDC)", specs/range-cycle.md), "Enchufado", "al terminar una carga: llegó al límite · hace 2 h";
  * for a fresh live row also "Carga completa en ~1 h 35 min" (while charging) and "Límite de carga 90 %".
  */
-export function describeCarStatus(s: CarStatus, now: Date = new Date()): CarStatusView {
+export function describeCarStatus(s: CarStatus & Pick<CarLinkStatus, 'range_cycle'>, now: Date = new Date()): CarStatusView {
   const plug = s.charging === true ? 'Cargando' : s.plugged === true ? 'Enchufado' : s.plugged === false ? 'Desenchufado' : null
   // 'live' (specs/car-remote-e3.md R2): a snapshot the car sent while awake, with its orders poll.
   let event =
@@ -167,6 +181,7 @@ export function describeCarStatus(s: CarStatus, now: Date = new Date()): CarStat
   return {
     battery: s.soc == null ? null : `${s.soc} %`,
     range: s.range_km == null ? null : `${s.range_km} km`,
+    rangeLabel: s.range_cycle ? `Autonomía (${s.range_cycle})` : 'Autonomía',
     plug,
     when: `${event}${ago}`,
     live,

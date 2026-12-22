@@ -50,7 +50,7 @@ export default function CarStatusCard() {
   const v = describeCarStatus(status, now)
   const stats = [
     v.battery && { value: v.battery, label: 'Batería' },
-    v.range && { value: v.range, label: 'Autonomía' },
+    v.range && { value: v.range, label: v.rangeLabel },
     v.plug && { value: v.plug, label: 'Cable' },
   ].filter((x): x is { value: string; label: string } => Boolean(x))
 

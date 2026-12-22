@@ -27,12 +27,18 @@ describe('describeCarStatus', () => {
     expect(describeCarStatus(row({}), NOW)).toEqual({
       battery: '80 %',
       range: '266 km',
+      rangeLabel: 'Autonomía',
       plug: 'Enchufado',
       when: 'al terminar una carga: llegó al límite · hace 2 h',
       live: false,
       remain: null,
       limit: null,
     })
+  })
+
+  it('names the cycle of the range only when the car said it (specs/range-cycle.md)', () => {
+    expect(describeCarStatus({ ...row({}), range_cycle: 'NEDC' }, NOW)).toMatchObject({ range: '266 km', rangeLabel: 'Autonomía (NEDC)' })
+    expect(describeCarStatus({ ...row({}), range_cycle: null }, NOW).rangeLabel).toBe('Autonomía')
   })
 
   it('words a trip end without a reason', () => {

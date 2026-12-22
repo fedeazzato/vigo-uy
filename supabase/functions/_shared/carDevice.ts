@@ -255,6 +255,8 @@ export interface CarStatus {
   fw_version?: string
   /** Odometer in km, IC_TOTAL_ODMETER (specs/car-service-reminders-a4.md R1); optional. */
   odometer_km?: number
+  /** Test cycle of range_km, CLTC / WLTP / NEDC (specs/range-cycle.md R1); optional, only with a range. */
+  range_cycle?: string
 }
 
 /** Remote orders (specs/car-remote-e3.md R3): the codes the CAR may report. not_picked_up / superseded are server-only. */
@@ -329,7 +331,10 @@ const STATUS_KEYS = [
   'remote_on',
   'fw_version',
   'odometer_km',
+  'range_cycle',
 ]
+/** The test cycles a range can belong to (specs/range-cycle.md R1). */
+export const RANGE_CYCLES = ['CLTC', 'WLTP', 'NEDC']
 /** ro.build.version.software, e.g. DFRD_S32O_MPU_V01811_20250814_128G (specs/car-firmware-a8.md R1). */
 export const FW_VERSION = /^[A-Za-z0-9_.-]{1,64}$/
 export const ODOMETER_MAX = 999_999
@@ -365,6 +370,8 @@ export function parseCarStatus(raw: unknown, live = false): CarStatus | null {
   const odometer = optInt(o.odometer_km, 0, ODOMETER_MAX)
   const fw = o.fw_version
   if (fw !== undefined && fw !== null && (typeof fw !== 'string' || !FW_VERSION.test(fw))) return null
+  const cycle = o.range_cycle
+  if (cycle !== undefined && cycle !== null && (typeof cycle !== 'string' || !RANGE_CYCLES.includes(cycle))) return null
   if (
     remoteOn === undefined ||
     odometer === undefined ||
@@ -395,6 +402,7 @@ export function parseCarStatus(raw: unknown, live = false): CarStatus | null {
     ...(remoteOn !== null ? { remote_on: remoteOn } : {}),
     ...(typeof fw === 'string' ? { fw_version: fw } : {}),
     ...(odometer !== null ? { odometer_km: odometer } : {}),
+    ...(typeof cycle === 'string' && range !== null ? { range_cycle: cycle } : {}),
   }
 }
 

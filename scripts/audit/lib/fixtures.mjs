@@ -130,7 +130,7 @@ export function fixtures(scenario) {
       { vehicle_id: V1, user_id: U2, car_role: 'view', joined_at: iso(5000) },
     ],
     car_devices: [{ id: D1, vehicle_id: V1, name: 'Pantalla del auto', app_version: '2.43', created_at: iso(20000), last_seen_at: iso(1), revoked_at: null, reported_model: 'E2+', reported_color: 'Blanco', reported_at: iso(1), created_by: U1 }],
-    car_status: [{ vehicle_id: V1, device_id: D1, event: 'heartbeat', soc: 64, range_km: 290, charging: false, plugged: false, limit_pct: 80, odometer_km: 17520, observed_at: iso(1), received_at: iso(1), remote_on: true, fw_version: '1.4.2', remain_charge_min: null, charge_end_reason: null }],
+    car_status: [{ vehicle_id: V1, device_id: D1, event: 'heartbeat', soc: 64, range_km: 290, range_cycle: 'NEDC', charging: false, plugged: false, limit_pct: 80, odometer_km: 17520, observed_at: iso(1), received_at: iso(1), remote_on: true, fw_version: '1.4.2', remain_charge_min: null, charge_end_reason: null }],
     part_purchases: parts, insurance_quotes: quotes, content_reactions: reactions, content_reaction_counts: reactionCounts, content_comments: comments,
     station_reports: reports, notifications, content_follows: follows, route_plans: routePlans,
   }

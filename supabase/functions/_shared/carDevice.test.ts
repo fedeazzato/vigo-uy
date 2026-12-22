@@ -1148,6 +1148,27 @@ describe('parseCarRequest: wave 2 status keys', () => {
     expect(live(o)).toBeNull()
   })
 
+  // specs/range-cycle.md R1: the exact body the car builds with the cycle (its tests pin the same string).
+  const ORDERS_BODY_CYCLE = ORDERS_BODY_W2.replace('_128G"}}', '_128G","range_cycle":"NEDC"}}')
+
+  it('parses the car-built body with range_cycle, and the one without it', () => {
+    const r = parseCarRequest(ORDERS_BODY_CYCLE)
+    expect(ORDERS_BODY_CYCLE).toContain('range_cycle')
+    expect(r && r.action === 'orders' && r.live).toMatchObject({ range_km: 212, range_cycle: 'NEDC', odometer_km: 12345 })
+    const old = parseCarRequest(ORDERS_BODY_W2)
+    expect(old && old.action === 'orders' && old.live && 'range_cycle' in old.live).toBe(false)
+  })
+
+  it.each(['CLTC', 'WLTP', 'NEDC'])('range_cycle %s with a range; dropped without one', (range_cycle) => {
+    expect(live({ range_km: 200, range_cycle })).toMatchObject({ live: { range_cycle } })
+    const none = live({ range_cycle })
+    expect(none && none.action === 'orders' && none.live && 'range_cycle' in none.live).toBe(false)
+  })
+
+  it.each([['WLTC'], ['nedc'], [''], [5], [true]])('refuses range_cycle %j', (range_cycle) => {
+    expect(live({ range_km: 200, range_cycle })).toBeNull()
+  })
+
   it('accepts the navigate result code no_app', () => {
     expect(parseCarRequest(resultBody({ code: 'no_app' }))).toMatchObject({ code: 'no_app' })
   })

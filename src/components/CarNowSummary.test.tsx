@@ -55,12 +55,21 @@ describe('CarNowSummary', () => {
     expect(await screen.findByText('64 %')).toBeTruthy()
     expect(screen.getByRole('heading', { name: /Tu auto ahora/ })).toBeTruthy()
     expect(screen.getByText('212 km')).toBeTruthy()
+    expect(screen.getByText('Autonomía')).toBeTruthy()
     expect(screen.getByText('Cargando')).toBeTruthy()
     expect(screen.getByText('Carga completa en ~1 h 35 min')).toBeTruthy()
     expect(screen.getByText('Lo informa tu auto')).toBeTruthy()
     expect(screen.getByRole('link', { name: /abrir Controles/ }).getAttribute('href')).toBe('/mi-vigo/controles')
     // read-only: the hub has no buttons (decision 2026-12-02)
     expect(screen.queryAllByRole('button')).toHaveLength(0)
+  })
+
+  it('names the cycle of the range when the car sent it (specs/range-cycle.md)', async () => {
+    mocks.fetchCarDevices.mockResolvedValue(oneCar(iso(20_000)))
+    mocks.fetchCarStatus.mockResolvedValue({ ...LIVE, range_cycle: 'NEDC' })
+    view()
+    expect(await screen.findByText('Autonomía (NEDC)')).toBeTruthy()
+    expect(screen.getByText('212 km')).toBeTruthy()
   })
 
   it('renders nothing without a connected screen (the hub shows the connect card instead)', async () => {
