@@ -82,12 +82,20 @@ describe('CarStatusCard', () => {
     expect(await screen.findByText('Tu auto ahora')).toBeTruthy()
     expect(screen.getByText('80 %')).toBeTruthy()
     expect(screen.getByText('266 km')).toBeTruthy()
+    expect(screen.getByText('Autonomía')).toBeTruthy()
     expect(screen.getByText('Enchufado')).toBeTruthy()
     expect(screen.getByText(/al terminar una carga: llegó al límite · hace 2 h/)).toBeTruthy()
     expect(screen.getByText(/no es en vivo/)).toBeTruthy()
     // not a fresh live row: no time to full, no limit
     expect(screen.queryByText(/Carga completa en/)).toBeNull()
     expect(screen.queryByText(/Límite de carga/)).toBeNull()
+  })
+
+  it('names the cycle of the range when the car sent it (specs/range-cycle.md)', async () => {
+    mocks.fetchCarStatus.mockResolvedValue({ ...LIVE, range_cycle: 'NEDC' })
+    render(<CarStatusCard />)
+    expect(await screen.findByText('Autonomía (NEDC)')).toBeTruthy()
+    expect(screen.getByText('212 km')).toBeTruthy()
   })
 
   it('a fresh live row while charging also shows time to full and the charge limit', async () => {

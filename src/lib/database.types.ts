@@ -1345,6 +1345,7 @@ export type Database = {
           observed_at: string
           odometer_km: number | null
           plugged: boolean | null
+          range_cycle: string | null
           range_km: number | null
           received_at: string
           remain_charge_min: number | null
@@ -1363,6 +1364,7 @@ export type Database = {
           observed_at: string
           odometer_km?: number | null
           plugged?: boolean | null
+          range_cycle?: string | null
           range_km?: number | null
           received_at?: string
           remain_charge_min?: number | null
@@ -1380,6 +1382,7 @@ export type Database = {
           observed_at?: string
           odometer_km?: number | null
           plugged?: boolean | null
+          range_cycle?: string | null
           range_km?: number | null
           received_at?: string
           remain_charge_min?: number | null
