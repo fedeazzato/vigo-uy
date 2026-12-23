@@ -25,6 +25,8 @@ export const ROUTE_TITLES: readonly { path: string; title: string }[] = [
   { path: '/mi-vigo/vender', title: 'Vender o entregar el auto' },
   { path: '/mi-vigo/vender/antes', title: 'Antes de liberar el auto' },
   { path: '/mi-vigo/vender/listo', title: 'El auto quedó libre' },
+  { path: '/mi-vigo/desconexion', title: 'Tu auto se desconectó' },
+  { path: '/mi-vigo/desconexion/no-fui-yo', title: 'No reconocés la desconexión' },
   { path: '/mi-vigo/empezar', title: 'Empezar con tu Vigo' },
   { path: '/mi-vigo/boveda', title: 'Bóveda' },
   { path: '/mi-vigo/boveda/auto', title: 'Confirmar desde el auto' },

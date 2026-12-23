@@ -2456,6 +2456,7 @@ export type Database = {
       notifications: {
         Row: {
           actor_id: string | null
+          car_device_id: string | null
           created_at: string
           id: string
           kind: string
@@ -2470,6 +2471,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           actor_id?: string | null
+          car_device_id?: string | null
           created_at?: string
           id?: string
           kind: string
@@ -2483,6 +2485,7 @@ export type Database = {
         }
         Update: {
           actor_id?: string | null
+          car_device_id?: string | null
           created_at?: string
           id?: string
           kind?: string
@@ -2495,6 +2498,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "notifications_car_device_id_fkey"
+            columns: ["car_device_id"]
+            isOneToOne: false
+            referencedRelation: "car_devices"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "notifications_part_purchase_id_fkey"
             columns: ["part_purchase_id"]
@@ -4306,6 +4316,7 @@ export type Database = {
         Returns: undefined
       }
       release_my_car: { Args: { p_delete_data?: boolean }; Returns: Json }
+      report_car_disconnect: { Args: { p_device_id: string }; Returns: Json }
       remove_vehicle_member: {
         Args: { target_user: string }
         Returns: undefined

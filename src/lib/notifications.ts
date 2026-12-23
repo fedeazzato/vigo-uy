@@ -7,6 +7,7 @@ import { supabase } from './supabaseClient'
 import { toFriendlyError } from './errors'
 import type { Tables, TablesInsert } from './database.types'
 import type { IconName } from '../components/iconGlyphs'
+import { disconnectedPath } from './carDisconnect'
 
 export type NotificationRow = Tables<'notifications'>
 export type NotificationKind =
@@ -23,6 +24,8 @@ export type NotificationKind =
   | 'car_chain_expiring'
   | 'car_vault_restore'
   | 'car_released'
+  | 'car_disconnected'
+  | 'car_disconnect_report'
   | 'family_admin_offer'
   | 'family_admin_answer'
 
@@ -54,6 +57,8 @@ export const NOTIFICATION_ICON: Record<NotificationKind, IconName> = {
   car_chain_expiring: 'clock',
   car_vault_restore: 'privacyKey',
   car_released: 'handover',
+  car_disconnected: 'screen',
+  car_disconnect_report: 'shield',
   family_admin_offer: 'community',
   family_admin_answer: 'community',
 }
@@ -61,7 +66,7 @@ export const NOTIFICATION_ICON: Record<NotificationKind, IconName> = {
 // Where tapping a notification goes. Content has no per-item page yet, so
 // it opens the list the item lives in.
 export function notificationLink(
-  n: Pick<NotificationRow, 'kind' | 'part_purchase_id' | 'service_entry_id'>
+  n: Pick<NotificationRow, 'kind' | 'part_purchase_id' | 'service_entry_id'> & Partial<Pick<NotificationRow, 'car_device_id'>>
 ): string {
   switch (n.kind) {
     case 'station_failure':
@@ -83,6 +88,10 @@ export function notificationLink(
       return '/mi-vigo/boveda'
     case 'car_released':
       return '/mi-vigo/pantalla'
+    case 'car_disconnected':
+      return disconnectedPath(n.car_device_id)
+    case 'car_disconnect_report':
+      return '/moderacion?tab=instalador'
     case 'family_admin_offer':
     case 'family_admin_answer':
       return '/mi-vigo/familia'
