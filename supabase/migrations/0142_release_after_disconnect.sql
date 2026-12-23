@@ -10,8 +10,9 @@
 --   * release_my_car, only when the family has no active screen: counts the screens disconnected
 --       - in the last 30 days (the slot's own waiting period: the limit only bounds how long the code is kept and how old a screen still
 --         speaks for the car; it gives nobody a slot earlier, because the 30 days of 0111 start at the release, not at the disconnect);
---       - since the family's last release (so releasing twice records, notifies and starts nothing the second time);
---       - whose car no other family has connected since, also if that family has disconnected it again.
+--       - since the family's last release (so releasing twice records, notifies and starts nothing the second time).
+--     Another family may have connected the car meanwhile (the buyer, before the seller released it): it counts too, and that family is not
+--     touched (lead, 2026-12-23).
 --     With an active screen it does exactly what it did: a disconnected screen of another car is never swept along.
 -- The slot cannot be freed more often than before: one release per disconnect, each car waits its 30 days, a car already waiting keeps its
 -- first date (0111), and asking for a new install code puts it back.
@@ -103,12 +104,7 @@ begin
       from public.car_devices d
      where d.vehicle_id = v_vehicle
        and d.revoked_at > now() - interval '30 days'
-       and (v_last is null or d.revoked_at > v_last)
-       and not exists (
-         select 1 from public.car_devices o
-          where o.vehicle_id <> v_vehicle
-            and o.created_at > d.revoked_at
-            and coalesce(o.act_car_hash, o.left_car_hash) = d.left_car_hash);
+       and (v_last is null or d.revoked_at > v_last);
   end if;
 
   -- 2. open consents of the family
