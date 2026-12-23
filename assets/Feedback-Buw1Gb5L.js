@@ -1,0 +1,1 @@
+import{Yt as e}from"./index-D-S84ucg.js";import{t}from"./vendor-react-CBnRBgFJ.js";var n=t();function r({error:t,message:r}){return(0,n.jsxs)(n.Fragment,{children:[t&&(0,n.jsx)(e,{type:`danger`,children:t}),r&&(0,n.jsx)(e,{type:`success`,children:r})]})}export{r as t};

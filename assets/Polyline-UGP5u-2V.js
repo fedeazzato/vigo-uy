@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-WkwZ5CU-.js";import{d as t,f as n,p as r,u as i}from"./FittedMapContainer-NmMZerfU.js";var a=e(r(),1),o=i(function({positions:e,...r},i){let o=new a.Polyline(e,r);return t(o,n(i,{overlayContainer:o}))},function(e,t,n){t.positions!==n.positions&&e.setLatLngs(t.positions)});export{o as t};

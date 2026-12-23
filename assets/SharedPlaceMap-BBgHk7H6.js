@@ -1,1 +1,0 @@
-import{a as e,r as t,t as n}from"./FittedMapContainer-YU0W0cOo.js";import{Mn as r}from"./index-BMUxusyQ.js";import{t as i}from"./vendor-react-HfAFCMT3.js";var a=i(),o=t(`var(--accent)`,20);function s({lat:t,lon:i}){let{effectiveTheme:s}=r();return(0,a.jsx)(n,{positions:[[t,i]],effectiveTheme:s,emptyMessage:``,children:(0,a.jsx)(e,{position:[t,i],icon:o})})}export{s as default};
