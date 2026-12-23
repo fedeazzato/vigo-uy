@@ -64,6 +64,8 @@ const SharedPlacePage = lazy(() => import('./pages/SharedPlacePage'))
 const SellCarPage = lazy(() => import('./pages/SellCarPage'))
 const SellCarReviewPage = lazy(() => import('./pages/SellCarReviewPage'))
 const SellCarDonePage = lazy(() => import('./pages/SellCarDonePage'))
+const CarDisconnectedPage = lazy(() => import('./pages/CarDisconnectedPage'))
+const CarNotMePage = lazy(() => import('./pages/CarNotMePage'))
 const UsedCarGuidePage = lazy(() => import('./pages/UsedCarGuidePage'))
 
 export default function App() {
@@ -135,6 +137,9 @@ export default function App() {
             <Route path="mi-vigo/vender" element={<SellCarPage />} />
             <Route path="mi-vigo/vender/antes" element={<SellCarReviewPage />} />
             <Route path="mi-vigo/vender/listo" element={<SellCarDonePage />} />
+            {/* «Tu auto se desconectó», where its notice leads, and «No fui yo» (specs/car-disconnected-notice.md) */}
+            <Route path="mi-vigo/desconexion" element={<CarDisconnectedPage />} />
+            <Route path="mi-vigo/desconexion/no-fui-yo" element={<CarNotMePage />} />
             {/* «Invitar a tu familia»: the permission first, then a single-use link and its QR (specs/family-invite-link.md). */}
             <Route path="mi-vigo/familia/invitar" element={<FamilyInvitePage />} />
             {/* «Empezar con tu Vigo», the details of the hub's setup checklist (specs/setup-checklist.md). */}

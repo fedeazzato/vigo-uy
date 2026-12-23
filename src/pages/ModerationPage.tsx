@@ -36,7 +36,10 @@ type ContentTable =
 export default function ModerationPage() {
   const { user } = useAuth()
   const [searchParams] = useSearchParams()
-  const [tab, setTab] = useState<Tab>(searchParams.get('tab') === 'versiones' ? 'versiones' : 'contenido')
+  const [tab, setTab] = useState<Tab>(() => {
+    const asked = searchParams.get('tab')
+    return asked === 'versiones' || asked === 'instalador' ? asked : 'contenido'
+  })
   const [entries, setEntries] = useState<ServiceEntry[]>([])
   const [trips, setTrips] = useState<TripLog[]>([])
   const [purchases, setPurchases] = useState<PartPurchase[]>([])
