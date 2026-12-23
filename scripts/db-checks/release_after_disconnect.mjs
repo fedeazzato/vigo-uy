@@ -1,7 +1,7 @@
 // Runs migrations 0110, 0111 and 0142 (specs/selling-a-car.md R4, issue #262) in an in-memory Postgres (PGlite), on the real car_devices and
 // disconnect functions (0045), and checks: a screen disconnected first (from the car or from the site) and then released records the same
-// handover, notice and waiting period as releasing first; a car another family has connected since is not counted, also after that family
-// disconnected or released it; a second release records, notifies and moves nothing; the 30-day limit; with an active screen the
+// handover, notice and waiting period as releasing first; so does a car another family has connected since (that family untouched), also after it
+// disconnected or released it too; a second release records, notifies and moves nothing; the 30-day limit; with an active screen the
 // disconnected ones are left alone; the kept code is wiped; privileges.
 // Nothing is applied to any real project. A manual check, not part of "npm test" (it needs PGlite, which the project does not depend on):
 //   npm install --no-save @electric-sql/pglite     (or: PGLITE=<path to pglite/dist/index.js> node scripts/db-checks/release_after_disconnect.mjs)
@@ -115,7 +115,7 @@ for (const [what, after] of [['connected', null], ['connected and disconnected',
   if (after) await after(buyer, d)
   const before = await result(buyer)
   const r = await release(seller)
-  assert(r.ok && r.screens === 0 && same(await result(seller), NOTHING), `another family has ${what} it since: the seller's release records nothing`)
+  assert(r.ok && r.screens === 1 && same(await result(seller), { handovers: [{ screens: 1, by: true, hashes: [hex(H)] }], notices: 1, own: 0, waiting: 2 }), `another family has ${what} it since: the seller's release counts all the same`)
   assert(same(await result(buyer), before), `another family has ${what} it since: that family is untouched`)
   if (!after) assert((await n('select count(*) n from public.car_devices where id = $1 and revoked_at is null', [d])) === 1, "the buyer's screen stays connected")
 }
@@ -123,7 +123,7 @@ for (const [what, after] of [['connected', null], ['connected and disconnected',
   const H = crypto.randomBytes(10), old = await family(H), seller = await family(H)
   const d = await connect(old, H); await ago(d, 0); await db.query('update public.car_devices set revoked_at = null, act_car_hash = $2 where id = $1', [d, H])
   await fromCar(await connect(seller, H)); await release(seller)
-  assert((await result(seller)).handovers.length === 1, 'an older connection of an earlier owner does not stop the release')
+  assert((await result(seller)).handovers.length === 1 && same(await result(old), NOTHING), 'an earlier owner of the car: the release counts and that family is untouched')
 }
 
 // 3. twice -------------------------------------------------------------------------------------------------------------------------------------
