@@ -395,6 +395,7 @@ export type Database = {
           act_car_hash: string | null
           act_seen_at: string | null
           app_version: string | null
+          car_id: string
           created_at: string
           created_by: string | null
           id: string
@@ -420,6 +421,7 @@ export type Database = {
           act_car_hash?: string | null
           act_seen_at?: string | null
           app_version?: string | null
+          car_id: string
           created_at?: string
           created_by?: string | null
           id?: string
@@ -444,6 +446,7 @@ export type Database = {
           act_car_hash?: string | null
           act_seen_at?: string | null
           app_version?: string | null
+          car_id?: string
           created_at?: string
           created_by?: string | null
           id?: string
@@ -465,6 +468,13 @@ export type Database = {
           window_started_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "car_devices_car_fkey"
+            columns: ["car_id", "vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "cars"
+            referencedColumns: ["id", "vehicle_id"]
+          },
           {
             foreignKeyName: "car_devices_vehicle_id_fkey"
             columns: ["vehicle_id"]
@@ -754,6 +764,7 @@ export type Database = {
       }
       car_guest_requests: {
         Row: {
+          car_id: string
           created_at: string
           created_by: string | null
           device_id: string | null
@@ -768,6 +779,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          car_id: string
           created_at?: string
           created_by?: string | null
           device_id?: string | null
@@ -781,6 +793,7 @@ export type Database = {
           want: string
         }
         Update: {
+          car_id?: string
           created_at?: string
           created_by?: string | null
           device_id?: string | null
@@ -794,6 +807,13 @@ export type Database = {
           want?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "car_guest_requests_car_fkey"
+            columns: ["car_id", "vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "cars"
+            referencedColumns: ["id", "vehicle_id"]
+          },
           {
             foreignKeyName: "car_guest_requests_device_id_fkey"
             columns: ["device_id"]
@@ -1065,6 +1085,7 @@ export type Database = {
       car_orders: {
         Row: {
           args: NonNullable<Json>
+          car_id: string
           created_at: string
           created_by: string | null
           device_id: string | null
@@ -1081,6 +1102,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           args?: NonNullable<Json>
+          car_id: string
           created_at?: string
           created_by?: string | null
           device_id?: string | null
@@ -1096,6 +1118,7 @@ export type Database = {
         }
         Update: {
           args?: NonNullable<Json>
+          car_id?: string
           created_at?: string
           created_by?: string | null
           device_id?: string | null
@@ -1110,6 +1133,13 @@ export type Database = {
           vehicle_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "car_orders_car_fkey"
+            columns: ["car_id", "vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "cars"
+            referencedColumns: ["id", "vehicle_id"]
+          },
           {
             foreignKeyName: "car_orders_device_id_fkey"
             columns: ["device_id"]
@@ -1632,6 +1662,45 @@ export type Database = {
           sort_order?: number
         }
         Relationships: []
+      }
+      cars: {
+        Row: {
+          car_hash: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string | null
+          released_at: string | null
+          vehicle_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          car_hash?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string | null
+          released_at?: string | null
+          vehicle_id: string
+        }
+        Update: {
+          car_hash?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string | null
+          released_at?: string | null
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cars_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       charging_stations: {
         Row: {
@@ -3774,10 +3843,7 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: boolean
       }
-      cancel_car_guest_request: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
-      }
+      cancel_car_guest_request: { Args: { p_car?: string }; Returns: Json }
       cancel_car_order: { Args: { p_id: string }; Returns: Json }
       cancel_family_admin_offer: {
         Args: Record<PropertyKey, never>
@@ -4085,7 +4151,7 @@ export type Database = {
         Returns: Json
       }
       claim_car_pairing: {
-        Args: { p_code: string; p_name?: string }
+        Args: { p_car?: string; p_code: string; p_name?: string }
         Returns: Json
       }
       claim_installer_sign_in: { Args: { p_code: string }; Returns: boolean }
@@ -4110,7 +4176,7 @@ export type Database = {
         Returns: Record<string, unknown>
       }
       create_car_order: {
-        Args: { p_args: Json; p_kind: string }
+        Args: { p_args: Json; p_car?: string; p_kind: string }
         Returns: Json
       }
       create_family_invite: {
@@ -4345,7 +4411,10 @@ export type Database = {
           title: string
         }[]
       }
-      set_car_guest_mode: { Args: { p_on: boolean }; Returns: Json }
+      set_car_guest_mode: {
+        Args: { p_car?: string; p_on: boolean }
+        Returns: Json
+      }
       set_vehicle_data_sharing: {
         Args: { p_key: string; p_on: boolean }
         Returns: undefined

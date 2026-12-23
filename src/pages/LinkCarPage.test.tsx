@@ -83,7 +83,7 @@ describe('LinkCarPage', () => {
     fireEvent.change(screen.getByLabelText('Nombre del auto (opcional)'), { target: { value: 'Mi Vigo' } })
     fireEvent.click(submit())
     await screen.findByText(/quedó conectado a tu Vigo/)
-    expect(mocks.claimCarPairing).toHaveBeenCalledWith('K7Q2M9', 'Mi Vigo')
+    expect(mocks.claimCarPairing).toHaveBeenCalledWith('K7Q2M9', 'Mi Vigo', undefined)
     // the list of screens is on «Pantalla y mejoras»
     expect(screen.getByRole('link', { name: 'Ver pantallas conectadas' }).getAttribute('href')).toBe('/mi-vigo/pantalla')
     expect(screen.queryByText(/Reemplazó/)).toBeNull()
@@ -118,6 +118,30 @@ describe('LinkCarPage', () => {
     // editing the code clears the error and its link
     fireEvent.change(codeInput(), { target: { value: 'K7Q2M8' } })
     expect(screen.queryByRole('link', { name: 'Ver pantallas conectadas' })).toBeNull()
+  })
+
+  it('several cars and a screen that does not say which: asks, and claims the same code with the chosen car', async () => {
+    mocks.claimCarPairing.mockResolvedValueOnce({
+      device: null,
+      error: null,
+      chooseCar: [
+        { id: 'car-1', label: 'Vigo 1', screens: ['Pantalla de Ana'] },
+        { id: 'car-2', label: 'Vigo 2', screens: [] },
+      ],
+    })
+    renderAt('/mi-vigo/vincular?c=K7Q2M9')
+    fireEvent.click(submit())
+    const second = await screen.findByRole('radio', { name: /Vigo 2.*Sin pantalla conectada/ })
+    expect(screen.getByRole('radio', { name: /Vigo 1.*Pantalla de Ana/ })).toBeTruthy()
+    expect(submit().disabled).toBe(true) // nothing chosen for them
+    mocks.claimCarPairing.mockResolvedValueOnce({ device: { deviceId: 'd', name: 'Vigo', replaced: 0 }, error: null })
+    fireEvent.click(second)
+    fireEvent.click(submit())
+    await screen.findByText(/quedó conectado a tu Vigo/)
+    expect(mocks.claimCarPairing.mock.calls).toEqual([
+      ['K7Q2M9', '', undefined],
+      ['K7Q2M9', '', 'car-2'],
+    ])
   })
 
   it('shows the server error and keeps the form', async () => {

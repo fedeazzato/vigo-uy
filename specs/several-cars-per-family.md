@@ -1,6 +1,7 @@
 # Several cars in one family: the design (#230)
 
-**Status:** design, 2026-12-18, issue #230. **No product code, no migration in this change.** The lead chose design C of the research
+**Status:** design, 2026-12-18, issue #230; the lead answered every question of section 6 with its recommended default (#230, 2026-12-18).
+**S1 is built, not applied** (issue #233, migration 0144, 2026-12-23): sections 3.5 and 3.6. The rest is design. The lead chose design C of the research
 (`specs/research-several-cars-per-family.md`, #219, PR #223): a real car record inside the family, with status, location, orders, car
 data, diagnostics, the beta flag and the Bóveda's routing keyed per car, and a car picker in Mi Vigo. This document defines the car record
 and how a connected screen maps to it (section 2), the migration plan table by table with its way back (section 3), the deliverable steps
@@ -198,6 +199,94 @@ Grouped as in the research (3.4). «Unchanged» means same name, arguments and r
 - The web of each step reads the new columns with the missing-column fallback the site already uses for 0094 (`CLAUDE.md`, «the site
   reads them with a missing-column fallback»), so a step's web can ship before or after its migration, and its migration can be rolled
   back without breaking the deployed site `[inferred]`.
+
+### 3.5 S1 as built (#233, migration 0144, not applied)
+
+What the design left open or what changed while building it:
+
+- **Which car, when none is named: the only *connected* one** (the only car with an active screen), not the only record. The record of a
+  sold car, or of a replaced head unit whose old screen was disconnected, stays in the family until S9; counting it would refuse every order
+  of a family that has one car. The cap of 3 cars counts connected cars for the same reason.
+- `cancel_car_order(p_id)` takes no `p_car`: the order's id already names its car. `cancel_car_guest_request` with no `p_car` cancels the
+  family's only waiting request and asks only when two cars have one.
+- A car left without a screen loses its waiting guest mode request even when the family has another car connected (0085 did it only when the
+  family had none left).
+- Backfill: what was *waiting* (queued orders, pending requests) in a family that gets two cars is cancelled, not given to a guess.
+- `create_car_order` looks again after waiting for the lock of «Liberar el auto»: before, an order sent at that moment stayed queued.
+- The claim answers `{"error":"choose_car","cars":[{id,name,screens}]}` and keeps the code valid; the page asks and sends the same code again.
+  The sentence for more than three cars: «Tu familia ya tiene 3 autos conectados. …».
+
+Limits until the later steps:
+
+- **A family with two cars connected cannot send orders or guest mode requests from the site until S3** (the picker): they are refused with a
+  sentence, where today they reach whichever screen asks first. S1 and S3 should not be far apart.
+- An owner of **one** car whose head unit was replaced, or whose request code changed, and who still has the old screen in the list, is seen
+  as two cars: the sentence says to disconnect the screen that is no longer used.
+- Two cars whose screens report **no** code (older screen apps) are still one car here, and an order may reach either, as today: nothing tells
+  them apart. The second one that reports a code stays where it is until it is connected again or moved (S3).
+- The status, the location and the guest mode state are still one per family (S2), and «Liberar el auto» still releases every car (S9).
+
+How many families this touches (read-only, counts only; to run with the lead's OK before applying, `[unverified]` until then):
+
+```sql
+select count(*) filter (where codes > 1) as families_with_two_codes,          -- get more than one car
+       count(*) filter (where codes <= 1 and screens > 1 and uncoded > 0) as families_that_cannot_be_told_apart,
+       count(*) as families_with_a_screen
+  from (select count(distinct act_car_hash) as codes, count(*) as screens, count(*) filter (where act_car_hash is null) as uncoded
+          from public.car_devices where revoked_at is null group by vehicle_id) f;
+```
+
+### 3.6 S1: the way back
+
+Not a migration: to run by hand, in one transaction, only if 0144 has to be undone. Each `-- @run <file> <function>` line stands for that
+function's definition in that earlier migration, to be pasted in its place. `scripts/db-checks/car_record.mjs` runs exactly this text and
+compares the result with a database that never had 0144. What is lost: the names and records of the cars (nothing before S3 names them),
+and, in a family with two cars, the older of two waiting guest mode requests.
+
+<!-- way back S1 -->
+```sql
+drop trigger vehicle_first_car on public.vehicles;
+drop function public.vehicle_first_car();
+drop function public.car_device_accept(uuid, bigint, text);
+drop function public.claim_car_pairing(text, text, uuid);
+drop function public.create_car_order(text, jsonb, uuid);
+drop function public.set_car_guest_mode(boolean, uuid);
+drop function public.cancel_car_guest_request(uuid);
+-- @run 0052_car_remote.sql car_device_accept
+-- @run 0103_car_link_consent.sql request_car_pairing
+-- @run 0102_car_pairing_same_car.sql claim_car_pairing
+-- @run 0101_car_activation_flags.sql car_act_store
+-- @run 0112_car_clear_pin.sql create_car_order
+-- @run 0097_installer_activation_car_code.sql car_poll_orders
+-- @run 0085_car_guest_mode.sql car_guest_store
+-- @run 0085_car_guest_mode.sql set_car_guest_mode
+-- @run 0085_car_guest_mode.sql cancel_car_guest_request
+-- @run 0085_car_guest_mode.sql car_guest_forget_unlinked
+revoke execute on function public.car_device_accept(uuid, bigint, text) from public, anon, authenticated, service_role;
+revoke execute on function public.claim_car_pairing(text, text) from public, anon;
+grant execute on function public.claim_car_pairing(text, text) to authenticated;
+revoke execute on function public.create_car_order(text, jsonb) from public, anon;
+grant execute on function public.create_car_order(text, jsonb) to authenticated;
+revoke execute on function public.set_car_guest_mode(boolean) from public, anon;
+grant execute on function public.set_car_guest_mode(boolean) to authenticated;
+revoke execute on function public.cancel_car_guest_request() from public, anon;
+grant execute on function public.cancel_car_guest_request() to authenticated;
+
+-- one waiting request per family again: the newest stays
+update public.car_guest_requests r set state = 'superseded', finished_at = now()
+ where r.state = 'pending' and exists (
+   select 1 from public.car_guest_requests n
+    where n.vehicle_id = r.vehicle_id and n.state = 'pending' and (n.created_at, n.id) > (r.created_at, r.id));
+drop index public.car_guest_requests_one_pending_idx;
+create unique index car_guest_requests_one_pending_idx on public.car_guest_requests (vehicle_id) where state = 'pending';
+
+alter table public.car_devices drop column car_id;
+alter table public.car_orders drop column car_id;
+alter table public.car_guest_requests drop column car_id;
+drop function public.car_connected(uuid, uuid);
+drop function public.car_place_screen(uuid, bytea, uuid, uuid);
+drop table public.cars;
+```
 
 ## 4. Steps
 

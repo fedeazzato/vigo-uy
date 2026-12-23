@@ -96,7 +96,7 @@ let deviceCount = 0
 const newDevice = async (owner, name = 'Pantalla') => {
   deviceCount++
   const r = await q1(
-    'insert into public.car_devices(vehicle_id, public_key, name, created_by) values ($1,$2,$3,$4) returning id',
+    'insert into public.car_devices(vehicle_id, car_id, public_key, name, created_by) values ($1, (select id from public.cars where vehicle_id = $1), $2, $3, $4) returning id',
     [owner.vehicle, SPKI(1000 + deviceCount), name, owner.id]
   )
   return r.id

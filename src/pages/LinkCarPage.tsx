@@ -14,9 +14,11 @@ import {
   hasLookalikeCharacters,
   isValidPairingCode,
   normalizePairingCode,
+  type CarChoice,
   type ClaimedDevice,
 } from '../lib/carLink'
 import styles from './LinkCarPage.module.css'
+import choiceStyles from './SellCar.module.css'
 import formStyles from '../styles/formControls.module.css'
 
 // "Vincular auto" (specs/car-link-phase0.md R3): the phone side of the
@@ -32,6 +34,9 @@ export default function LinkCarPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [capReached, setCapReached] = useState(false)
+  // Only when the server cannot tell which of the family's cars the screen is in (migration 0144).
+  const [cars, setCars] = useState<CarChoice[]>([])
+  const [carId, setCarId] = useState('')
   const [linked, setLinked] = useState<ClaimedDevice | null>(null)
 
   useEffect(() => {
@@ -44,7 +49,7 @@ export default function LinkCarPage() {
     }
   }, [])
 
-  const valid = isValidPairingCode(code)
+  const valid = isValidPairingCode(code) && (cars.length === 0 || carId !== '')
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -52,8 +57,13 @@ export default function LinkCarPage() {
     setBusy(true)
     setError(null)
     setCapReached(false)
-    const result = await claimCarPairing(code, name)
+    const result = await claimCarPairing(code, name, carId || undefined)
     setBusy(false)
+    if (result.chooseCar) {
+      setCars(result.chooseCar)
+      setCarId('')
+      return
+    }
     if (result.error || !result.device) {
       setError(result.error)
       setCapReached(result.capReached === true)
@@ -134,6 +144,8 @@ export default function LinkCarPage() {
                   setCode(normalizePairingCode(e.target.value).slice(0, PAIRING_CODE_LENGTH))
                   setError(null)
                   setCapReached(false)
+                  setCars([])
+                  setCarId('')
                 }}
                 placeholder="K7Q2M9"
                 autoComplete="off"
@@ -165,6 +177,23 @@ export default function LinkCarPage() {
                 Así lo vas a ver en la lista de pantallas conectadas.
               </span>
             </div>
+
+            {cars.length > 0 && (
+              <fieldset className={choiceStyles.fieldset}>
+                <legend className={choiceStyles.legend}>¿En qué auto está esta pantalla?</legend>
+                {cars.map((car) => (
+                  <label key={car.id} className={choiceStyles.choice}>
+                    <span className={choiceStyles.choiceText}>
+                      <span className={choiceStyles.choiceTitle}>{car.label}</span>
+                      <span className={choiceStyles.choiceHint}>
+                        {car.screens.length > 0 ? `Pantalla conectada: ${car.screens.join(', ')}` : 'Sin pantalla conectada'}
+                      </span>
+                    </span>
+                    <input type="radio" name="car" value={car.id} checked={carId === car.id} onChange={() => setCarId(car.id)} />
+                  </label>
+                ))}
+              </fieldset>
+            )}
 
             {members.length > 0 && (
               <p className={styles.target}>
