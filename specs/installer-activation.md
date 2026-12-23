@@ -206,7 +206,8 @@ activation still needs the paste** (a stock car runs no Mi Vigo yet): this is fo
 - **Older car or server:** a car that sends nothing is unchanged; a server without this change ignores the keys. `car_poll_orders` and
   `car_submit_diag_part` each keep **one overload** (new parameters with defaults); without `act` the reply is byte-identical.
 - **Stored per linked screen** (`car_devices.act_car_hash`, `act_seen_at`), written **only when it changes** (its timestamp is refreshed at
-  most once an hour), and **cleared when the screen is unlinked** (a trigger on `revoked_at`); gone with the row. No client role can read the
+  most once an hour), and **cleared when the screen is unlinked** (a trigger on `revoked_at`; from 0142 a copy, `left_car_hash`, stays 30 days for
+  «Liberar el auto» only, `selling-a-car.md` S13); gone with the row. No client role can read the
   columns; nothing is logged beyond a shape error.
 - **Pins** (`carDeviceAct.test.ts`; the car's tests carry the same bytes): `{"v":1,"action":"orders","device_id":"6f1c2b4e-8d3a-4c5b-9e7f-0a1b2c3d4e5f","ts":1763640000000,"live":null,"act":{"req":"BYVS-TRMY-CGAQ-5FQR-AH6A"}}`
   (a made-up car).
