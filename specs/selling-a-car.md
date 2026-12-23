@@ -2,7 +2,7 @@
 
 **Status:** R1 (issue #210, migration `0110_release_my_car.sql`) and R2 (issue #211, migration `0111_installer_slot_release.sql`) built,
 merged and **applied 2026-12-18** (lead's OK). R3 built 2026-12-18 (issue #212, the pages; no migration). The remote «Quitar el PIN»
-(#220, `car-clear-pin.md`) is its own change.
+(#220, `car-clear-pin.md`) is its own change. R4 built 2026-12-23 (issue #262, migration `0142_release_after_disconnect.sql`), **not applied**.
 
 Study: `ux-account-car-lifecycle.md` §3.5 (J4) and its decisions Q1, Q3, Q4, Q6, Q7, Q8 (lead, 2026-12-16). Lead's answers of 2026-12-18:
 #210 «Also members with control» may release; #211 waiting period 30 days; #212 «Este auto ya tuvo dueño» always after a first connection;
@@ -31,6 +31,7 @@ connects the screen to their own account like a new car. Until now the pieces we
 | S10 | The pages (R3): «Vender o entregar el auto» is reached from «Pantalla y mejoras» and from «Cuenta». Three pushing routes, each with an `AreaHeader`: `/mi-vigo/vender` («¿Cómo es la entrega?»: «Estoy con quien lo compra» / «Ya no tengo el auto»), `/mi-vigo/vender/antes?entrega=` («Antes de liberarlo»: what goes and what stays, the unticked «Borrar también los datos que mandó este auto», the danger button «Liberar el auto» with a confirmation that says what goes; a «view» member is told so and gets no button; «La pantalla ya está desconectada» when no screen is active; «apagá el modo invitado antes» when the buyer is present), `/mi-vigo/vender/listo?entrega=` («El auto quedó libre»: the seller's car-side checklist, ticked by the seller and stored nowhere, and «Compartir la guía»: the share sheet, or the address copied). The done page is reached with `replace`, so Back does not return to the button. |
 | S11 | The buyer: on «Conectar la pantalla», right after a screen was connected (not when it replaced the family's own screen), the card «Si el auto ya tuvo dueño» with the buyer's checklist (the PIN through Controles, a new privacy key in the Bóveda, Bluetooth and wallpaper), «Ir a Controles» and the guide. Shown always (lead, 2026-12-18): the site never knows, and never says, whether the car had another account. Its title is conditional so it is true for a new car too (the study's mock-up says «Este auto ya tuvo dueño»; open question in the pull request). |
 | S12 | The guide «Compré un Vigo usado» (`/aprender/auto-usado`, public, in Aprender › Conocé tu Vigo, in the sidebar and the site search through `GUIDE_LINKS`): create the account, connect the screen (and «Desconectar» on the car without the PIN if it still shows another account, Q2), the PIN through Controles (#220), a new privacy key, Bluetooth, Google and wallpaper, guest mode, what carries over and what does not. Only what the site already says about the screen, Mi Vigo and the PIN. |
+| S13 | **A screen disconnected first counts too** (#262, approved 2026-12-23; replaces «with no active screen it records nothing» of S7 for this case). When the family has no active screen, «Liberar el auto» counts the screens disconnected in the last **30 days**, from the car or from the site, since the family's last release, unless another family has connected that car since. The record, the notice and the waiting period are the same as releasing first, and the period starts at the release. 30 days because the limit gives nobody a slot earlier (it only bounds how old a screen still speaks for the car) and equals the slot's own period; the 7 days of the location would leave out who sells first and tidies the account later. For this the screen's request-code hash is kept 30 days after a disconnect in `car_devices.left_car_hash`, which only the release reads; everything that says what is linked still forgets it at once (`installer-activation.md`). |
 
 ## Requirements / files
 
@@ -73,6 +74,10 @@ connects the screen to their own account like a new car. Until now the pieces we
 - R3 pictures: `specs/pictures/212/` (built pages at 360 and 1280 px, signed out with a throwaway entry that mounts the pages without the
   sign-in guard, light theme).
 
+- R4 `supabase/migrations/0142_release_after_disconnect.sql` (needs 0097, 0110, 0111): `car_devices.left_car_hash` (no client grant), written by
+  `car_devices_forget_act()` and wiped after 30 days at the next disconnect; `release_my_car` with step 1b, otherwise 0110 word for word. No
+  site change: the texts of `/mi-vigo/vender/antes` («Instalador», «Tu familia») become true for this case too.
+
 ## Acceptance criteria
 
 - [ ] One call releases the car: no active screen, no open consent, no waiting order or guest request, no location point of the family
@@ -89,6 +94,9 @@ connects the screen to their own account like a new car. Until now the pieces we
 - [ ] R3: the data option is unticked by default and the review step says what is kept and what is deleted.
 - [ ] R3: the seller is never shown who connects next; the buyer never who had the car.
 - [ ] R3: the guide is reachable from Aprender and shareable by link.
+- [ ] R4: disconnecting first (in the car or on the site) and then releasing records the same handover, notice and period as releasing first.
+- [ ] R4: a car another family has connected since is not counted, and that family is untouched.
+- [ ] R4: releasing twice records, notifies and starts nothing the second time.
 
 ## Test plan
 
@@ -107,6 +115,8 @@ connects the screen to their own account like a new car. Until now the pieces we
 - R3: `src/lib/carRelease.test.ts` (the call, refusals, missing function, never throws, the words, sharing) and `src/pages/SellCar.test.tsx`
   (each step, the confirmation, the data option, a refusal, a «view» member, an already disconnected screen, the checklist and sharing, the
   buyer's card, the public guide); `copy.test.ts`, `siteIcons.test.ts`, `touchTargets.test.ts`, `App.routes.test.tsx`.
+- R4: `node scripts/db-checks/release_after_disconnect.mjs` (the three criteria, the 30-day limit, the wipe, an active screen of another car,
+  a screen without a code, privileges) and `src/releaseAfterDisconnectMigration.test.ts`.
 
 ## Deploy
 
