@@ -9,6 +9,10 @@ const OTHER_CHECKOUTS = ['.claude/**', '.worktrees/**']
 // plugin or the /vigo-uy/ base, and keeping them apart avoids any interplay
 // between vitest and the build config.
 export default defineConfig({
+  // The tests read no .env file (#257). With a developer's .env.local the Supabase client was a real one, and every fetcher a test
+  // had not mocked asked the production project over the network: the car-link cards wait for all their reads, so a slow answer
+  // ran past findBy's 1 s. Now `supabase` is null unless a test mocks it, as in CI. src/testEnv.test.ts checks it.
+  envDir: false,
   test: {
     environment: 'jsdom',
     setupFiles: ['src/test/setup.ts'],
