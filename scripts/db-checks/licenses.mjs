@@ -89,7 +89,11 @@ const sorted = (rows) => rows.map((r) => JSON.stringify(r)).sort()
   // The same story on both: every answer of the functions of today, dates, ids and tags aside.
   const story = async (x) => {
     const log = [], h = [1, 2, 3].map((n) => Buffer.alloc(10, n))
-    const say = async (fn, args) => log.push([fn, await x.rpc(fn, args)])
+    // the list goes by the time of creation, and two accounts can share a millisecond
+    const say = async (fn, args) => {
+      const r = await x.rpc(fn, args)
+      log.push([fn, fn === 'admin_installer_activation_list' ? [...r].sort((a, b) => a.user_id.localeCompare(b.user_id)) : r])
+    }
     const ids = {}
     for (const n of ['mod', 'a', 'b', 'c']) ids[n] = (await x.one('insert into auth.users(id, email) values ($1, $2) returning id', [`00000000-0000-4000-8000-0000000000${{ mod: '01', a: '02', b: '03', c: '04' }[n]}`, `${n}@example.invalid`])).id
     await x.q('update public.profiles set is_moderator = true where id = $1', [ids.mod])
