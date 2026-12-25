@@ -67,6 +67,7 @@ const SellCarDonePage = lazy(() => import('./pages/SellCarDonePage'))
 const CarDisconnectedPage = lazy(() => import('./pages/CarDisconnectedPage'))
 const CarNotMePage = lazy(() => import('./pages/CarNotMePage'))
 const CarLicensePage = lazy(() => import('./pages/CarLicensePage'))
+const CarPinPage = lazy(() => import('./pages/CarPinPage'))
 const UsedCarGuidePage = lazy(() => import('./pages/UsedCarGuidePage'))
 
 export default function App() {
@@ -143,6 +144,8 @@ export default function App() {
             <Route path="mi-vigo/desconexion/no-fui-yo" element={<CarNotMePage />} />
             {/* The notices of a license: another account linked the car, it came back, or it stayed on the car (specs/licenses.md) */}
             <Route path="mi-vigo/licencia" element={<CarLicensePage />} />
+            {/* The car's QR opens #/mi-vigo/pin?c=CODE to confirm a new PIN (specs/car-pin-confirm.md): never change it. */}
+            <Route path="mi-vigo/pin" element={<CarPinPage />} />
             {/* «Invitar a tu familia»: the permission first, then a single-use link and its QR (specs/family-invite-link.md). */}
             <Route path="mi-vigo/familia/invitar" element={<FamilyInvitePage />} />
             {/* «Empezar con tu Vigo», the details of the hub's setup checklist (specs/setup-checklist.md). */}

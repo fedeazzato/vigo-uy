@@ -1,8 +1,9 @@
 # Licenses: an activation is a renewable license
 
-**Status:** steps 1 to 5 of 6 built (2026-12-24: issue #267, migration `0145_licenses.sql`; issue #268, migration `0146_license_call.sql` and the
+**Status:** the six steps are built (2026-12-24: issue #267, migration `0145_licenses.sql`; issue #268, migration `0146_license_call.sql` and the
 `license` action of `car-device`; 2026-12-25: issue #269, migration `0147_license_codes.sql`, `installer-activation` and its page; issue #270, migration `0148_license_link.sql`,
-«Linking and unlinking a car»; issue #271, migration `0149_license_moderation.sql`, «The owner's view» and «Moderation»), **not applied, not
+«Linking and unlinking a car»; issue #271, migration `0149_license_moderation.sql`, «The owner's view» and «Moderation»; issue #272, migration
+`0150_car_pin_confirm.sql`, which has a spec of its own: `car-pin-confirm.md`), **not applied, not
 deployed, and switched off** (two switches: «Installation codes» and «The renewal call»). The steps are issues #267 to #272. Decided by the project lead on 2026-12-24; the full design is in the private car repository (vigo-hack#2000). This repository is
 public: this document holds the product rules and the server side only.
 
@@ -183,7 +184,7 @@ Migration 0148. All of it asks for `codes_on` first; until then nothing below ha
 - **It may then be left on the car** (`leave_license_on_car`), while it is not on another car and that car has no other license, for as long as the
   car is the last one it was on.
 - A screen that only takes the place of an older one of the same car and family unlinks nothing.
-- Who: whoever may release the car today (`can_control_car`). From the car, whoever is in it; the PIN is #272.
+- Who: whoever may release the car today (`can_control_car`). From the car, whoever is in it (the PIN is the car's own rule; how a first or forgotten one is confirmed: `car-pin-confirm.md`).
 
 ### Another account links a car that nobody unlinked
 
@@ -295,16 +296,24 @@ With `codes_on` off the three functions and the page do what they did before.
 
 Everything is merged and deployed switched off. Each step needs the lead's OK; stop at the first one that does not look as described.
 
-1. **The migrations:** `npx supabase db push` (0145 to 0149, those not applied yet), then `npm run gen:types`. *Look at:* `select codes_on, calls_on from
+0. **Before anything: the counts and the rehearsal.** Run `scripts/db-checks/licenses_before_switch.sql` in the project's SQL editor (Supabase dashboard > SQL
+   Editor, paste the whole file, Run). It is one `select` that only counts, and it works on the database before 0145. `node
+   scripts/db-checks/licenses_rehearsal.mjs` does the steps below on invented data and shows what each case ends as. *Look at:* the lines marked «yes»;
+   above all 32 to 38 (linked cars that will have no license, and what each kind needs), 22 (linked cars of a suspended account: their license is
+   suspended, and only «Todas las licencias» shows it), 21 and 42 (a license whose holder is not in the car's family, a car linked by two families)
+   and 40 (screens that have not said which car they are in). Run it again right before step 3.
+1. **The migrations:** `npx supabase db push` (0145 to 0150, those not applied yet), then `npm run gen:types`. *Look at:* `select codes_on, calls_on from
    public.license_settings;` gives false, false. The site mentions no license anywhere; a moderator sees Instalador as before.
 2. **The Edge Functions:** `npx supabase functions deploy car-device --no-verify-jwt` and `npx supabase functions deploy
-   installer-activation` (this one keeps the check of the session). *Look at:* a linked car still
+   installer-activation` (this one keeps the check of the session). `car-device` brings the renewal and the confirmation of a PIN (`car-pin-confirm.md`); the
+   second one works from here on and waits for no switch. *Look at:* a linked car still
    shows as connected in Mi Vigo, and «Activar el instalador» gives a code as before.
-3. **The switch**, once, in the SQL editor: `select public.license_codes_start();`. It returns how many licenses it made. *Look at*, as a moderator,
+3. **The switch**, once, in the SQL editor: `select public.license_codes_start();`. It returns how many licenses it made: the number of line 11 of step 0. *Look at*, as a moderator,
    Moderación › Instalador › «Licencias»:
    - «Autos conectados sin licencia (0)», and «N autos conectados, N con licencia» with the same number twice. For each car listed: «Darle una licencia», or, when
      its account is not on the list, add it in «Cuentas»; then «Darle una licencia» if the car is still listed.
-   - The screens that have not reported their car: they are not in those numbers. Look again when they have been online.
+   - The screens that have not reported their car: they are not in those numbers (line 40 of step 0). Look again when they have been online: one that was never
+     activated is listed only then.
    - «Licencias para revisar»: settle what is there. «Tus licencias» appears in Cuenta.
 4. **The renewals**, only when 3 is clean and the car side (vigo-hack#2000) is ready: `update public.license_settings set calls_on = true;`. *Look at*, after 3 days: no
    «El auto no renovó esta licencia» in «Licencias para revisar», except for cars that were not online or do not have the version that renews.
@@ -404,6 +413,7 @@ update public.license_settings set last_code_day = date '2040-12-31' - date '197
 | A car released less than 30 days ago | `leaving`, free on the day that was promised |
 | One car in two accounts | The account whose family has the live screen, else the latest code. The other one gets a free license |
 | A linked car that never had a code | Nothing; a moderator grants a license |
+| A car that was released and is linked now, without a new code | Nothing: the license is leaving to the account that released it, or already free. A moderator grants one |
 
 ### Until the switch
 
@@ -419,6 +429,8 @@ days of the end days start that day.
 - Deleting an account of the list makes the copy again before its licenses are settled, so its present cars are settled.
 
 ## Files
+
+`scripts/db-checks/licenses_before_switch.sql` · `scripts/db-checks/licenses_rehearsal.mjs` (the files of #272 are in `car-pin-confirm.md`)
 
 `supabase/migrations/0149_license_moderation.sql` · `src/lib/myLicenses.ts` · `src/components/LicensesCard.tsx` · `src/pages/CuentaPage.tsx` ·
 `src/components/AccountDeletionCard.tsx` · `src/lib/licenseAdmin.ts` · `src/components/LicensesAdmin.tsx`, `InstallerActivationAdmin.tsx` ·
@@ -456,6 +468,8 @@ days of the end days start that day.
 
 ## Test plan
 
+- `node scripts/db-checks/licenses_rehearsal.mjs` (PGlite): «Going live» from a database before 0145, one car or account for each case of the conversion, with
+  the counts of `licenses_before_switch.sql` compared with what the switch did. It lists every car in use that ends without a license. `EXTRA` as below.
 - `node scripts/db-checks/licenses.mjs` (PGlite, every migration): all of the above; the states against every call; time by moving the dates back.
   `EXTRA=<file>` adds a migration that is not merged yet: it passes with and without 0144 (several cars per family).
 - `node scripts/db-checks/licenses_concurrent.mjs` (an empty local Postgres 17): the races, and no deadlock.

@@ -1272,6 +1272,51 @@ export type Database = {
           },
         ]
       }
+      car_pin_requests: {
+        Row: {
+          answer: string | null
+          code_hash: string
+          device_id: string
+          expires_at: string
+          last_ts: number
+          nonce: string
+          polls: number
+          requests: number
+          window_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer?: string | null
+          code_hash: string
+          device_id: string
+          expires_at: string
+          last_ts: number
+          nonce: string
+          polls?: number
+          requests?: number
+          window_at: string
+        }
+        Update: {
+          answer?: string | null
+          code_hash?: string
+          device_id?: string
+          expires_at?: string
+          last_ts?: number
+          nonce?: string
+          polls?: number
+          requests?: number
+          window_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "car_pin_requests_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: true
+            referencedRelation: "car_devices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       car_release_publishers: {
         Row: {
           added_at: string
@@ -3966,6 +4011,10 @@ export type Database = {
         Args: { p_answer: string; p_license: string }
         Returns: Json
       }
+      answer_pin_request: {
+        Args: { p_accept: boolean; p_code: string }
+        Returns: Json
+      }
       assert_moderator: { Args: Record<PropertyKey, never>; Returns: undefined }
       battery_health_community: {
         Args: Record<PropertyKey, never>
@@ -4116,6 +4165,14 @@ export type Database = {
       }
       car_order_sender: { Args: { p_display_name: string }; Returns: string }
       car_orders_expire: { Args: { p_vehicle_id: string }; Returns: undefined }
+      car_pin_poll: {
+        Args: { p_device_id: string; p_nonce: string; p_ts: number }
+        Returns: Json
+      }
+      car_pin_request: {
+        Args: { p_device_id: string; p_nonce: string; p_ts: number }
+        Returns: Json
+      }
       car_poll_orders: {
         Args: {
           p_act?: Json
@@ -4578,6 +4635,10 @@ export type Database = {
       }
       my_licenses: { Args: Record<PropertyKey, never>; Returns: Json }
       my_licenses_on_delete: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_pin_request: {
+        Args: { p_code: string }
+        Returns: Json
+      }
       my_setup_progress: { Args: Record<PropertyKey, never>; Returns: Json }
       ocm_tiles_begin: {
         Args: { p_can_fetch?: boolean; p_client: string; p_tiles: string[] }

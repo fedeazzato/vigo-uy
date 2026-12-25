@@ -7,8 +7,8 @@
 // the service-role database access. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
 // are injected by Supabase; the optional DIAG_GITHUB_* secrets (a private issue
 // per car diagnostic, specs/car-diagnostics.md D8) are set by the owner.
-// The `license` action (specs/licenses.md) signs with the two secrets of `installer-activation` (function secrets belong to the project):
-// without them only that action fails. Nothing secret is stored in the repository.
+// The `license` action (specs/licenses.md) and the `pin_*` ones (specs/car-pin-confirm.md) sign with the two secrets of `installer-activation`
+// (function secrets belong to the project): without them only those actions fail. Nothing secret is stored in the repository.
 import { handleCarDevice } from '../_shared/carDevice.ts'
 import { diagIssueConfig, processDiagUpload } from '../_shared/diagIssues.ts'
 import { activationConfig } from '../_shared/installerActivation.ts'
