@@ -397,9 +397,11 @@ export type Database = {
           app_version: string | null
           created_at: string
           created_by: string | null
+          disconnect_reported_at: string | null
           id: string
           last_request_ts: number
           last_seen_at: string | null
+          left_car_hash: string | null
           license_ack_day: number | null
           license_calls: number
           license_link: string | null
@@ -427,9 +429,11 @@ export type Database = {
           app_version?: string | null
           created_at?: string
           created_by?: string | null
+          disconnect_reported_at?: string | null
           id?: string
           last_request_ts?: number
           last_seen_at?: string | null
+          left_car_hash?: string | null
           license_ack_day?: number | null
           license_calls?: number
           license_link?: string | null
@@ -456,9 +460,11 @@ export type Database = {
           app_version?: string | null
           created_at?: string
           created_by?: string | null
+          disconnect_reported_at?: string | null
           id?: string
           last_request_ts?: number
           last_seen_at?: string | null
+          left_car_hash?: string | null
           license_ack_day?: number | null
           license_calls?: number
           license_link?: string | null
@@ -2080,15 +2086,7 @@ export type Database = {
           released_at?: string | null
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "installer_activation_cars_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "installer_activation_accounts"
-            referencedColumns: ["user_id"]
-          },
-        ]
+        Relationships: []
       }
       installer_activation_issues: {
         Row: {
@@ -2144,15 +2142,7 @@ export type Database = {
           requested_at?: string
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "installer_activation_requests_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "installer_activation_accounts"
-            referencedColumns: ["user_id"]
-          },
-        ]
+        Relationships: []
       }
       installer_claim_attempts: {
         Row: {
@@ -2622,8 +2612,20 @@ export type Database = {
           tag: number
           updated_at: string
           vehicle_id: string | null
+          license_answer: Json | null
+          license_claim_lapsed: boolean | null
+          license_deletion_fate: string | null
+          license_origin: string | null
+          license_received_on: string | null
+          license_state: string | null
         }
-        ComputedFields: never
+        ComputedFields:
+          | "license_answer"
+          | "license_claim_lapsed"
+          | "license_deletion_fate"
+          | "license_origin"
+          | "license_received_on"
+          | "license_state"
         Insert: {
           car_hash?: string | null
           claim_at?: string | null
@@ -3875,13 +3877,28 @@ export type Database = {
         Args: { p_revoked: boolean; p_user: string }
         Returns: undefined
       }
-      admin_license_deactivate: { Args: { p_license: string }; Returns: undefined }
-      admin_license_give: { Args: { p_account: string; p_license: string }; Returns: undefined }
-      admin_license_grant: { Args: { p_car?: string; p_user: string }; Returns: undefined }
+      admin_license_deactivate: {
+        Args: { p_license: string }
+        Returns: undefined
+      }
+      admin_license_give: {
+        Args: { p_account: string; p_license: string }
+        Returns: undefined
+      }
+      admin_license_grant: {
+        Args: { p_car?: string; p_user: string }
+        Returns: undefined
+      }
       admin_license_list: { Args: Record<PropertyKey, never>; Returns: Json }
-      admin_license_move_back: { Args: { p_license: string }; Returns: undefined }
+      admin_license_move_back: {
+        Args: { p_license: string }
+        Returns: undefined
+      }
       admin_license_return: { Args: { p_license: string }; Returns: undefined }
-      admin_license_suspend: { Args: { p_license: string; p_on: boolean }; Returns: undefined }
+      admin_license_suspend: {
+        Args: { p_license: string; p_on: boolean }
+        Returns: undefined
+      }
       admin_list_car_beta_requests: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4079,6 +4096,10 @@ export type Database = {
           vehicle_id: string
         }[]
       }
+      car_disconnected_notice: {
+        Args: { p_device: string; p_vehicle: string }
+        Returns: undefined
+      }
       car_firmware_versions: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4129,6 +4150,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      car_location_purge_unlinked: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       car_manifest_after: { Args: { p_manifest: string }; Returns: number }
       car_manifest_apps: {
         Args: { p_manifest: string }
@@ -4165,6 +4190,11 @@ export type Database = {
       }
       car_order_sender: { Args: { p_display_name: string }; Returns: string }
       car_orders_expire: { Args: { p_vehicle_id: string }; Returns: undefined }
+      car_pin_guard: {
+        Args: { p_device_id: string; p_poll: boolean; p_ts: number }
+        Returns: string
+      }
+      car_pin_may_answer: { Args: { p_vehicle: string }; Returns: boolean }
       car_pin_poll: {
         Args: { p_device_id: string; p_nonce: string; p_ts: number }
         Returns: Json
@@ -4570,46 +4600,327 @@ export type Database = {
         Args: { p_account: string; p_car_hash: string; p_days?: number }
         Returns: Json
       }
+      license_answer: {
+        Args: {
+          l: Omit<
+            Database["public"]["Tables"]["licenses"]["Row"],
+            Database["public"]["Tables"]["licenses"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
       license_claim_answer: {
         Args: { p_answer: string; p_holder: string; p_license: string }
         Returns: Json
       }
-      license_codes_start: {
-        Args: Record<PropertyKey, never>
-        Returns: number
+      license_claim_lapsed: {
+        Args: {
+          l: Omit<
+            Database["public"]["Tables"]["licenses"]["Row"],
+            Database["public"]["Tables"]["licenses"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
       }
+      license_code_days: { Args: Record<PropertyKey, never>; Returns: number }
+      license_codes_start: { Args: Record<PropertyKey, never>; Returns: number }
       license_confirm: {
         Args: { p_car_hash: string; p_license: string }
         Returns: Json
       }
+      license_counts: {
+        Args: { p_account: string }
+        Returns: {
+          total: number
+          used: number
+        }[]
+      }
       license_deactivate: {
         Args: { p_license: string; p_moderator?: string }
+        Returns: Json
+      }
+      license_deletion_fate: {
+        Args: {
+          l: Omit<
+            Database["public"]["Tables"]["licenses"]["Row"],
+            Database["public"]["Tables"]["licenses"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      license_frees_sooner: {
+        Args: { p_account: string; p_car_hash: string; p_day: number }
+        Returns: boolean
+      }
+      license_give_new: {
+        Args: { p_account: string; p_count: number; p_moderator: string }
+        Returns: number
+      }
+      license_last_event: { Args: { p_license: string }; Returns: number }
+      license_leave_taken: {
+        Args: { p_holder: string; p_license: string }
         Returns: Json
       }
       license_link: {
         Args: { p_account: string; p_car_hash: string; p_vehicle: string }
         Returns: Json
       }
+      license_link_screen: {
+        Args: { p_account: string; p_car_hash: string; p_vehicle: string }
+        Returns: string
+      }
+      license_lock: {
+        Args: { p_account: string; p_car_hash: string }
+        Returns: undefined
+      }
+      license_log: {
+        Args: {
+          p_actor: string
+          p_actor_kind: string
+          p_car_hash: string
+          p_kind: string
+          p_license: string
+        }
+        Returns: undefined
+      }
+      license_moderate: {
+        Args: { p_license: string }
+        Returns: {
+          car_hash: string | null
+          claim_at: string | null
+          claim_by: string | null
+          claim_refused: string | null
+          claim_vehicle: string | null
+          code_ref: string | null
+          created_at: string
+          deactivate_at: string | null
+          expiry_day: number | null
+          holder: string | null
+          id: string
+          issue_day: number | null
+          renewals: number
+          state: string
+          suspended_at: string | null
+          tag: number
+          updated_at: string
+          vehicle_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "licenses"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      license_new_tag: { Args: Record<PropertyKey, never>; Returns: number }
+      license_none: {
+        Args: { p_account: string; p_vehicle: string }
+        Returns: Json
+      }
+      license_notify: {
+        Args: {
+          p_kind: string
+          p_license: string
+          p_title: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      license_on_car_usable: {
+        Args: { p_account: string; p_car_hash: string }
+        Returns: boolean
+      }
+      license_origin: {
+        Args: {
+          l: Omit<
+            Database["public"]["Tables"]["licenses"]["Row"],
+            Database["public"]["Tables"]["licenses"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      license_other_vehicle: {
+        Args: {
+          l: Omit<
+            Database["public"]["Tables"]["licenses"]["Row"],
+            Database["public"]["Tables"]["licenses"]["ComputedFields"]
+          >
+          p_account: string
+        }
+        Returns: string
+      }
+      license_person: { Args: { p_user: string }; Returns: Json }
+      license_place: { Args: { p_account: string }; Returns: undefined }
+      license_put: {
+        Args: {
+          p_account: string
+          p_car_hash: string
+          p_kind: string
+          p_vehicle: string
+        }
+        Returns: Json
+      }
+      license_received_on: {
+        Args: {
+          l: Omit<
+            Database["public"]["Tables"]["licenses"]["Row"],
+            Database["public"]["Tables"]["licenses"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      license_refusal: {
+        Args: { p_day?: number; p_error: string }
+        Returns: Json
+      }
       license_renew: {
         Args: { p_car_hash: string; p_days?: number; p_vehicle: string }
         Returns: Json
+      }
+      license_set_free: {
+        Args: { p_license: string }
+        Returns: {
+          car_hash: string | null
+          claim_at: string | null
+          claim_by: string | null
+          claim_refused: string | null
+          claim_vehicle: string | null
+          code_ref: string | null
+          created_at: string
+          deactivate_at: string | null
+          expiry_day: number | null
+          holder: string | null
+          id: string
+          issue_day: number | null
+          renewals: number
+          state: string
+          suspended_at: string | null
+          tag: number
+          updated_at: string
+          vehicle_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "licenses"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      license_set_suspended: {
+        Args: { p_license: string; p_moderator: string; p_on: boolean }
+        Returns: undefined
+      }
+      license_settle: {
+        Args: { p_account: string; p_car_hash: string }
+        Returns: undefined
       }
       license_signed: {
         Args: { p_code_ref: string; p_expiry_day: number; p_license: string }
         Returns: boolean
       }
+      license_state: {
+        Args: {
+          l: Omit<
+            Database["public"]["Tables"]["licenses"]["Row"],
+            Database["public"]["Tables"]["licenses"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
       license_suspend_account: {
         Args: { p_account: string; p_moderator?: string; p_on: boolean }
         Returns: number
       }
+      license_take_unlinked: {
+        Args: {
+          p_actor: string
+          p_car_hash: string
+          p_device: string
+          p_vehicle: string
+        }
+        Returns: undefined
+      }
+      license_taken_from: {
+        Args: { p_device?: string; p_holder: string; p_vehicle: string }
+        Returns: {
+          car_hash: string | null
+          claim_at: string | null
+          claim_by: string | null
+          claim_refused: string | null
+          claim_vehicle: string | null
+          code_ref: string | null
+          created_at: string
+          deactivate_at: string | null
+          expiry_day: number | null
+          holder: string | null
+          id: string
+          issue_day: number | null
+          renewals: number
+          state: string
+          suspended_at: string | null
+          tag: number
+          updated_at: string
+          vehicle_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "licenses"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      license_to_notify: {
+        Args: { p_car_hash: string; p_revoked: boolean; p_vehicle: string }
+        Returns: {
+          car_hash: string | null
+          claim_at: string | null
+          claim_by: string | null
+          claim_refused: string | null
+          claim_vehicle: string | null
+          code_ref: string | null
+          created_at: string
+          deactivate_at: string | null
+          expiry_day: number | null
+          holder: string | null
+          id: string
+          issue_day: number | null
+          renewals: number
+          state: string
+          suspended_at: string | null
+          tag: number
+          updated_at: string
+          vehicle_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "licenses"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      license_today: { Args: Record<PropertyKey, never>; Returns: number }
       license_unlink: {
-        Args: { p_actor?: string; p_car_hash: string; p_choice: string; p_vehicle: string }
+        Args: {
+          p_actor?: string
+          p_car_hash: string
+          p_choice: string
+          p_vehicle: string
+        }
         Returns: Json
       }
-      licenses_convert: {
-        Args: Record<PropertyKey, never>
-        Returns: number
+      license_unlink_car: {
+        Args: {
+          p_actor: string
+          p_car_hash: string
+          p_choice: string
+          p_device?: string
+          p_vehicle: string
+        }
+        Returns: Json
       }
+      licenses_convert: { Args: Record<PropertyKey, never>; Returns: number }
+      licenses_on: { Args: Record<PropertyKey, never>; Returns: boolean }
+      licenses_used: { Args: Record<PropertyKey, never>; Returns: boolean }
       mark_notifications_read: {
         Args: { p_ids?: string[] }
         Returns: undefined
@@ -4635,10 +4946,7 @@ export type Database = {
       }
       my_licenses: { Args: Record<PropertyKey, never>; Returns: Json }
       my_licenses_on_delete: { Args: Record<PropertyKey, never>; Returns: Json }
-      my_pin_request: {
-        Args: { p_code: string }
-        Returns: Json
-      }
+      my_pin_request: { Args: { p_code: string }; Returns: Json }
       my_setup_progress: { Args: Record<PropertyKey, never>; Returns: Json }
       ocm_tiles_begin: {
         Args: { p_can_fetch?: boolean; p_client: string; p_tiles: string[] }
@@ -4662,16 +4970,16 @@ export type Database = {
         Args: { p_request_id: string }
         Returns: undefined
       }
+      release_my_car: { Args: { p_delete_data?: boolean }; Returns: Json }
       release_my_car_with_license: {
         Args: { p_delete_data: boolean; p_license: string }
         Returns: Json
       }
-      release_my_car: { Args: { p_delete_data?: boolean }; Returns: Json }
-      report_car_disconnect: { Args: { p_device_id: string }; Returns: Json }
       remove_vehicle_member: {
         Args: { target_user: string }
         Returns: undefined
       }
+      report_car_disconnect: { Args: { p_device_id: string }; Returns: Json }
       request_car_beta: { Args: Record<PropertyKey, never>; Returns: string }
       request_car_pairing: {
         Args: { p_act?: string; p_device_name?: string; p_public_key: string }

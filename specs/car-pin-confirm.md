@@ -1,7 +1,7 @@
 # A new PIN is confirmed on the phone
 
 **Status:** built (2026-12-25, issue #272, migration `0150_car_pin_confirm.sql`, the `pin_request` and `pin_poll` actions of `car-device`, the page
-`#/mi-vigo/pin`); **not applied, not deployed**, and no car asks for it yet. Step 6 of 6 of `licenses.md`, and independent of its two switches. Decided by
+`#/mi-vigo/pin`); applied and deployed on 2026-12-25; no car asks for it yet. Step 6 of 6 of `licenses.md`, and independent of its two switches. Decided by
 the project lead on 2026-12-24; the full design and the car's side are in the private car repository (vigo-hack#2000).
 
 ## The rules
