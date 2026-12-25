@@ -2453,6 +2453,130 @@ export type Database = {
         }
         Relationships: []
       }
+      license_events: {
+        Row: {
+          actor: string | null
+          actor_kind: string
+          car_hash: string | null
+          day: number
+          id: number
+          kind: string
+          license: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: string | null
+          actor_kind: string
+          car_hash?: string | null
+          day: number
+          id?: never
+          kind: string
+          license: string
+        }
+        Update: {
+          actor?: string | null
+          actor_kind?: string
+          car_hash?: string | null
+          day?: number
+          id?: never
+          kind?: string
+          license?: string
+        }
+        Relationships: []
+      }
+      licenses: {
+        Row: {
+          car_hash: string | null
+          claim_at: string | null
+          claim_by: string | null
+          claim_refused: string | null
+          claim_vehicle: string | null
+          code_ref: string | null
+          created_at: string
+          deactivate_at: string | null
+          expiry_day: number | null
+          holder: string | null
+          id: string
+          issue_day: number | null
+          renewals: number
+          state: string
+          suspended_at: string | null
+          tag: number
+          updated_at: string
+          vehicle_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          car_hash?: string | null
+          claim_at?: string | null
+          claim_by?: string | null
+          claim_refused?: string | null
+          claim_vehicle?: string | null
+          code_ref?: string | null
+          created_at?: string
+          deactivate_at?: string | null
+          expiry_day?: number | null
+          holder?: string | null
+          id?: string
+          issue_day?: number | null
+          renewals?: number
+          state?: string
+          suspended_at?: string | null
+          tag: number
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Update: {
+          car_hash?: string | null
+          claim_at?: string | null
+          claim_by?: string | null
+          claim_refused?: string | null
+          claim_vehicle?: string | null
+          code_ref?: string | null
+          created_at?: string
+          deactivate_at?: string | null
+          expiry_day?: number | null
+          holder?: string | null
+          id?: string
+          issue_day?: number | null
+          renewals?: number
+          state?: string
+          suspended_at?: string | null
+          tag?: number
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "licenses_claim_vehicle_fkey"
+            columns: ["claim_vehicle"]
+            isOneToOne: false
+            referencedRelation: "vehicle_km_leaderboard"
+            referencedColumns: ["vehicle_id"]
+          },
+          {
+            foreignKeyName: "licenses_claim_vehicle_fkey"
+            columns: ["claim_vehicle"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "licenses_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_km_leaderboard"
+            referencedColumns: ["vehicle_id"]
+          },
+          {
+            foreignKeyName: "licenses_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           actor_id: string | null
@@ -4274,6 +4398,50 @@ export type Database = {
       is_user_banned: { Args: { uid: string }; Returns: boolean }
       join_vehicle_by_code: { Args: { code: string }; Returns: string }
       leave_car_beta: { Args: Record<PropertyKey, never>; Returns: undefined }
+      license_account_deleted: {
+        Args: { p_account: string }
+        Returns: undefined
+      }
+      license_activate: {
+        Args: { p_account: string; p_car_hash: string; p_days?: number }
+        Returns: Json
+      }
+      license_claim_answer: {
+        Args: { p_answer: string; p_holder: string; p_license: string }
+        Returns: Json
+      }
+      license_confirm: {
+        Args: { p_car_hash: string; p_license: string }
+        Returns: Json
+      }
+      license_deactivate: {
+        Args: { p_license: string; p_moderator?: string }
+        Returns: Json
+      }
+      license_link: {
+        Args: { p_account: string; p_car_hash: string; p_vehicle: string }
+        Returns: Json
+      }
+      license_renew: {
+        Args: { p_car_hash: string; p_days?: number; p_vehicle: string }
+        Returns: Json
+      }
+      license_signed: {
+        Args: { p_code_ref: string; p_expiry_day: number; p_license: string }
+        Returns: boolean
+      }
+      license_suspend_account: {
+        Args: { p_account: string; p_moderator?: string; p_on: boolean }
+        Returns: number
+      }
+      license_unlink: {
+        Args: { p_actor?: string; p_car_hash: string; p_choice: string; p_vehicle: string }
+        Returns: Json
+      }
+      licenses_convert: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       mark_notifications_read: {
         Args: { p_ids?: string[] }
         Returns: undefined
