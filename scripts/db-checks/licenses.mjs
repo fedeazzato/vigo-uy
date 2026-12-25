@@ -358,7 +358,7 @@ p = await make('free'); await act(p.u, p.h); await remove(p.u); same((await st(p
 for (const state of ['free', 'in_use', 'leaving']) { p = await make(state); await suspend(p.u, true); await remove(p.u); same(await st(p.id), null, `suspended ${state}: deleted`) }
 c = await claimed(); await remove(c.b.u); await pass(8); same((await st(c.p.id)).slice(0, 2), ['in_use', c.p.u], 'the account that asked is deleted: the claim is over')
 p = await make('in_use'); b = await person('m2'); await x.join(b.u, p.v); same([(await remove(p.u)).error, (await st(p.id))[1]], ['admin_with_members', p.u], 'an administrator with members is refused, and nothing moves')
-p = await make('in_use'); await q('delete from auth.users where id = $1', [p.u]); same(await st(p.id), null, 'an account deleted without the page: the licenses go with it, nothing blocks it')
+p = await make('in_use'); await q('delete from auth.users where id = $1', [p.u]); same((await st(p.id)).slice(0, 2), ['waiting', null], 'an account deleted without the page: the same (0147: the deletion itself settles them)')
 
 // ---- 8. privileges, the events, the guard ---------------------------------------------------------------------------------------------------------
 for (const t of ['licenses', 'license_events']) {
@@ -372,7 +372,8 @@ same(fns.filter((f) => f.s).map((f) => f.n), ['license_activate', 'license_claim
 assert(fns.every((f) => f.c?.includes('search_path=public')), 'every function has a fixed search_path')
 for (const sql of [`update public.license_events set kind = 'left'`, 'delete from public.license_events']) { raised = ''; try { await q(sql) } catch (e) { raised = e.message } assert(raised.includes('el registro de licencias'), 'the events cannot be changed or deleted') }
 assert((await rpc('licenses_convert')).raised?.includes('ya se usan'), 'once a license was used, the conversion refuses to run again')
-p = await make('in_use'); await x.list(p.u); assert((await rpc('account_delete_prepare', [p.u])).ok && (await st(p.id))[0] === 'waiting', 'and deleting an account of the list goes on without it')
+p = await make('in_use'); await x.list(p.u); const kept = JSON.stringify(await row(p.id)); assert((await rpc('account_delete_prepare', [p.u])).ok, 'the step before the deletion')
+same(JSON.stringify(await row(p.id)), kept, 'moves nothing (0147): the account may not be deleted after all'); await q('delete from auth.users where id = $1', [p.u]); same((await st(p.id))[0], 'waiting', 'and deleting an account of the list goes on without the conversion')
 
 console.log(process.exitCode ? 'SOME CHECKS FAILED' : `all checks passed (${count})`)
 await x.db.close()

@@ -55,7 +55,7 @@ create table auth.users (id uuid primary key default gen_random_uuid(), email te
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
 create function auth.role() returns text language sql stable as $$ select 'authenticated'::text $$;
 create function auth.jwt() returns jsonb language sql stable as $$ select '{}'::jsonb $$;`)
-  for (const f of files) if (ours || f !== OURS) await db.exec(fs.readFileSync(f, 'utf8'))
+  for (const f of ours ? files : files.slice(0, files.indexOf(OURS))) await db.exec(fs.readFileSync(f, 'utf8'))
   const q = async (sql, params) => (await db.query(sql, params)).rows
   const one = async (sql, params) => (await q(sql, params))[0]
   const perCar = (await one(`select count(*)::int n from information_schema.columns where table_name = 'car_devices' and column_name = 'car_id'`)).n > 0   // 0144

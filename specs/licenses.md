@@ -1,7 +1,8 @@
 # Licenses: an activation is a renewable license
 
-**Status:** steps 1 and 2 of 6 built 2026-12-24 (issue #267, migration `0145_licenses.sql`; issue #268, migration `0146_license_call.sql` and the
-`license` action of `car-device`), **not applied, not deployed, and switched off**. Nothing uses the licenses yet: the steps are issues #267 to #272. Decided by the project lead on 2026-12-24; the full design is in the private car repository (vigo-hack#2000). This repository is
+**Status:** steps 1 to 3 of 6 built (2026-12-24: issue #267, migration `0145_licenses.sql`; issue #268, migration `0146_license_call.sql` and the
+`license` action of `car-device`; 2026-12-25: issue #269, migration `0147_license_codes.sql`, `installer-activation` and its page), **not applied, not
+deployed, and switched off** (two switches: «Installation codes» and «The renewal call»). The steps are issues #267 to #272. Decided by the project lead on 2026-12-24; the full design is in the private car repository (vigo-hack#2000). This repository is
 public: this document holds the product rules and the server side only.
 
 ## The rules
@@ -49,7 +50,8 @@ public: this document holds the product rules and the server side only.
 - **Renewal:** `license_renew` writes the end day before the code is signed, and `license_signed` notes the code afterwards. A failed signature
   holds the license a little too long, never frees it early. The end never goes back; the same day gives the same end. Only the day is kept.
 
-**The holder deletes the account** (`account_delete_prepare`):
+**The holder deletes the account** (0147: a trigger on the deletion of the account, in the same transaction, so a deletion that fails or is undone
+moves nothing; `account_delete_prepare` no longer touches a license. It is the same however the account is deleted):
 
 | License | Becomes |
 |---|---|
@@ -137,17 +139,94 @@ is pinned for a move by a moderator (#271); nothing gives it yet.
 ### The switch
 
 `license_settings.calls_on`, **off by default**. While it is off `car_license_call` answers `not_ready` before it reads anything and writes nothing, so
-applying 0146 and deploying the function changes nothing for a car and `licenses_convert()` can still run. **#269 sets it to true in the same
-transaction that runs `licenses_convert()`.** Setting it back to false stops the renewals; codes already given stay valid until their end day.
+applying 0146 and deploying the function changes nothing for a car and `licenses_convert()` can still run. **It goes on by hand, only once step 4
+(#270) is live, and after `codes_on`** (never before: a renewal uses a license, and the switch of the codes then refuses to convert). Setting it back to
+false stops the renewals; codes already given stay valid until their end day.
 
 ### The line with step 4 (#270)
 
 A `choice` is parsed, checked and carried to `car_license_call`, which refuses it with `not_ready` (the block «THE LINE WITH #270»): the car keeps it and
 sends it again. Who may choose, `license_unlink` from the car or the website, `license_link` when a screen is linked, and the notices to people are #270.
 
+## Installation codes (step 3, #269)
+
+The installer's code (`installer-activation.md`) comes from a license of the account that is signed in. Same version, flags, key and domain: the
+installer sees an ordinary code and nothing in it changes.
+
+### The switch
+
+`license_settings.codes_on`, **off by default**. Applying 0147 switches nothing: `max_cars`, the set of cars and the 30 days of 0111 go on deciding.
+It is turned on by hand, in the project's SQL editor, with the lead's OK:
+
+```sql
+select public.license_codes_start();   -- returns how many licenses it made; null if it was already on
+```
+
+- One transaction runs `licenses_convert()` and turns `codes_on` on. If anything fails, nothing changed. No role of the API may run it.
+- Codes being given at that moment are safe: both steps of the function hold the settings row, so each one is before or after the switch. One that
+  began before and is written after it is refused for a car without a license, and asking again uses one.
+- **It works once.** From then on `licenses_used()` is true and the licenses are never made again from the installer's tables.
+- Back: `update public.license_settings set codes_on = false;` returns to the rules of before (the set of cars is kept up to date meanwhile). Codes
+  already given stay valid. Turning it on again afterwards needs a migration that says what to do with what changed in between.
+- `calls_on` is separate and stays off.
+
+**When to turn it on: with steps 4 and 5 (#270, #271), not before.** Until step 4, linking or releasing a car does not move its license, so an owner who
+sells a car would not get the license back; until step 5, an account that a moderator adds, or whose `max_cars` is raised, gets no license.
+
+### How the site and the server fit in any order
+
+The site is deployed on merge; the migration and the function wait for the lead's OK. The database is the only place that knows the mode:
+
+| Site | Migration 0147 | Function | Result |
+|---|---|---|---|
+| new | no | old or new | Today's page and codes |
+| new | yes, off | old or new | Today's page and codes |
+| new | yes, on | new | Licenses |
+| any | yes, on | old | Codes of 30 days from a license; a refusal is the general error |
+| old (a cached page) | yes, on | new | The same codes with today's texts; a refusal of a license is the general error |
+
+- **The page learns it from `my_installer_activation()`**: `licenses: true`, only when `codes_on` is on. Absent, or when the status cannot be read, the page
+  is today's and never mentions a license or 30 days. With it, `max_cars`, `cars_used` and `cars` are the account's licenses, those not free, and the cars
+  they are on (`frees_at` on one that is leaving).
+- A result is worded from the function's own answer (`license: true`), so a switch in between shows nothing false.
+- `installer_activation_begin` and `_record` keep their names, arguments and fields. `begin` adds `license`, `issue_day` and `expiry_day`; its
+  `validity_days` is 30 for the function of before.
+
+### The rules
+
+- Order: allow list, revoked, daily limit, the request code, then the license (`license_activate`). The end day is written **before** the code is
+  signed; `installer_activation_record` notes the code, and refuses one that ends after the license's end day.
+- The same car again: the same license. If the signature fails the license stays on that car until its end day, and asking again gives the same one.
+- The code carries the tag of the license, and the log of issued codes keeps it.
+
+| Refusal (409) | Text |
+|---|---|
+| `no_license` | Tu cuenta no tiene una licencia libre para este auto. Si necesitás otra, escribinos. |
+| `slot_leaving` | Tu cuenta no tiene una licencia libre para este auto. Se libera el {fecha}. *(«, o antes si el otro auto se conecta a internet.» only while `calls_on` is on and it is leaving another car)* |
+| `waiting` | Este auto ya tiene una licencia esperando: no hace falta pedir un código. Conectá el auto a tu Vigo desde Mi Vigo, en el auto, y la licencia pasa a tu cuenta. |
+| `held` | Este auto todavía usa la licencia de otra cuenta. Si esa cuenta es tuya o de tu familia, pedí el código con ella. Si te vendieron el auto, pedile a quien te lo vendió que deje la licencia en el auto. |
+| `revoked` (403) | A suspended license: the text of a suspended access |
+
+### The page
+
+- **The account is named before a code is asked for:** «Vas a usar una licencia de {correo}.» · «La cuenta tiene que ser la del dueño del auto.» · «Usar otra
+  cuenta». An account that is not on the list, is suspended or has no license reads «Entraste como {correo}.» instead: nothing is promised.
+- **«Usar otra cuenta»** closes the session of that browser only (`signOutHere`), asks for the login and comes back to the page, with the request code that was
+  pasted (kept in `sessionStorage`, read once).
+
+### The last code
+
+`license_settings.last_code_day` (days since 1970-01-01 UTC, null by default): a far end day for every code given from then on, from the installer's page and
+from the car's renewal alike (`license_code_days()`). It never shortens the 30 days, and an end already given is never shortened. The limit of 60 days
+of 0096 still holds for codes without a license; with one, the limit is the end day of the license.
+
+```sql
+update public.license_settings set last_code_day = date '2040-12-31' - date '1970-01-01';   -- null: 30 days again
+```
+
 ## The conversion
 
-`licenses_convert()` runs inside the migration.
+`licenses_convert()` runs inside migration 0145, and again when installation codes switch to licenses.
 
 | Exists | Becomes |
 |---|---|
@@ -158,20 +237,23 @@ sends it again. Who may choose, `license_unlink` from the car or the website, `l
 | One car in two accounts | The account whose family has the live screen, else the latest code. The other one gets a free license |
 | A linked car that never had a code | Nothing; a moderator grants a license |
 
-### Until step 3 (#269) switches
+### Until the switch
 
 **Today's rules decide, unchanged:** `max_cars`, the set of cars and the 30 days of 0111. `licenses` is a copy, and it is out of date as soon as a car
 is activated or released, or a moderator changes an account. That is harmless, because nothing reads it, and it is why no trigger was added to
-the tables that production writes. **#269 calls `licenses_convert()` again in the transaction that switches**, and the copy is then exact; the 30
+the tables that production writes. **`license_codes_start()` calls `licenses_convert()` again in the transaction that switches**, and the copy is then exact; the 30
 days of the end days start that day.
 
 - It makes again every license that has no event. What a deleted account left (the only events possible before the switch) stays, except for a car
   that an account of the list has now: there the list decides.
 - It refuses to run once a license has been used, so it can never undo a real change. Therefore **no state function may be called on the
   production project before the switch**.
-- `account_delete_prepare` makes the copy again before it settles the licenses of an account of the list, so it settles its present cars.
+- Deleting an account of the list makes the copy again before its licenses are settled, so its present cars are settled.
 
 ## Files
+
+`supabase/migrations/0147_license_codes.sql` · `supabase/functions/_shared/installerActivation.ts` · `src/lib/installerActivation.ts` ·
+`src/pages/ActivateInstallerPage.tsx` · `src/context/AuthContext.tsx` · `scripts/db-checks/license_codes.mjs` · `src/licenseCodesMigration.test.ts`
 
 `supabase/migrations/0146_license_call.sql` · `supabase/functions/_shared/carLicense.ts` (+ `carDevice.ts`, `car-device/index.ts`) ·
 `supabase/functions/_shared/fixtures/licenseVectors.json` · `scripts/license-vectors.mjs` · `scripts/db-checks/car_license.mjs` ·
@@ -189,6 +271,8 @@ days of the end days start that day.
 - The functions of today answer the same with and without 0145. No client role reads or writes the tables.
 - The renewal call: the byte layouts are pinned by the shared vectors; the end day is stored before the code is signed; repeated, late and too
   frequent calls change nothing; the answers of the other actions and «last seen» do not change; switched off, nothing is written.
+- Installation codes: switched off, every answer is the one of before; each row of the table of orders; every refusal in words; the account named before
+  a code is asked for, and nothing promised while the switch is off; a deletion that fails moves no license.
 
 ## Test plan
 
@@ -197,6 +281,9 @@ days of the end days start that day.
 - `node scripts/db-checks/licenses_concurrent.mjs` (an empty local Postgres 17): the races, and no deadlock.
 - `node scripts/db-checks/car_license.mjs` (PGlite, every migration, with the real handler and signed requests): the renewal call, switched off and
   on. `EXTRA` as above; `OLD=<a carDevice.ts of before>` compares the other actions with the handler of before.
+- `node scripts/db-checks/license_codes.mjs` (PGlite, every migration, with the real handler): the codes before and after the switch, the switch itself,
+  the far end day, a deletion that fails and one that does not. `EXTRA` as above; `OLD=<an installerActivation.ts of before>` also runs that function.
+- `npm test`: the page with the switch on, off and unreadable, and «Usar otra cuenta» back to the same activation (`ActivateInstallerPage.test.tsx`).
 - `npm test`: the vectors, the request, each answer and the texts of the other actions (`carLicense.test.ts`); the shape that keeps the tables private
   and the switch off (`src/licensesMigration.test.ts`, `src/carLicenseMigration.test.ts`).
 
@@ -208,5 +295,7 @@ days of the end days start that day.
   waits on the car: that belongs to linking the screen (#270).
 - **Leaving a license on the car after it was taken along** (`leaving` to `waiting`, the button of «Tu auto se desconectó») is not in the design's
   table of transitions, so no function does it. Step 4 (#270) needs the lead's word.
-- **The account is not deleted after all** (the Auth API failed after `account_delete_prepare`): from the switch on, its licenses have moved and stay
-  moved. #269 or #271 decides whether to settle them in a later step instead.
+- **A holder who is not on the allow list** (it linked a car with a waiting license) gets `not_allowed` when it asks for an installation code for that same
+  car, because the list is asked first. It cannot happen before step 4.
+- **An account deleted in the same second it asks for a code:** the two may block each other; the database then refuses one, which does nothing and can
+  be tried again.

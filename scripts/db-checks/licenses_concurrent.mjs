@@ -3,8 +3,9 @@
 // two accounts and one car (free, waiting, taken), a renewal against unlinking, a confirmation against linking again, a claim against the old
 // screen, a suspension against leaving the license, a deletion against a link, and the conversion against today's codes. It fails on one
 // license on two cars, two licenses in use on one car, an end day lost, or any deadlock. Then the same with the renewal call of the car (0146,
-// issue #268): the same request twice, the call against unlinking, a confirmation against linking again, and calls that wipe each other's old times. Never point it at a real project: it refuses any
-// host but this computer.
+// issue #268): the same request twice, the call against unlinking, a confirmation against linking again, and calls that wipe each other's old
+// times. And with installation codes (0147, issue #269): the switch against codes being given, two activations for the last license, the same car
+// twice, and an account deleted while it asks for a code. Never point it at a real project: it refuses any host but this computer.
 //   npm install --no-save pg       (or: PG_MODULE=<path to pg/lib/index.js>)
 //   PGURL=postgres://postgres:x@localhost:5433/empty node scripts/db-checks/licenses_concurrent.mjs
 import fs from 'node:fs'
@@ -38,6 +39,8 @@ const call = async (i, fn, ...args) => {
   const c = clients[i]
   try { return (await c.query(`select public.${fn}(${args.map((_, j) => `$${j + 1}`).join(', ')}) r`, args)).rows[0].r } catch (e) { bad(`${fn}: ${e.code} ${e.message}`); return { error: 'raised' } }
 }
+/** A statement on connection i. */
+const q2 = async (i, sql, params) => { try { await clients[i].query(sql, params) } catch (e) { bad(`${sql}: ${e.code} ${e.message}`) } }
 const q = async (sql, params) => (await db.query(sql, params)).rows
 const hash = () => crypto.randomBytes(10)
 const person = async () => { const u = (await q('insert into auth.users(email) values ($1) returning id', [crypto.randomUUID() + '@example.invalid']))[0].id; return { u, v: (await q('select vehicle_id v from public.vehicle_members where user_id = $1', [u]))[0].v } }
@@ -55,6 +58,23 @@ for (let i = 0; i < 20; i++) {
 }
 await call(0, 'licenses_convert')
 if ((await q(`select 1 from public.licenses l group by holder having count(*) <> 3`)).length || (await q('select count(*)::int n from public.licenses where holder is not null'))[0].n !== 15) bad('converted at once: not three licenses for each account')
+
+// 0b. the switch, twice at once, while codes are given: no car is left without its license, whichever comes first
+const listed = async (max = 1) => { const p = await person(); await q('insert into public.installer_activation_accounts(user_id, account_tag, max_cars) values ($1, public.installer_activation_new_tag(), $2)', [p.u, max]); return p }
+const begin = (i, p, h) => call(i, 'installer_activation_begin', p.u, h.toString('hex'), null)
+const code = async (i, p, h) => { const a = await begin(i, p, h); return a.ok ? call(i, 'installer_activation_record', p.u, h.toString('hex'), 1, TODAY, a.expiry_day ?? TODAY + a.validity_days, 'abcdef01') : a }
+for (let i = 0; i < 20; i++) {
+  await q('truncate public.licenses, public.license_events'); await q('update public.license_settings set codes_on = false, codes_day = null')
+  const p = await listed(), x = await listed(), h = hash(), h2 = hash(); await code(0, x, h2)
+  // the switch starts a little later each round, so it falls before, between and after the two steps
+  const later = async (c) => { await new Promise((r) => setTimeout(r, i / 2)); return call(c, 'license_codes_start') }
+  const [first, second, a, b] = await Promise.all([later(0), later(1), code(2, p, h), code(3, x, h2)])
+  if ([first, second].filter((n) => n === null).length !== 1) bad('the switch twice at once: not one of them')
+  for (const [what, got, car] of [['a new car', a, h], ['a car it had', b, h2]]) {
+    const on = (await q("select 1 from public.licenses where car_hash = $1 and state = 'in_use'", [car])).length
+    add(outcomes, `the switch and ${what}: ${got.ok ? 'a code' : 'ask again'}`); if (got.ok && on !== 1) bad(`the switch and ${what}: a code without a license`)
+  }
+}
 
 await q('update public.license_settings set calls_on = true')
 const perCar = (await q(`select 1 from information_schema.columns where table_name = 'car_devices' and column_name = 'car_id'`)).length > 0   // 0144
@@ -104,8 +124,22 @@ for (let round = 0; round < ROUNDS; round++) {
   l = await row(p.id); add(outcomes, a === 1 ? 'suspended, then not left' : 'left, then not suspended')
   if ((a === 1) === Boolean(b.ok) || (l.suspended_at !== null) !== (a === 1)) bad('suspended and left at once')
   // the account is deleted while another one links the car
-  p = await linked(); x = await person(); await Promise.all([call(1, 'account_delete_prepare', p.u), call(2, 'license_link', x.u, x.v, p.h)])
+  p = await linked(); x = await person(); await Promise.all([q2(1, 'delete from auth.users where id = $1', [p.u]), call(2, 'license_link', x.u, x.v, p.h)])
   l = await row(p.id); if (l.state === 'in_use' ? l.holder !== x.u : l.state !== 'waiting') bad('deleted and linked at once: ' + l.state)
+
+  // two activations at once for the last license, and the same car twice
+  p = await listed(); id = await grant(p); const [h3, h4] = [hash(), hash()];
+  [a, b] = await Promise.all([begin(1, p, h3), begin(2, p, h4)])
+  if (oks(a, b) !== 1 || ![a.error, b.error].includes('no_license')) bad(`two activations, one license: ${JSON.stringify([a, b])}`)
+  const had = a.ok ? h3 : h4; [a, b] = await Promise.all([code(1, p, had), code(2, p, had)])
+  if (oks(a, b) !== 2 || (await row(id)).car_hash.compare(had) !== 0 || a.cars_used !== 1) bad(`the same car twice at once: ${JSON.stringify([a, b])}`)
+  // the account is deleted while it asks for a code: one of the two may be refused by the database, and then it did nothing
+  p = await listed(); id = await grant(p); h = hash()
+  const both = await Promise.allSettled([clients[1].query('delete from auth.users where id = $1', [p.u]), clients[2].query('select public.installer_activation_begin($1, $2, null) r', [p.u, h.toString('hex')])])
+  for (const e of both.filter((o) => o.status === 'rejected')) if (e.reason.code !== '40P01' && e.reason.code !== '23503') bad(`deleted while asking: ${e.reason.code} ${e.reason.message}`)
+  const gone = both[0].status === 'fulfilled', asked = both[1].status === 'fulfilled' && both[1].value.rows[0].r.ok; l = await row(id)
+  add(outcomes, `deleted while asking: ${gone ? 'deleted' : 'not deleted'}, ${asked ? 'a license was put on the car' : 'no license was used'}`)
+  if (gone ? (asked ? l?.state !== 'waiting' : l !== undefined) : l?.holder !== p.u || (l.state === 'in_use') !== asked) bad(`deleted while asking: ${JSON.stringify([gone, asked, l])}`)
 
   // the same request of the car twice at once
   p = await linked(); let s = await screen(p); const ts = Date.now();

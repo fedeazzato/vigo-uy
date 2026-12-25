@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import AreaHeader from '../components/AreaHeader'
 import { Alert, Card, CardTitle, Skeleton } from '../components/UI'
+import { useAuth } from '../context/AuthContext'
 import {
   agoInWords,
   carsLine,
@@ -9,7 +10,9 @@ import {
   dateInWords,
   fetchMyActivation,
   issuedMessage,
+  licensesLine,
   linkConsentMessage,
+  needsYear,
   recordLinkConsent,
   requestInstallCode,
   requestLinkedInstallCode,
@@ -26,15 +29,42 @@ import styles from './ActivateInstallerPage.module.css'
 // (`#/mi-vigo/activar-instalador`) from its «Abrir WikiVigo» button, so the path is part of the contract.
 // 0103 (issue #202): a checkbox, on by default, records the consent that the car's screen connects to this account's vehicle by itself
 // (specs/installer-activation.md, "Connect the screen"). It is sent right after the install code is issued, for the same request code.
+// 0147 (issue #269): when the server says that codes use a license (`licenses` in the account's status), the page names the signed-in account
+// before a code is asked for, with a way to change it. While it does not say so, nothing here mentions a license: the site is deployed before
+// the server is switched (specs/licenses.md, "Installation codes").
 
 const NOT_ALLOWED = 'Tu cuenta todavía no está habilitada para el instalador. Escribinos para pedir acceso.'
 const REVOKED = 'Tu acceso al instalador está suspendido. Escribinos si creés que es un error.'
 
+// The request code pasted before «Usar otra cuenta», so the person finds it again after signing in. This tab only, and read once.
+const PASTED_KEY = 'vigo-activation-request'
+function pastedBefore(): string {
+  try {
+    return sessionStorage.getItem(PASTED_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+function keepPasted(code: string) {
+  try {
+    if (code) sessionStorage.setItem(PASTED_KEY, code)
+    else sessionStorage.removeItem(PASTED_KEY)
+  } catch {
+    // without storage the code is pasted again
+  }
+}
+
 type Issued = Extract<IssueResult, { ok: true }>
 
+/** The session can change under the page (another tab): what was read or issued for one account is never shown to the next one. */
 export default function ActivateInstallerPage() {
+  const { user, signOutHere } = useAuth()
+  return <Activation key={user?.id} email={user?.email ?? null} signOutHere={signOutHere} />
+}
+
+function Activation({ email, signOutHere }: { email: string | null; signOutHere: () => Promise<{ error: Error | null }> }) {
   const [mine, setMine] = useState<MyActivation | null | undefined>(undefined)
-  const [request, setRequest] = useState('')
+  const [request, setRequest] = useState(pastedBefore)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [linkedProblem, setLinkedProblem] = useState<string | null>(null)
@@ -42,6 +72,7 @@ export default function ActivateInstallerPage() {
   const [copied, setCopied] = useState<'yes' | 'no' | null>(null)
   const [linkScreen, setLinkScreen] = useState(true)
   const [linkLine, setLinkLine] = useState<string | null>(null)
+  const [accountProblem, setAccountProblem] = useState(false)
   const resultRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -53,6 +84,8 @@ export default function ActivateInstallerPage() {
       cancelled = true
     }
   }, [])
+
+  useEffect(() => keepPasted(''), [])
 
   // The answer is announced and the keyboard lands on it.
   useEffect(() => {
@@ -107,6 +140,19 @@ export default function ActivateInstallerPage() {
     void fetchMyActivation().then((m) => m && setMine(m))
   }
 
+  // «Usar otra cuenta»: RequireAuth sends a signed-out page to the login, which comes back here afterwards.
+  async function changeAccount() {
+    if (busy) return
+    setAccountProblem(false)
+    setBusy(true)
+    keepPasted(request.trim())
+    const { error } = await signOutHere()
+    if (!error) return
+    keepPasted('')
+    setBusy(false)
+    setAccountProblem(true)
+  }
+
   async function copy(code: string) {
     try {
       await navigator.clipboard.writeText(code)
@@ -117,12 +163,16 @@ export default function ActivateInstallerPage() {
   }
 
   const blocked = mine?.allowed === false ? NOT_ALLOWED : mine?.allowed && mine.revoked ? REVOKED : null
+  const licenses = mine?.licenses === true
+  const countLine = licenses || issued?.license ? licensesLine : carsLine
   const cars =
     issued?.carsUsed != null && issued.maxCars != null
-      ? carsLine(issued.carsUsed, issued.maxCars)
+      ? countLine(issued.carsUsed, issued.maxCars)
       : mine?.allowed && !mine.revoked
-        ? carsLine(mine.carsUsed, mine.maxCars)
+        ? countLine(mine.carsUsed, mine.maxCars)
         : null
+  // named as the holder only when the account has a license to use
+  const holder = mine?.allowed === true && !mine.revoked && mine.maxCars > 0
 
   return (
     <div>
@@ -136,6 +186,25 @@ export default function ActivateInstallerPage() {
       {mine === undefined && <Skeleton lines={3} />}
       {blocked && <Alert type="warning">{blocked}</Alert>}
 
+      {licenses && email && (
+        <Card>
+          <CardTitle>Tu cuenta</CardTitle>
+          <p className={styles.meta}>
+            {holder ? 'Vas a usar una licencia de ' : 'Entraste como '}
+            <strong className={styles.email}>{email}</strong>.
+          </p>
+          <p className={styles.note}>La cuenta tiene que ser la del dueño del auto.</p>
+          <button type="button" className={styles.changeAccount} onClick={() => void changeAccount()} disabled={busy}>
+            Usar otra cuenta
+          </button>
+          {accountProblem && (
+            <p className={formStyles.hintWarning} role="alert">
+              No pudimos cerrar la sesión. Revisá tu conexión y probá de nuevo.
+            </p>
+          )}
+        </Card>
+      )}
+
       {mine?.allowed && !blocked && mine.linkedCar && (
         <Card>
           <CardTitle>Tu auto vinculado</CardTitle>
@@ -144,7 +213,12 @@ export default function ActivateInstallerPage() {
             {mine.linkedCar.lastSeenAt ? ` Lo vimos ${agoInWords(mine.linkedCar.lastSeenAt)}.` : ''}
           </p>
           <p className={styles.note}>
-            No hace falta pegar nada: pedimos el código para ese auto. Cuenta como el mismo auto, no como uno más.
+            No hace falta pegar nada: pedimos el código para ese auto.{' '}
+            {!licenses
+              ? 'Cuenta como el mismo auto, no como uno más.'
+              : mine.linkedCar.known
+                ? 'Usa la misma licencia, no una más.'
+                : 'Necesita una licencia libre de tu cuenta.'}
           </p>
           <div className={styles.actions}>
             <button type="button" className={formStyles.submitBtnCompact} onClick={() => void reissueLinked()} disabled={busy}>
@@ -211,7 +285,7 @@ export default function ActivateInstallerPage() {
           {cars && <p className={styles.note}>{cars}</p>}
           {mine?.allowed &&
             !mine.revoked &&
-            releasedLines(mine.cars).map((line, i) => (
+            releasedLines(mine.cars, licenses).map((line, i) => (
               <p key={i} className={styles.note}>
                 {line}
               </p>
@@ -223,7 +297,7 @@ export default function ActivateInstallerPage() {
         <Card>
           <CardTitle step={2}>Tu código de instalación</CardTitle>
           <div ref={resultRef} tabIndex={-1} role="status">
-            <p className={styles.meta}>{issuedMessage(issued.expires)}</p>
+            <p className={styles.meta}>{issuedMessage(issued.expires, needsYear(issued.days))}</p>
             <code className={styles.code} aria-label="Código de instalación">
               {issued.code}
             </code>
@@ -240,8 +314,8 @@ export default function ActivateInstallerPage() {
           </p>
           <p className={styles.note}>
             Este código sirve para un solo auto, el que mostró ese código de pedido, y es personal: no lo compartas. Vence el{' '}
-            {dateInWords(issued.expires)}. Si vence o lo perdés, pedí uno nuevo con el mismo código de pedido: no cuenta como un
-            auto más.
+            {dateInWords(issued.expires, needsYear(issued.days))}. Si vence o lo perdés, pedí uno nuevo con el mismo código de pedido:{' '}
+            {issued.license ? 'usa la misma licencia, no una más.' : 'no cuenta como un auto más.'}
           </p>
         </Card>
       )}

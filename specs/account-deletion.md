@@ -24,10 +24,9 @@ require extra codes, just maybe typing something visible on the screen to preven
 | D7 | Re-check | No e-mail code (lead, 2026-12-18): typing the word shown on the screen. |
 | D8 | Logs | The function logs only the stage that failed: never an id, an e-mail or a database message. |
 
-**Licenses** (0145, `licenses.md`, issue #267; **not applied**): `account_delete_prepare` also settles the licenses the person holds: a car that
-stays with the family passes to its administrator, alone it stays on the car, a free or suspended one goes with the account. Same arguments,
-answers and refusals. If the Auth API then fails, the licenses have already moved. While nothing uses them (until #269) that is put right by the
-next conversion; #269 has to decide the case for afterwards (`licenses.md`, «Open points»).
+**Licenses** (0145 and 0147, `licenses.md`, issues #267 and #269; **not applied**): the licenses the person holds are settled by a trigger on the deletion of
+the account itself (step 2 of D4): a car that stays with the family passes to its administrator, alone it stays on the car, a free or suspended one goes
+with the account. If the Auth API fails, nothing moved. The three functions keep their arguments, answers and refusals.
 
 ## The audit: every reference to a person
 

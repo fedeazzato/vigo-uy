@@ -2,15 +2,23 @@
 // the request code checked before it is sent, the install code with its expiry and a Copiar button, and every server error in words.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { ERROR_MESSAGE } from '../../supabase/functions/_shared/installerActivation'
 import vectors from '../../supabase/functions/_shared/fixtures/activationVectors.json'
 
+interface Auth {
+  user: { id: string; email: string } | null
+  status: string
+}
 const mocks = vi.hoisted(() => ({
   fetchMyActivation: vi.fn(),
   requestInstallCode: vi.fn(),
   requestLinkedInstallCode: vi.fn(),
   recordLinkConsent: vi.fn(),
+  signOutHere: vi.fn(),
 }))
+const session = vi.hoisted((): { auth: Auth } => ({ auth: { user: null, status: 'signedOut' } }))
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ ...session.auth, signOutHere: mocks.signOutHere }) }))
 vi.mock('../lib/installerActivation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/installerActivation')>()),
   fetchMyActivation: mocks.fetchMyActivation,
@@ -20,6 +28,8 @@ vi.mock('../lib/installerActivation', async (importOriginal) => ({
 }))
 
 import ActivateInstallerPage from './ActivateInstallerPage'
+import RequireAuth from '../components/RequireAuth'
+import LoginPage from './LoginPage'
 
 const REQUEST = vectors.car_ids[0].request_code as string
 const CODE = 'AEAA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-COCR-I35U-76JY-IGOM-ZBEZ-6MKV-AMW5-X24L-32LM-ZMCL-UJL3-I2X7-7OUD-SWVE-TJDV-LGZT-OKNE-MMSY-F4YV-Z7SN-MNPG-3QLM-GHZU-K3GE-Y6AM-T4BJ-BDQZ'
@@ -41,6 +51,9 @@ beforeEach(() => {
   mocks.requestInstallCode.mockReset()
   mocks.requestLinkedInstallCode.mockReset()
   mocks.recordLinkConsent.mockReset()
+  mocks.signOutHere.mockReset()
+  session.auth = { user: { id: 'u1', email: 'persona@example.com' }, status: 'signedIn' }
+  sessionStorage.clear()
   mocks.fetchMyActivation.mockResolvedValue(ALLOWED)
   mocks.recordLinkConsent.mockResolvedValue({ kind: 'on', until: null })
 })
@@ -280,5 +293,143 @@ describe('ActivateInstallerPage: the linked car', () => {
     ask()
     expect(await screen.findByText(text)).toBeTruthy()
     expect(screen.getByLabelText('Código de instalación').textContent).toBe(CODE)
+  })
+})
+
+// specs/licenses.md, "Installation codes" (issue #269): the account is named before a code is asked for, only when the server uses licenses.
+describe('ActivateInstallerPage: licenses', () => {
+  const LICENSES = { ...ALLOWED, licenses: true, validityDays: 30, cars: [], linkedCar: null }
+  const change = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Usar otra cuenta' })
+  const accountLine = (text: string) => (_: string, el: Element | null) => el?.tagName === 'P' && el.textContent === text
+
+  it('names the account that will hold the license, above the form', async () => {
+    mocks.fetchMyActivation.mockResolvedValue(LICENSES)
+    renderPage()
+    const line = await screen.findByText(accountLine('Vas a usar una licencia de persona@example.com.'))
+    expect(line.compareDocumentPosition(input()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText('La cuenta tiene que ser la del dueño del auto.')).toBeTruthy()
+    expect(change()).toBeTruthy()
+    expect(screen.getByText('Licencias en uso: 1 de 2. Te queda 1 libre.')).toBeTruthy()
+  })
+
+  it('promises nothing while the server does not use licenses, or cannot say (the backend of before, or offline)', async () => {
+    for (const mine of [ALLOWED, { ...ALLOWED, cars: [], linkedCar: { known: true, lastSeenAt: null } }, { allowed: false }, null]) {
+      mocks.fetchMyActivation.mockResolvedValue(mine)
+      const { container, unmount } = renderPage()
+      await screen.findByText(mine && !mine.allowed ? /todavía no está habilitada/ : /Pegá el código de pedido/)
+      expect(container.textContent).not.toMatch(/licencia/i)
+      expect(container.textContent).not.toContain('persona@example.com')
+      expect(screen.queryByRole('button', { name: 'Usar otra cuenta' })).toBeNull()
+      unmount()
+    }
+  })
+
+  it.each([
+    ['not on the list', { allowed: false, licenses: true }],
+    ['suspended', { ...LICENSES, revoked: true }],
+    ['without a license', { ...LICENSES, maxCars: 0, carsUsed: 0 }],
+  ])('an account %s is named, with the way to change it, and promised nothing', async (_, mine) => {
+    mocks.fetchMyActivation.mockResolvedValue(mine)
+    renderPage()
+    expect(await screen.findByText(accountLine('Entraste como persona@example.com.'))).toBeTruthy()
+    expect(screen.queryByText(/Vas a usar una licencia/)).toBeNull()
+    expect(change()).toBeTruthy()
+  })
+
+  it('a code of a license: its date, the same license for the same car, the licenses in use', async () => {
+    mocks.fetchMyActivation.mockResolvedValue(LICENSES)
+    mocks.requestInstallCode.mockResolvedValue({ ...ISSUED, expires: '2027-01-04', days: 30, license: true })
+    renderPage()
+    fireEvent.change(await screen.findByLabelText('Código de pedido'), { target: { value: REQUEST } })
+    ask()
+    expect(await screen.findByText(/hasta el 4 de enero\. Pegalo en el instalador\./)).toBeTruthy()
+    expect(screen.getByText(/usa la misma licencia, no una más/)).toBeTruthy()
+    expect(screen.getByText(/Licencias en uso: 2 de 2/)).toBeTruthy()
+    expect(screen.queryByText(/Autos habilitados/)).toBeNull()
+  })
+
+  it('a last code says the year', async () => {
+    mocks.fetchMyActivation.mockResolvedValue(LICENSES)
+    mocks.requestInstallCode.mockResolvedValue({ ...ISSUED, expires: '2040-12-31', days: 5140, license: true })
+    renderPage()
+    fireEvent.change(await screen.findByLabelText('Código de pedido'), { target: { value: REQUEST } })
+    ask()
+    expect(await screen.findByText(/hasta el 31 de diciembre de 2040\. Pegalo/)).toBeTruthy()
+    expect(screen.getByText(/Vence el 31 de diciembre de 2040\./)).toBeTruthy()
+  })
+
+  it.each(['no_license', 'waiting', 'held'] as const)('shows the refusal %s in words, and the account to change', async (error) => {
+    mocks.fetchMyActivation.mockResolvedValue(LICENSES)
+    mocks.requestInstallCode.mockResolvedValue({ ok: false, error, message: ERROR_MESSAGE[error] })
+    renderPage()
+    fireEvent.change(await screen.findByLabelText('Código de pedido'), { target: { value: REQUEST } })
+    ask()
+    expect((await screen.findByRole('alert')).textContent).toBe(ERROR_MESSAGE[error])
+    expect(change().disabled).toBe(false)
+  })
+
+  it('the linked car: the same license, or a free one when it has none', async () => {
+    for (const [known, text] of [[true, /Usa la misma licencia, no una más\./], [false, /Necesita una licencia libre de tu cuenta\./]] as const) {
+      mocks.fetchMyActivation.mockResolvedValue({ ...LICENSES, linkedCar: { known, lastSeenAt: null } })
+      const { unmount } = renderPage()
+      expect(await screen.findByText(text)).toBeTruthy()
+      unmount()
+    }
+  })
+
+  it('«Usar otra cuenta» asks for the login and returns to the same activation, with the other account and the code pasted before', async () => {
+    mocks.fetchMyActivation.mockResolvedValue(LICENSES)
+    mocks.signOutHere.mockImplementation(() => {
+      session.auth = { user: null, status: 'signedOut' }
+      return Promise.resolve({ error: null })
+    })
+    const app = () => (
+      <MemoryRouter initialEntries={['/mi-vigo/activar-instalador']}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route element={<RequireAuth />}>
+            <Route path="/mi-vigo/activar-instalador" element={<ActivateInstallerPage />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    )
+    const { rerender } = render(app())
+    fireEvent.change(await screen.findByLabelText('Código de pedido'), { target: { value: REQUEST } })
+    fireEvent.click(change())
+    await waitFor(() => expect(mocks.signOutHere).toHaveBeenCalledTimes(1))
+    rerender(app()) // the session's change reaches the pages
+    expect(await screen.findByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeTruthy()
+    expect(screen.queryByText(/persona@example\.com/)).toBeNull()
+    session.auth = { user: { id: 'u2', email: 'duenia@example.com' }, status: 'signedIn' }
+    rerender(app())
+    expect(await screen.findByText(accountLine('Vas a usar una licencia de duenia@example.com.'))).toBeTruthy()
+    expect((input() as HTMLInputElement).value).toBe(REQUEST)
+    expect(sessionStorage.length).toBe(0) // read once
+    expect(mocks.requestInstallCode).not.toHaveBeenCalled()
+  })
+
+  it('stays, and says so, when the session cannot be closed', async () => {
+    mocks.fetchMyActivation.mockResolvedValue(LICENSES)
+    mocks.signOutHere.mockResolvedValue({ error: new Error('offline') })
+    renderPage()
+    await screen.findByLabelText('Código de pedido')
+    fireEvent.click(change())
+    expect((await screen.findByRole('alert')).textContent).toBe('No pudimos cerrar la sesión. Revisá tu conexión y probá de nuevo.')
+    expect(change().disabled).toBe(false)
+    expect(sessionStorage.length).toBe(0)
+  })
+
+  it('another account in the same browser starts clean: no code of the one before', async () => {
+    mocks.fetchMyActivation.mockResolvedValue(LICENSES)
+    mocks.requestInstallCode.mockResolvedValue({ ...ISSUED, license: true })
+    const page = () => <MemoryRouter><ActivateInstallerPage /></MemoryRouter>
+    const { rerender } = render(page())
+    fireEvent.change(await screen.findByLabelText('Código de pedido'), { target: { value: REQUEST } })
+    ask()
+    await screen.findByLabelText('Código de instalación')
+    session.auth = { user: { id: 'u2', email: 'duenia@example.com' }, status: 'signedIn' }
+    rerender(page())
+    expect(await screen.findByText(accountLine('Vas a usar una licencia de duenia@example.com.'))).toBeTruthy()
+    expect(screen.queryByLabelText('Código de instalación')).toBeNull()
   })
 })

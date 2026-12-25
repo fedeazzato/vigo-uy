@@ -2532,15 +2532,24 @@ export type Database = {
       license_settings: {
         Row: {
           calls_on: boolean
+          codes_day: number | null
+          codes_on: boolean
+          last_code_day: number | null
           only_row: boolean
         }
         ComputedFields: never
         Insert: {
           calls_on?: boolean
+          codes_day?: number | null
+          codes_on?: boolean
+          last_code_day?: number | null
           only_row?: boolean
         }
         Update: {
           calls_on?: boolean
+          codes_day?: number | null
+          codes_on?: boolean
+          last_code_day?: number | null
           only_row?: boolean
         }
         Relationships: []
@@ -4489,6 +4498,10 @@ export type Database = {
       license_claim_answer: {
         Args: { p_answer: string; p_holder: string; p_license: string }
         Returns: Json
+      }
+      license_codes_start: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       license_confirm: {
         Args: { p_car_hash: string; p_license: string }
