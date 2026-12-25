@@ -1,0 +1,390 @@
+{
+  "note": "Test vectors of the `license` call (specs/licenses.md). Throwaway keys, public halves only; made-up cars. Copy this file unchanged; regenerate only with scripts/license-vectors.mjs, for both repositories at once.",
+  "now": 1798124400000,
+  "keys": [
+    {
+      "id": 1,
+      "spki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEJPJcWqJEwl9rAF/Wojj2Yi3+jxJ4fDZ8YCDPWwaLqCbrF5jeLMxRLvrXxoEAfyl64Iy9M06HcbpcnuEfrL/L0Q=="
+    },
+    {
+      "id": 2,
+      "spki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEnyowVeuTzpcvqd/wBIqsQcNumAgkPlJGOzShYL8z5cFYqlrwXk4bW2FpstIbWq3QhP9GM9HC+nMw96xFiBvrvA=="
+    }
+  ],
+  "screen_spki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEgiMry9oZAYa9X1mIHz7LOfofFsAXWr5i9+0W5o0h2mGTLHgwelm8ikC/ml1kBgGRG1wVuwWP68dXVUVu5EcHjw==",
+  "requests": [
+    {
+      "name": "a renewal",
+      "body": "{\"v\":1,\"action\":\"license\",\"device_id\":\"6f1c2b4e-8d3a-4c5b-9e7f-0a1b2c3d4e5f\",\"ts\":1798124400000,\"nonce\":\"AAECAwQFBgcICQoLDA0ODw==\",\"car\":\"BYVS-TRMY-CGAQ-5FQR-AH6A\",\"have\":\"e2eee892\",\"state\":\"active\",\"ack\":null,\"choice\":null}",
+      "signature": "PlIl4JsPYl2WR8QOk4pVljoyIRdmdVLQfSMgZOWxm7/Co0Mrta2Tt+u91LGjB2hA7Ls9pO20k8qc28ll+zj84g==",
+      "expect": "ok"
+    },
+    {
+      "name": "a car with no code",
+      "body": "{\"v\":1,\"action\":\"license\",\"device_id\":\"6f1c2b4e-8d3a-4c5b-9e7f-0a1b2c3d4e5f\",\"ts\":1798124400000,\"nonce\":\"AAECAwQFBgcICQoLDA0ODw==\",\"car\":\"BYVS-TRMY-CGAQ-5FQR-AH6A\",\"have\":null,\"state\":\"none\",\"ack\":null,\"choice\":null}",
+      "signature": "baBZjgGPcNsNXIMPUcGYEt7rOyhhb5C+1MhtCAeH4F7PrXqQBTRbV/4L8SXu8t9l0gxtwdakBCmqLNoacxnndQ==",
+      "expect": "ok"
+    },
+    {
+      "name": "the notice is stored: its confirmation",
+      "body": "{\"v\":1,\"action\":\"license\",\"device_id\":\"6f1c2b4e-8d3a-4c5b-9e7f-0a1b2c3d4e5f\",\"ts\":1798124400000,\"nonce\":\"8PHy8/T19vf4+fr7/P3+/w==\",\"car\":\"BYVS-TRMY-CGAQ-5FQR-AH6A\",\"have\":null,\"state\":\"deactivated\",\"ack\":\"AAECAwQFBgcICQoLDA0ODw==\",\"choice\":null}",
+      "signature": "AsY+Y4+jq7ePLg2oOUs7+u0Yl5gOc6ttnzF30cZApMTCEQyYjKhEfRi+o1JrnRCnsrGMdyNyQF0yOaJyQbDYEA==",
+      "expect": "ok"
+    },
+    {
+      "name": "unlinked, the license taken along",
+      "body": "{\"v\":1,\"action\":\"license\",\"device_id\":\"6f1c2b4e-8d3a-4c5b-9e7f-0a1b2c3d4e5f\",\"ts\":1798124400000,\"nonce\":\"AAECAwQFBgcICQoLDA0ODw==\",\"car\":\"BYVS-TRMY-CGAQ-5FQR-AH6A\",\"have\":null,\"state\":\"active\",\"ack\":null,\"choice\":\"take\"}",
+      "signature": "Y88SapjB78IWDu4kgRKp6stScnBI0dyJurizCRFP+MSf+gjZ9xpzJE4CVU3/XkphO9A0uQBVQ+qnl6S4+hcdXg==",
+      "expect": "ok"
+    },
+    {
+      "name": "unlinked, the license left on the car",
+      "body": "{\"v\":1,\"action\":\"license\",\"device_id\":\"6f1c2b4e-8d3a-4c5b-9e7f-0a1b2c3d4e5f\",\"ts\":1798124400000,\"nonce\":\"AAECAwQFBgcICQoLDA0ODw==\",\"car\":\"BYVS-TRMY-CGAQ-5FQR-AH6A\",\"have\":null,\"state\":\"active\",\"ack\":null,\"choice\":\"leave\"}",
+      "signature": "XSSfEggDEgbeTIRY9OiJGv4Si4BoXD4b6JWaeA3OiIorDfKyBmQRfWPDcPi0lZ3THbMD5XGXJsSzbdH5dg/wEg==",
+      "expect": "ok"
+    },
+    {
+      "name": "signed by another screen",
+      "body": "{\"v\":1,\"action\":\"license\",\"device_id\":\"6f1c2b4e-8d3a-4c5b-9e7f-0a1b2c3d4e5f\",\"ts\":1798124400000,\"nonce\":\"AAECAwQFBgcICQoLDA0ODw==\",\"car\":\"BYVS-TRMY-CGAQ-5FQR-AH6A\",\"have\":null,\"state\":\"active\",\"ack\":null,\"choice\":null}",
+      "signature": "izJ8o5Ara5ytTVDCQmdMDnFMVPx7hM5qFrKlEJWnaxidmBuZcocnabsLnvPwcQgWmZUolDNJFYiuv0U4HkpYqQ==",
+      "expect": "bad_signature"
+    },
+    {
+      "name": "a nonce of 15 bytes",
+      "body": "{\"v\":1,\"action\":\"license\",\"device_id\":\"6f1c2b4e-8d3a-4c5b-9e7f-0a1b2c3d4e5f\",\"ts\":1798124400000,\"nonce\":\"AQIDBAUGBwgJCgsMDQ4P\",\"car\":\"BYVS-TRMY-CGAQ-5FQR-AH6A\",\"have\":null,\"state\":\"active\",\"ack\":null,\"choice\":null}",
+      "signature": "PCEEeYCpDKGlIbX4hfUQ15fMd+v/JO9uEpZ0ZRXWOuwIMG9SIQe2ygxjOVZpAH2RKrneU3f8hNhYcgKx6UBEVw==",
+      "expect": "bad_request"
+    },
+    {
+      "name": "a key that is not in the call",
+      "body": "{\"v\":1,\"action\":\"license\",\"device_id\":\"6f1c2b4e-8d3a-4c5b-9e7f-0a1b2c3d4e5f\",\"ts\":1798124400000,\"nonce\":\"AAECAwQFBgcICQoLDA0ODw==\",\"car\":\"BYVS-TRMY-CGAQ-5FQR-AH6A\",\"have\":null,\"state\":\"active\",\"ack\":null,\"choice\":null,\"note\":\"x\"}",
+      "signature": "oNwJbCQYmNxTicWWZA0ZXYtPn8y8SCRBfG2k7Qo/LH8IsGx0H+DN76OX4YlNhjV2svr6NNbIFnm/xe+HmjahNA==",
+      "expect": "bad_request"
+    }
+  ],
+  "answers": [
+    {
+      "name": "active",
+      "status": 200,
+      "body": "{\"ok\":true,\"license\":\"active\",\"code\":\"AEAQ-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-CS2R-NGMX-CAOC-7GOJ-RALT-6QVG-6NAN-WNJ6-S45K-JAFM-Z2S5-RQVB-O3IU-I3QN-HYXX-IJ7G-QL5A-NUR3-4GGP-VSBV-PCSG-UBG3-N3A5-DONW-ZGUA-OTW5-KLHB\",\"server_time\":1798124400000}"
+    },
+    {
+      "name": "deactivated",
+      "status": 200,
+      "body": "{\"ok\":true,\"license\":\"deactivated\",\"notice\":\"AEAQ-CDRL-FHCZ-QEMB-B2LB-CUKL-AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B7YG-DNN4-N6PA-M563-OGYM-7G35-VAQI-2PYB-RDEB-EQ7A-4WNL-XBJU-GYHC-LMI2-ZTAD-LNHI-VH5C-DL3B-X5JF-F63N-UCU2-BKJ7-Q7YU-JWJG-MHE4-MFUW\",\"server_time\":1798124400000}"
+    },
+    {
+      "name": "waiting",
+      "status": 200,
+      "body": "{\"ok\":true,\"license\":\"waiting\",\"server_time\":1798124400000}"
+    },
+    {
+      "name": "none: no license",
+      "status": 200,
+      "body": "{\"ok\":true,\"license\":\"none\",\"reason\":\"no_license\",\"server_time\":1798124400000}"
+    },
+    {
+      "name": "none: one frees on a day",
+      "status": 200,
+      "body": "{\"ok\":true,\"license\":\"none\",\"reason\":\"slot_leaving\",\"day\":20823,\"server_time\":1798124400000}"
+    },
+    {
+      "name": "none: suspended",
+      "status": 200,
+      "body": "{\"ok\":true,\"license\":\"none\",\"reason\":\"suspended\",\"server_time\":1798124400000}"
+    },
+    {
+      "name": "error: not_ready",
+      "status": 503,
+      "body": "{\"ok\":false,\"error\":\"not_ready\",\"server_time\":1798124400000}"
+    },
+    {
+      "name": "error: other_car",
+      "status": 409,
+      "body": "{\"ok\":false,\"error\":\"other_car\",\"server_time\":1798124400000}"
+    },
+    {
+      "name": "error: revoked",
+      "status": 410,
+      "body": "{\"ok\":false,\"error\":\"revoked\",\"server_time\":1798124400000}"
+    },
+    {
+      "name": "error: replay",
+      "status": 409,
+      "body": "{\"ok\":false,\"error\":\"replay\",\"server_time\":1798124400000}"
+    },
+    {
+      "name": "error: clock",
+      "status": 401,
+      "body": "{\"ok\":false,\"error\":\"clock\",\"server_time\":1798124400000}"
+    },
+    {
+      "name": "error: rate_limited",
+      "status": 429,
+      "body": "{\"ok\":false,\"error\":\"rate_limited\",\"server_time\":1798124400000}"
+    },
+    {
+      "name": "error: bad_signature",
+      "status": 401,
+      "body": "{\"ok\":false,\"error\":\"bad_signature\",\"server_time\":1798124400000}"
+    },
+    {
+      "name": "error: bad_request",
+      "status": 400,
+      "body": "{\"ok\":false,\"error\":\"bad_request\",\"server_time\":1798124400000}"
+    },
+    {
+      "name": "error: server",
+      "status": 500,
+      "body": "{\"ok\":false,\"error\":\"server\",\"server_time\":1798124400000}"
+    }
+  ],
+  "codes": [
+    {
+      "name": "a renewed code: 30 days",
+      "car_hash": "0e2b29c59811810e9611",
+      "code": "AEAQ-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-CS2R-NGMX-CAOC-7GOJ-RALT-6QVG-6NAN-WNJ6-S45K-JAFM-Z2S5-RQVB-O3IU-I3QN-HYXX-IJ7G-QL5A-NUR3-4GGP-VSBV-PCSG-UBG3-N3A5-DONW-ZGUA-OTW5-KLHB",
+      "expect": "ok",
+      "issue_day": 20811,
+      "expiry_day": 20841,
+      "code_ref": "e2eee892",
+      "payload_hex": "0101000e2b29c59811810e9611a1b2c3d4514b5169"
+    },
+    {
+      "name": "a last code with a far end day",
+      "car_hash": "0e2b29c59811810e9611",
+      "code": "AEAQ-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-CS77-74IS-F3ED-ST3N-HPLB-LI5N-V4VM-VHIR-QA6S-FVUL-2YF4-M3WG-UAPE-OMXV-7YME-VZ22-SJB6-5QHL-LZNL-O723-3NVL-DL6C-RYXS-Z7TY-AHBJ-KR7W-R43P",
+      "expect": "ok",
+      "issue_day": 20811,
+      "expiry_day": 65535,
+      "code_ref": "f7b5e1c8",
+      "payload_hex": "0101000e2b29c59811810e9611a1b2c3d4514bffff"
+    },
+    {
+      "name": "signed with the second key",
+      "car_hash": "0e2b29c59811810e9611",
+      "code": "AEBA-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-CS2R-NG5E-WDIC-BTDV-CCSO-G7T6-PRVP-M6FW-XEDC-MLPH-X6BX-CKIY-DPPZ-A3IQ-UTNS-BR7C-L4SN-5XM7-VIST-JKWO-53K5-PV6B-OXL2-HEYY-5JEJ-GXF5-VI7T",
+      "expect": "ok",
+      "issue_day": 20811,
+      "expiry_day": 20841,
+      "code_ref": "5fecf27f",
+      "payload_hex": "0102000e2b29c59811810e9611a1b2c3d4514b5169"
+    },
+    {
+      "name": "a code for another car",
+      "car_hash": "0e2b29c59811810e9611",
+      "code": "AEAQ-BBLX-T5P6-JBSB-3INA-TINS-YPKF-CS2R-NHVW-FS75-FGV6-KGBQ-LEKR-2RUB-T3DN-BA7R-RJ46-NTDT-KJ3N-U2BG-DF22-OFAM-G4MG-FGWY-SZCC-OJMR-RSZK-HLVE-PG27-Z2BZ-QBXT-NACZ-YAK7-BQQN",
+      "expect": "other_car",
+      "issue_day": 20811,
+      "expiry_day": 20841,
+      "code_ref": "3987b59c",
+      "payload_hex": "01010085779f5fe48641da1a09a1b2c3d4514b5169"
+    },
+    {
+      "name": "signed with a key nobody trusts",
+      "car_hash": "0e2b29c59811810e9611",
+      "code": "AEAQ-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-CS2R-NFCL-6H6O-UWNP-NRAW-KRXM-35EA-NRXP-YCZU-VMDS-YUVW-LKG2-RKP7-HZMU-TQX7-DG64-D4O4-4CGX-KXF6-LC74-RM2M-C5ZA-W2QJ-Y7QZ-4KSX-QIOG-WEZJ",
+      "expect": "tampered",
+      "issue_day": 20811,
+      "expiry_day": 20841,
+      "code_ref": "22103e4d",
+      "payload_hex": "0101000e2b29c59811810e9611a1b2c3d4514b5169"
+    },
+    {
+      "name": "a key id that is not known",
+      "car_hash": "0e2b29c59811810e9611",
+      "code": "AEEQ-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-CS2R-NFVC-7A2G-MCHK-WU4T-6LJG-TPAY-IOOI-63JX-KUYW-E5NX-WMLJ-GJMO-Y6CX-OBQR-7KAC-2RLB-I4E7-K4Z3-COD2-ONBE-EMUN-YCGT-ANNX-KAG7-A4S2-RGEV",
+      "expect": "key",
+      "issue_day": 20811,
+      "expiry_day": 20841,
+      "code_ref": "8c720315",
+      "payload_hex": "0109000e2b29c59811810e9611a1b2c3d4514b5169"
+    },
+    {
+      "name": "the end day edited after signing",
+      "car_hash": "0e2b29c59811810e9611",
+      "code": "AEAQ-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-CS2R-NDXC-SNMH-35B2-KUNH-45AX-3XOK-25BY-WPO4-5J3B-YSOY-BNYW-3QOQ-3FQH-RQVH-WUTJ-JKSU-HVQH-ZCHC-7QSF-TNUR-Z2KN-PBKC-JTYH-A7H4-LWKJ-7UKZ",
+      "expect": "tampered",
+      "issue_day": 20811,
+      "expiry_day": 20840,
+      "code_ref": "ce1794b2",
+      "payload_hex": "0101000e2b29c59811810e9611a1b2c3d4514b5168"
+    },
+    {
+      "name": "a notice is not a code",
+      "car_hash": "0e2b29c59811810e9611",
+      "code": "AEAQ-CDRL-FHCZ-QEMB-B2LB-CUKL-AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B7YG-DNN4-N6PA-M563-OGYM-7G35-VAQI-2PYB-RDEB-EQ7A-4WNL-XBJU-GYHC-LMI2-ZTAD-LNHI-VH5C-DL3B-X5JF-F63N-UCU2-BKJ7-Q7YU-JWJG-MHE4-MFUW",
+      "expect": "format"
+    }
+  ],
+  "notices": [
+    {
+      "name": "reason 1: taken along",
+      "car_hash": "0e2b29c59811810e9611",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw==",
+      "notice": "AEAQ-CDRL-FHCZ-QEMB-B2LB-CUKL-AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B7YG-DNN4-N6PA-M563-OGYM-7G35-VAQI-2PYB-RDEB-EQ7A-4WNL-XBJU-GYHC-LMI2-ZTAD-LNHI-VH5C-DL3B-X5JF-F63N-UCU2-BKJ7-Q7YU-JWJG-MHE4-MFUW",
+      "expect": "ok",
+      "reason": 1,
+      "day": 20811,
+      "payload_hex": "0101010e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f",
+      "signed_bytes_hex": "7669676f2d61637469766174696f6e2d76312f6465616374697661746564000101010e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "reason 2: moved to another car",
+      "car_hash": "0e2b29c59811810e9611",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw==",
+      "notice": "AEAQ-EDRL-FHCZ-QEMB-B2LB-CUKL-AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B4N7-2VEU-Z5OB-Z4WF-LGU7-I7MF-Y2LH-WHPJ-PCXD-JXOZ-5LT6-A7VC-Z7YK-CTIV-C3IX-F452-TORP-N4XR-GMMJ-NTKQ-VQU4-FT56-TCWO-GZTS-EJHM-GF4E",
+      "expect": "ok",
+      "reason": 2,
+      "day": 20811,
+      "payload_hex": "0101020e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f",
+      "signed_bytes_hex": "7669676f2d61637469766174696f6e2d76312f6465616374697661746564000101020e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "reason 3: withdrawn by a moderator",
+      "car_hash": "0e2b29c59811810e9611",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw==",
+      "notice": "AEAQ-GDRL-FHCZ-QEMB-B2LB-CUKL-AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B7WN-KB2U-XAVS-HVQP-RJAQ-CWND-37ZL-5N4S-SYNP-JUNO-C2XQ-AZXX-2SOO-B6ET-M6A5-FCQW-7QCQ-77NX-2QJ7-JCX2-GTSZ-YVNH-7X7B-24KC-VN3Q-GBZT",
+      "expect": "ok",
+      "reason": 3,
+      "day": 20811,
+      "payload_hex": "0101030e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f",
+      "signed_bytes_hex": "7669676f2d61637469766174696f6e2d76312f6465616374697661746564000101030e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "signed with the second key",
+      "car_hash": "0e2b29c59811810e9611",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw==",
+      "notice": "AEBA-CDRL-FHCZ-QEMB-B2LB-CUKL-AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B6MU-GMPJ-GQ2C-VUWY-PHTV-IKLT-OYJZ-DSZV-ALLW-Y7SV-FHWI-AYJB-ZDVX-QX2I-HOSR-E762-GJRO-XMIB-AK77-V3FO-KCHC-NIZJ-BWDH-IRBD-AQXR-JK5O",
+      "expect": "ok",
+      "reason": 1,
+      "day": 20811,
+      "payload_hex": "0102010e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f",
+      "signed_bytes_hex": "7669676f2d61637469766174696f6e2d76312f6465616374697661746564000102010e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "a notice for another car",
+      "car_hash": "0e2b29c59811810e9611",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw==",
+      "notice": "AEAQ-DBLX-T5P6-JBSB-3INA-SUKL-AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B76F-QUP7-XZNU-S5GL-23PC-D7ZH-Q6BW-HOII-JJAT-PINF-UE6Q-SR3G-247H-UXLI-MFMJ-RHJH-MAL2-FVO4-J66J-THLK-OBW7-2AKP-RFAC-HK2G-EWGC-ORVT",
+      "expect": "other_car",
+      "reason": 1,
+      "day": 20811,
+      "payload_hex": "01010185779f5fe48641da1a09514b000102030405060708090a0b0c0d0e0f",
+      "signed_bytes_hex": "7669676f2d61637469766174696f6e2d76312f64656163746976617465640001010185779f5fe48641da1a09514b000102030405060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "the answer to another request",
+      "car_hash": "0e2b29c59811810e9611",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw==",
+      "notice": "AEAQ-CDRL-FHCZ-QEMB-B2LB-CUKL-6DY7-F47U-6X3P-P6HZ-7L57-Z7P6-743I-T2LB-6MLU-W2BP-Q4DG-AOSC-RBUQ-PVYW-RFHJ-7OKD-XSSI-ZFFL-2JLF-XFL5-EFCC-5ROP-JMC2-MU34-6VFQ-X43U-6YW3-LJAI-C5H2-G5RK-FVRJ-RNI6",
+      "expect": "nonce",
+      "reason": 1,
+      "day": 20811,
+      "payload_hex": "0101010e2b29c59811810e9611514bf0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+      "signed_bytes_hex": "7669676f2d61637469766174696f6e2d76312f6465616374697661746564000101010e2b29c59811810e9611514bf0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+    },
+    {
+      "name": "another car and another request: the car is judged first",
+      "car_hash": "0e2b29c59811810e9611",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw==",
+      "notice": "AEAQ-DBLX-T5P6-JBSB-3INA-SUKL-6DY7-F47U-6X3P-P6HZ-7L57-Z7P6-75O6-C35J-6FUO-GWTR-EMHV-3BJT-PIN7-6YHK-XNTD-D6L6-AWN2-DRS4-ENBA-4LIK-H7ZM-2D6F-Y62K-SGQY-D77S-QAUA-RJQ7-OWH6-QTNM-VB5T-KBUY-EQQ7",
+      "expect": "other_car",
+      "reason": 1,
+      "day": 20811,
+      "payload_hex": "01010185779f5fe48641da1a09514bf0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+      "signed_bytes_hex": "7669676f2d61637469766174696f6e2d76312f64656163746976617465640001010185779f5fe48641da1a09514bf0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+    },
+    {
+      "name": "signed with a key nobody trusts",
+      "car_hash": "0e2b29c59811810e9611",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw==",
+      "notice": "AEAQ-CDRL-FHCZ-QEMB-B2LB-CUKL-AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B6IV-E5KT-WOLK-NPOV-JMZ6-NG3J-DVBV-6GFP-5HVC-QQ6V-PT4Y-ZZ54-3LGO-W7AR-WTI2-NIXX-2JGS-R4RK-NMZU-HVFC-HNF2-J4V7-D6XD-J2DV-HESK-ZFOB",
+      "expect": "tampered",
+      "reason": 1,
+      "day": 20811,
+      "payload_hex": "0101010e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f",
+      "signed_bytes_hex": "7669676f2d61637469766174696f6e2d76312f6465616374697661746564000101010e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "a key id that is not known",
+      "car_hash": "0e2b29c59811810e9611",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw==",
+      "notice": "AEEQ-CDRL-FHCZ-QEMB-B2LB-CUKL-AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B52O-RIVW-DQUZ-H3YD-OXMZ-I4AY-DRHH-CWAZ-OGXD-R7C3-2PO4-RLDT-SELZ-JSXE-TVB5-UH5Y-QNGF-YFSA-NIIY-YZVD-YZCN-EHCN-UHM3-OFDZ-Z7VE-DVU6",
+      "expect": "key",
+      "reason": 1,
+      "day": 20811,
+      "payload_hex": "0109010e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f",
+      "signed_bytes_hex": "7669676f2d61637469766174696f6e2d76312f6465616374697661746564000109010e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "the nonce edited after signing",
+      "car_hash": "0e2b29c59811810e9611",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw==",
+      "notice": "AEAQ-CDRL-FHCZ-QEMB-B2LB-CUKL-AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B5AN-KCE6-3CJO-Y6HI-JFPQ-AJSJ-HZEQ-FQ2A-SW3W-N3ZP-DILR-RSEE-X43Z-DOOP-KDTI-LLEF-5IPG-HUFP-WQVB-WXIS-2QWW-KC7Z-JB7V-XW5R-NM3E-7GNZ",
+      "expect": "tampered",
+      "reason": 1,
+      "day": 20811,
+      "payload_hex": "0101010e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f",
+      "signed_bytes_hex": "7669676f2d61637469766174696f6e2d76312f6465616374697661746564000101010e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "the reason edited after signing",
+      "car_hash": "0e2b29c59811810e9611",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw==",
+      "notice": "AEAQ-GDRL-FHCZ-QEMB-B2LB-CUKL-AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B6LV-VRQ5-55Y3-YNK7-2S6G-MISF-CFNL-PZCK-O6GC-K6TC-S36V-DEOI-W3LL-2XJI-HR6Q-4CGS-KMOI-5FQA-KPRB-7T3Y-L6TV-HUP6-7R3H-7JQF-O2TG-X5FQ",
+      "expect": "tampered",
+      "reason": 3,
+      "day": 20811,
+      "payload_hex": "0101030e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f",
+      "signed_bytes_hex": "7669676f2d61637469766174696f6e2d76312f6465616374697661746564000101030e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "a signature bit flipped",
+      "car_hash": "0e2b29c59811810e9611",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw==",
+      "notice": "AEAQ-CDRL-FHCZ-QEMB-B2LB-CUKL-AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B6GL-F5GA-XRMW-22BY-2PML-JVTZ-BOPH-DSMN-F2I2-AENE-VDMA-645V-I74X-37TH-WXDG-SILA-JXHH-TWY6-XTGL-WUD7-5MVX-BPHR-VFJE-OZXB-EUVK-52LH",
+      "expect": "tampered",
+      "reason": 1,
+      "day": 20811,
+      "payload_hex": "0101010e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f",
+      "signed_bytes_hex": "7669676f2d61637469766174696f6e2d76312f6465616374697661746564000101010e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "signed over the domain of a code",
+      "car_hash": "0e2b29c59811810e9611",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw==",
+      "notice": "AEAQ-CDRL-FHCZ-QEMB-B2LB-CUKL-AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B7HI-TQSX-3QLN-26XU-X3FX-2MUC-2ZF5-G5AO-BZT4-LMPM-5MNQ-4ID7-F4E5-F7YN-EXO4-YPAP-AYCY-MYY6-NHMV-UY7G-N2S5-YQPY-SOTT-IL3G-FN7O-7P3M",
+      "expect": "tampered",
+      "reason": 1,
+      "day": 20811,
+      "payload_hex": "0101010e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f",
+      "signed_bytes_hex": "7669676f2d61637469766174696f6e2d76312f6465616374697661746564000101010e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "a newer version, signed",
+      "car_hash": "0e2b29c59811810e9611",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw==",
+      "notice": "AIAQ-CDRL-FHCZ-QEMB-B2LB-CUKL-AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B4TR-EEKH-JEGZ-WBY7-XEVN-RXF2-5JOG-27O3-GM6R-TK2J-2TN2-PUUS-PVPD-LJEU-EC26-UC2Q-7G74-SYYG-E75D-VBYK-ZDJQ-Y2MG-4F2H-55ZQ-5O3Q-HTOA",
+      "expect": "version",
+      "reason": 1,
+      "day": 20811,
+      "payload_hex": "0201010e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f",
+      "signed_bytes_hex": "7669676f2d61637469766174696f6e2d76312f6465616374697661746564000201010e2b29c59811810e9611514b000102030405060708090a0b0c0d0e0f"
+    },
+    {
+      "name": "a code is not a notice",
+      "car_hash": "0e2b29c59811810e9611",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw==",
+      "notice": "AEAQ-ADRL-FHCZ-QEMB-B2LB-DINS-YPKF-CS2R-NGMX-CAOC-7GOJ-RALT-6QVG-6NAN-WNJ6-S45K-JAFM-Z2S5-RQVB-O3IU-I3QN-HYXX-IJ7G-QL5A-NUR3-4GGP-VSBV-PCSG-UBG3-N3A5-DONW-ZGUA-OTW5-KLHB",
+      "expect": "format"
+    },
+    {
+      "name": "one character missing",
+      "car_hash": "0e2b29c59811810e9611",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw==",
+      "notice": "AEAQ-CDRL-FHCZ-QEMB-B2LB-CUKL-AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B7YG-DNN4-N6PA-M563-OGYM-7G35-VAQI-2PYB-RDEB-EQ7A-4WNL-XBJU-GYHC-LMI2-ZTAD-LNHI-VH5C-DL3B-X5JF-F63N-UCU2-BKJ7-Q7YU-JWJG-MHE4-MFU",
+      "expect": "format"
+    }
+  ]
+}

@@ -400,6 +400,10 @@ export type Database = {
           id: string
           last_request_ts: number
           last_seen_at: string | null
+          license_ack_day: number | null
+          license_calls: number
+          license_ts: number | null
+          license_window_at: string | null
           name: string
           poll_window_count: number
           poll_window_started_at: string | null
@@ -425,6 +429,10 @@ export type Database = {
           id?: string
           last_request_ts?: number
           last_seen_at?: string | null
+          license_ack_day?: number | null
+          license_calls?: number
+          license_ts?: number | null
+          license_window_at?: string | null
           name: string
           poll_window_count?: number
           poll_window_started_at?: string | null
@@ -449,6 +457,10 @@ export type Database = {
           id?: string
           last_request_ts?: number
           last_seen_at?: string | null
+          license_ack_day?: number | null
+          license_calls?: number
+          license_ts?: number | null
+          license_window_at?: string | null
           name?: string
           poll_window_count?: number
           poll_window_started_at?: string | null
@@ -2484,6 +2496,55 @@ export type Database = {
         }
         Relationships: []
       }
+      license_notices: {
+        Row: {
+          confirmed: boolean
+          device_id: string
+          event: number
+          license: string
+          nonce: string
+        }
+        ComputedFields: never
+        Insert: {
+          confirmed?: boolean
+          device_id: string
+          event: number
+          license: string
+          nonce: string
+        }
+        Update: {
+          confirmed?: boolean
+          device_id?: string
+          event?: number
+          license?: string
+          nonce?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "license_notices_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: true
+            referencedRelation: "car_devices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      license_settings: {
+        Row: {
+          calls_on: boolean
+          only_row: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          calls_on?: boolean
+          only_row?: boolean
+        }
+        Update: {
+          calls_on?: boolean
+          only_row?: boolean
+        }
+        Relationships: []
+      }
       licenses: {
         Row: {
           car_hash: string | null
@@ -3973,6 +4034,25 @@ export type Database = {
           p_ts: number
         }
         Returns: Json
+      }
+      car_license_call: {
+        Args: {
+          p_ack?: string
+          p_car: string
+          p_choice?: string
+          p_device_id: string
+          p_ts: number
+        }
+        Returns: Json
+      }
+      car_license_notice: {
+        Args: {
+          p_device_id: string
+          p_event: number
+          p_license: string
+          p_nonce: string
+        }
+        Returns: boolean
       }
       car_manifest_after: { Args: { p_manifest: string }; Returns: number }
       car_manifest_apps: {

@@ -7,9 +7,11 @@
 // the service-role database access. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
 // are injected by Supabase; the optional DIAG_GITHUB_* secrets (a private issue
 // per car diagnostic, specs/car-diagnostics.md D8) are set by the owner.
-// Nothing secret is stored in the repository.
+// The `license` action (specs/licenses.md) signs with the two secrets of `installer-activation` (function secrets belong to the project):
+// without them only that action fails. Nothing secret is stored in the repository.
 import { handleCarDevice } from '../_shared/carDevice.ts'
 import { diagIssueConfig, processDiagUpload } from '../_shared/diagIssues.ts'
+import { activationConfig } from '../_shared/installerActivation.ts'
 import { serviceRpc } from '../_shared/serviceRpc.ts'
 
 // Supabase's runtime: keeps the function alive for work that goes on after the reply.
@@ -17,6 +19,7 @@ declare const EdgeRuntime: { waitUntil(work: Promise<unknown>): void } | undefin
 
 const rpc = serviceRpc(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
 const config = diagIssueConfig((name) => Deno.env.get(name))
+const license = await activationConfig((name) => Deno.env.get(name))
 const log = (m: string) => console.error(m)
 
 Deno.serve((req: Request) =>
@@ -24,6 +27,7 @@ Deno.serve((req: Request) =>
     rpc,
     now: () => Date.now(),
     log,
+    license,
     diagReceived: (uploadId: string, complete: boolean) => {
       // not awaited: the car's reply never waits for GitHub
       const work = processDiagUpload(uploadId, complete, {
