@@ -98,7 +98,7 @@ const isDay = (v: unknown): v is number => isInt(v, 0xffff)
 const isCarHex = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{20}$/.test(v)
 const unhex = (h: string): Uint8Array => Uint8Array.from(h.match(/../g) ?? [], (x) => parseInt(x, 16))
 const nonceBytes = (b64: string): Uint8Array => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
-const NONE_REASONS = ['no_license', 'slot_leaving', 'suspended']
+const NONE_REASONS = ['no_license', 'slot_leaving', 'suspended', 'held']
 
 /** The fields of the reply, or {error}: the database's refusal, or `server`. With an error the car has learned nothing. */
 export async function answerLicense(call: LicenseCall, deps: LicenseDeps): Promise<Record<string, unknown>> {

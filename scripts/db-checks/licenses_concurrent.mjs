@@ -5,7 +5,9 @@
 // license on two cars, two licenses in use on one car, an end day lost, or any deadlock. Then the same with the renewal call of the car (0146,
 // issue #268): the same request twice, the call against unlinking, a confirmation against linking again, and calls that wipe each other's old
 // times. And with installation codes (0147, issue #269): the switch against codes being given, two activations for the last license, the same car
-// twice, and an account deleted while it asks for a code. Never point it at a real project: it refuses any host but this computer.
+// twice, and an account deleted while it asks for a code. And with the paths that link and unlink a car (0148, issue #270): two accounts with the
+// same car, linking against the car's call, a choice sent twice, a choice against «Liberar el auto», unlinking against a renewal, and a license
+// left on its car while it is used on another. Never point it at a real project: it refuses any host but this computer.
 //   npm install --no-save pg       (or: PG_MODULE=<path to pg/lib/index.js>)
 //   PGURL=postgres://postgres:x@localhost:5433/empty node scripts/db-checks/licenses_concurrent.mjs
 import fs from 'node:fs'
@@ -87,6 +89,20 @@ const screen = async (p) => {
 }
 const carCall = (i, s, p, ack = null, ts = Date.now()) => call(i, 'car_license_call', s, ts, p.code, ack, null)
 
+
+/** A function called on connection i by somebody who is signed in. */
+const as = async (i, p, fn, ...args) => {
+  await clients[i].query("select set_config('request.uid', $1, false)", [p.u])
+  const r = await call(i, fn, ...args)
+  await clients[i].query("select set_config('request.uid', '', false)")
+  return r
+}
+const pairing = async (h, first = true) => { const key = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE' + crypto.randomBytes(64).toString('base64').slice(0, 85) + 'A=='; if (first) await q('delete from public.car_pairing_requests'); return (await call(0, 'request_car_pairing', key, 'Vigo', await requestCodeOf(h))).code }
+/** Linked with a pairing code, as a person does; the license goes on the car by itself. */
+const paired = async () => { const p = await person(); p.h = hash(); p.id = await grant(p); p.code = await requestCodeOf(p.h); p.s = (await as(0, p, 'claim_car_pairing', await pairing(p.h), null)).device_id; await carCall(0, p.s, p); return p }
+const choose = (i, p, what) => call(i, 'car_license_call', p.s, Date.now() + i, p.code, null, what)
+const told = async (p) => (await q('select kind from public.notifications where user_id = $1 order by kind', [p.u])).map((n) => n.kind)
+
 for (let round = 0; round < ROUNDS; round++) {
   // one license, two cars
   let p = await person(), id = await grant(p); const [h1, h2] = [hash(), hash()]
@@ -121,8 +137,8 @@ for (let round = 0; round < ROUNDS; round++) {
   l = await row(p.id); if (l.claim_at !== null || !['in_use', 'waiting'].includes(l.state)) bad('a claim left open')
   // a suspension against leaving the license on the car
   p = await linked(); [a, b] = await Promise.all([call(1, 'license_suspend_account', p.u, true, null), call(2, 'license_unlink', p.v, p.h, 'leave', null)])
-  l = await row(p.id); add(outcomes, a === 1 ? 'suspended, then not left' : 'left, then not suspended')
-  if ((a === 1) === Boolean(b.ok) || (l.suspended_at !== null) !== (a === 1)) bad('suspended and left at once')
+  l = await row(p.id); add(outcomes, a === 1 ? 'suspended, then taken back to its holder' : 'left, then not suspended')
+  if (!b.ok || l.state !== (a === 1 ? 'leaving' : 'waiting') || (l.suspended_at !== null) !== (a === 1)) bad('suspended and left at once')
   // the account is deleted while another one links the car
   p = await linked(); x = await person(); await Promise.all([q2(1, 'delete from auth.users where id = $1', [p.u]), call(2, 'license_link', x.u, x.v, p.h)])
   l = await row(p.id); if (l.state === 'in_use' ? l.holder !== x.u : l.state !== 'waiting') bad('deleted and linked at once: ' + l.state)
@@ -156,6 +172,41 @@ for (let round = 0; round < ROUNDS; round++) {
   [a, b] = await Promise.all([carCall(1, s, p, nonce), call(2, 'license_link', p.u, p.v, p.h)])
   l = await row(p.id); add(outcomes, a.license === 'active' ? 'linked again, then a late confirmation' : 'confirmed, then linked again')
   if (!b.ok || l.state !== 'in_use') bad(`the car's confirmation against linking: ${JSON.stringify([a, b, l.state])}`)
+
+  // the same car typed in by two accounts at once: one has it; the other links too, and the holder is asked once
+  x = await person(); y = await person(); await grant(x); await grant(y); h = hash(); const k1 = await pairing(h), k2 = await pairing(h, false);
+  [a, b] = await Promise.all([as(1, x, 'claim_car_pairing', k1, null), as(2, y, 'claim_car_pairing', k2, null)])
+  l = (await q("select * from public.licenses where car_hash = $1 and state = 'in_use'", [h]))[0]
+  if (!a?.device_id || !b?.device_id || !l?.claim_at) bad(`one car typed in twice at once: ${JSON.stringify([a, b, l?.claim_at])}`)
+  if (JSON.stringify((await told(l.holder === x.u ? x : y))) !== '["license_claim"]' || (await told(l.holder === x.u ? y : x)).length) bad('one car typed in twice at once: not one question to the holder')
+  // the holder answers while the other account calls and links again
+  const [mine, its] = l.holder === x.u ? [x, y] : [y, x]; its.s = its === x ? a.device_id : b.device_id; its.code = await requestCodeOf(h); const c3 = await pairing(h)
+  await Promise.all([as(1, mine, 'answer_license_claim', l.id, 'leave'), choose(2, its, null), as(3, its, 'claim_car_pairing', c3, null)])
+  l = await row(l.id); if (l.state !== 'in_use' || l.holder !== its.u) bad('left to the other account while it links again: ' + l.state)
+  // the same screen linked again while the old one calls
+  p = await paired(); const c4 = await pairing(p.h); await Promise.all([as(1, p, 'claim_car_pairing', c4, null), carCall(2, p.s, p)])
+  l = await row(p.id); if (l.state !== 'in_use' || l.holder !== p.u) bad('a new screen of the same car against the old one: ' + l.state)
+  // a choice sent twice at once, and against another choice
+  for (const [one, two] of [['take', 'take'], ['leave', 'leave'], ['take', 'leave']]) {
+    p = await paired(); [a, b] = await Promise.all([choose(1, p, one), choose(2, p, two)]); l = await row(p.id)
+    const want = l.state === 'leaving' ? 'deactivated' : 'waiting', got = [a, b].filter((n) => n.error !== 'replay')
+    add(outcomes, `a choice twice at once (${one}, ${two}): ${l.state}`)
+    if (!['leaving', 'waiting'].includes(l.state) || got.some((n) => n.license !== want) || (await told(p)).filter((n) => n === 'car_disconnected').length !== 1) bad(`a choice twice at once: ${JSON.stringify([a, b, l.state])}`)
+  }
+  // the choice of the car against the one of the site
+  p = await paired(); [a, b] = await Promise.all([choose(1, p, 'take'), as(2, p, 'release_my_car_with_license', false, 'leave')]); l = await row(p.id)
+  add(outcomes, `«Me llevo» in the car, «La dejo» on the site: ${l.state}`); if (!['leaving', 'waiting'].includes(l.state) || !b.ok) bad(`two choices at once: ${JSON.stringify([a, b, l.state])}`)
+  // disconnecting on the site against a renewal, and two who release at once
+  p = await paired(); await q('update public.licenses set issue_day = issue_day - 20, expiry_day = expiry_day - 20 where id = $1', [p.id]);
+  [a, b] = await Promise.all([carCall(1, p.s, p, null, Date.now() + 5), as(2, p, 'revoke_car_device', p.s), as(3, p, 'release_my_car', false)]); l = await row(p.id)
+  if (l.state !== 'leaving' || l.expiry_day !== (a.license === 'active' ? a.expiry_day : TODAY + 10)) bad(`disconnected against a renewal: ${JSON.stringify([a, l.state, l.expiry_day - TODAY])}`)
+  // left on its car while the holder links another
+  const c5 = await pairing(hash()); [a, b] = await Promise.all([as(1, p, 'leave_license_on_car', p.id), as(2, p, 'claim_car_pairing', c5, null), call(3, 'license_confirm', p.id, p.h)]); l = await row(p.id)
+  add(outcomes, `left on its car while another is linked: ${l.state}`); if (a.ok !== (l.state === 'waiting') || !b?.device_id) bad(`left while another car is linked: ${JSON.stringify([a, b, l.state])}`)
+  // a waiting license: an installation code against a link
+  p = await paired(); await choose(0, p, 'leave'); x = await person(); y = await person(); const c6 = await pairing(p.h);
+  [a, b] = await Promise.all([code(1, x, p.h), as(2, y, 'claim_car_pairing', c6, null)]); l = await row(p.id)
+  add(outcomes, `a waiting license, a code and a link: ${a.ok ? 'the code' : 'the link'}`); if (l.state !== 'in_use' || !b?.device_id || a.ok !== ((await q('select 1 from public.license_events where license = $1 and kind = \'received\' and actor = $2', [p.id, x.u])).length === 1)) bad(`a waiting license, a code and a link: ${JSON.stringify([a, b, l.state])}`)
 
   if ((await q(`select 1 from public.licenses where state in ('in_use', 'waiting') group by car_hash having count(*) > 1`)).length) bad('two licenses in use on one car')
 }

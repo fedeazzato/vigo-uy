@@ -40,7 +40,7 @@ An account that is not on the list sees a plain notice and no form; a suspended 
 | # | Rule | Answer |
 |---|---|---|
 | 1 | The caller is signed in (the anon key is not a user) | `unauthorized` 401 |
-| 2 | The account has a row in the allow list; nothing about the car is stored otherwise | `not_allowed` 403 |
+| 2 | The account has a row in the allow list (once licenses are in use, a car whose license the account may use needs none: `licenses.md`); nothing about the car is stored otherwise | `not_allowed` 403 |
 | 3 | The row is not revoked | `revoked` 403 |
 | 4 | **Rate limit**: at most `daily_limit` requests per rolling 24 hours (default 10). Every request that passed 2 and 3 counts, also a bad one; a request refused for the limit is not counted again | `rate_limited` 429 |
 | 5 | The request code parses: 20 base32 characters (whitespace, hyphens and case ignored) whose 20 check bits match. A typo counts only for rule 4 and **never touches the car set** | `bad_request` / `bad_check` 400 |

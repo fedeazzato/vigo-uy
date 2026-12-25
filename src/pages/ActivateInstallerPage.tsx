@@ -34,6 +34,8 @@ import styles from './ActivateInstallerPage.module.css'
 // the server is switched (specs/licenses.md, "Installation codes").
 
 const NOT_ALLOWED = 'Tu cuenta todavía no está habilitada para el instalador. Escribinos para pedir acceso.'
+// 0148: with licenses in use, an account that is not on the list may still ask for a car whose license waits for it, or is its own
+const ONLY_LICENSED = 'Tu cuenta no está habilitada para pedir licencias nuevas. Si el auto ya tiene una licencia, podés pedir el código igual.'
 const REVOKED = 'Tu acceso al instalador está suspendido. Escribinos si creés que es un error.'
 
 // The request code pasted before «Usar otra cuenta», so the person finds it again after signing in. This tab only, and read once.
@@ -162,8 +164,8 @@ function Activation({ email, signOutHere }: { email: string | null; signOutHere:
     }
   }
 
-  const blocked = mine?.allowed === false ? NOT_ALLOWED : mine?.allowed && mine.revoked ? REVOKED : null
   const licenses = mine?.licenses === true
+  const blocked = mine?.allowed === false && !licenses ? NOT_ALLOWED : mine?.allowed && mine.revoked ? REVOKED : null
   const countLine = licenses || issued?.license ? licensesLine : carsLine
   const cars =
     issued?.carsUsed != null && issued.maxCars != null
@@ -185,6 +187,7 @@ function Activation({ email, signOutHere }: { email: string | null; signOutHere:
       />
       {mine === undefined && <Skeleton lines={3} />}
       {blocked && <Alert type="warning">{blocked}</Alert>}
+      {mine?.allowed === false && licenses && <Alert type="info">{ONLY_LICENSED}</Alert>}
 
       {licenses && email && (
         <Card>

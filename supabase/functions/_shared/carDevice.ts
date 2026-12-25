@@ -82,7 +82,7 @@ const STATUS: Record<CarErrorCode, number> = {
   no_secret: 404, // 0098: the account holds no saved key and no sending that can be opened
   restore_limit: 429, // 0098: too many restore requests in a day
   other_car: 409, // 0146, `license` only: not the car this screen reported
-  not_ready: 503, // 0146, `license` only: the licenses are not switched on, or not for this
+  not_ready: 503, // 0146, `license` only: the licenses are not switched on
 }
 
 /** What the SQL guard (car_device_accept) may answer, mapped to the wire. */

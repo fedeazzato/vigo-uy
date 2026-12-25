@@ -1,7 +1,8 @@
 # Licenses: an activation is a renewable license
 
-**Status:** steps 1 to 3 of 6 built (2026-12-24: issue #267, migration `0145_licenses.sql`; issue #268, migration `0146_license_call.sql` and the
-`license` action of `car-device`; 2026-12-25: issue #269, migration `0147_license_codes.sql`, `installer-activation` and its page), **not applied, not
+**Status:** steps 1 to 4 of 6 built (2026-12-24: issue #267, migration `0145_licenses.sql`; issue #268, migration `0146_license_call.sql` and the
+`license` action of `car-device`; 2026-12-25: issue #269, migration `0147_license_codes.sql`, `installer-activation` and its page; issue #270, migration `0148_license_link.sql`,
+«Linking and unlinking a car»), **not applied, not
 deployed, and switched off** (two switches: «Installation codes» and «The renewal call»). The steps are issues #267 to #272. Decided by the project lead on 2026-12-24; the full design is in the private car repository (vigo-hack#2000). This repository is
 public: this document holds the product rules and the server side only.
 
@@ -16,8 +17,8 @@ public: this document holds the product rules and the server side only.
   «Sí, llevármela»: it is taken along. «No fui yo»: nothing moves, that account cannot ask again, and a moderator sees it. No answer and no call
   from the old screen in 7 days: the license leaves the car. The old screen calls: within the 7 days, the question ends; after them, it takes the
   license back unless another license is on the car by then. The answer, or its absence, never frees the license early for a different car.
-- **An account taken off the allow list:** its licenses are suspended. A suspended license is frozen: not renewed, left, taken, claimed or used
-  elsewhere. Lifting it lets it go on as if nothing had happened. «Desactivar ahora» is a separate action. Licenses that already belong to
+- **An account taken off the allow list:** its licenses are suspended. A suspended license is frozen: not renewed, left, claimed or used
+  elsewhere; unlinking its car takes it off that car, still suspended. Lifting it lets it go on as if nothing had happened. «Desactivar ahora» is a separate action. Licenses that already belong to
   somebody else are not touched.
 - **The holder deletes the account:** see the table below.
 
@@ -33,12 +34,14 @@ public: this document holds the product rules and the server side only.
 | From | Event | To | Function |
 |---|---|---|---|
 | `free` | The holder activates a car, or links one that has no license | `in_use` | `license_activate`, `license_link` |
+| `free`, `leaving` | The holder leaves it on the car it was taken from (not while it is on another car, nor when that car has another license) | `waiting` | `license_leave_taken` |
 | `in_use` | Taken along | `leaving` | `license_unlink(…, 'take')` |
 | `in_use` | Left on the car | `waiting` | `license_unlink(…, 'leave')` |
+| `in_use`, suspended | The car is unlinked, whatever was chosen | `leaving`, still suspended | `license_unlink` |
 | `leaving` | The car confirms | `free` | `license_confirm` |
 | `leaving` | The end day has passed | `free` | nobody: `license_state` |
 | `leaving` | The holder links (or activates) the same car again | `in_use` | `license_link`, `license_activate` |
-| `waiting` | Any account links the car | `in_use`, held by it | `license_link` |
+| `waiting` | Any account links the car, or asks for its installation code | `in_use`, held by it | `license_link`, `license_activate` |
 | `in_use` | Another account's question: leave / take / 7 days without an answer | `in_use` held by the other account / `leaving` / `leaving` | `license_claim_answer`, `license_state` |
 | `leaving` | The old screen calls after those 7 days, and no other license is on the car | `in_use` | `license_renew` |
 
@@ -97,10 +100,10 @@ Every answer also has `server_time`.
 | `{"ok":true,"license":"active","code":…}` | Renewed: an ordinary install code (same version, flags, key and domain), 30 days from today |
 | `{"ok":true,"license":"deactivated","notice":…}` | The license left this car: the signed notice below. The car stores it and confirms with `ack` |
 | `{"ok":true,"license":"waiting"}` | A license was left on this car, for the next account that links it |
-| `{"ok":true,"license":"none","reason":…}` | Nothing to renew: `no_license`, `suspended`, or `slot_leaving` with `day` (the first day the account's license is free) |
+| `{"ok":true,"license":"none","reason":…}` | Nothing to renew: `no_license`, `suspended`, `held` (another account's license is on the car, #270), or `slot_leaving` with `day` (the first day the account's license is free) |
 | `{"ok":false,"error":…}` | **Nothing learned:** the car changes nothing and tries again |
 
-Errors: those of every device call, and two of this one: `not_ready` (503: switched off, or a choice before step 4) and `other_car` (409).
+Errors: those of every device call, and two of this one: `not_ready` (503: switched off) and `other_car` (409).
 **A refusal is never signed and never blocks a car early**; only the notice does.
 
 **The signed notice** is 95 bytes in base32, in groups of four like a code (152 characters):
@@ -143,10 +146,69 @@ applying 0146 and deploying the function changes nothing for a car and `licenses
 (#270) is live, and after `codes_on`** (never before: a renewal uses a license, and the switch of the codes then refuses to convert). Setting it back to
 false stops the renewals; codes already given stay valid until their end day.
 
-### The line with step 4 (#270)
+### The choice (step 4, #270)
 
-A `choice` is parsed, checked and carried to `car_license_call`, which refuses it with `not_ready` (the block «THE LINE WITH #270»): the car keeps it and
-sends it again. Who may choose, `license_unlink` from the car or the website, `license_link` when a screen is linked, and the notices to people are #270.
+A `choice` on this call **unlinks the screen** and moves the license, in one transaction: no separate `unpair` is needed. The answer is that of an
+unlinked screen: the signed notice after `take`, `waiting` after `leave`. The same choice sent again, or a different one on a screen that is already
+unlinked, changes nothing: the first one stays. With `calls_on` off it is still `not_ready`, and the car keeps it.
+
+## Linking and unlinking a car (step 4, #270)
+
+Migration 0148. All of it asks for `codes_on` first; until then nothing below happens and every answer is the one of before.
+
+### Linking
+
+- Two triggers on `car_devices` call `license_link`: when a screen is added, and when it reports its car's code for the first time or anew. So every
+  path that links is covered, and the pairing functions are not replaced.
+- **A link never fails because of a license.** `car_devices.license_link` says what is pending: null (settled), `due` (not tried), `refused` (there was
+  none to use). Those are tried again at the car's renewal calls; what was taken along is never put back by a call.
+- A screen that was linked before the switch and whose car never had a license gets one at its next call, if its account has a free one.
+
+### Unlinking
+
+| How | The license |
+|---|---|
+| From the car, with a choice (the renewal call) | As chosen |
+| «Liberar el auto», with a choice (`release_my_car_with_license`) | As chosen |
+| Anything else: an installed car that knows nothing of licenses, `unpair`, «Desconectar» on the site, an old copy of the site, the last person of a family leaves | **Taken along**: back to its holder |
+
+- **The holder is told** when somebody else did it (or the car did, and nobody knows who): `license_returned` «La licencia volvió a tu cuenta», or
+  `license_left` «Tu licencia quedó en el auto». When the family already gets «Tu auto se desconectó», that notice's page tells the holder, and
+  there is no second notice.
+- **It may then be left on the car** (`leave_license_on_car`), while it is not on another car and that car has no other license, for as long as the
+  car is the last one it was on.
+- A screen that only takes the place of an older one of the same car and family unlinks nothing.
+- Who: whoever may release the car today (`can_control_car`). From the car, whoever is in it; the PIN is #272.
+
+### Another account links a car that nobody unlinked
+
+- The holder gets `license_claim` «Otra cuenta se conectó a tu auto», once for each question, and its page `#/mi-vigo/licencia?l=<license>` asks
+  «Otra cuenta se conectó a tu auto. ¿Lo vendiste?» with «Sí, dejar la licencia», «Sí, llevármela», «No fui yo» and the last day to answer. It never
+  says which account.
+- The rules are those of «The rules» above. Meanwhile the new account's car gets `none` / `held`.
+- If the account that was waiting unlinks, the question ends. If it links again it is asked again, except after «No fui yo».
+
+### What the site reads
+
+| Function (signed-in only) | Answer |
+|---|---|
+| `my_car_license()` | `{licenses:false}`, or `{licenses:true, state, mine?}`: `on_car`, `suspended`, `taken`, `elsewhere`, `none` |
+| `my_license_notice(p_license, p_device)` | `{licenses:false}`, or `{licenses:true, state, license?, until?}`: `claim`, `returned`, `elsewhere`, `in_use`, `left`, `none` |
+| `answer_license_claim(p_license, p_answer)` | `{ok:true}`, or `bad_request`, `no_claim` |
+| `leave_license_on_car(p_license)` | `{ok:true}`, or `none`, `suspended`, `in_use`, `car_taken` |
+| `release_my_car_with_license(p_delete_data, p_license)` | `release_my_car`'s answer, plus `license`: `left`, `taken`, `none`, `in_use`, `car_taken`, `suspended` |
+
+**No page mentions a license unless the answer says `licenses: true`**: a missing function, an error or an unexpected answer count as «no licenses»
+(`src/lib/carLicense.ts`), and «Liberar el auto» then calls `release_my_car` as before. The site may be deployed before the migration.
+
+| Where | Text |
+|---|---|
+| «Antes de liberarlo» | ¿Qué hacemos con la licencia? · «Me llevo la licencia»: Vuelve a tu cuenta para usarla en otro auto. En este auto, Vigo deja de funcionar la próxima vez que lo prendas. · «La dejo en el auto»: Queda para la próxima cuenta que se conecte a este auto. Deja de ser tuya. |
+| The same, when somebody else of the family holds it | «La licencia vuelve a su dueño» instead of «Me llevo la licencia» |
+| «Tu auto se desconectó», and the license's page | La licencia volvió a tu cuenta. · «Dejarla en el auto» |
+| It is on another car by now | Esta licencia ya está en otro auto. |
+
+The «Instalador» line of «Antes de liberarlo» (the 30 days of 0111) is not shown once licenses are in use.
 
 ## Installation codes (step 3, #269)
 
@@ -170,7 +232,7 @@ select public.license_codes_start();   -- returns how many licenses it made; nul
   already given stay valid. Turning it on again afterwards needs a migration that says what to do with what changed in between.
 - `calls_on` is separate and stays off.
 
-**When to turn it on: with steps 4 and 5 (#270, #271), not before.** Until step 4, linking or releasing a car does not move its license, so an owner who
+**When to turn it on: with steps 4 and 5 (#270, #271) live, not before.** Without step 4, linking or releasing a car does not move its license, so an owner who
 sells a car would not get the license back; until step 5, an account that a moderator adds, or whose `max_cars` is raised, gets no license.
 
 ### How the site and the server fit in any order
@@ -194,7 +256,9 @@ The site is deployed on merge; the migration and the function wait for the lead'
 
 ### The rules
 
-- Order: allow list, revoked, daily limit, the request code, then the license (`license_activate`). The end day is written **before** the code is
+- Order: allow list, revoked, daily limit, the request code, then the license (`license_activate`). An account that is not on the list passes
+  only for a car whose license waits for the next account or is its own in use (0148), with a daily limit of 10; an account taken off the list
+  stays refused. The end day is written **before** the code is
   signed; `installer_activation_record` notes the code, and refuses one that ends after the license's end day.
 - The same car again: the same license. If the signature fails the license stays on that car until its end day, and asking again gives the same one.
 - The code carries the tag of the license, and the log of issued codes keeps it.
@@ -203,7 +267,7 @@ The site is deployed on merge; the migration and the function wait for the lead'
 |---|---|
 | `no_license` | Tu cuenta no tiene una licencia libre para este auto. Si necesitás otra, escribinos. |
 | `slot_leaving` | Tu cuenta no tiene una licencia libre para este auto. Se libera el {fecha}. *(«, o antes si el otro auto se conecta a internet.» only while `calls_on` is on and it is leaving another car)* |
-| `waiting` | Este auto ya tiene una licencia esperando: no hace falta pedir un código. Conectá el auto a tu Vigo desde Mi Vigo, en el auto, y la licencia pasa a tu cuenta. |
+| `waiting` (before 0148 only: with it, the code is given and the license becomes that account's) | Este auto ya tiene una licencia esperando: no hace falta pedir un código. Conectá el auto a tu Vigo desde Mi Vigo, en el auto, y la licencia pasa a tu cuenta. |
 | `held` | Este auto todavía usa la licencia de otra cuenta. Si esa cuenta es tuya o de tu familia, pedí el código con ella. Si te vendieron el auto, pedile a quien te lo vendió que deje la licencia en el auto. |
 | `revoked` (403) | A suspended license: the text of a suspended access |
 
@@ -211,6 +275,8 @@ The site is deployed on merge; the migration and the function wait for the lead'
 
 - **The account is named before a code is asked for:** «Vas a usar una licencia de {correo}.» · «La cuenta tiene que ser la del dueño del auto.» · «Usar otra
   cuenta». An account that is not on the list, is suspended or has no license reads «Entraste como {correo}.» instead: nothing is promised.
+  One that is not on the list also reads «Tu cuenta no está habilitada para pedir licencias nuevas. Si el auto ya tiene una licencia, podés pedir
+  el código igual.» and may ask.
 - **«Usar otra cuenta»** closes the session of that browser only (`signOutHere`), asks for the login and comes back to the page, with the request code that was
   pasted (kept in `sessionStorage`, read once).
 
@@ -252,6 +318,10 @@ days of the end days start that day.
 
 ## Files
 
+`supabase/migrations/0148_license_link.sql` · `src/lib/carLicense.ts` · `src/pages/CarLicensePage.tsx` · `src/components/LicenseReturned.tsx` ·
+`src/pages/SellCarReviewPage.tsx`, `SellCarDonePage.tsx`, `CarDisconnectedPage.tsx` · `src/components/CarDevicesCard.tsx` ·
+`src/lib/notifications.ts` · `scripts/db-checks/license_link.mjs` · `src/pages/CarLicense.test.tsx` · `src/licenseLinkMigration.test.ts`
+
 `supabase/migrations/0147_license_codes.sql` · `supabase/functions/_shared/installerActivation.ts` · `src/lib/installerActivation.ts` ·
 `src/pages/ActivateInstallerPage.tsx` · `src/context/AuthContext.tsx` · `scripts/db-checks/license_codes.mjs` · `src/licenseCodesMigration.test.ts`
 
@@ -266,7 +336,9 @@ days of the end days start that day.
 
 - Every transition of the tables above and no other; a refused call changes nothing.
 - Never one license on two cars, nor two in use on one car, also with two calls at once.
-- A suspended license cannot be left, taken, claimed or renewed, and returns as it was.
+- A suspended license cannot be left, claimed or renewed, and returns as it was; unlinking its car frees the car of it.
+- Linking and unlinking: every path that links or unlinks a screen; a license never keeps either from happening; each notice once; switched off,
+  the same answers, rows and notices as before, and no page mentions a license.
 - Each row of the conversion and of the deletion.
 - The functions of today answer the same with and without 0145. No client role reads or writes the tables.
 - The renewal call: the byte layouts are pinned by the shared vectors; the end day is stored before the code is signed; repeated, late and too
@@ -283,19 +355,19 @@ days of the end days start that day.
   on. `EXTRA` as above; `OLD=<a carDevice.ts of before>` compares the other actions with the handler of before.
 - `node scripts/db-checks/license_codes.mjs` (PGlite, every migration, with the real handler): the codes before and after the switch, the switch itself,
   the far end day, a deletion that fails and one that does not. `EXTRA` as above; `OLD=<an installerActivation.ts of before>` also runs that function.
+- `node scripts/db-checks/license_link.mjs` (PGlite, every migration, with the real handler): linking, unlinking with and without a choice, the
+  question and its answers, the installation code of a car with a license, both switch positions. `EXTRA` and `OLD=<a carDevice.ts of before>` as above.
+- `npm test`: the license's page, «Liberar el auto», the page of a disconnected screen, and all of them switched off or without the migration
+  (`CarLicense.test.tsx`); the shape of 0148 (`src/licenseLinkMigration.test.ts`).
 - `npm test`: the page with the switch on, off and unreadable, and «Usar otra cuenta» back to the same activation (`ActivateInstallerPage.test.tsx`).
 - `npm test`: the vectors, the request, each answer and the texts of the other actions (`carLicense.test.ts`); the shape that keeps the tables private
   and the switch off (`src/licensesMigration.test.ts`, `src/carLicenseMigration.test.ts`).
 
 ## Open points
 
-- **A car whose license is held by another account** (its holder is being asked) gets `none` / `no_license`: the design names no reason of its own for
-  it, and step 4 (#270) needs one for its text on the car.
-- **Nothing calls `license_link` yet.** A renewal ties a license the installer activated, but does not use a free license of the account nor one that
-  waits on the car: that belongs to linking the screen (#270).
-- **Leaving a license on the car after it was taken along** (`leaving` to `waiting`, the button of «Tu auto se desconectó») is not in the design's
-  table of transitions, so no function does it. Step 4 (#270) needs the lead's word.
-- **A holder who is not on the allow list** (it linked a car with a waiting license) gets `not_allowed` when it asks for an installation code for that same
-  car, because the list is asked first. It cannot happen before step 4.
+- **The holder leaves a family whose car keeps the license:** the license stays on that car and the holder cannot take it back alone; a moderator can
+  (#271).
+- **A car that was never unlinked and whose holder is suspended** gives its buyer nothing (`held`) until a moderator acts (#271).
+- **«No fui yo»** is recorded; moderators see it with #271.
 - **An account deleted in the same second it asks for a code:** the two may block each other; the database then refuses one, which does nothing and can
   be tried again.

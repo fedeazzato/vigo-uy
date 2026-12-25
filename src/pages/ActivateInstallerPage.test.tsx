@@ -336,6 +336,16 @@ describe('ActivateInstallerPage: licenses', () => {
     expect(change()).toBeTruthy()
   })
 
+  it('an account that is not on the list may ask for a car that already has a license, and is told so', async () => {
+    mocks.fetchMyActivation.mockResolvedValue({ allowed: false, licenses: true })
+    mocks.requestInstallCode.mockResolvedValue({ ...ISSUED, expires: '2027-01-04', days: 30, license: true })
+    renderPage()
+    expect(await screen.findByText(/no está habilitada para pedir licencias nuevas. Si el auto ya tiene una licencia, podés pedir el código igual/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Código de pedido'), { target: { value: REQUEST } })
+    ask()
+    expect(await screen.findByText(/hasta el 4 de enero/)).toBeTruthy()
+  })
+
   it('a code of a license: its date, the same license for the same car, the licenses in use', async () => {
     mocks.fetchMyActivation.mockResolvedValue(LICENSES)
     mocks.requestInstallCode.mockResolvedValue({ ...ISSUED, expires: '2027-01-04', days: 30, license: true })
