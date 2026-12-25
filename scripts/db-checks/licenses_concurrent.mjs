@@ -2,13 +2,15 @@
 // EMPTY, LOCAL Postgres 17 and the `pg` package. It applies every migration there and then races, round after round: one license and two cars,
 // two accounts and one car (free, waiting, taken), a renewal against unlinking, a confirmation against linking again, a claim against the old
 // screen, a suspension against leaving the license, a deletion against a link, and the conversion against today's codes. It fails on one
-// license on two cars, two licenses in use on one car, an end day lost, or any deadlock. Never point it at a real project: it refuses any
+// license on two cars, two licenses in use on one car, an end day lost, or any deadlock. Then the same with the renewal call of the car (0146,
+// issue #268): the same request twice, the call against unlinking, a confirmation against linking again, and calls that wipe each other's old times. Never point it at a real project: it refuses any
 // host but this computer.
 //   npm install --no-save pg       (or: PG_MODULE=<path to pg/lib/index.js>)
 //   PGURL=postgres://postgres:x@localhost:5433/empty node scripts/db-checks/licenses_concurrent.mjs
 import fs from 'node:fs'
 import crypto from 'node:crypto'
 import { pathToFileURL } from 'node:url'
+import { requestCodeOf } from '../../supabase/functions/_shared/installerActivation.ts'
 const url = new URL(process.env.PGURL ?? '')
 if (!['localhost', '127.0.0.1'].includes(url.hostname)) throw new Error('only a database on this computer')
 const pg = (await import(process.env.PG_MODULE ? pathToFileURL(process.env.PG_MODULE).href : 'pg')).default
@@ -54,6 +56,17 @@ for (let i = 0; i < 20; i++) {
 await call(0, 'licenses_convert')
 if ((await q(`select 1 from public.licenses l group by holder having count(*) <> 3`)).length || (await q('select count(*)::int n from public.licenses where holder is not null'))[0].n !== 15) bad('converted at once: not three licenses for each account')
 
+await q('update public.license_settings set calls_on = true')
+const perCar = (await q(`select 1 from information_schema.columns where table_name = 'car_devices' and column_name = 'car_id'`)).length > 0   // 0144
+/** A linked screen of the family on the car, and its call. */
+const screen = async (p) => {
+  const key = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE' + crypto.randomBytes(64).toString('base64').slice(0, 85) + 'A=='
+  p.code = await requestCodeOf(p.h)
+  const car = perCar ? (await q('insert into public.cars(vehicle_id, car_hash) values ($1, $2) returning id', [p.v, p.h]))[0].id : null
+  return (await q(`insert into public.car_devices(vehicle_id, public_key, name, act_car_hash, created_by${perCar ? ', car_id' : ''}) values ($1, $2, 'Vigo', $3, $4${perCar ? ', $5' : ''}) returning id`, [p.v, key, p.h, p.u, ...(perCar ? [car] : [])]))[0].id
+}
+const carCall = (i, s, p, ack = null, ts = Date.now()) => call(i, 'car_license_call', s, ts, p.code, ack, null)
+
 for (let round = 0; round < ROUNDS; round++) {
   // one license, two cars
   let p = await person(), id = await grant(p); const [h1, h2] = [hash(), hash()]
@@ -93,6 +106,22 @@ for (let round = 0; round < ROUNDS; round++) {
   // the account is deleted while another one links the car
   p = await linked(); x = await person(); await Promise.all([call(1, 'account_delete_prepare', p.u), call(2, 'license_link', x.u, x.v, p.h)])
   l = await row(p.id); if (l.state === 'in_use' ? l.holder !== x.u : l.state !== 'waiting') bad('deleted and linked at once: ' + l.state)
+
+  // the same request of the car twice at once
+  p = await linked(); let s = await screen(p); const ts = Date.now();
+  [a, b] = await Promise.all([carCall(1, s, p, null, ts), carCall(2, s, p, null, ts)])
+  if ([a.license, b.license].filter((x) => x === 'active').length !== 1 || ![a.error, b.error].includes('replay')) bad(`the same request twice: ${JSON.stringify([a, b])}`)
+  // the call against unlinking the license, while another car's call wipes old times and calls itself
+  await q('update public.licenses set issue_day = issue_day - 20, expiry_day = expiry_day - 20 where id = $1', [p.id]); y = await linked(); const s2 = await screen(y)
+  await carCall(0, s2, y); await q('update public.car_devices set license_ts = license_ts - 4000000 where id = any($1)', [[s, s2]]);
+  [a, b] = await Promise.all([carCall(1, s, p), call(2, 'license_unlink', p.v, p.h, 'take', null), carCall(3, s2, y)])
+  l = await row(p.id); add(outcomes, a.license === 'active' ? 'the car renewed, then taken' : 'taken, then the car got the notice')
+  if (l.state !== 'leaving' || l.expiry_day !== (a.license === 'active' ? a.expiry_day : TODAY + 10) || !['active', 'deactivated'].includes(a.license)) bad(`the car's call against unlinking: ${JSON.stringify(a)}`)
+  // the car confirms its notice while the holder links it again
+  a = await carCall(0, s, p); const nonce = crypto.randomBytes(16).toString('hex'); await call(0, 'car_license_notice', s, a.id, a.event, nonce);
+  [a, b] = await Promise.all([carCall(1, s, p, nonce), call(2, 'license_link', p.u, p.v, p.h)])
+  l = await row(p.id); add(outcomes, a.license === 'active' ? 'linked again, then a late confirmation' : 'confirmed, then linked again')
+  if (!b.ok || l.state !== 'in_use') bad(`the car's confirmation against linking: ${JSON.stringify([a, b, l.state])}`)
 
   if ((await q(`select 1 from public.licenses where state in ('in_use', 'waiting') group by car_hash having count(*) > 1`)).length) bad('two licenses in use on one car')
 }
