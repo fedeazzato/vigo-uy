@@ -3,7 +3,7 @@
 // (#216) offers this same download first.
 import { supabase } from './supabaseClient'
 import { fetchAuthorNames } from './communityData'
-import { CAR_DEVICE_COLUMNS, CAR_DEVICE_REPORTED_COLUMNS } from './carLink'
+import { CAR_DEVICE_COLUMN_SETS } from './carLink'
 import { csvFileText, toCsv, tripLogsCsv } from './csvExport'
 import { zipStore } from './zipStore'
 import type { TripLog } from '../types'
@@ -41,11 +41,13 @@ export const EXPORT_SOURCES: ExportSource[] = [
   { table: 'vehicles', scope: 'family', order: ['id'] },
   { table: 'vehicle_members', scope: 'family', order: ['user_id'] },
   { table: 'vehicle_data_sharing', scope: 'family', order: ['vehicle_id'] },
+  // 0144. Explicit columns: the car's request-code hash is not granted.
+  { table: 'cars', scope: 'family', columns: ['id, vehicle_id, name, created_at, released_at'], order: ['id'] },
   {
     table: 'car_devices',
     scope: 'family',
-    // Explicit columns only: the public key and the counters are not granted (0045); the reported ones exist from 0094.
-    columns: [`${CAR_DEVICE_COLUMNS}, ${CAR_DEVICE_REPORTED_COLUMNS}`, CAR_DEVICE_COLUMNS],
+    // Explicit columns only: the public key and the counters are not granted (0045); the reported ones exist from 0094, the car from 0144.
+    columns: CAR_DEVICE_COLUMN_SETS,
     order: ['id'],
   },
   { table: 'car_status', scope: 'family', order: ['vehicle_id'] },

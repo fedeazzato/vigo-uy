@@ -57,10 +57,18 @@ const DEVICE_CAP = /^Tu vehículo ya tiene (\d+) dispositivos vinculados\./
 // The same cap in 0102's own words (shown as it is). Both mean «the list of screens is full»: isScreenCapMessage.
 const SCREEN_CAP = /^Tu Vigo ya tiene (\d+) pantallas conectadas\./
 
-/** True for claim_car_pairing's cap of active screens (0045's sentence or 0102's, raw or reworded): the page links to the list. */
+// The cap of connected cars per family (0144).
+const CARS_CAP = /^Tu familia ya tiene (\d+) autos conectados\./
+
+/** True for claim_car_pairing's caps (screens: 0045's sentence or 0102's, raw or reworded; cars: 0144): the page links to the list. */
 export function isScreenCapMessage(message: string | null | undefined): boolean {
-  return typeof message === 'string' && (DEVICE_CAP.test(message) || SCREEN_CAP.test(message))
+  return typeof message === 'string' && (DEVICE_CAP.test(message) || SCREEN_CAP.test(message) || CARS_CAP.test(message))
 }
+
+/** `choose_car` of an order or a guest mode request (0144): the family has several cars connected and the call named none. */
+export const CHOOSE_CAR_MESSAGE =
+  'Tu familia tiene más de un auto conectado y todavía no se puede elegir a cuál. No se mandó nada. Si ya no usás uno de los autos, desconectá su pantalla en «Pantalla y mejoras».'
+
 // save_dashcam_key's cap (0092) carries the number too.
 const KEYS_CAP = /^Tu bóveda ya tiene (\d+) claves de la dashcam\. Borrá una antes de guardar otra\./
 

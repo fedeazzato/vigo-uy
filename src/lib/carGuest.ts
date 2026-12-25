@@ -3,7 +3,7 @@
 // Read only through get_car_guest_mode(), which answers allowed:false for view-only members and people without a vehicle.
 // Every read error -- including the function not existing before 0085 is applied -- yields null: the card stays hidden.
 import { supabase } from './supabaseClient'
-import { toFriendlyError } from './errors'
+import { CHOOSE_CAR_MESSAGE, toFriendlyError } from './errors'
 import { formatRelativeTime } from './format'
 import { isOnline } from './carRemote'
 
@@ -107,6 +107,7 @@ const UNAVAILABLE = 'Sin conexión con el servidor.'
 const SET_ERRORS: Record<string, string> = {
   not_allowed: 'Tu permiso en esta familia es solo ver. Pedile a quien administra la familia que te dé control.',
   no_car: 'Todavía no hay una pantalla del auto conectada.',
+  choose_car: CHOOSE_CAR_MESSAGE,
   not_supported: 'Tu auto todavía no tiene el modo invitado. Actualizá las mejoras con el instalador.',
   rate_limited: 'Lo cambiaste muchas veces seguidas. Esperá un rato y probá de nuevo.',
   not_pending: 'Ese pedido ya no estaba pendiente.',

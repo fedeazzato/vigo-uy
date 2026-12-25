@@ -133,16 +133,31 @@ describe('claimCarPairing', () => {
     }
   })
 
+  it('0144: the server asks which car: the choices with a label, and the chosen one goes with the same code', async () => {
+    rpcMock.mockResolvedValue({
+      data: { error: 'choose_car', cars: [{ id: 'c1', name: null, screens: ['Vigo'] }, { id: 'c2', name: 'La blanca', screens: [] }] },
+      error: null,
+    })
+    expect(await claimCarPairing('K7Q2M9', '')).toEqual({
+      device: null,
+      error: null,
+      chooseCar: [{ id: 'c1', label: 'Vigo 1', screens: ['Vigo'] }, { id: 'c2', label: 'La blanca', screens: [] }],
+    })
+    await claimCarPairing('K7Q2M9', '', 'c2')
+    expect(rpcMock).toHaveBeenLastCalledWith('claim_car_pairing', { p_code: 'K7Q2M9', p_car: 'c2' })
+  })
+
   it('marks the cap of active screens (0045 and 0102 sentences) so the page can link to the list', async () => {
     for (const message of [
       'Tu vehículo ya tiene 3 dispositivos vinculados. Desvinculá uno antes de agregar otro.',
       'Tu Vigo ya tiene 3 pantallas conectadas. Desconectá una antes de conectar otra.',
+      'Tu familia ya tiene 3 autos conectados. Desconectá la pantalla de uno antes de conectar otro.',
     ]) {
       rpcMock.mockResolvedValue({ data: null, error: { code: 'P0001', message } })
       const r = await claimCarPairing('K7Q2M9', '')
       expect(r).toEqual({
         device: null,
-        error: 'Tu Vigo ya tiene 3 pantallas conectadas. Desconectá una antes de conectar otra.',
+        error: message.startsWith('Tu vehículo') ? 'Tu Vigo ya tiene 3 pantallas conectadas. Desconectá una antes de conectar otra.' : message,
         capReached: true,
       })
     }
@@ -164,21 +179,23 @@ describe('fetchCarDevices / revokeCarDevice', () => {
     })
     const r = await fetchCarDevices()
     expect(fromMock).toHaveBeenCalledWith('car_devices')
-    expect(selectMock).toHaveBeenCalledWith(`${CAR_DEVICE_COLUMNS}, ${CAR_DEVICE_REPORTED_COLUMNS}`)
+    expect(selectMock).toHaveBeenCalledWith(`${CAR_DEVICE_COLUMNS}, ${CAR_DEVICE_REPORTED_COLUMNS}, car_id`)
     expect(CAR_DEVICE_COLUMNS).not.toContain('*')
     expect(CAR_DEVICE_COLUMNS).not.toContain('public_key')
     expect(CAR_DEVICE_REPORTED_COLUMNS).not.toContain('public_key')
     expect(r.devices.map((d) => d.id)).toEqual(['new', 'old', 'new-revoked', 'old-revoked'])
   })
 
-  it('before migration 0094 the reported columns do not exist: it reads the base columns, and stops asking for the others', async () => {
+  it('before 0144 and 0094 the newer columns do not exist: it reads what there is, and stops asking for the others', async () => {
     selectMock
+      .mockResolvedValueOnce({ data: null, error: { code: '42703', message: 'column car_id does not exist' } })
       .mockResolvedValueOnce({ data: null, error: { code: '42703', message: 'column reported_model does not exist' } })
       .mockResolvedValue({ data: [device({ id: 'a' })], error: null })
     const r = await fetchCarDevices()
     expect(r.error).toBeNull()
     expect(r.devices.map((d) => d.id)).toEqual(['a'])
     expect(selectMock.mock.calls.map((c: unknown[]) => c[0] as string)).toEqual([
+      `${CAR_DEVICE_COLUMNS}, ${CAR_DEVICE_REPORTED_COLUMNS}, car_id`,
       `${CAR_DEVICE_COLUMNS}, ${CAR_DEVICE_REPORTED_COLUMNS}`,
       CAR_DEVICE_COLUMNS,
     ])
@@ -195,7 +212,7 @@ describe('fetchCarDevices / revokeCarDevice', () => {
     await fetchCarDevices()
     selectMock.mockClear()
     await fetchCarDevices()
-    expect(selectMock.mock.calls.map((c: unknown[]) => c[0] as string)).toEqual([`${CAR_DEVICE_COLUMNS}, ${CAR_DEVICE_REPORTED_COLUMNS}`])
+    expect(selectMock.mock.calls.map((c: unknown[]) => c[0] as string)).toEqual([`${CAR_DEVICE_COLUMNS}, ${CAR_DEVICE_REPORTED_COLUMNS}, car_id`])
   })
 
   it('reports a friendly error', async () => {

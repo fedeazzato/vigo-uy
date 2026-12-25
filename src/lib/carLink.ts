@@ -22,17 +22,23 @@ export const CAR_DEVICE_COLUMNS =
 // and left out of it for good once the database says they do not exist (0094 not applied yet), so the site works before the migration.
 export const CAR_DEVICE_REPORTED_COLUMNS =
   'reported_model, reported_trim, reported_color, reported_color_index, reported_at'
+/** The column sets to ask for, the newest database first: + the car the screen is in (0144), + what it reports (0094), the base ones. */
+export const CAR_DEVICE_COLUMN_SETS = [
+  `${CAR_DEVICE_COLUMNS}, ${CAR_DEVICE_REPORTED_COLUMNS}, car_id`,
+  `${CAR_DEVICE_COLUMNS}, ${CAR_DEVICE_REPORTED_COLUMNS}`,
+  CAR_DEVICE_COLUMNS,
+]
 const UNDEFINED_COLUMN = '42703'
-let reportedColumnsWork = true
+let columnSet = 0
 
-/** Test hook: ask for the 0094 columns again. */
+/** Test hook: ask for every column again. */
 export function resetCarDeviceReportedColumns(): void {
-  reportedColumnsWork = true
+  columnSet = 0
 }
 
 /**
- * The caller's vehicle's devices (RLS: members only) with the columns of 0094 when the database has them. Only a missing column
- * (42703) switches them off; any other failure keeps asking for them. Shared by the car link store and the facts read.
+ * The caller's vehicle's devices (RLS: members only) with the columns of 0094 and 0144 when the database has them. Only a missing
+ * column (42703) stops asking for them; any other failure keeps asking. Shared by the car link store and the facts read.
  */
 export async function selectCarDevices(): Promise<{ data: CarDevice[] | null; error: { message: string } | null }> {
   const client = supabase
@@ -41,14 +47,14 @@ export async function selectCarDevices(): Promise<{ data: CarDevice[] | null; er
     const { data, error } = await client.from('car_devices').select(columns)
     return { data: error ? null : (data as unknown as CarDevice[] | null), error }
   }
-  if (reportedColumnsWork) {
-    const full = await read(`${CAR_DEVICE_COLUMNS}, ${CAR_DEVICE_REPORTED_COLUMNS}`)
-    if (!full.error) return full
-    const base = await read(CAR_DEVICE_COLUMNS)
-    if (!base.error && (full.error as { code?: string }).code === UNDEFINED_COLUMN) reportedColumnsWork = false
-    return base
+  const last = CAR_DEVICE_COLUMN_SETS.length - 1
+  let set = columnSet
+  for (;;) {
+    const result = await read(CAR_DEVICE_COLUMN_SETS[set])
+    if (!result.error || set === last) return result
+    if ((result.error as { code?: string }).code === UNDEFINED_COLUMN) columnSet = ++set
+    else set = last
   }
-  return read(CAR_DEVICE_COLUMNS)
 }
 
 export const INVALID_PAIRING_CODE_MESSAGE =
@@ -82,25 +88,49 @@ export interface ClaimedDevice {
   replaced: number
 }
 
+/** A car of the family the page may offer (0144): the claim asks when the screen does not say which car it is in. */
+export interface CarChoice {
+  id: string
+  /** The name the family gave it, or «Vigo 1», «Vigo 2» in the order they were connected. */
+  label: string
+  /** Names of its connected screens. */
+  screens: string[]
+}
+
 export interface ClaimResult {
   device: ClaimedDevice | null
   error: string | null
   /** The cap of active screens refused the claim: the page offers the list of screens. */
   capReached?: boolean
+  /** Nothing was connected and the code still works: ask which car, then claim again with its id. */
+  chooseCar?: CarChoice[]
+}
+
+export function parseCarChoices(data: unknown): CarChoice[] | null {
+  const row = data as { error?: unknown; cars?: unknown } | null
+  if (row?.error !== 'choose_car' || !Array.isArray(row.cars)) return null
+  return (row.cars as { id: string; name: string | null; screens?: string[] }[]).map((car, i) => ({
+    id: car.id,
+    label: car.name ?? `Vigo ${i + 1}`,
+    screens: car.screens ?? [],
+  }))
 }
 
 /** Binds the car that showed `code` to the caller's vehicle. */
-export async function claimCarPairing(code: string, name: string): Promise<ClaimResult> {
+export async function claimCarPairing(code: string, name: string, carId?: string): Promise<ClaimResult> {
   if (!supabase) return { device: null, error: UNAVAILABLE_MESSAGE }
   const trimmed = name.trim()
   const { data, error } = await supabase.rpc('claim_car_pairing', {
     p_code: code,
     ...(trimmed ? { p_name: trimmed.slice(0, MAX_DEVICE_NAME_LENGTH) } : {}),
+    ...(carId ? { p_car: carId } : {}),
   })
   if (error) {
     const message = toFriendlyError(error)
     return isScreenCapMessage(message) ? { device: null, error: message, capReached: true } : { device: null, error: message }
   }
+  const chooseCar = parseCarChoices(data)
+  if (chooseCar) return { device: null, error: null, chooseCar }
   // Unknown, expired and already-used codes return null instead of raising,
   // so the server can count the failed attempt (rate limit).
   const row = data as { device_id?: unknown; name?: unknown; replaced?: unknown } | null
