@@ -3,8 +3,8 @@
 **Status:** the six steps are built (2026-12-24: issue #267, migration `0145_licenses.sql`; issue #268, migration `0146_license_call.sql` and the
 `license` action of `car-device`; 2026-12-25: issue #269, migration `0147_license_codes.sql`, `installer-activation` and its page; issue #270, migration `0148_license_link.sql`,
 «Linking and unlinking a car»; issue #271, migration `0149_license_moderation.sql`, «The owner's view» and «Moderation»; issue #272, migration
-`0150_car_pin_confirm.sql`, which has a spec of its own: `car-pin-confirm.md`), **not applied, not
-deployed, and switched off** (two switches: «Installation codes» and «The renewal call»). The steps are issues #267 to #272. Decided by the project lead on 2026-12-24; the full design is in the private car repository (vigo-hack#2000). This repository is
+`0150_car_pin_confirm.sql`, which has a spec of its own: `car-pin-confirm.md`), **applied, deployed and
+the installation codes switched on on 2026-12-25** (`codes_on`); the renewal call stays off (`calls_on`) until the car side is ready. The steps are issues #267 to #272. Decided by the project lead on 2026-12-24; the full design is in the private car repository (vigo-hack#2000). This repository is
 public: this document holds the product rules and the server side only.
 
 ## The rules
