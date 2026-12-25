@@ -1,8 +1,8 @@
 # Licenses: an activation is a renewable license
 
-**Status:** steps 1 to 4 of 6 built (2026-12-24: issue #267, migration `0145_licenses.sql`; issue #268, migration `0146_license_call.sql` and the
+**Status:** steps 1 to 5 of 6 built (2026-12-24: issue #267, migration `0145_licenses.sql`; issue #268, migration `0146_license_call.sql` and the
 `license` action of `car-device`; 2026-12-25: issue #269, migration `0147_license_codes.sql`, `installer-activation` and its page; issue #270, migration `0148_license_link.sql`,
-«Linking and unlinking a car»), **not applied, not
+«Linking and unlinking a car»; issue #271, migration `0149_license_moderation.sql`, «The owner's view» and «Moderation»), **not applied, not
 deployed, and switched off** (two switches: «Installation codes» and «The renewal call»). The steps are issues #267 to #272. Decided by the project lead on 2026-12-24; the full design is in the private car repository (vigo-hack#2000). This repository is
 public: this document holds the product rules and the server side only.
 
@@ -19,7 +19,7 @@ public: this document holds the product rules and the server side only.
   license back unless another license is on the car by then. The answer, or its absence, never frees the license early for a different car.
 - **An account taken off the allow list:** its licenses are suspended. A suspended license is frozen: not renewed, left, claimed or used
   elsewhere; unlinking its car takes it off that car, still suspended. Lifting it lets it go on as if nothing had happened. «Desactivar ahora» is a separate action. Licenses that already belong to
-  somebody else are not touched.
+  somebody else are not touched. Back on the list, those licenses return; one that a moderator suspended on its own stays suspended.
 - **The holder deletes the account:** see the table below.
 
 ## The states
@@ -44,6 +44,10 @@ public: this document holds the product rules and the server side only.
 | `waiting` | Any account links the car, or asks for its installation code | `in_use`, held by it | `license_link`, `license_activate` |
 | `in_use` | Another account's question: leave / take / 7 days without an answer | `in_use` held by the other account / `leaving` / `leaving` | `license_claim_answer`, `license_state` |
 | `leaving` | The old screen calls after those 7 days, and no other license is on the car | `in_use` | `license_renew` |
+| none | A moderator grants a license, or adds an account to the list | `free`, or `in_use` on the linked car it was granted for | `admin_license_grant`, `admin_installer_activation_add` |
+| `in_use`; `leaving` after a question nobody answered | A moderator gives it back to its holder | `leaving` | `admin_license_return` |
+| `in_use`; `leaving` after a question nobody answered | A moderator gives it to the other account that has the car linked | `in_use` held by it, not suspended | `admin_license_give` |
+| `free`, `in_use`, `leaving`, received with a car and not on another one since | A moderator moves it back | `waiting` on that car, not suspended | `admin_license_move_back` |
 
 - **Whether a license is free is computed when it is read** (`license_state`); there is no scheduled job. The last day of a code counts. A license
   activated by the installer that nobody linked before its code ended is free too; it stays on the car until the holder uses it elsewhere, so
@@ -115,7 +119,8 @@ reason  = 1 taken along · 2 moved to another car · 3 withdrawn by a moderator
 ```
 
 The nonce is the one of the request it answers. A verifier judges in this order: `format`, `version`, `key`, `tampered`, `other_car`, `nonce`. Reason 2
-is pinned for a move by a moderator (#271); nothing gives it yet.
+is pinned and nothing gives it: a moderator who gives a license to another account leaves it on the same car, and a license reaches another car only by
+leaving its own first (reason 1).
 
 ### Rules
 
@@ -209,6 +214,103 @@ Migration 0148. All of it asks for `codes_on` first; until then nothing below ha
 | It is on another car by now | Esta licencia ya está en otro auto. |
 
 The «Instalador» line of «Antes de liberarlo» (the 30 days of 0111) is not shown once licenses are in use.
+
+## The owner's view (step 5, #271)
+
+Migration 0149. «Tus licencias» in Mi Vigo › Cuenta (`LicensesCard`), one line for each license the account holds, from `my_licenses()` (signed-in only, no
+parameter: the person is the session's). The card is absent while licenses are not in use, when they cannot be read, and for an account that has none.
+
+| License | Text |
+|---|---|
+| Free | Libre |
+| On a car of the person's family | En uso en tu Vigo |
+| On a car nobody has linked yet | En uso en un auto que todavía no conectaste |
+| On a car of a family the person is not in | En uso en un auto que no es de tu familia |
+| Being taken along | Se libera el {fecha} (the first day it can be used elsewhere) |
+| Suspended | The same, with «Suspendida», and what that means |
+
+It never says anything about another account: not who has the car, nor that somebody asked for it (that is the notice of «Another account links a car»).
+
+**«Borrar mi cuenta»** adds what happens to the licenses, from `my_licenses_on_delete()` (counts only, by the rules of the table above): those that go are lines of
+«Se borra para siempre»; for those on a car it says whether the car goes on, and with whom. Nothing is added while licenses are not in use.
+
+**Wording:** the car itself is called Vigo, so no text says «usar Vigo» or that «Vigo» stops working. It is «las apps de la comunidad», and «Lo de fábrica
+sigue igual.»
+
+## Moderation (step 5, #271)
+
+Moderación › Instalador, card «Licencias» (`LicensesAdmin`), shown only while licenses are in use. `admin_license_list()` gives it whole: accounts by e-mail and name, cars
+by the start of their hash, days, and each license's last ten events. That is what this page already showed; nothing says where a car is or what it does.
+
+### What it lists
+
+- **«Autos conectados sin licencia»**: the cars that a screen of a family reports and no license covers, with how many are linked, how many have one, and how
+  many screens have not said yet which car they are in. **This is what to look at right after the switch.**
+- **«Licencias para revisar»**, with why:
+
+| Reason | When |
+|---|---|
+| `claim` | Another account linked the car and the holder has not answered yet |
+| `unanswered` | The 7 days passed without an answer; the license is leaving the car |
+| `refused` | «No fui yo». It stays listed while that answer stands |
+| `conflict` | The old screen came back after the 7 days, with another license on the car |
+| `other_account` | Another account has the car linked and nobody was asked (a suspended holder, for instance) |
+| `holder_left` | The holder is not in the family that has the car |
+| `not_reported` | No screen of the family says it is in that car |
+| `not_renewed` | The car has not renewed for 3 days since it was linked, or its last code has ended (only with `calls_on`) |
+| `many_moves` | It changed cars more than 4 times in 30 days. It blocks nothing |
+
+- **«Todas las licencias»**, with a search by account or car.
+
+### What a moderator can do
+
+Every action checks the moderator, then the switch; locks the car and the license; asks first on the page, saying what it causes in the car; and is one or more
+rows of `license_events` with the moderator's account. An action on a license that changed since the page was read is refused in words.
+
+| Button | Function | What it does |
+|---|---|---|
+| «Dar una licencia», «Darle una licencia» | `admin_license_grant(p_user, p_car)` | One more license for an account of the list (its `max_cars` goes up with it). For a car that is linked, it goes on that car at once, and a free one of the account is used first |
+| «Suspender» / «Levantar la suspensión» | `admin_license_suspend(p_license, p_on)` | Freezes one license: its car goes on until its last code ends. One whose account is suspended returns only with the account |
+| «Desactivar ahora» | `admin_license_deactivate` | Separate from suspending, and only for a suspended license on a linked car: the car gets the signed notice (reason 3) at its next call, and it takes effect the next time the car starts, never while driving. With `calls_on` off, the page says that it arrives later |
+| «Devolver a su cuenta» | `admin_license_return` | Takes the license off its car, back to its holder. Suspended, it stays suspended |
+| «Dejarla a la otra cuenta» | `admin_license_give(p_license, p_account)` | To the account that has the car linked, also when the holder is suspended, never answers or said «No fui yo». The car goes on |
+| «Volver a dejarla en el auto» | `admin_license_move_back` | A license that was received with a car goes back to waiting on it. Who left it is not kept, so it cannot go back to that account |
+
+- The holder is told when a license leaves them, with the notices of «Unlinking»; not when it is suspended.
+- Giving a suspended license, or moving it back, lifts the suspension: it was the old holder's. Both are written down.
+
+### The allow list
+
+| Action | Its licenses |
+|---|---|
+| Added | It gets as many as its `max_cars` (1 by default), less those it holds already |
+| Suspended (= taken off the list) | All those it holds are suspended |
+| Restored | Those that were suspended with it return |
+| `max_cars` raised / lowered | The difference is added / nothing is taken away |
+
+The page then shows how many licenses an account holds in place of «Máximo de autos», «Días de validez» and «Quitar» (a car), which no longer decide anything.
+With `codes_on` off the three functions and the page do what they did before.
+
+## Going live
+
+Everything is merged and deployed switched off. Each step needs the lead's OK; stop at the first one that does not look as described.
+
+1. **The migrations:** `npx supabase db push` (0145 to 0149, those not applied yet), then `npm run gen:types`. *Look at:* `select codes_on, calls_on from
+   public.license_settings;` gives false, false. The site mentions no license anywhere; a moderator sees Instalador as before.
+2. **The Edge Functions:** `npx supabase functions deploy car-device --no-verify-jwt` and `npx supabase functions deploy
+   installer-activation` (this one keeps the check of the session). *Look at:* a linked car still
+   shows as connected in Mi Vigo, and «Activar el instalador» gives a code as before.
+3. **The switch**, once, in the SQL editor: `select public.license_codes_start();`. It returns how many licenses it made. *Look at*, as a moderator,
+   Moderación › Instalador › «Licencias»:
+   - «Autos conectados sin licencia (0)», and «N autos conectados, N con licencia» with the same number twice. For each car listed: «Darle una licencia», or, when
+     its account is not on the list, add it in «Cuentas»; then «Darle una licencia» if the car is still listed.
+   - The screens that have not reported their car: they are not in those numbers. Look again when they have been online.
+   - «Licencias para revisar»: settle what is there. «Tus licencias» appears in Cuenta.
+4. **The renewals**, only when 3 is clean and the car side (vigo-hack#2000) is ready: `update public.license_settings set calls_on = true;`. *Look at*, after 3 days: no
+   «El auto no renovó esta licencia» in «Licencias para revisar», except for cars that were not online or do not have the version that renews.
+
+**Back:** `update public.license_settings set calls_on = false;` stops the renewals; `set codes_on = false` returns to the rules of before (see «The switch»: turning it on again needs
+a migration). Codes already given stay valid until their end day.
 
 ## Installation codes (step 3, #269)
 
@@ -318,6 +420,10 @@ days of the end days start that day.
 
 ## Files
 
+`supabase/migrations/0149_license_moderation.sql` · `src/lib/myLicenses.ts` · `src/components/LicensesCard.tsx` · `src/pages/CuentaPage.tsx` ·
+`src/components/AccountDeletionCard.tsx` · `src/lib/licenseAdmin.ts` · `src/components/LicensesAdmin.tsx`, `InstallerActivationAdmin.tsx` ·
+`scripts/db-checks/license_moderation.mjs` · `src/licenseModerationMigration.test.ts`
+
 `supabase/migrations/0148_license_link.sql` · `src/lib/carLicense.ts` · `src/pages/CarLicensePage.tsx` · `src/components/LicenseReturned.tsx` ·
 `src/pages/SellCarReviewPage.tsx`, `SellCarDonePage.tsx`, `CarDisconnectedPage.tsx` · `src/components/CarDevicesCard.tsx` ·
 `src/lib/notifications.ts` · `scripts/db-checks/license_link.mjs` · `src/pages/CarLicense.test.tsx` · `src/licenseLinkMigration.test.ts`
@@ -340,6 +446,8 @@ days of the end days start that day.
 - Linking and unlinking: every path that links or unlinks a screen; a license never keeps either from happening; each notice once; switched off,
   the same answers, rows and notices as before, and no page mentions a license.
 - Each row of the conversion and of the deletion.
+- Moderation: each action in each state, refused to anybody who is not a moderator and while switched off, written down with who did it; each reason to look at a
+  license; the allow list gives, suspends and returns licenses. The owner reads only their own.
 - The functions of today answer the same with and without 0145. No client role reads or writes the tables.
 - The renewal call: the byte layouts are pinned by the shared vectors; the end day is stored before the code is signed; repeated, late and too
   frequent calls change nothing; the answers of the other actions and «last seen» do not change; switched off, nothing is written.
@@ -357,6 +465,10 @@ days of the end days start that day.
   the far end day, a deletion that fails and one that does not. `EXTRA` as above; `OLD=<an installerActivation.ts of before>` also runs that function.
 - `node scripts/db-checks/license_link.mjs` (PGlite, every migration, with the real handler): linking, unlinking with and without a choice, the
   question and its answers, the installation code of a car with a license, both switch positions. `EXTRA` and `OLD=<a carDevice.ts of before>` as above.
+- `node scripts/db-checks/license_moderation.mjs` (PGlite, every migration): the owner's view, every action in every state, the reasons, the allow list, both switch
+  positions. `EXTRA` as above. The races of two moderators, and of a moderator and a car, are in `licenses_concurrent.mjs`.
+- `npm test`: «Tus licencias», the card «Licencias» with every question, and the allow list with licenses, switched off and without the migration (`LicensesCard.test.tsx`,
+  `LicensesAdmin.test.tsx`, `AccountDeletionCard.test.tsx`); the shape of 0149 (`src/licenseModerationMigration.test.ts`).
 - `npm test`: the license's page, «Liberar el auto», the page of a disconnected screen, and all of them switched off or without the migration
   (`CarLicense.test.tsx`); the shape of 0148 (`src/licenseLinkMigration.test.ts`).
 - `npm test`: the page with the switch on, off and unreadable, and «Usar otra cuenta» back to the same activation (`ActivateInstallerPage.test.tsx`).
@@ -366,8 +478,8 @@ days of the end days start that day.
 ## Open points
 
 - **The holder leaves a family whose car keeps the license:** the license stays on that car and the holder cannot take it back alone; a moderator can
-  (#271).
-- **A car that was never unlinked and whose holder is suspended** gives its buyer nothing (`held`) until a moderator acts (#271).
-- **«No fui yo»** is recorded; moderators see it with #271.
+  («Devolver a su cuenta»).
+- **A car that was never unlinked and whose holder is suspended** gives its buyer nothing (`held`) until a moderator acts («Dejarla a la otra cuenta»).
+- **Two cars in one family** read the same in «Tus licencias» («tu Vigo»): a car has no name of its own yet.
 - **An account deleted in the same second it asks for a code:** the two may block each other; the database then refuses one, which does nothing and can
   be tried again.

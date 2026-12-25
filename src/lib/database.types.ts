@@ -3830,6 +3830,13 @@ export type Database = {
         Args: { p_revoked: boolean; p_user: string }
         Returns: undefined
       }
+      admin_license_deactivate: { Args: { p_license: string }; Returns: undefined }
+      admin_license_give: { Args: { p_account: string; p_license: string }; Returns: undefined }
+      admin_license_grant: { Args: { p_car?: string; p_user: string }; Returns: undefined }
+      admin_license_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_license_move_back: { Args: { p_license: string }; Returns: undefined }
+      admin_license_return: { Args: { p_license: string }; Returns: undefined }
+      admin_license_suspend: { Args: { p_license: string; p_on: boolean }; Returns: undefined }
       admin_list_car_beta_requests: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4569,6 +4576,8 @@ export type Database = {
         Args: { p_device?: string; p_license?: string }
         Returns: Json
       }
+      my_licenses: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_licenses_on_delete: { Args: Record<PropertyKey, never>; Returns: Json }
       my_setup_progress: { Args: Record<PropertyKey, never>; Returns: Json }
       ocm_tiles_begin: {
         Args: { p_can_fetch?: boolean; p_client: string; p_tiles: string[] }

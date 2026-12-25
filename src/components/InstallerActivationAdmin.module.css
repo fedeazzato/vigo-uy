@@ -78,3 +78,33 @@
   width: 260px;
   max-width: 100%;
 }
+
+/* Licencias: a long e-mail wraps instead of widening the page; why a license is listed for review; its last events. */
+.person {
+  overflow-wrap: anywhere;
+}
+
+.why {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.history {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.history summary {
+  width: fit-content;
+  min-height: 44px;
+  line-height: 44px;
+  cursor: pointer;
+}
+.history ul {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}

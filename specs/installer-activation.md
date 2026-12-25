@@ -33,7 +33,8 @@ An account that is not on the list sees a plain notice and no form; a suspended 
 
 > **Licenses** (`licenses.md`, «Installation codes», issue #269). Built and **switched off**: everything below is what happens until the lead turns on
 > `license_settings.codes_on`. From then on a license takes the place of rules 6 and 7: 30 days, the refusals `no_license`, `slot_leaving`, `waiting`
-> and `held`, and the page names the signed-in account before a code is asked for.
+> and `held`, and the page names the signed-in account before a code is asked for. The moderators' list then gives, suspends and returns licenses (`licenses.md`,
+> «Moderation», issue #271, migration 0149).
 
 ## The rules (enforced in the database, in this order)
 

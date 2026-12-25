@@ -7,7 +7,9 @@
 // times. And with installation codes (0147, issue #269): the switch against codes being given, two activations for the last license, the same car
 // twice, and an account deleted while it asks for a code. And with the paths that link and unlink a car (0148, issue #270): two accounts with the
 // same car, linking against the car's call, a choice sent twice, a choice against «Liberar el auto», unlinking against a renewal, and a license
-// left on its car while it is used on another. Never point it at a real project: it refuses any host but this computer.
+// left on its car while it is used on another. And with moderators (0149, issue #271): two of them with the same license or the same car, and
+// each action against the car's call, the holder's answer, a choice sent by the car and a code being asked for. Never point it at a real
+// project: it refuses any host but this computer.
 //   npm install --no-save pg       (or: PG_MODULE=<path to pg/lib/index.js>)
 //   PGURL=postgres://postgres:x@localhost:5433/empty node scripts/db-checks/licenses_concurrent.mjs
 import fs from 'node:fs'
@@ -101,6 +103,15 @@ const pairing = async (h, first = true) => { const key = 'MFkwEwYHKoZIzj0CAQYIKo
 /** Linked with a pairing code, as a person does; the license goes on the car by itself. */
 const paired = async () => { const p = await person(); p.h = hash(); p.id = await grant(p); p.code = await requestCodeOf(p.h); p.s = (await as(0, p, 'claim_car_pairing', await pairing(p.h), null)).device_id; await carCall(0, p.s, p); return p }
 const choose = (i, p, what) => call(i, 'car_license_call', p.s, Date.now() + i, p.code, null, what)
+const mods = [await person(), await person()]; for (const m of mods) await q('update public.profiles set is_moderator = true where id = $1', [m.u])
+/** Moderator m acts on connection i: 'ok', or the sentence that refuses. Anything the database itself raises is a problem. */
+const moderate = async (i, m, fn, ...args) => {
+  await clients[i].query("select set_config('request.uid', $1, false)", [mods[m].u])
+  let answer = 'ok'
+  try { await clients[i].query(`select public.${fn}(${args.map((_, j) => `$${j + 1}`).join(', ')})`, args) } catch (e) { answer = e.message; if (e.code !== 'P0001') bad(`${fn}: ${e.code} ${e.message}`) }
+  await clients[i].query("select set_config('request.uid', '', false)")
+  return answer
+}
 const told = async (p) => (await q('select kind from public.notifications where user_id = $1 order by kind', [p.u])).map((n) => n.kind)
 
 for (let round = 0; round < ROUNDS; round++) {
@@ -207,6 +218,40 @@ for (let round = 0; round < ROUNDS; round++) {
   p = await paired(); await choose(0, p, 'leave'); x = await person(); y = await person(); const c6 = await pairing(p.h);
   [a, b] = await Promise.all([code(1, x, p.h), as(2, y, 'claim_car_pairing', c6, null)]); l = await row(p.id)
   add(outcomes, `a waiting license, a code and a link: ${a.ok ? 'the code' : 'the link'}`); if (l.state !== 'in_use' || !b?.device_id || a.ok !== ((await q('select 1 from public.license_events where license = $1 and kind = \'received\' and actor = $2', [p.id, x.u])).length === 1)) bad(`a waiting license, a code and a link: ${JSON.stringify([a, b, l.state])}`)
+
+  // moderators. A question settled in both ways at once: one of them, and the other is refused
+  const asking = async () => { const c = await paired(), o = await person(); o.h = c.h; o.code = c.code; o.s = (await as(0, o, 'claim_car_pairing', await pairing(c.h), null)).device_id; return [c, o] }
+  let [m, o] = await asking(); [a, b] = await Promise.all([moderate(1, 0, 'admin_license_give', m.id, o.u), moderate(2, 1, 'admin_license_return', m.id)]); l = await row(m.id)
+  add(outcomes, `a question settled in both ways at once: ${l.state}`)
+  if (l.claim_at !== null || (l.state === 'in_use' ? l.holder !== o.u || a !== 'ok' : l.state !== 'leaving' || b !== 'ok')) bad(`settled in both ways at once: ${JSON.stringify([a, b, l.state])}`);
+  // settled while the holder answers and both cars call
+  [m, o] = await asking(); [a, b] = await Promise.all([moderate(1, 0, 'admin_license_give', m.id, o.u), as(2, m, 'answer_license_claim', m.id, 'take'), carCall(3, o.s, o), carCall(0, m.s, m, null, Date.now() + 5)]); l = await row(m.id)
+  add(outcomes, `given while the holder takes it: ${l.state}`); if (a === 'ok' && !b.ok ? l.state !== 'in_use' || l.holder !== o.u : !['in_use', 'leaving'].includes(l.state)) bad(`given while the holder answers: ${JSON.stringify([a, b, l.state])}`)
+  // returned while the car renews: the end day of the renewal is kept
+  p = await paired(); await q('update public.licenses set issue_day = issue_day - 20, expiry_day = expiry_day - 20 where id = $1', [p.id]);
+  [a, b] = await Promise.all([carCall(1, p.s, p, null, Date.now() + 5), moderate(2, 0, 'admin_license_return', p.id)]); l = await row(p.id)
+  if (b !== 'ok' || l.state !== 'leaving' || l.expiry_day !== (a.license === 'active' ? a.expiry_day : TODAY + 10)) bad(`returned against a renewal: ${JSON.stringify([a, b, l.state])}`)
+  // suspended by two while the car sends its choice, and withdrawn while it is lifted
+  p = await paired(); [a, b] = await Promise.all([moderate(1, 0, 'admin_license_suspend', p.id, true), moderate(2, 1, 'admin_license_suspend', p.id, true), choose(3, p, 'leave')]); l = await row(p.id)
+  add(outcomes, `suspended while the car leaves it: ${l.state}${l.suspended_at ? ', suspended' : ''}`)
+  if (!['leaving', 'waiting'].includes(l.state) || (await q("select 1 from public.license_events where license = $1 and kind = 'suspended'", [p.id])).length > 1) bad(`suspended while the car leaves it: ${JSON.stringify([a, b, l.state])}`)
+  p = await paired(); await moderate(0, 0, 'admin_license_suspend', p.id, true);
+  [a, b] = await Promise.all([moderate(1, 0, 'admin_license_deactivate', p.id), moderate(2, 1, 'admin_license_suspend', p.id, false), carCall(3, p.s, p, null, Date.now() + 5)]); l = await row(p.id)
+  if (b !== 'ok' || l.suspended_at !== null || l.deactivate_at !== null || l.state !== 'in_use') bad(`withdrawn while it is lifted: ${JSON.stringify([a, b, l.state])}`)
+  // received by the wrong account: moved back while that account takes it along and another one links the car
+  p = await paired(); await choose(0, p, 'leave'); x = await person(); x.h = p.h; x.code = p.code; x.s = (await as(0, x, 'claim_car_pairing', await pairing(p.h), null)).device_id; y = await person(); const c7 = await pairing(p.h);
+  [a, b] = await Promise.all([moderate(1, 0, 'admin_license_move_back', p.id), as(2, y, 'claim_car_pairing', c7, null), choose(3, x, 'take')]); l = await row(p.id)
+  add(outcomes, `moved back while another links the car: ${l.state}${l.holder === y.u ? ', theirs' : ''}`); if (!b?.device_id || (a === 'ok' && l.holder === x.u)) bad(`moved back while another links the car: ${JSON.stringify([a, b, l.state])}`)
+  // one car without a license, given one by two
+  p = await listed(); p.h = hash(); p.s = await screen(p); const one = [p.u, p.h.toString('hex')];
+  [a, b] = await Promise.all([moderate(1, 0, 'admin_license_grant', ...one), moderate(2, 1, 'admin_license_grant', ...one)])
+  if ([a, b].filter((r) => r === 'ok').length !== 1 || (await q('select 1 from public.licenses where holder = $1', [p.u])).length !== 1) bad(`one car, given a license by two: ${JSON.stringify([a, b])}`)
+  // an account suspended while it asks for a code and its car calls, then restored by two
+  p = await paired(); await q('insert into public.installer_activation_accounts(user_id, account_tag, max_cars) values ($1, public.installer_activation_new_tag(), 2)', [p.u]); await grant(p)
+  await Promise.all([moderate(1, 0, 'admin_installer_activation_set_revoked', p.u, true), code(2, p, hash()), carCall(3, p.s, p, null, Date.now() + 5)])
+  if ((await q('select 1 from public.licenses where holder = $1 and suspended_at is null', [p.u])).length) bad('an account suspended while it asks for a code: a license is not');
+  [a, b] = await Promise.all([moderate(1, 0, 'admin_installer_activation_set_revoked', p.u, false), moderate(2, 1, 'admin_installer_activation_set_revoked', p.u, false), carCall(3, p.s, p, null, Date.now() + 10)])
+  if (a !== 'ok' || b !== 'ok' || (await q('select 1 from public.licenses where holder = $1 and suspended_at is not null', [p.u])).length) bad(`an account restored by two: ${JSON.stringify([a, b])}`)
 
   if ((await q(`select 1 from public.licenses where state in ('in_use', 'waiting') group by car_hash having count(*) > 1`)).length) bad('two licenses in use on one car')
 }

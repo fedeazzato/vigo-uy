@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Badge, Card } from './UI'
 import { InlineIcon } from './InlineIcon'
+import LicensesAdmin from './LicensesAdmin'
 import {
   addActivationAccount,
   agoInWords,
@@ -22,6 +23,7 @@ import {
   type ActivationIssue,
   type IssueFilters,
 } from '../lib/installerActivation'
+import { fetchLicenseAdmin, grantLicense, grantQuestion, type LicenseAdmin } from '../lib/licenseAdmin'
 import { confirmDialog } from '../lib/confirmDialog'
 import formStyles from '../styles/formControls.module.css'
 import listStyles from '../styles/listPatterns.module.css'
@@ -30,6 +32,8 @@ import styles from './InstallerActivationAdmin.module.css'
 // Moderación › Instalador (specs/installer-activation.md, #154): who may ask for install codes, how many different cars each account
 // may ask for, the days a code lasts, the daily limit, and the codes issued. A leaked code is traced from its code_ref or its tag.
 // Every action is a moderator-only database function (migration 0096); nothing here signs anything.
+// While licenses are in use (specs/licenses.md, migration 0149) the list gives them, suspends them and restores them, the limits that a license
+// replaces are not shown, and LicensesAdmin has its own card. Without them the section is the one of before.
 
 const when = (iso: string): string => (iso ? new Date(iso).toLocaleString('es-UY', { dateStyle: 'short', timeStyle: 'short' }) : '—')
 const who = (a: { email: string | null; displayName?: string | null }): string => a.email ?? a.displayName ?? 'Cuenta borrada'
@@ -145,7 +149,7 @@ function Flags({ onError }: { onError: (m: string) => void }) {
   )
 }
 
-function AddForm({ onDone }: { onDone: () => void }) {
+function AddForm({ licenses, onDone }: { licenses: boolean; onDone: () => void }) {
   const [email, setEmail] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
@@ -199,6 +203,7 @@ function AddForm({ onDone }: { onDone: () => void }) {
           {message}
         </p>
       )}
+      {licenses && <p className={formStyles.hint}>Al entrar en la lista, la cuenta recibe una licencia.</p>}
       <button type="submit" className={formStyles.submitBtnCompact} disabled={busy}>
         Agregar a la lista
       </button>
@@ -206,7 +211,16 @@ function AddForm({ onDone }: { onDone: () => void }) {
   )
 }
 
-function AccountRow({ account, onChange, onError }: { account: ActivationAccount; onChange: () => void; onError: (m: string) => void }) {
+/** How many licenses the account holds; null while licenses are not in use. */
+type LicenseCount = number | null
+
+function suspendAccountQuestion(name: string, licenses: LicenseCount): string {
+  if (licenses === null) return `¿Suspender a ${name}? No va a poder pedir códigos nuevos. Los que ya tiene siguen funcionando hasta que venzan.`
+  const what = licenses === 0 ? 'No puede pedir códigos.' : `${licenses === 1 ? 'Se suspende su licencia' : `Se suspenden sus ${licenses} licencias`} y no puede pedir códigos.`
+  return `¿Suspender a ${name}? ${what} Sus autos no renuevan más: las apps de la comunidad siguen funcionando hasta que se termina el último código de cada uno. Lo de fábrica sigue igual. Para cortarlas antes, cada licencia tiene «Desactivar ahora».`
+}
+
+function AccountRow({ account, licenses, onChange, onError }: { account: ActivationAccount; licenses: LicenseCount; onChange: () => void; onError: (m: string) => void }) {
   const [maxCars, setMaxCars] = useState(String(account.maxCars))
   const [days, setDays] = useState(String(account.validityDays))
   const [daily, setDaily] = useState(String(account.dailyLimit))
@@ -229,16 +243,22 @@ function AccountRow({ account, onChange, onError }: { account: ActivationAccount
     if (!Number.isInteger(m) || m < 1 || m > 50) return onError('El máximo de autos va de 1 a 50.')
     if (!Number.isInteger(d) || d < 1 || d > 60) return onError('La validez va de 1 a 60 días.')
     if (!Number.isInteger(q) || q < 1 || q > 200) return onError('El límite diario va de 1 a 200.')
-    await run(() => setActivationLimits(id, { maxCars: m, validityDays: d, dailyLimit: q }))
+    // with licenses the maximum is the database's own: what this page loaded is sent back, and gives nothing
+    const kept = { maxCars: account.maxCars, validityDays: account.validityDays }
+    await run(() => setActivationLimits(id, { ...(licenses === null ? { maxCars: m, validityDays: d } : kept), dailyLimit: q }))
   }
 
   async function toggleRevoked() {
     const revoke = account.revokedAt === null
-    const question = revoke
-      ? `¿Suspender a ${who(account)}? No va a poder pedir códigos nuevos. Los que ya tiene siguen funcionando hasta que venzan.`
-      : `¿Restablecer a ${who(account)}? Va a poder pedir códigos de nuevo.`
+    const back = licenses === null ? 'Va a poder pedir códigos de nuevo.' : 'Vuelven las licencias que se suspendieron con la cuenta, y puede pedir códigos de nuevo.'
+    const question = revoke ? suspendAccountQuestion(who(account), licenses) : `¿Restablecer a ${who(account)}? ${back}`
     if (!(await confirmDialog(question, { confirmLabel: revoke ? 'Suspender' : 'Restablecer', danger: revoke }))) return
     await run(() => setActivationRevoked(id, revoke))
+  }
+
+  async function addLicense() {
+    if (!(await confirmDialog(grantQuestion({ email: account.email, name: account.displayName }), { confirmLabel: 'Dar una licencia' }))) return
+    await run(() => grantLicense(id))
   }
 
   async function removeCar(hash: string) {
@@ -254,8 +274,13 @@ function AccountRow({ account, onChange, onError }: { account: ActivationAccount
           {who(account)} {account.revokedAt && <Badge color="red">Suspendida</Badge>}
         </div>
         <div className={listStyles.itemMeta}>
-          Etiqueta {account.accountTag} · autos {account.cars.filter((c) => !c.freed).length} de {account.maxCars} · códigos duran {account.validityDays} días ·
-          pedidos en 24 h: {account.requests24h} de {account.dailyLimit} · agregada {when(account.createdAt)}
+          Etiqueta {account.accountTag} ·{' '}
+          {licenses === null
+            ? `autos ${account.cars.filter((c) => !c.freed).length} de ${account.maxCars} · códigos duran ${account.validityDays} días`
+            : licenses === 1
+              ? '1 licencia'
+              : `${licenses} licencias`}{' '}
+          · pedidos en 24 h: {account.requests24h} de {account.dailyLimit} · agregada {when(account.createdAt)}
           {account.note && ` · ${account.note}`}
         </div>
         {account.cars.length > 0 && (
@@ -269,34 +294,40 @@ function AccountRow({ account, onChange, onError }: { account: ActivationAccount
                   {c.issueCount === 1 ? '1 código' : `${c.issueCount} códigos`} · último {when(c.lastIssuedAt)}
                 </span>
                 {c.shared && <Badge color="amber">También en otra cuenta</Badge>}
-                {releasedLabel(c) && <Badge color="gray">{releasedLabel(c)}</Badge>}
+                {licenses === null && releasedLabel(c) && <Badge color="gray">{releasedLabel(c)}</Badge>}
                 <Badge color={c.status === 'linked' ? 'green' : c.status === 'other_account' ? 'amber' : 'gray'}>{carStatusLabel(c)}</Badge>
-                <button
-                  type="button"
-                  className={listStyles.actionLink}
-                  disabled={busy}
-                  onClick={() => void removeCar(c.carHash)}
-                  aria-label={`Quitar el auto ${shortHash(c.carHash)} de ${who(account)}`}
-                >
-                  Quitar
-                </button>
+                {licenses === null && (
+                  <button
+                    type="button"
+                    className={listStyles.actionLink}
+                    disabled={busy}
+                    onClick={() => void removeCar(c.carHash)}
+                    aria-label={`Quitar el auto ${shortHash(c.carHash)} de ${who(account)}`}
+                  >
+                    Quitar
+                  </button>
+                )}
               </li>
             ))}
           </ul>
         )}
         <form className={styles.limits} onSubmit={(e) => void saveLimits(e)} noValidate>
-          <div className={styles.limitField}>
-            <label className={formStyles.label} htmlFor={`max-${id}`}>
-              Máximo de autos
-            </label>
-            <input id={`max-${id}`} type="number" inputMode="numeric" min={1} max={50} className={formStyles.input} value={maxCars} onChange={(e) => setMaxCars(e.target.value)} />
-          </div>
-          <div className={styles.limitField}>
-            <label className={formStyles.label} htmlFor={`days-${id}`}>
-              Días de validez
-            </label>
-            <input id={`days-${id}`} type="number" inputMode="numeric" min={1} max={60} className={formStyles.input} value={days} onChange={(e) => setDays(e.target.value)} />
-          </div>
+          {licenses === null && (
+            <>
+              <div className={styles.limitField}>
+                <label className={formStyles.label} htmlFor={`max-${id}`}>
+                  Máximo de autos
+                </label>
+                <input id={`max-${id}`} type="number" inputMode="numeric" min={1} max={50} className={formStyles.input} value={maxCars} onChange={(e) => setMaxCars(e.target.value)} />
+              </div>
+              <div className={styles.limitField}>
+                <label className={formStyles.label} htmlFor={`days-${id}`}>
+                  Días de validez
+                </label>
+                <input id={`days-${id}`} type="number" inputMode="numeric" min={1} max={60} className={formStyles.input} value={days} onChange={(e) => setDays(e.target.value)} />
+              </div>
+            </>
+          )}
           <div className={styles.limitField}>
             <label className={formStyles.label} htmlFor={`daily-${id}`}>
               Pedidos por día
@@ -304,8 +335,13 @@ function AccountRow({ account, onChange, onError }: { account: ActivationAccount
             <input id={`daily-${id}`} type="number" inputMode="numeric" min={1} max={200} className={formStyles.input} value={daily} onChange={(e) => setDaily(e.target.value)} />
           </div>
           <button type="submit" className={styles.secondaryBtn} disabled={busy}>
-            Guardar límites
+            {licenses === null ? 'Guardar límites' : 'Guardar límite'}
           </button>
+          {licenses !== null && !account.revokedAt && (
+            <button type="button" className={styles.secondaryBtn} disabled={busy} onClick={() => void addLicense()}>
+              Dar una licencia
+            </button>
+          )}
           <button type="button" className={styles.secondaryBtn} disabled={busy} onClick={() => void toggleRevoked()}>
             {account.revokedAt ? 'Restablecer' : 'Suspender'}
           </button>
@@ -410,14 +446,17 @@ function Issues({ accounts }: { accounts: ActivationAccount[] }) {
 
 export default function InstallerActivationAdmin() {
   const [accounts, setAccounts] = useState<ActivationAccount[] | null>(null)
+  const [licenses, setLicenses] = useState<LicenseAdmin | null>(null)
   const [missing, setMissing] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // together: the accounts are never shown as if licenses were not in use
   const load = useCallback(async () => {
-    const r = await fetchActivationAccounts()
+    const [r, l] = await Promise.all([fetchActivationAccounts(), fetchLicenseAdmin()])
     setAccounts(r.rows)
+    setLicenses(l.data)
     setMissing(r.missing)
-    setError(r.error)
+    setError(r.error ?? l.error)
   }, [])
 
   useEffect(() => {
@@ -437,16 +476,26 @@ export default function InstallerActivationAdmin() {
     )
   }
 
-  return (
+  const held = (user: string): LicenseCount => licenses && licenses.items.filter((l) => l.holder?.userId === user).length
+  const activation = (
     <Card>
       <h2 className={listStyles.sectionTitle}>
         <InlineIcon name="maintenance" size={18} />
         Activación del instalador
       </h2>
       <p className={formStyles.hint}>
-        Solo las cuentas de esta lista pueden pedir códigos de instalación. Cada cuenta puede pedirlos para un máximo de autos distintos
-        (por defecto 1). Quien ya tiene un código sigue pudiendo usarlo hasta que venza, aunque se lo suspenda: el instalador lo verifica
-        sin conexión.
+        {licenses ? (
+          <>
+            Las cuentas de esta lista reciben licencias, y con ellas piden códigos de instalación. Suspender una cuenta suspende sus licencias;
+            restablecerla las devuelve.
+          </>
+        ) : (
+          <>
+            Solo las cuentas de esta lista pueden pedir códigos de instalación. Cada cuenta puede pedirlos para un máximo de autos distintos
+            (por defecto 1). Quien ya tiene un código sigue pudiendo usarlo hasta que venza, aunque se lo suspenda: el instalador lo
+            verifica sin conexión.
+          </>
+        )}
       </p>
       {error && (
         <p className={formStyles.hintWarning} role="alert">
@@ -456,7 +505,7 @@ export default function InstallerActivationAdmin() {
       )}
       <Flags onError={setError} />
       <h3 className={listStyles.sectionTitle}>Cuentas</h3>
-      <AddForm onDone={() => void load()} />
+      <AddForm licenses={licenses !== null} onDone={() => void load()} />
       {accounts === null ? (
         <p className={listStyles.empty}>Cargando…</p>
       ) : accounts.length === 0 ? (
@@ -464,11 +513,18 @@ export default function InstallerActivationAdmin() {
       ) : (
         <ul className={listStyles.list} aria-label="Cuentas habilitadas">
           {accounts.map((a) => (
-            <AccountRow key={a.userId} account={a} onChange={() => void load()} onError={setError} />
+            <AccountRow key={a.userId} account={a} licenses={held(a.userId)} onChange={() => void load()} onError={setError} />
           ))}
         </ul>
       )}
       <Issues accounts={accounts ?? []} />
     </Card>
+  )
+  if (!licenses) return activation
+  return (
+    <>
+      <LicensesAdmin data={licenses} onChange={() => void load()} />
+      {activation}
+    </>
   )
 }

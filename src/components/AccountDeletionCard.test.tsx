@@ -7,6 +7,7 @@ const signOut = vi.hoisted(() => vi.fn(async () => {}))
 const summary = vi.hoisted(() => vi.fn())
 const del = vi.hoisted(() => vi.fn())
 const exportStart = vi.hoisted(() => vi.fn())
+const fates = vi.hoisted(() => vi.fn())
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ signOut }) }))
 vi.mock('../lib/useAccountExport', () => ({ useAccountExport: () => ({ start: exportStart, busy: false, error: null, savedAs: null }) }))
 vi.mock('../lib/accountDeletion', async (importOriginal) => ({
@@ -14,6 +15,8 @@ vi.mock('../lib/accountDeletion', async (importOriginal) => ({
   fetchDeletionSummary: summary,
   deleteMyAccount: del,
 }))
+
+vi.mock('../lib/myLicenses', async (importOriginal) => ({ ...(await importOriginal<typeof import('../lib/myLicenses')>()), fetchLicenseFates: fates }))
 
 const ready = (over: Record<string, unknown> = {}) => ({
   state: 'ready',
@@ -42,6 +45,7 @@ beforeEach(() => {
   summary.mockReset()
   del.mockReset()
   exportStart.mockReset()
+  fates.mockReset().mockResolvedValue(null)
 })
 
 describe('AccountDeletionCard', () => {
@@ -53,6 +57,21 @@ describe('AccountDeletionCard', () => {
     fireEvent.click(exportButton)
     expect(exportStart).toHaveBeenCalledTimes(1)
     expect(summary).not.toHaveBeenCalled()
+  })
+
+  it('says what happens to the licenses, and nothing of them while they are not in use', async () => {
+    summary.mockResolvedValue(ready())
+    fates.mockResolvedValue({ family: 0, stays: 1, ends: 0, withdrawn: 0, deleted: 1 })
+    const first = view()
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar mi cuenta…' }))
+    expect(await screen.findByText('Licencias libres: 1')).toBeTruthy()
+    expect(screen.getByText(/La licencia queda en el auto, para la próxima cuenta que lo conecte/)).toBeTruthy()
+    first.unmount()
+    fates.mockResolvedValue(null)
+    const { container } = view()
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar mi cuenta…' }))
+    expect(await screen.findByText('Viajes: 3')).toBeTruthy()
+    expect(container.textContent).not.toMatch(/licencia/i)
   })
 
   it('lists what goes with its counts, and deletes only after the word is typed', async () => {
