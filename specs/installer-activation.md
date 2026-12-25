@@ -31,6 +31,9 @@ other owners.
 
 An account that is not on the list sees a plain notice and no form; a suspended one sees that its access is suspended.
 
+> **Licenses are coming** (`licenses.md`, issues #267 to #272). Migration 0145 adds them without changing anything here: rule 6 and its 30 days
+> decide until #269 switches to licenses.
+
 ## The rules (enforced in the database, in this order)
 
 | # | Rule | Answer |
