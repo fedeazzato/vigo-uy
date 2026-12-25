@@ -135,7 +135,7 @@ export function licenseOptions(l: MyCarLicense | null | undefined): LicenseOptio
     ]
   }
   if (l?.state !== 'on_car') return null
-  const stops = 'En este auto, Vigo deja de funcionar la próxima vez que lo prendas.'
+  const stops = 'En este auto, las apps de la comunidad dejan de funcionar la próxima vez que se prenda. Lo de fábrica sigue igual.'
   return l.mine
     ? [
         { value: 'take', title: TAKE, text: `Vuelve a tu cuenta para usarla en otro auto. ${stops}` },

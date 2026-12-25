@@ -157,7 +157,9 @@ begin
       return 'refused';
     exception
       when deadlock_detected then null;                                     -- its locks are gone: again
-      when others then return 'due';
+      when others then
+        raise warning 'license_link_screen: %', sqlstate;                  -- the log is its only trace
+        return 'due';
     end;
   end loop;
   return 'due';
@@ -342,7 +344,9 @@ begin
         exit;
       exception
         when deadlock_detected then null;
-        when others then exit;
+        when others then
+          raise warning 'license_take_unlinked: %', sqlstate;              -- the same; the license stays where it was
+          exit;
       end;
     end loop;
   end loop;
