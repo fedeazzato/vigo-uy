@@ -3,6 +3,8 @@
 **Status:** R1 (issue #210, migration `0110_release_my_car.sql`) and R2 (issue #211, migration `0111_installer_slot_release.sql`) built,
 merged and **applied 2026-12-18** (lead's OK). R3 built 2026-12-18 (issue #212, the pages; no migration). The remote «Quitar el PIN»
 (#220, `car-clear-pin.md`) is its own change. R4 built 2026-12-23 (issue #262, migration `0142_release_after_disconnect.sql`), **not applied**.
+The license of the car (issue #270, migration `0148_license_link.sql`, **not applied**, switched off): `licenses.md`, «Linking and unlinking a car».
+Once licenses are in use, «Antes de liberarlo» asks whether to take the license along or leave it on the car, and the 30 days of S9 no longer apply.
 
 Study: `ux-account-car-lifecycle.md` §3.5 (J4) and its decisions Q1, Q3, Q4, Q6, Q7, Q8 (lead, 2026-12-16). Lead's answers of 2026-12-18:
 #210 «Also members with control» may release; #211 waiting period 30 days; #212 «Este auto ya tuvo dueño» always after a first connection;

@@ -241,7 +241,7 @@ const table = {
   free:     ['ok',          'no_license',    'ok',      'no_license', 'none',    'none',    'none',    'not_leaving'],
   in_use:   ['ok',          'held',          'ok',      'claim',      'ok',      'ok',      'ok',      'not_leaving'],
   leaving:  ['ok',          'no_license',    'ok',      'no_license', 'leaving', 'ok',      'none',    'ok'],
-  waiting:  ['waiting',     'waiting',       'ok',      'ok',         'waiting', 'none',    'none',    'not_leaving'],
+  waiting:  ['ok',          'ok',            'ok',      'ok',         'waiting', 'none',    'none',    'not_leaving'],
 }
 const calls = [(p) => act(p.u, p.h), (p, o) => act(o.u, p.h), (p) => link(p.u, p.v, p.h), (p, o) => link(o.u, o.v, p.h), (p) => renew(p.v, p.h), (p) => unlink(p.v, p.h, 'take'), (p) => unlink(p.v, p.h, 'leave'), (p) => confirm(p.id, p.h)]
 const names = ['activate', 'activate by another', 'link', 'link by another', 'renew', 'take', 'leave', 'confirm']
@@ -318,12 +318,17 @@ const suspend = (u, on) => rpc('license_suspend_account', [u, on, MOD])
 for (const state of ['free', 'in_use', 'leaving']) {
   const p = await make(state), o = await make('free'), was = JSON.stringify(await st(p.id))
   await suspend(p.u, true); const mid = frozen(await row(p.id))
-  const got = [err(await act(p.u, p.h)), err(await link(p.u, p.v, p.h)), err(await link(p.u, p.v, hash())), err(await renew(p.v, p.h)), err(await unlink(p.v, p.h, 'leave')), err(await unlink(p.v, p.h, 'take'))]
-  const want = { free: ['suspended', 'suspended', 'suspended', 'none', 'none', 'none'], in_use: Array(6).fill('suspended'), leaving: ['suspended', 'suspended', 'suspended', 'suspended', 'none', 'ok'] }[state]
+  const got = [err(await act(p.u, p.h)), err(await link(p.u, p.v, p.h)), err(await link(p.u, p.v, hash())), err(await renew(p.v, p.h)), ...(state === 'in_use' ? [] : [err(await unlink(p.v, p.h, 'leave')), err(await unlink(p.v, p.h, 'take'))])]
+  const want = { free: ['suspended', 'suspended', 'suspended', 'none', 'none', 'none'], in_use: Array(4).fill('suspended'), leaving: ['suspended', 'suspended', 'suspended', 'suspended', 'none', 'ok'] }[state]
   same(got, want, `suspended ${state}: not used, linked, renewed, left or taken`)
   if (state === 'in_use') same([err(await link(o.u, o.v, p.h)), err(await act(o.u, p.h))], ['suspended', 'held'], 'suspended in_use: not claimed by another account')
   same(frozen(await row(p.id)), mid, `suspended ${state}: nothing moved`)
   await suspend(p.u, false); same(JSON.stringify(await st(p.id)), was, `suspended ${state}: returns as it was`)
+}
+for (const choice of ['take', 'leave']) {
+  p = await make('in_use'); await suspend(p.u, true)
+  same([err(await unlink(p.v, p.h, choice)), (await st(p.id)).slice(0, 2), (await row(p.id)).suspended_at !== null, (await kinds(p.id)).at(-1)], ['ok', ['leaving', p.u], true, 'taken'], `suspended in_use, unlinked with «${choice}»: it leaves the car, still its holder’s and still suspended (0148)`)
+  b = await make('free'); same([(await link(b.u, b.v, p.h)).license, err(await link(p.u, p.v, hash()))], [b.id, 'suspended'], 'the car takes another account’s license; the suspended one goes nowhere')
 }
 p = await make('in_use'); await suspend(p.u, true); await pass(10); await suspend(p.u, false); same((await renew(p.v, p.h)).expiry_day - TODAY, 30, 'lifted: the next renewal goes on')
 c = await claimed(); await suspend(c.p.u, true); await pass(8); same([(await row(c.p.id)).now, err(await link(c.b.u, c.b.v, c.p.h)), err(await answer(c.p.id, c.p.u, 'leave'))], ['in_use', 'suspended', 'no_claim'], 'a claim ends with the suspension: no time runs and it is not given away')

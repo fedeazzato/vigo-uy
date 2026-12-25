@@ -233,7 +233,6 @@ const direct = async (ts, over = {}) => (await x.rpc('car_license_call', { p_dev
 same([await direct(Date.now() - 301000), await direct(Date.now() + 302000), await direct(null)], ['clock', 'clock', 'clock'], 'more than 5 minutes away: clock, in the database too')
 const typo = c.s.car.slice(0, -1) + (c.s.car.endsWith('A') ? 'B' : 'A')
 same([await direct(Date.now(), { p_car: typo }), await direct(Date.now(), { p_ack: 'x' }), await direct(Date.now(), { p_choice: 'x' }), await direct(Date.now(), { p_device_id: crypto.randomUUID() })], ['bad_request', 'bad_request', 'bad_request', 'unknown'], 'a typo in the code, a bad confirmation, a bad choice, an unknown screen')
-same([(await call(c.s, { choice: 'take' })).short, (await call(c.s, { choice: 'leave' })).short], ['not_ready', 'not_ready'], 'a choice is valid and goes no further (#270)')
 same(await dump() === was, true, 'a refused call changes nothing')
 const many = []
 for (let i = 0; i < 30; i++) many.push((await call(c.s)).short)
@@ -261,7 +260,7 @@ let p = await x.person(), h = crypto.randomBytes(10), id = await x.grant(p.u)
 await x.sql('license_link', p.u, p.v, h)
 let s = await x.screen(p, h, null)
 same([(await call(s)).short, (await dev(s)).act_car_hash], ['active', null], 'a screen that never reported one: the code of the call counts, and is not stored')
-same([(await call(s, { car: other.s.car })).short, (await st(other.id))[0]], ['none no_license', 'in_use'], 'and brings nothing of another family’s car')
+same([(await call(s, { car: other.s.car })).short, (await st(other.id))[0]], ['none held', 'in_use'], 'and brings nothing of another family’s car')
 
 // ---- 6. taken along: the notice, and its confirmation -------------------------------------------------------------------------------------------------
 c = await x.car()
@@ -355,7 +354,8 @@ same([(await call(c.s, { ack: r.nonce })).short, (await call(c.s)).short, (await
 c = await x.car()
 await x.sql('license_suspend_account', c.u, true, null)
 await x.unlink(c)
-same((await call(c.s)).short, 'none suspended', 'unlinked and only suspended: no notice')
+r = await call(c.s)
+same([r.short, (await call(c.s, { ack: r.nonce })).short, (await st(c.id))[0], (await row(c.id)).suspended_at !== null], ['deactivated 1', 'none no_license', 'free', true], 'suspended, then unlinked: it leaves the car with the notice, back with its holder and still suspended (0148)')
 
 // ---- 9. another account on the car ---------------------------------------------------------------------------------------------------------------------------
 const claimed = async () => {
@@ -364,7 +364,7 @@ const claimed = async () => {
   return { c, n, s }
 }
 let k = await claimed()
-same([(await call(k.s)).short, (await row(k.c.id)).claim_at !== null], ['none no_license', true], 'the account that asks gets no code, and its call does not end the question')
+same([(await call(k.s)).short, (await row(k.c.id)).claim_at !== null], ['none held', true], 'the account that asks gets no code, and its call does not end the question')
 same([(await call(k.c.s)).short, (await row(k.c.id)).claim_at], ['active', null], 'the old screen calls: renewed, and the question ends')
 k = await claimed()
 await x.sql('license_claim_answer', k.c.id, k.c.u, 'take')
@@ -378,7 +378,7 @@ k = await claimed()
 await q(`update public.licenses set claim_at = claim_at - interval '8 days' where id = $1`, [k.c.id])
 const own = await x.grant(k.n.u)
 await x.sql('license_link', k.n.u, k.n.v, k.c.h)
-same([(await call(k.s)).short, (await call(k.c.s)).short, (await st(own))[0]], ['active', 'none slot_leaving 31', 'in_use'], 'unless the new account has its own on the car by then: no notice; the day the license frees')
+same([(await call(k.s)).short, (await call(k.c.s)).short, (await st(own))[0]], ['active', 'none held', 'in_use'], 'unless the new account has its own on the car by then: no notice')
 
 // ---- 10. none, with the reason ----------------------------------------------------------------------------------------------------------------------------------
 c = await x.car()

@@ -106,6 +106,7 @@ answer('waiting', 200, { ok: true, license: 'waiting' })
 answer('none: no license', 200, { ok: true, license: 'none', reason: 'no_license' })
 answer('none: one frees on a day', 200, { ok: true, license: 'none', reason: 'slot_leaving', day: DAY + 12 })
 answer('none: suspended', 200, { ok: true, license: 'none', reason: 'suspended' })
+answer('none: the license of another account is on the car', 200, { ok: true, license: 'none', reason: 'held' })
 for (const [error, status] of [['not_ready', 503], ['other_car', 409], ['revoked', 410], ['replay', 409], ['clock', 401], ['rate_limited', 429], ['bad_signature', 401], ['bad_request', 400], ['server', 500]]) answer(`error: ${error}`, status, { ok: false, error })
 
 const out = {

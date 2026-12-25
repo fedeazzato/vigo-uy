@@ -202,6 +202,11 @@ describe('the answer', () => {
       expect((await send(body(), { car_license_call: ok(data) })).body.error).toBe('server')
     })
 
+  it('a car whose license is of another account gets its own reason, and no code', async () => {
+    const r = await send(body(), { car_license_call: ok({ license: 'none', reason: 'held' }) })
+    expect([r.status, r.body.license, r.body.reason, r.body.code]).toEqual([200, 'none', 'held', undefined])
+  })
+
   it('a refusal says nothing more, and an unknown screen looks like a bad signature', async () => {
     expect((await send(body(), { car_license_call: ok({ error: 'unknown', id: LICENSE }) })).raw).toBe(`{"ok":false,"error":"bad_signature","server_time":${NOW}}`)
     expect((await send(body(), {}, { signature: b64(new Uint8Array(64)) })).calls).toEqual([])

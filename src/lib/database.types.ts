@@ -402,6 +402,7 @@ export type Database = {
           last_seen_at: string | null
           license_ack_day: number | null
           license_calls: number
+          license_link: string | null
           license_ts: number | null
           license_window_at: string | null
           name: string
@@ -431,6 +432,7 @@ export type Database = {
           last_seen_at?: string | null
           license_ack_day?: number | null
           license_calls?: number
+          license_link?: string | null
           license_ts?: number | null
           license_window_at?: string | null
           name: string
@@ -459,6 +461,7 @@ export type Database = {
           last_seen_at?: string | null
           license_ack_day?: number | null
           license_calls?: number
+          license_link?: string | null
           license_ts?: number | null
           license_window_at?: string | null
           name?: string
@@ -2654,6 +2657,7 @@ export type Database = {
           created_at: string
           id: string
           kind: string
+          license_id: string | null
           part_purchase_id: string | null
           read_at: string | null
           service_entry_id: string | null
@@ -2669,6 +2673,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind: string
+          license_id?: string | null
           part_purchase_id?: string | null
           read_at?: string | null
           service_entry_id?: string | null
@@ -2683,6 +2688,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: string
+          license_id?: string | null
           part_purchase_id?: string | null
           read_at?: string | null
           service_entry_id?: string | null
@@ -3949,6 +3955,10 @@ export type Database = {
         Args: { p_accept: boolean; p_id: string }
         Returns: undefined
       }
+      answer_license_claim: {
+        Args: { p_answer: string; p_license: string }
+        Returns: Json
+      }
       assert_moderator: { Args: Record<PropertyKey, never>; Returns: undefined }
       battery_health_community: {
         Args: Record<PropertyKey, never>
@@ -4487,6 +4497,7 @@ export type Database = {
       is_user_banned: { Args: { uid: string }; Returns: boolean }
       join_vehicle_by_code: { Args: { code: string }; Returns: string }
       leave_car_beta: { Args: Record<PropertyKey, never>; Returns: undefined }
+      leave_license_on_car: { Args: { p_license: string }; Returns: Json }
       license_account_deleted: {
         Args: { p_account: string }
         Returns: undefined
@@ -4540,6 +4551,7 @@ export type Database = {
         Returns: undefined
       }
       my_car_beta: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_car_license: { Args: Record<PropertyKey, never>; Returns: Json }
       my_car_role: { Args: Record<PropertyKey, never>; Returns: string }
       my_installer_activation: {
         Args: Record<PropertyKey, never>
@@ -4552,6 +4564,10 @@ export type Database = {
           code: string
           token_expires_at: string
         }[]
+      }
+      my_license_notice: {
+        Args: { p_device?: string; p_license?: string }
+        Returns: Json
       }
       my_setup_progress: { Args: Record<PropertyKey, never>; Returns: Json }
       ocm_tiles_begin: {
@@ -4575,6 +4591,10 @@ export type Database = {
       reject_car_vault_restore: {
         Args: { p_request_id: string }
         Returns: undefined
+      }
+      release_my_car_with_license: {
+        Args: { p_delete_data: boolean; p_license: string }
+        Returns: Json
       }
       release_my_car: { Args: { p_delete_data?: boolean }; Returns: Json }
       report_car_disconnect: { Args: { p_device_id: string }; Returns: Json }
