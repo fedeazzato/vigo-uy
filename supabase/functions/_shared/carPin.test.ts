@@ -34,7 +34,7 @@ async function verify(text: string, keys: Keys, device: string, nonce: string): 
   const pub = await crypto.subtle.importKey('spki', fromB64(key.spki) as BufferSource, EC, false, ['verify'])
   const signed = concat(new TextEncoder().encode('vigo-activation-v1/pin'), new Uint8Array([0]), p)
   if (!(await crypto.subtle.verify(SIG, pub, bytes.subarray(31) as BufferSource, signed as BufferSource))) return 'tampered'
-  const id = new Uint8Array(await crypto.subtle.digest('SHA-256', unhex(device.replace(/-/g, '')) as BufferSource))
+  const id = new Uint8Array(await crypto.subtle.digest('SHA-256', unhex(device.replace(/-/g, ''))))
   if (toHex(p.subarray(3, 13)) !== toHex(id.subarray(0, 10))) return 'other_screen'
   if (toHex(p.subarray(15)) !== toHex(fromB64(nonce))) return 'nonce'
   return p[2] === 1 ? 'accepted' : p[2] === 2 ? 'refused' : 'format'

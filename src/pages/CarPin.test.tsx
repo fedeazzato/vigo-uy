@@ -19,7 +19,7 @@ const ok = (data: unknown) => ({ data, error: null })
 function server(read: unknown, answer: unknown = ok({ ok: true })) {
   mocks.rpc.mockImplementation((name: string) => Promise.resolve(name === 'my_pin_request' ? read : answer))
 }
-const answers = () => mocks.rpc.mock.calls.filter((c) => c[0] === 'answer_pin_request').map((c) => c[1])
+const answers = (): unknown[] => (mocks.rpc.mock.calls as unknown[][]).filter((c) => c[0] === 'answer_pin_request').map((c) => c[1])
 const open = (path = `/mi-vigo/pin?c=${CODE}`) =>
   render(
     <MemoryRouter initialEntries={[path]}>
