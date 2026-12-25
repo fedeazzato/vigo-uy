@@ -1,8 +1,8 @@
 // Car device protocol v1 (specs/car-link-phase0.md R2): signature
 // verification and request handling for the `car-device` Edge Function.
 //
-// Pure TypeScript on WebCrypto, no imports but the `license` action's own
-// module (./carLicense.ts, #268): the Deno entry point
+// Pure TypeScript on WebCrypto, no imports but the modules of the `license`
+// and `pin_*` actions (./carLicense.ts, ./carPin.ts): the Deno entry point
 // (../car-device/index.ts) injects the database access, and Vitest tests
 // this module directly under Node.
 //
@@ -14,6 +14,7 @@
 // verified the signature.
 
 import { CODE_REF, LICENSE_STATES, NONCE_B64, answerLicense, type LicenseCall } from './carLicense.ts'
+import { answerPin, type PinCall } from './carPin.ts'
 import type { ActivationConfig } from './installerActivation.ts'
 
 export const PROTOCOL_VERSION = 1
@@ -98,7 +99,7 @@ const GUARD_ERRORS: Record<string, CarErrorCode> = {
   inbox_full: 'inbox_full', // Bóveda inbox: too many sendings wait (0092); none is dropped to make room
   no_owner: 'no_owner', // 0093: the member who connected the screen left the vehicle
   confirm_limit: 'confirm_limit', // 0093: too many inbox confirmations asked in a day
-  no_request: 'no_request', // 0093 / 0098: no such request for this screen
+  no_request: 'no_request', // 0093 / 0098 / 0150: no such request for this screen
   no_secret: 'no_secret', // 0098: nothing saved to bring back
   restore_limit: 'restore_limit', // 0098: too many restore requests asked in a day
   other_car: 'other_car', // 0146
@@ -119,7 +120,7 @@ export interface HandlerDeps {
   log?: (message: string) => void
   /** A stored diagnostic part that needs follow-up (the first one, and the one that completes a report): not awaited. */
   diagReceived?: (uploadId: string, complete: boolean) => void
-  /** The key that signs codes and notices, for the `license` action only; null or absent = that action answers `server`. */
+  /** The key that signs codes, notices and the answers about a PIN (`license`, `pin_*`); null or absent = those actions answer `server`. */
   license?: ActivationConfig | null
 }
 
@@ -208,6 +209,7 @@ export type CarRequest =
   | { action: 'restore_poll'; ts: number; deviceId: string; requestId: string }
   | { action: 'restore_done'; ts: number; deviceId: string; requestId: string; result: RestoreResult }
   | LicenseCall
+  | PinCall
 
 /** Diagnostics from the car (specs/car-diagnostics.md R2): one part of an upload; note and apps come with part 0 only. */
 export const DIAG_PART_CHARS = 24000
@@ -1514,6 +1516,14 @@ export function parseCarRequest(text: string): CarRequest | null {
         choice,
       }
     }
+    // A new PIN, confirmed on the phone (specs/car-pin-confirm.md, #272). A body with anything else is refused: no PIN can travel here.
+    case 'pin_request':
+    case 'pin_poll': {
+      if (typeof o.device_id !== 'string' || !UUID.test(o.device_id)) return null
+      if (hasOtherKeys(o, ['nonce'])) return null
+      if (typeof o.nonce !== 'string' || !NONCE_B64.test(o.nonce)) return null
+      return { action: o.action, ts, deviceId: o.device_id.toLowerCase(), nonce: o.nonce }
+    }
     default:
       return null
   }
@@ -1720,6 +1730,12 @@ export async function handleCarDevice(req: Request, deps: HandlerDeps): Promise<
 
     if (parsed.action === 'license') {
       const out = await answerLicense(parsed, { rpc: deps.rpc, log, config: deps.license ?? null })
+      if (typeof out.error === 'string') return fail(GUARD_ERRORS[out.error] ?? 'server', now)
+      return reply(200, { ok: true, ...out }, now)
+    }
+
+    if (parsed.action === 'pin_request' || parsed.action === 'pin_poll') {
+      const out = await answerPin(parsed, { rpc: deps.rpc, log, config: deps.license ?? null })
       if (typeof out.error === 'string') return fail(GUARD_ERRORS[out.error] ?? 'server', now)
       return reply(200, { ok: true, ...out }, now)
     }
