@@ -21,6 +21,8 @@ interface AuthContextValue {
   sendOtp: (email: string, captchaToken?: string | null) => Promise<{ error: AuthError | null }>
   verifyOtp: (email: string, token: string) => Promise<{ error: AuthError | null }>
   signOut: () => Promise<void>
+  /** Closes the session of this browser only («Usar otra cuenta»): the account may be somebody else's, open on their phone too. */
+  signOutHere: () => Promise<{ error: Error | null }>
   // Re-fetches the profile row (e.g. after ProfilePage saves changes) so the
   // sidebar and role-gated UI reflect the latest data.
   refreshProfile: () => Promise<void>
@@ -92,6 +94,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut()
   }
 
+  async function signOutHere() {
+    if (!supabase) return { error: new Error('Supabase no configurado') }
+    try {
+      const { error } = await supabase.auth.signOut({ scope: 'local' })
+      return { error }
+    } catch (e) {
+      return { error: e instanceof Error ? e : new Error('No se pudo cerrar la sesión') }
+    }
+  }
+
   const passkeysSupported =
     Boolean(supabase) &&
     typeof supabase?.auth.registerPasskey === 'function' &&
@@ -153,6 +165,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         sendOtp,
         verifyOtp,
         signOut,
+        signOutHere,
         refreshProfile,
         passkeysSupported,
         registerPasskey,

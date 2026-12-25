@@ -22,6 +22,7 @@ export const CODE_CHARS = 136
 export const REQUEST_CHARS = 20
 export const MAX_BODY_BYTES = 1024
 export const MAX_VALIDITY_DAYS = 60
+const LAST_DAY = 65_535 // the days of the payload are 16 bits
 const DAY_MS = 86_400_000
 
 export const DEFAULT_ALLOWED_ORIGINS: readonly string[] = ['https://fedeazzato.github.io', 'http://localhost:5173']
@@ -36,6 +37,10 @@ export type ActivationErrorCode =
   | 'revoked'
   | 'car_limit'
   | 'no_linked_car'
+  | 'no_license'
+  | 'slot_leaving'
+  | 'waiting'
+  | 'held'
   | 'rate_limited'
   | 'server'
 
@@ -47,12 +52,17 @@ export const ERROR_STATUS: Record<ActivationErrorCode, number> = {
   revoked: 403,
   car_limit: 409,
   no_linked_car: 409,
+  no_license: 409,
+  slot_leaving: 409,
+  waiting: 409,
+  held: 409,
   rate_limited: 429,
   server: 500,
 }
 
 /** The Spanish text of each error (ACTIVATION.md 6.2). `{n}` of car_limit is filled in with the account's maximum. `unauthorized` has no
- * text in the contract: this one is added. */
+ * text in the contract: this one is added, and so are the four of the licenses (specs/licenses.md). `{fecha}` of slot_leaving is the first day
+ * the license is free; without a usable day the text is the one of no_license. */
 export const ERROR_MESSAGE: Record<ActivationErrorCode, string> = {
   bad_request: 'Ese código de pedido no es válido. Copialo entero desde el instalador.',
   bad_check:
@@ -63,6 +73,12 @@ export const ERROR_MESSAGE: Record<ActivationErrorCode, string> = {
   car_limit: 'Tu cuenta ya tiene el máximo de autos habilitados ({n}). Si necesitás otro, escribinos.',
   no_linked_car:
     'Todavía no vemos el código de tu auto. Prendé el auto con internet y probá de nuevo en unos minutos, o pegá el código de pedido del instalador.',
+  no_license: 'Tu cuenta no tiene una licencia libre para este auto. Si necesitás otra, escribinos.',
+  slot_leaving: 'Tu cuenta no tiene una licencia libre para este auto. Se libera el {fecha}.',
+  waiting:
+    'Este auto ya tiene una licencia esperando: no hace falta pedir un código. Conectá el auto a tu Vigo desde Mi Vigo, en el auto, y la licencia pasa a tu cuenta.',
+  held:
+    'Este auto todavía usa la licencia de otra cuenta. Si esa cuenta es tuya o de tu familia, pedí el código con ella. Si te vendieron el auto, pedile a quien te lo vendió que deje la licencia en el auto.',
   rate_limited: 'Pediste muchos códigos hoy. Probá de nuevo mañana.',
   server: 'No pudimos generar el código. Probá más tarde.',
 }
@@ -77,6 +93,8 @@ export interface ActivationIssued {
   /** Added to the contract's answer (the page shows the remaining limit). The installer never reads this answer. */
   cars_used: number
   max_cars: number
+  /** Only when the code uses a license: then cars_used and max_cars are the account's licenses that are not free, and all of them. */
+  license?: true
 }
 
 export interface ActivationFailed {
@@ -180,6 +198,12 @@ export async function requestCodeOf(hash10: Uint8Array): Promise<string> {
 // ---- days (UTC), the payload (ACTIVATION.md 3.1, 3.2) ----------------------------------------------------------------------------------
 
 export const dayOfMs = (ms: number): number => Math.floor(ms / DAY_MS)
+/** «19 de diciembre», or with its year, for a UTC date (YYYY-MM-DD). */
+export function dateInWords(iso: string, withYear = false): string {
+  const d = new Date(`${iso}T12:00:00Z`)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleDateString('es-UY', { day: 'numeric', month: 'long', ...(withYear ? { year: 'numeric' as const } : {}), timeZone: 'UTC' })
+}
 export const dateOfDay = (day: number): string => new Date(day * DAY_MS).toISOString().slice(0, 10)
 
 export interface Payload {
@@ -333,17 +357,15 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const isCount = (v: unknown, min: number, max: number): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
 
-const KNOWN_ERRORS: readonly ActivationErrorCode[] = [
-  'bad_request',
-  'bad_check',
-  'unauthorized',
-  'not_allowed',
-  'revoked',
-  'car_limit',
-  'no_linked_car',
-  'rate_limited',
-  'server',
-]
+/** The database's refusal of a license, with the day one frees when it is known. */
+function leavingFailure(d: Record<string, unknown>, today: number, cors: Record<string, string>): Response {
+  if (!isCount(d.day, 1, LAST_DAY)) return failure('no_license', cors)
+  const text = ERROR_MESSAGE.slot_leaving.replace('{fecha}', dateInWords(dateOfDay(d.day), d.day - today > MAX_VALIDITY_DAYS))
+  const message = d.sooner === true ? text.replace(/\.$/, ', o antes si el otro auto se conecta a internet.') : text
+  return reply(ERROR_STATUS.slot_leaving, { ok: false, error: 'slot_leaving', message } satisfies ActivationFailed, cors)
+}
+
+const KNOWN_ERRORS = Object.keys(ERROR_STATUS) as ActivationErrorCode[]
 
 /** The database's refusal as an error code; anything unknown is `server`. */
 function dbError(value: unknown): ActivationErrorCode {
@@ -426,11 +448,20 @@ export async function handleInstallerActivation(req: Request, deps: ActivationDe
   if (begin.data.ok !== true) {
     const error = dbError(begin.data.error)
     if (error === 'server') log('installer-activation: begin answered something unexpected')
+    if (error === 'slot_leaving') return leavingFailure(begin.data, dayOfMs(deps.now()), cors)
     return failure(error, cors, isCount(begin.data.max_cars, 1, 50) ? begin.data.max_cars : undefined)
   }
   const d = begin.data
   if (!isCount(d.account_tag, 0, 0xffffffff) || !isCount(d.validity_days, 1, MAX_VALIDITY_DAYS) || !isCount(d.max_cars, 1, 50)) {
     log('installer-activation: begin answered out-of-range values')
+    return failure('server', cors)
+  }
+
+  // With a license (migration 0147) the database already wrote the days: the code carries exactly those, and may end past the 60 days when a
+  // far end day is set. Without it, or without that migration, the days are counted here as always.
+  const license = d.license === true
+  if (license && (!isCount(d.issue_day, 1, LAST_DAY) || !isCount(d.expiry_day, d.issue_day, LAST_DAY))) {
+    log('installer-activation: begin answered a license without its days')
     return failure('server', cors)
   }
 
@@ -443,9 +474,9 @@ export async function handleInstallerActivation(req: Request, deps: ActivationDe
     carHex = d.car_hash
   }
 
-  // 3. sign (UTC days of the server clock)
-  const issueDay = dayOfMs(deps.now())
-  const expiryDay = issueDay + d.validity_days
+  // 3. sign (UTC days of the server clock, or of the license)
+  const issueDay = license ? (d.issue_day as number) : dayOfMs(deps.now())
+  const expiryDay = license ? (d.expiry_day as number) : issueDay + d.validity_days
   let signed: SignedCode
   try {
     signed = await signInstallCode(
@@ -454,7 +485,7 @@ export async function handleInstallerActivation(req: Request, deps: ActivationDe
     )
   } catch {
     log('installer-activation: signing failed')
-    return failure('server', cors) // nothing was written: the car set and the audit row come next
+    return failure('server', cors) // no car set and no audit row. A license stays on this car: asking again for it gives the same one
   }
 
   // 4. car set + audit row in one transaction; the code is returned only after this succeeded
@@ -493,9 +524,10 @@ export async function handleInstallerActivation(req: Request, deps: ActivationDe
       install_code: signed.code,
       issued: dateOfDay(issueDay),
       expires: dateOfDay(expiryDay),
-      days: d.validity_days,
+      days: expiryDay - issueDay,
       cars_used: r.cars_used,
       max_cars: r.max_cars,
+      ...(license ? { license: true as const } : {}),
     } satisfies ActivationIssued,
     cors
   )
