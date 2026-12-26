@@ -4,6 +4,7 @@ import { Alert, Card, CardTitle } from './UI'
 import { useAuth } from '../context/AuthContext'
 import { useAccountExport } from '../lib/useAccountExport'
 import { CONFIRM_WORD, deleteMyAccount, deletionLines, fetchDeletionSummary, type DeletionSummary } from '../lib/accountDeletion'
+import { carLicenseLines, deletedLicenseLines, fetchLicenseFates, type LicenseFates } from '../lib/myLicenses'
 import { trackBusy } from '../lib/pwaUpdate'
 import formStyles from '../styles/formControls.module.css'
 import styles from './AccountDeletionCard.module.css'
@@ -14,7 +15,7 @@ type Step =
   | { kind: 'not_ready' }
   | { kind: 'error' }
   | { kind: 'blocked'; others: number }
-  | { kind: 'review'; summary: DeletionSummary }
+  | { kind: 'review'; summary: DeletionSummary; licenses: LicenseFates | null }
   | { kind: 'done' }
 
 const FAILED = 'No pudimos borrar tu cuenta. No se borró nada; probá de nuevo en un rato.'
@@ -26,7 +27,7 @@ const blockedText = (others: number) =>
 
 // «Borrar mi cuenta» (Mi Vigo › Cuenta, issue #216, specs/account-deletion.md): the export first, then what goes with its counts, the
 // family rule (an administrator with members hands the family over first) and a confirmation that asks to type a word shown on the
-// screen (lead, 2026-12-18: no extra code). The Edge Function deletes the account; the session is then closed here.
+// screen (lead, 2026-12-18: no extra code). What happens to the licenses (specs/licenses.md) is said only while they are in use. The Edge Function deletes the account; the session is then closed here.
 export default function AccountDeletionCard() {
   const { signOut } = useAuth()
   const navigate = useNavigate()
@@ -44,11 +45,11 @@ export default function AccountDeletionCard() {
   async function count() {
     setStep({ kind: 'counting' })
     setFailure(null)
-    const result = await fetchDeletionSummary()
+    const [result, licenses] = await Promise.all([fetchDeletionSummary(), fetchLicenseFates()])
     if (result.state === 'not_ready') setStep({ kind: 'not_ready' })
     else if (result.state === 'error') setStep({ kind: 'error' })
     else if (result.summary.blocked) setStep({ kind: 'blocked', others: result.summary.family.others })
-    else setStep({ kind: 'review', summary: result.summary })
+    else setStep({ kind: 'review', summary: result.summary, licenses })
   }
 
   async function confirm() {
@@ -122,7 +123,7 @@ export default function AccountDeletionCard() {
         <div className={styles.review}>
           <p className={styles.reviewTitle}>Se borra para siempre:</p>
           <ul className={styles.list}>
-            {deletionLines(step.summary).map((line) => (
+            {[...deletionLines(step.summary), ...deletedLicenseLines(step.licenses)].map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
@@ -131,6 +132,11 @@ export default function AccountDeletionCard() {
               Los datos del auto quedan con tu familia ({step.summary.family.others === 1 ? '1 persona' : `${step.summary.family.others} personas`}).
             </p>
           )}
+          {carLicenseLines(step.licenses).map((line) => (
+            <p key={line} className={styles.text}>
+              {line}
+            </p>
+          ))}
           <div className={formStyles.field}>
             <label htmlFor="account-delete-word" className={formStyles.label}>
               Para confirmar, escribí {CONFIRM_WORD}

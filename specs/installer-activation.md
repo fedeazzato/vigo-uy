@@ -31,12 +31,17 @@ other owners.
 
 An account that is not on the list sees a plain notice and no form; a suspended one sees that its access is suspended.
 
+> **Licenses** (`licenses.md`, «Installation codes», issue #269). Built and **switched off**: everything below is what happens until the lead turns on
+> `license_settings.codes_on`. From then on a license takes the place of rules 6 and 7: 30 days, the refusals `no_license`, `slot_leaving`, `waiting`
+> and `held`, and the page names the signed-in account before a code is asked for. The moderators' list then gives, suspends and returns licenses (`licenses.md`,
+> «Moderation», issue #271, migration 0149).
+
 ## The rules (enforced in the database, in this order)
 
 | # | Rule | Answer |
 |---|---|---|
 | 1 | The caller is signed in (the anon key is not a user) | `unauthorized` 401 |
-| 2 | The account has a row in the allow list; nothing about the car is stored otherwise | `not_allowed` 403 |
+| 2 | The account has a row in the allow list (once licenses are in use, a car whose license the account may use needs none: `licenses.md`); nothing about the car is stored otherwise | `not_allowed` 403 |
 | 3 | The row is not revoked | `revoked` 403 |
 | 4 | **Rate limit**: at most `daily_limit` requests per rolling 24 hours (default 10). Every request that passed 2 and 3 counts, also a bad one; a request refused for the limit is not counted again | `rate_limited` 429 |
 | 5 | The request code parses: 20 base32 characters (whitespace, hyphens and case ignored) whose 20 check bits match. A typo counts only for rule 4 and **never touches the car set** | `bad_request` / `bad_check` 400 |

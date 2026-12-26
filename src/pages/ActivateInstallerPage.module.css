@@ -51,6 +51,16 @@
   line-height: 1.5;
 }
 
+/* 0147: the signed-in account, before a code is asked for. */
+.email {
+  overflow-wrap: anywhere;
+}
+
+.changeAccount {
+  composes: textButton from '../styles/touch.module.css';
+  margin: 4px 0 0 -8px;
+}
+
 /* 0103: «Conectar la pantalla…», ticked by default (the consent checkbox of PrepareCarPage, smaller). */
 .consent {
   display: flex;

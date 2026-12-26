@@ -1,16 +1,30 @@
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import AreaHeader from '../components/AreaHeader'
+import LicenseReturned from '../components/LicenseReturned'
 import { Alert, Card, Skeleton } from '../components/UI'
 import { formatMoment, notMePath, useDisconnect } from '../lib/carDisconnect'
 import { SELL_REVIEW_PATH } from '../lib/carRelease'
+import { fetchLicenseNotice } from '../lib/carLicense'
 import styles from './SellCar.module.css'
 
 // «Tu auto se desconectó» (mock-up 06, second frame): what happened, «Lo vendí o lo entregué» (what is left of «Liberar el auto») and
 // «No fui yo». It never says who did it, nor whether the car is connected to another account.
+// The holder of the car's license also reads that it came back, and may leave it on the car (specs/licenses.md, issue #270).
 export default function CarDisconnectedPage() {
   const [params] = useSearchParams()
   const id = params.get('pantalla')
   const state = useDisconnect(id)
+  const [license, setLicense] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!id) return
+    let cancelled = false
+    void fetchLicenseNotice({ device: id }).then((n) => !cancelled && setLicense(n?.state === 'returned' ? n.license : null))
+    return () => {
+      cancelled = true
+    }
+  }, [id])
 
   return (
     <div className={styles.page}>
@@ -48,6 +62,7 @@ export default function CarDisconnectedPage() {
               </Link>
             </div>
           </Card>
+          {license && <LicenseReturned license={license} />}
         </>
       )}
     </div>

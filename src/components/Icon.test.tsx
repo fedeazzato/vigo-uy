@@ -18,7 +18,8 @@ const SITE_GLYPHS = [
 ] as const
 
 // Selling a car (specs/selling-a-car.md, #210): one concept, «Vender o entregar / Liberar el auto».
-const LIFECYCLE_GLYPHS = ['handover'] as const
+// The car's license (specs/licenses.md, #270): the notices and the page about it.
+const LIFECYCLE_GLYPHS = ['handover', 'license'] as const
 
 describe('Icon', () => {
   it('has the 17 site glyphs on top of the 55 that existed (72 in all, no name twice)', () => {

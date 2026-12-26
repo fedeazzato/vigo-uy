@@ -1,5 +1,6 @@
 .tabs {
   display: flex;
+  flex-wrap: wrap; /* five tabs are wider than a phone: without it the page, and any dialog on it, overflows */
   gap: 8px;
   margin-bottom: 16px;
 }

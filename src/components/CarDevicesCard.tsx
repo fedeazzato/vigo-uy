@@ -8,6 +8,7 @@ import { useCarLink } from '../context/CarLinkContext'
 import styles from './CarDevicesCard.module.css'
 import formStyles from '../styles/formControls.module.css'
 import { confirmDialog } from '../lib/confirmDialog'
+import { fetchMyCarLicense } from '../lib/carLicense'
 
 // "Dispositivos vinculados" (specs/car-link-phase0.md R4): the car head
 // units linked to the member's vehicle. RLS returns only this vehicle's
@@ -22,9 +23,11 @@ export default function CarDevicesCard() {
   const error = actionError ?? devicesError
 
   async function revoke(device: CarDevice) {
+    // null while licenses are not in use: then nothing is said of them
+    const license = (await fetchMyCarLicense()) ? ' Si el auto tiene una licencia, vuelve a la cuenta de su dueño.' : ''
     if (
       !(await confirmDialog(
-        `¿Desconectar «${device.name}»? El auto deja de poder enviar datos a tu Vigo. Para volver a usarlo hay que conectar la pantalla de nuevo.`
+        `¿Desconectar «${device.name}»? El auto deja de poder enviar datos a tu Vigo. Para volver a usarlo hay que conectar la pantalla de nuevo.${license}`
       ))
     )
       return

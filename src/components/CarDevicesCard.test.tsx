@@ -121,7 +121,7 @@ describe('CarDevicesCard', () => {
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
     renderCard()
     fireEvent.click(await screen.findByRole('button', { name: 'Desconectar' }))
-    expect(confirmSpy).toHaveBeenCalled()
+    await waitFor(() => expect(confirmSpy).toHaveBeenCalled())
     expect(mocks.revokeCarDevice).not.toHaveBeenCalled()
   })
 

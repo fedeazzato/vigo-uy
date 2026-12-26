@@ -64,6 +64,11 @@
   color: var(--text-secondary);
 }
 
+/* «¿Qué hacemos con la licencia?», between the facts and the option of the data. */
+.license {
+  margin: 16px 0 12px;
+}
+
 /* What happens to each thing at the release: a list of facts. */
 .facts {
   margin: 0 0 4px;

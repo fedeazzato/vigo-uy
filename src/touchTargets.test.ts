@@ -20,6 +20,7 @@ import location from './components/CarLocationCard.module.css?raw'
 import devices from './components/CarDevicesCard.module.css?raw'
 import remote from './components/CarRemoteCard.module.css?raw'
 import forms from './styles/formControls.module.css?raw'
+import activate from './pages/ActivateInstallerPage.module.css?raw'
 import touch from './styles/touch.module.css?raw'
 import buttons from './styles/buttons.module.css?raw'
 import textLink from './styles/textLink.module.css?raw'
@@ -69,6 +70,7 @@ const CASES: [string, string, string[]][] = [
   ['CarDevicesCard.module.css', devices, ['touchLink', 'linkBtn', 'revokeBtn']],
   ['VaultAddKey.module.css', addKey, ['option']],
   ['formControls.module.css', forms, ['input']],
+  ['ActivateInstallerPage.module.css', activate, ['secondaryBtn', 'changeAccount']],
   ['touch.module.css', touch, ['link', 'textButton']],
 ]
 

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import AreaHeader from '../components/AreaHeader'
 import { Alert, Card, CardTitle } from '../components/UI'
 import { SELLER_CAR_STEPS, parseHandover, shareUsedCarGuide, type ShareOutcome } from '../lib/carRelease'
+import { LICENSE_DONE_TEXT, parseLicenseDone } from '../lib/carLicense'
 import styles from './SellCar.module.css'
 
 const SHARE_MESSAGE: Record<ShareOutcome, string | null> = {
@@ -17,6 +18,7 @@ const SHARE_MESSAGE: Record<ShareOutcome, string | null> = {
 export default function SellCarDonePage() {
   const [params] = useSearchParams()
   const handover = parseHandover(params.get('entrega'))
+  const license = parseLicenseDone(params.get('licencia'))
   const [ticked, setTicked] = useState<boolean[]>(() => SELLER_CAR_STEPS.map(() => false))
   const [shareMessage, setShareMessage] = useState<string | null>(null)
 
@@ -30,6 +32,7 @@ export default function SellCarDonePage() {
       <Alert type="success">
         Ya no está conectado a tu cuenta. Quien lo compra lo conecta desde la pantalla, con su teléfono.
       </Alert>
+      {license && <Alert type="info">{LICENSE_DONE_TEXT[license]}</Alert>}
       <Card>
         <CardTitle icon="car">{handover === 'con' ? 'Antes de entregarlo, en el auto' : 'Si todavía podés, en el auto'}</CardTitle>
         {SELLER_CAR_STEPS.map((step, i) => (

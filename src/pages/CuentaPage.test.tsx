@@ -11,6 +11,7 @@ vi.mock('../context/AuthContext', () => ({ useAuth: () => auth.current }))
 vi.mock('../components/ProfileCard', () => ({ default: () => <section aria-label="perfil">Mi perfil</section> }))
 vi.mock('../components/PasskeyCard', () => ({ default: () => <section aria-label="entrar">Entrar sin código</section> }))
 vi.mock('../components/LoginPasskeysCard', () => ({ default: () => <section aria-label="aparatos">Aparatos</section> }))
+vi.mock('../components/LicensesCard', () => ({ default: () => <section aria-label="licencias">Tus licencias</section> }))
 vi.mock('../components/DataExportCard', () => ({ default: () => <section aria-label="datos">Tus datos</section> }))
 vi.mock('../components/AccountDeletionCard', () => ({ default: () => <section aria-label="borrar">Borrar mi cuenta</section> }))
 
@@ -47,7 +48,7 @@ describe('CuentaPage', () => {
   it('has the profile, «Entrar sin código», the passkey list, the notifications link, the sign-out, «Tus datos» and «Borrar mi cuenta», in that order', () => {
     const { container } = view()
     const text = container.textContent ?? ''
-    const order = ['Mi perfil', 'Entrar sin código', 'Aparatos', 'Notificaciones', 'Sesión iniciada', 'Tus datos', 'Borrar mi cuenta']
+    const order = ['Mi perfil', 'Entrar sin código', 'Aparatos', 'Notificaciones', 'Tus licencias', 'Vender o entregar', 'Sesión iniciada', 'Tus datos', 'Borrar mi cuenta']
     const positions = order.map((n) => text.indexOf(n))
     positions.forEach((p) => expect(p).toBeGreaterThan(-1))
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)

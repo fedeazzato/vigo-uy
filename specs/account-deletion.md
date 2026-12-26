@@ -24,6 +24,11 @@ require extra codes, just maybe typing something visible on the screen to preven
 | D7 | Re-check | No e-mail code (lead, 2026-12-18): typing the word shown on the screen. |
 | D8 | Logs | The function logs only the stage that failed: never an id, an e-mail or a database message. |
 
+**Licenses** (0145 and 0147, `licenses.md`, issues #267 and #269; **not applied**): the licenses the person holds are settled by a trigger on the deletion of
+the account itself (step 2 of D4): a car that stays with the family passes to its administrator, alone it stays on the car, a free or suspended one goes
+with the account. If the Auth API fails, nothing moved. The three functions keep their arguments, answers and refusals. Once licenses are in use the review also
+says what happens to them, from `my_licenses_on_delete()` (0149, issue #271); until then it says nothing of licenses.
+
 ## The audit: every reference to a person
 
 `scripts/db-checks/account_deletion.mjs` applies **every** migration (the seed 0034 aside) and 0130 in PGlite and reads the foreign

@@ -6,6 +6,7 @@
 import { supabase } from './supabaseClient'
 import { toFriendlyError } from './errors'
 import {
+  dateInWords,
   ERROR_MESSAGE,
   parseRequestCode,
   type ActivationErrorCode,
@@ -17,16 +18,14 @@ const NO_CONNECTION = 'Sin conexión con el servidor.'
 
 // ---- what the page says --------------------------------------------------------------------------------------------------------
 
-/** «19 de diciembre» for a UTC date (YYYY-MM-DD). */
-export function dateInWords(iso: string): string {
-  const d = new Date(`${iso}T12:00:00Z`)
-  if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleDateString('es-UY', { day: 'numeric', month: 'long', timeZone: 'UTC' })
-}
+export { dateInWords }
+
+/** An ordinary code ends within 60 days; a last code (specs/licenses.md) ends years later, and its date is said with the year. */
+export const needsYear = (days: number): boolean => days > 60
 
 /** The line shown with a fresh code (contract 6.2, key `issued`). */
-export function issuedMessage(expires: string): string {
-  return `Este es tu código de instalación para ese auto. Podés usarlo para activarlo hasta el ${dateInWords(expires)}. Pegalo en el instalador.`
+export function issuedMessage(expires: string, withYear = false): string {
+  return `Este es tu código de instalación para ese auto. Podés usarlo para activarlo hasta el ${dateInWords(expires, withYear)}. Pegalo en el instalador.`
 }
 
 /** What the page tells about the account's cars: «Autos habilitados: 1 de 3. Podés pedir códigos para 2 más.» */
@@ -41,6 +40,19 @@ export function carsLine(carsUsed: number, maxCars: number): string {
   return `Autos habilitados: ${carsUsed} de ${maxCars}. ${rest}`
 }
 
+/** The same, when codes use a license: «Licencias en uso: 1 de 2. Te queda 1 libre.» */
+export function licensesLine(used: number, total: number): string {
+  if (total === 0) return 'Tu cuenta no tiene licencias. Si necesitás una, escribinos.'
+  const left = Math.max(0, total - used)
+  const rest =
+    left === 0
+      ? 'No te queda ninguna libre, pero podés pedir un código nuevo para un auto que ya usa una.'
+      : left === 1
+        ? 'Te queda 1 libre.'
+        : `Te quedan ${left} libres.`
+  return `Licencias en uso: ${used} de ${total}. ${rest}`
+}
+
 /** «19 de diciembre» for a timestamp (any ISO time), read in Uruguay. */
 export function dayInWords(iso: string): string {
   const d = new Date(iso)
@@ -52,12 +64,12 @@ export function dayInWords(iso: string): string {
  * The cars the family released that still count (specs/selling-a-car.md R2): «Liberaste un auto: todavía cuenta. Se libera el 17 de
  * enero.» One line per car, earliest first; none when nothing waits.
  */
-export function releasedLines(cars: Pick<MyActivationCar, 'freesAt'>[] = []): string[] {
+export function releasedLines(cars: Pick<MyActivationCar, 'freesAt'>[] = [], licenses = false): string[] {
   return cars
     .map((c) => c.freesAt)
     .filter((f): f is string => typeof f === 'string' && !Number.isNaN(Date.parse(f)))
     .sort((a, b) => Date.parse(a) - Date.parse(b))
-    .map((f) => `Liberaste un auto: todavía cuenta. Se libera el ${dayInWords(f)}.`)
+    .map((f) => `${licenses ? 'Una de tus licencias todavía está en otro auto.' : 'Liberaste un auto: todavía cuenta.'} Se libera el ${dayInWords(f)}.`)
 }
 
 // ---- the account's own status ------------------------------------------------------------------------------------------------------
@@ -77,10 +89,13 @@ export interface MyLinkedCar {
   lastSeenAt: string | null
 }
 
+/** `licenses`: the server's switch is on, so a code uses a license (specs/licenses.md, migration 0147), and maxCars / carsUsed / cars are those of
+ * the account's licenses. Absent before that migration and while the switch is off: the page then promises no license. */
 export type MyActivation =
-  | { allowed: false }
+  | { allowed: false; licenses?: true }
   | {
       allowed: true
+      licenses?: true
       revoked: boolean
       maxCars: number
       carsUsed: number
@@ -98,7 +113,8 @@ const str = (v: unknown): string | null => (typeof v === 'string' ? v : null)
 export function parseMyActivation(raw: unknown): MyActivation | null {
   const o = record(raw)
   if (!o || typeof o.allowed !== 'boolean') return null
-  if (!o.allowed) return { allowed: false }
+  const mode = o.licenses === true ? { licenses: true as const } : {}
+  if (!o.allowed) return { allowed: false, ...mode }
   const maxCars = count(o.max_cars)
   const carsUsed = count(o.cars_used)
   const validityDays = count(o.validity_days)
@@ -112,7 +128,7 @@ export function parseMyActivation(raw: unknown): MyActivation | null {
   }
   const lc = record(o.linked_car)
   const linkedCar: MyLinkedCar | null = lc && typeof lc.known === 'boolean' ? { known: lc.known, lastSeenAt: str(lc.last_seen_at) } : null
-  return { allowed: true, revoked: o.revoked, maxCars, carsUsed, validityDays, cars, linkedCar }
+  return { allowed: true, revoked: o.revoked, maxCars, carsUsed, validityDays, cars, linkedCar, ...mode }
 }
 
 /** Null when it cannot be read (before the migration is applied, or offline): the page then just lets the person ask. */
@@ -130,9 +146,10 @@ export async function fetchMyActivation(): Promise<MyActivation | null> {
 // ---- asking for a code ----------------------------------------------------------------------------------------------------------------
 
 export type IssueResult =
-  | { ok: true; code: string; issued: string; expires: string; days: number; carsUsed: number | null; maxCars: number | null }
+  | { ok: true; code: string; issued: string; expires: string; days: number; carsUsed: number | null; maxCars: number | null; license?: true }
   | { ok: false; error: ActivationErrorCode | 'network'; message: string }
 
+// slot_leaving has a date that only the server knows; without its text, the one that needs none.
 const ERROR_CODES = Object.keys(ERROR_MESSAGE) as ActivationErrorCode[]
 
 /** The function's answer (any status) as a result. Anything that is not the contract's shape is the generic server error. */
@@ -152,11 +169,11 @@ export function parseIssueAnswer(body: unknown): IssueResult {
     ) {
       return server
     }
-    return { ok: true, code: o.install_code, issued: o.issued, expires: o.expires, days, carsUsed: count(o.cars_used), maxCars: count(o.max_cars) }
+    return { ok: true, code: o.install_code, issued: o.issued, expires: o.expires, days, carsUsed: count(o.cars_used), maxCars: count(o.max_cars), ...(o.license === true ? { license: true as const } : {}) }
   }
   const error = ERROR_CODES.find((c) => c === o.error)
   if (!error) return server
-  return { ok: false, error, message: typeof o.message === 'string' && o.message ? o.message : ERROR_MESSAGE[error] }
+  return { ok: false, error, message: typeof o.message === 'string' && o.message ? o.message : ERROR_MESSAGE[error === 'slot_leaving' ? 'no_license' : error] }
 }
 
 /** The request code checked on this device first (20 characters and its 20 check bits): a typo costs a request of the day when it

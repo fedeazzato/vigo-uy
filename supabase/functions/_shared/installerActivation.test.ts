@@ -499,6 +499,94 @@ describe('handleInstallerActivation: every error', () => {
   })
 })
 
+// specs/licenses.md, "Installation codes" (issue #269): what the database answers once codes use a license (migration 0147).
+describe('handleInstallerActivation: a code that uses a license', () => {
+  const LICENSE_TAG = 99887766
+  const begin = { ok: true, account_tag: LICENSE_TAG, validity_days: 30, max_cars: 2, cars_used: 1, known_car: true, car_hash: CAR.car_hash, license: true, issue_day: 20792, expiry_day: 20822 }
+  const run = async (answer: unknown, over: Partial<ActivationDeps> = {}) => {
+    const db = fakeRpc({ begin: answer, record: { ok: true, max_cars: 2, cars_used: 1 } })
+    const d = deps({ rpc: db.rpc, ...over })
+    const res = await handleInstallerActivation(request(good), d)
+    return { res, body: await asJson(res), calls: db.calls, logs: d.logs }
+  }
+
+  it('signs the days and the tag of the license: 30 days, an ordinary code the contract verifier accepts', async () => {
+    const { res, body, calls } = await run(begin)
+    expect(res.status).toBe(200)
+    expect(body).toMatchObject({ ok: true, issued: '2026-12-05', expires: '2027-01-04', days: 30, cars_used: 1, max_cars: 2, license: true })
+    const bytes = base32Decode((body.install_code as string).replace(/-/g, '')) as Uint8Array
+    const v = new DataView(bytes.buffer, bytes.byteOffset)
+    expect([bytes[0], bytes[1], bytes[2], v.getUint32(13, false), v.getUint16(17, false), v.getUint16(19, false)]).toEqual([1, KEY_ID, 0, LICENSE_TAG, 20792, 20822])
+    const keys = [{ id: KEY_ID, spki: publicSpki }]
+    const carHash = unhex(CAR.car_hash as string)
+    expect(await verifyInstallCode(body.install_code as string, { keys, carHash, today: 20822 })).toBe('ok')
+    expect(await verifyInstallCode(body.install_code as string, { keys, carHash, today: 20823 })).toBe('expired')
+    expect(calls[1].args).toMatchObject({ p_issue_day: 20792, p_expiry_day: 20822 })
+    // the call of a pasted code is still today's three arguments: a database without 0147 understands it
+    expect(Object.keys(calls[0].args).sort()).toEqual(['p_car_hash', 'p_parse_error', 'p_user'])
+  })
+
+  it('uses the day of the database, not its own, when they differ', async () => {
+    const { calls } = await run(begin, { now: () => NOW + 86_400_000 })
+    expect(calls[1].args).toMatchObject({ p_issue_day: 20792, p_expiry_day: 20822 })
+  })
+
+  it('signs a far end day as it comes, up to the last day a code can hold', async () => {
+    for (const [expiry_day, expires] of [[25932, '2040-12-31'], [65535, '2149-06-06']] as const) {
+      const { res, body } = await run({ ...begin, expiry_day })
+      expect(res.status).toBe(200)
+      expect(body).toMatchObject({ expires, days: expiry_day - 20792 })
+      const at = { keys: [{ id: KEY_ID, spki: publicSpki }], carHash: unhex(CAR.car_hash as string), today: expiry_day }
+      expect(await verifyInstallCode(body.install_code as string, at)).toBe('ok')
+    }
+  })
+
+  it('without a license, the end days of the answer are ignored: the 60 days still hold', async () => {
+    const { body } = await run({ ...begin, license: undefined, validity_days: 14, expiry_day: 25932 })
+    expect(body).toMatchObject({ days: 14, expires: '2026-12-19' })
+    expect(body).not.toHaveProperty('license')
+  })
+
+  it('a license without usable days is a server error, never a code', async () => {
+    for (const bad of [{ issue_day: undefined }, { expiry_day: undefined }, { expiry_day: 65536 }, { expiry_day: 20791 }, { issue_day: 1.5 }]) {
+      const { res, body, calls } = await run({ ...begin, ...bad })
+      expect(res.status).toBe(500)
+      expect(body.error).toBe('server')
+      expect(calls).toHaveLength(1)
+    }
+  })
+
+  it('409 for each refusal of a license, in words, and nothing is signed', async () => {
+    for (const error of ['no_license', 'waiting', 'held'] as const) {
+      const { res, body, calls } = await run({ ok: false, error })
+      expect(res.status).toBe(409)
+      expect(body).toEqual({ ok: false, error, message: ERROR_MESSAGE[error] })
+      expect(calls).toHaveLength(1)
+    }
+    expect(ERROR_MESSAGE.waiting).toContain('Conectá el auto a tu Vigo')
+    expect(ERROR_MESSAGE.held).not.toContain('@')
+  })
+
+  it('says the day a license frees, and that it may be sooner only when the database says so', async () => {
+    const leaving = { ok: false, error: 'slot_leaving', day: 20802 }
+    expect((await run(leaving)).body.message).toBe('Tu cuenta no tiene una licencia libre para este auto. Se libera el 15 de diciembre.')
+    expect((await run({ ...leaving, sooner: false })).body.message).toBe('Tu cuenta no tiene una licencia libre para este auto. Se libera el 15 de diciembre.')
+    expect((await run({ ...leaving, sooner: true })).body.message).toBe(
+      'Tu cuenta no tiene una licencia libre para este auto. Se libera el 15 de diciembre, o antes si el otro auto se conecta a internet.'
+    )
+    expect((await run({ ...leaving, day: 25933 })).body.message).toContain('Se libera el 1 de enero de 2041.')
+    expect((await run({ ...leaving, day: undefined })).body).toEqual({ ok: false, error: 'no_license', message: ERROR_MESSAGE.no_license })
+  })
+
+  it('signing fails after the license was taken: no code, and the second step is not called', async () => {
+    const { res, body, calls, logs } = await run(begin, { config: { keyId: 1, privateKey: pair.publicKey } })
+    expect(res.status).toBe(500)
+    expect(body).not.toHaveProperty('install_code')
+    expect(calls.map((c) => c.fn)).toEqual(['installer_activation_begin'])
+    expect(logs).toEqual(['installer-activation: signing failed'])
+  })
+})
+
 describe('handleInstallerActivation: transport', () => {
   it('only POST and OPTIONS exist; a GET is refused before anything is read', async () => {
     const d = deps()

@@ -8,6 +8,7 @@ import { toFriendlyError } from './errors'
 import type { Tables, TablesInsert } from './database.types'
 import type { IconName } from '../components/iconGlyphs'
 import { disconnectedPath } from './carDisconnect'
+import { licensePath } from './carLicense'
 
 export type NotificationRow = Tables<'notifications'>
 export type NotificationKind =
@@ -28,6 +29,9 @@ export type NotificationKind =
   | 'car_disconnect_report'
   | 'family_admin_offer'
   | 'family_admin_answer'
+  | 'license_claim'
+  | 'license_returned'
+  | 'license_left'
 
 export type FollowKind = 'station' | 'trip_log' | 'service_entry' | 'part_purchase'
 export interface FollowTarget {
@@ -61,12 +65,15 @@ export const NOTIFICATION_ICON: Record<NotificationKind, IconName> = {
   car_disconnect_report: 'shield',
   family_admin_offer: 'community',
   family_admin_answer: 'community',
+  license_claim: 'license',
+  license_returned: 'license',
+  license_left: 'license',
 }
 
 // Where tapping a notification goes. Content has no per-item page yet, so
 // it opens the list the item lives in.
 export function notificationLink(
-  n: Pick<NotificationRow, 'kind' | 'part_purchase_id' | 'service_entry_id'> & Partial<Pick<NotificationRow, 'car_device_id'>>
+  n: Pick<NotificationRow, 'kind' | 'part_purchase_id' | 'service_entry_id'> & Partial<Pick<NotificationRow, 'car_device_id' | 'license_id'>>
 ): string {
   switch (n.kind) {
     case 'station_failure':
@@ -95,6 +102,10 @@ export function notificationLink(
     case 'family_admin_offer':
     case 'family_admin_answer':
       return '/mi-vigo/familia'
+    case 'license_claim':
+    case 'license_returned':
+    case 'license_left':
+      return licensePath(n.license_id)
     default:
       if (n.part_purchase_id) return '/cuidar/repuestos'
       if (n.service_entry_id) return '/costos'

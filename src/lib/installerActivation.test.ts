@@ -25,6 +25,7 @@ import {
   dayInWords,
   fetchMyActivation,
   issuedMessage,
+  licensesLine,
   releasedLabel,
   releasedLines,
   linkConsentMessage,
@@ -58,6 +59,7 @@ describe('words', () => {
     expect(dateInWords('2026-12-19')).toBe('19 de diciembre')
     expect(dateInWords('2027-01-01')).toBe('1 de enero')
     expect(dateInWords('nope')).toBe('nope')
+    expect(dateInWords('2040-12-31', true)).toBe('31 de diciembre de 2040')
   })
 
   it('says the contract sentence for a fresh code', () => {
@@ -482,5 +484,33 @@ describe('activation flags', () => {
     expect(rpc).toHaveBeenLastCalledWith('admin_car_activation_flag_review', { p_flag: 7, p_reviewed: false, p_note: undefined })
     rpc.mockResolvedValueOnce({ data: null, error: { message: 'esa marca no existe' } })
     expect(await setActivationFlagReviewed(99, true)).toBeTruthy()
+  })
+})
+
+// specs/licenses.md, "Installation codes" (issue #269): how the page learns that codes use a license.
+describe('licenses', () => {
+  const status = { allowed: true, revoked: false, max_cars: 2, cars_used: 1, validity_days: 30 }
+
+  it('are on only when the server says exactly so', () => {
+    expect(parseMyActivation({ ...status, licenses: true })).toMatchObject({ licenses: true })
+    expect(parseMyActivation({ allowed: false, licenses: true })).toEqual({ allowed: false, licenses: true })
+    for (const licenses of [undefined, false, null, 'true', 1]) {
+      expect(parseMyActivation({ ...status, licenses })).not.toHaveProperty('licenses')
+      expect(parseMyActivation({ allowed: false, licenses })).toEqual({ allowed: false })
+    }
+  })
+
+  it('count in words', () => {
+    expect(licensesLine(0, 3)).toBe('Licencias en uso: 0 de 3. Te quedan 3 libres.')
+    expect(licensesLine(1, 2)).toBe('Licencias en uso: 1 de 2. Te queda 1 libre.')
+    expect(licensesLine(1, 1)).toBe('Licencias en uso: 1 de 1. No te queda ninguna libre, pero podés pedir un código nuevo para un auto que ya usa una.')
+    expect(licensesLine(0, 0)).toBe('Tu cuenta no tiene licencias. Si necesitás una, escribinos.')
+    expect(releasedLines([{ freesAt: '2027-01-17T12:00:00+00:00' }], true)).toEqual(['Una de tus licencias todavía está en otro auto. Se libera el 17 de enero.'])
+  })
+
+  it('the refusals arrive with the text of the server; a date only it knows is never shown as a mark to fill in', () => {
+    expect(parseIssueAnswer({ ok: false, error: 'waiting', message: 'x' })).toEqual({ ok: false, error: 'waiting', message: 'x' })
+    const r = parseIssueAnswer({ ok: false, error: 'slot_leaving' })
+    expect(r).toMatchObject({ ok: false, message: 'Tu cuenta no tiene una licencia libre para este auto. Si necesitás otra, escribinos.' })
   })
 })

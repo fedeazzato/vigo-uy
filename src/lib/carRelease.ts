@@ -4,6 +4,7 @@ import { supabase } from './supabaseClient'
 import { toFriendlyError } from './errors'
 import { trackBusy } from './pwaUpdate'
 import type { IconName } from '../components/iconGlyphs'
+import type { LicenseChoice } from './carLicense'
 
 export const SELL_PATH = '/mi-vigo/vender'
 export const SELL_REVIEW_PATH = '/mi-vigo/vender/antes'
@@ -66,6 +67,9 @@ export const BUYER_CAR_STEPS = [
   'Revisá los teléfonos de Bluetooth y el fondo de pantalla.',
 ]
 
+/** With licenses in use the 30 days of «Instalador» no longer exist, and the page asks about the license instead (specs/licenses.md). */
+export const releaseFacts = (licenses: boolean): ReleaseFact[] => (licenses ? RELEASE_FACTS.filter((f) => f.title !== 'Instalador') : RELEASE_FACTS)
+
 /** How the handover goes: with the buyer next to the car, or the seller no longer has it. */
 export type Handover = 'con' | 'sin'
 
@@ -74,7 +78,7 @@ export function parseHandover(v: string | null): Handover {
 }
 
 export type ReleaseResult =
-  | { ok: true; screens: number; dataDeleted: boolean }
+  | { ok: true; screens: number; dataDeleted: boolean; license?: string }
   | { ok: false; reason: 'view_only' | 'no_vehicle' | 'not_ready' | 'error'; message: string }
 
 export const RELEASE_MESSAGES = {
@@ -88,7 +92,7 @@ export const RELEASE_MESSAGES = {
 export function parseReleaseAnswer(raw: unknown): ReleaseResult {
   const o = typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null
   if (o?.ok === true && typeof o.screens === 'number' && Number.isInteger(o.screens) && o.screens >= 0) {
-    return { ok: true, screens: o.screens, dataDeleted: o.data_deleted === true }
+    return { ok: true, screens: o.screens, dataDeleted: o.data_deleted === true, ...(typeof o.license === 'string' ? { license: o.license } : {}) }
   }
   if (o?.ok === false && (o.reason === 'view_only' || o.reason === 'no_vehicle')) {
     return { ok: false, reason: o.reason, message: RELEASE_MESSAGES[o.reason] }
@@ -101,12 +105,19 @@ function isMissingFunction(error: { code?: string; message?: string }): boolean 
   return error.code === 'PGRST202' || error.code === '42883' || /could not find the function/i.test(error.message ?? '')
 }
 
-/** «Liberar el auto»: one call (release_my_car). A reload never cuts it (trackBusy). */
-export async function releaseMyCar(deleteData: boolean): Promise<ReleaseResult> {
+/** «Liberar el auto»: one call (release_my_car, or the one that also moves the license when there is one to choose about). A reload never cuts
+ * it (trackBusy). */
+export async function releaseMyCar(deleteData: boolean, license?: LicenseChoice): Promise<ReleaseResult> {
   if (!supabase) return { ok: false, reason: 'not_ready', message: RELEASE_MESSAGES.not_ready }
   const client = supabase
   try {
-    const { data, error } = await trackBusy(Promise.resolve(client.rpc('release_my_car', { p_delete_data: deleteData })))
+    const { data, error } = await trackBusy(
+      Promise.resolve(
+        license
+          ? client.rpc('release_my_car_with_license', { p_delete_data: deleteData, p_license: license })
+          : client.rpc('release_my_car', { p_delete_data: deleteData })
+      )
+    )
     if (error) {
       if (isMissingFunction(error)) return { ok: false, reason: 'not_ready', message: RELEASE_MESSAGES.not_ready }
       return { ok: false, reason: 'error', message: toFriendlyError(error) }

@@ -1,6 +1,7 @@
 # «Tu auto se desconectó»: telling the family when the car disconnects its screen
 
-**Status:** built 2026-12-23 (issue #209, migration `0143_car_disconnected_notice.sql`), **not applied**.
+**Status:** built 2026-12-23 (issue #209, migration `0143_car_disconnected_notice.sql`), **not applied**. Since #270 the page also tells the holder of
+the car's license that it came back, with «Dejarla en el auto», only once licenses are in use (`licenses.md`, «Linking and unlinking a car»).
 
 ## Context
 

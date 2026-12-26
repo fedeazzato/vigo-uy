@@ -1,7 +1,8 @@
 // Car device protocol v1 (specs/car-link-phase0.md R2): signature
 // verification and request handling for the `car-device` Edge Function.
 //
-// Pure TypeScript on WebCrypto, no imports: the Deno entry point
+// Pure TypeScript on WebCrypto, no imports but the modules of the `license`
+// and `pin_*` actions (./carLicense.ts, ./carPin.ts): the Deno entry point
 // (../car-device/index.ts) injects the database access, and Vitest tests
 // this module directly under Node.
 //
@@ -11,6 +12,10 @@
 // the x-vigo-signature header. The SQL functions do the stateful part
 // (replay guard, rate limit, revocation, bound vehicle) after this module has
 // verified the signature.
+
+import { CODE_REF, LICENSE_STATES, NONCE_B64, answerLicense, type LicenseCall } from './carLicense.ts'
+import { answerPin, type PinCall } from './carPin.ts'
+import type { ActivationConfig } from './installerActivation.ts'
 
 export const PROTOCOL_VERSION = 1
 export const SIGNING_PREFIX = 'vigo-car-v1\n'
@@ -56,6 +61,8 @@ export type CarErrorCode =
   | 'no_request'
   | 'no_secret'
   | 'restore_limit'
+  | 'other_car'
+  | 'not_ready'
 
 const STATUS: Record<CarErrorCode, number> = {
   bad_request: 400,
@@ -75,6 +82,8 @@ const STATUS: Record<CarErrorCode, number> = {
   no_request: 404,
   no_secret: 404, // 0098: the account holds no saved key and no sending that can be opened
   restore_limit: 429, // 0098: too many restore requests in a day
+  other_car: 409, // 0146, `license` only: not the car this screen reported
+  not_ready: 503, // 0146, `license` only: the licenses are not switched on
 }
 
 /** What the SQL guard (car_device_accept) may answer, mapped to the wire. */
@@ -90,9 +99,11 @@ const GUARD_ERRORS: Record<string, CarErrorCode> = {
   inbox_full: 'inbox_full', // Bóveda inbox: too many sendings wait (0092); none is dropped to make room
   no_owner: 'no_owner', // 0093: the member who connected the screen left the vehicle
   confirm_limit: 'confirm_limit', // 0093: too many inbox confirmations asked in a day
-  no_request: 'no_request', // 0093 / 0098: no such request for this screen
+  no_request: 'no_request', // 0093 / 0098 / 0150: no such request for this screen
   no_secret: 'no_secret', // 0098: nothing saved to bring back
   restore_limit: 'restore_limit', // 0098: too many restore requests asked in a day
+  other_car: 'other_car', // 0146
+  not_ready: 'not_ready', // 0146
 }
 
 export interface RpcResult {
@@ -109,6 +120,8 @@ export interface HandlerDeps {
   log?: (message: string) => void
   /** A stored diagnostic part that needs follow-up (the first one, and the one that completes a report): not awaited. */
   diagReceived?: (uploadId: string, complete: boolean) => void
+  /** The key that signs codes, notices and the answers about a PIN (`license`, `pin_*`); null or absent = those actions answer `server`. */
+  license?: ActivationConfig | null
 }
 
 export type CarRequest =
@@ -195,6 +208,8 @@ export type CarRequest =
   | { action: 'restore_request'; ts: number; deviceId: string; requestId: string; carEpk: string; tag: string }
   | { action: 'restore_poll'; ts: number; deviceId: string; requestId: string }
   | { action: 'restore_done'; ts: number; deviceId: string; requestId: string; result: RestoreResult }
+  | LicenseCall
+  | PinCall
 
 /** Diagnostics from the car (specs/car-diagnostics.md R2): one part of an upload; note and apps come with part 0 only. */
 export const DIAG_PART_CHARS = 24000
@@ -1478,6 +1493,37 @@ export function parseCarRequest(text: string): CarRequest | null {
         result: o.result as RestoreResult,
       }
     }
+    // The renewal of the license (specs/licenses.md, #268): a strict body. The database checks the check bits of the car's code.
+    case 'license': {
+      if (typeof o.device_id !== 'string' || !UUID.test(o.device_id)) return null
+      if (hasOtherKeys(o, ['nonce', 'car', 'have', 'state', 'ack', 'choice'])) return null
+      const { nonce, car, have = null, state, ack = null, choice = null } = o
+      if (typeof nonce !== 'string' || !NONCE_B64.test(nonce)) return null
+      if (typeof car !== 'string' || !REQUEST_CODE.test(car)) return null
+      if (have !== null && (typeof have !== 'string' || !CODE_REF.test(have))) return null
+      if (typeof state !== 'string' || !(LICENSE_STATES as readonly string[]).includes(state)) return null
+      if (ack !== null && (typeof ack !== 'string' || !NONCE_B64.test(ack))) return null
+      if (choice !== null && choice !== 'take' && choice !== 'leave') return null
+      return {
+        action: 'license',
+        ts,
+        deviceId: o.device_id.toLowerCase(),
+        nonce,
+        car,
+        have,
+        state: state as LicenseCall['state'],
+        ack,
+        choice,
+      }
+    }
+    // A new PIN, confirmed on the phone (specs/car-pin-confirm.md, #272). A body with anything else is refused: no PIN can travel here.
+    case 'pin_request':
+    case 'pin_poll': {
+      if (typeof o.device_id !== 'string' || !UUID.test(o.device_id)) return null
+      if (hasOtherKeys(o, ['nonce'])) return null
+      if (typeof o.nonce !== 'string' || !NONCE_B64.test(o.nonce)) return null
+      return { action: o.action, ts, deviceId: o.device_id.toLowerCase(), nonce: o.nonce }
+    }
     default:
       return null
   }
@@ -1681,6 +1727,18 @@ export async function handleCarDevice(req: Request, deps: HandlerDeps): Promise<
     const key = keyRes.data
     if (!isP256Spki(key)) return fail('bad_signature', now)
     if (!(await verifyCarSignature(key, signature, bytes))) return fail('bad_signature', now)
+
+    if (parsed.action === 'license') {
+      const out = await answerLicense(parsed, { rpc: deps.rpc, log, config: deps.license ?? null })
+      if (typeof out.error === 'string') return fail(GUARD_ERRORS[out.error] ?? 'server', now)
+      return reply(200, { ok: true, ...out }, now)
+    }
+
+    if (parsed.action === 'pin_request' || parsed.action === 'pin_poll') {
+      const out = await answerPin(parsed, { rpc: deps.rpc, log, config: deps.license ?? null })
+      if (typeof out.error === 'string') return fail(GUARD_ERRORS[out.error] ?? 'server', now)
+      return reply(200, { ok: true, ...out }, now)
+    }
 
     if (
       parsed.action === 'key_status' ||
