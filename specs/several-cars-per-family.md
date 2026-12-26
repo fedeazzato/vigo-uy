@@ -1,7 +1,8 @@
 # Several cars in one family: the design (#230)
 
 **Status:** design, 2026-12-18, issue #230; the lead answered every question of section 6 with its recommended default (#230, 2026-12-18).
-**S1 is built, not applied** (issue #233, migration 0144, 2026-12-23): sections 3.5 and 3.6. The rest is design. The lead chose design C of the research
+**S1 is built, not applied** (issue #233, migration 0151, 2026-12-23; brought up to date with the licenses, 0145 to 0150, on
+2026-12-26): sections 3.5 to 3.7. The rest is design. The lead chose design C of the research
 (`specs/research-several-cars-per-family.md`, #219, PR #223): a real car record inside the family, with status, location, orders, car
 data, diagnostics, the beta flag and the Bóveda's routing keyed per car, and a car picker in Mi Vigo. This document defines the car record
 and how a connected screen maps to it (section 2), the migration plan table by table with its way back (section 3), the deliverable steps
@@ -200,7 +201,7 @@ Grouped as in the research (3.4). «Unchanged» means same name, arguments and r
   reads them with a missing-column fallback»), so a step's web can ship before or after its migration, and its migration can be rolled
   back without breaking the deployed site `[inferred]`.
 
-### 3.5 S1 as built (#233, migration 0144, not applied)
+### 3.5 S1 as built (#233, migration 0151, not applied)
 
 What the design left open or what changed while building it:
 
@@ -236,11 +237,40 @@ select count(*) filter (where codes > 1) as families_with_two_codes,          --
           from public.car_devices where revoked_at is null group by vehicle_id) f;
 ```
 
-### 3.6 S1: the way back
+### 3.6 S1 and the licenses (0145 to 0149, `licenses.md`)
 
-Not a migration: to run by hand, in one transaction, only if 0144 has to be undone. Each `-- @run <file> <function>` line stands for that
+The licenses were built and switched on before S1 is applied. They know a car by the hash of its request code, the same one as `cars.car_hash`,
+and move with triggers on `car_devices`. `[code]`: a script listed what every migration from 0142 to 0150 creates, drops, alters and inserts;
+0145 and 0148 were read in full, the others where they touch `car_devices` or a function of this step.
+
+- **Nothing of theirs is replaced, and no function of S1 is replaced by them.** They insert no screen. The only two functions that insert one are
+  those of S1, so every screen gets its car. Every way to unlink one (`revoke_car_device`, `unpair`, the choice sent by the car, «Liberar el auto»,
+  the last person of a family leaving) sets `revoked_at` and leaves `car_id` as it is: a disconnected screen stays in its car's history.
+- **A screen that reports another code.** The licenses count it as another car. S1 leaves the screen in its record (2.2: a code moves nothing). When
+  the first car is then connected again, it does not go into that same record, or an order could reach either: the record keeps its screen and
+  takes the code the screen reports, and the car being connected gets a record of its own. The same rule separates two cars whose screens reported
+  their code late, when either is connected again.
+- **A poll that stores a code never waits for the family** (`car_act_store`): it holds its screen and the license of its car, and a claim holds the
+  family and waits for that license. When the family is busy nothing is stored, and the next poll does it. Without this the two block each other
+  and the database refuses one (seen in `car_record_concurrent.mjs` with the licenses on).
+- A disconnected screen goes to the car whose code it had, while 0142 keeps it (30 days).
+- **What does not change:** how many licenses an account has; one license per car; a car without a license is connected all the same; a car left with
+  its license gives it to the next family that connects it; a car that was reset and is connected again is the same record, with its license.
+- **Until S9**, «Liberar el auto» applies one choice about the license to every car of the family, and `my_car_license()` answers about one of
+  them; the installer's «el auto conectado» is the screen seen last. All three are so today: S1 does not make them worse, and S9 (with `p_car`) and S3
+  should name the car.
+
+**Should `cars` and the licenses share a key?** Recommended: **no foreign key; the hash stays the link**, as `(vehicle_id, car_hash)`. A license
+follows the physical car through families, and through moments when no family has it (waiting on the car, leaving it, activated and not linked);
+`cars` is that car inside one family, and its hash may be unknown. A `car_id` in `licenses` would be empty in those states and would have to
+be moved at every sale. To show a car's name next to its license (S3), join by the code its connected screen reports and the family. If a
+shared key is ever needed, it is a table of physical cars above both, not a column in one of them.
+
+### 3.7 S1: the way back
+
+Not a migration: to run by hand, in one transaction, only if 0151 has to be undone. Each `-- @run <file> <function>` line stands for that
 function's definition in that earlier migration, to be pasted in its place. `scripts/db-checks/car_record.mjs` runs exactly this text and
-compares the result with a database that never had 0144. What is lost: the names and records of the cars (nothing before S3 names them),
+compares the result with a database that never had 0151. What is lost: the names and records of the cars (nothing before S3 names them),
 and, in a family with two cars, the older of two waiting guest mode requests.
 
 <!-- way back S1 -->

@@ -22,7 +22,7 @@ export const CAR_DEVICE_COLUMNS =
 // and left out of it for good once the database says they do not exist (0094 not applied yet), so the site works before the migration.
 export const CAR_DEVICE_REPORTED_COLUMNS =
   'reported_model, reported_trim, reported_color, reported_color_index, reported_at'
-/** The column sets to ask for, the newest database first: + the car the screen is in (0144), + what it reports (0094), the base ones. */
+/** The column sets to ask for, the newest database first: + the car the screen is in (0151), + what it reports (0094), the base ones. */
 export const CAR_DEVICE_COLUMN_SETS = [
   `${CAR_DEVICE_COLUMNS}, ${CAR_DEVICE_REPORTED_COLUMNS}, car_id`,
   `${CAR_DEVICE_COLUMNS}, ${CAR_DEVICE_REPORTED_COLUMNS}`,
@@ -37,7 +37,7 @@ export function resetCarDeviceReportedColumns(): void {
 }
 
 /**
- * The caller's vehicle's devices (RLS: members only) with the columns of 0094 and 0144 when the database has them. Only a missing
+ * The caller's vehicle's devices (RLS: members only) with the columns of 0094 and 0151 when the database has them. Only a missing
  * column (42703) stops asking for them; any other failure keeps asking. Shared by the car link store and the facts read.
  */
 export async function selectCarDevices(): Promise<{ data: CarDevice[] | null; error: { message: string } | null }> {
@@ -88,7 +88,7 @@ export interface ClaimedDevice {
   replaced: number
 }
 
-/** A car of the family the page may offer (0144): the claim asks when the screen does not say which car it is in. */
+/** A car of the family the page may offer (0151): the claim asks when the screen does not say which car it is in. */
 export interface CarChoice {
   id: string
   /** The name the family gave it, or «Vigo 1», «Vigo 2» in the order they were connected. */

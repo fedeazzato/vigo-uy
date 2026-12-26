@@ -1,7 +1,8 @@
 -- Several cars in one family, step S1: the car record, and remote orders and guest mode requests per car (specs/several-cars-per-family.md,
 -- issue #233). NOT APPLIED. Applying it needs the lead's explicit OK: `npx supabase db push`, then `npm run gen:types`. No Edge Function
 -- change: `car-device` calls the same functions with the same arguments and gets the same answers. The site may be deployed before or after.
--- Needs 0052, 0085, 0097, 0101, 0102, 0103, 0112. It replaces nothing that 0142 or 0143 define.
+-- Needs 0052, 0085, 0097, 0101, 0102, 0103, 0112 and 0142. It replaces nothing that 0142 to 0150 define, and works with the licenses in use
+-- (0145 to 0149): those know a car by the same request-code hash, and follow every screen that is linked or unlinked with triggers of their own.
 --
 -- Until now an order belonged to the family and the first screen that asked took it: in a family with two cars, opening the windows of one
 -- could open the other's. Now every screen is in one car (car_devices.car_id), an order or a request names its car, and only a screen of
@@ -10,7 +11,7 @@
 --   * A member's call that names no car (p_car null) means the only CONNECTED car: the only one with an active screen. With two connected it
 --     is refused ('choose_car'), never guessed. A car whose screens were all disconnected (sold, or its head unit replaced) therefore never
 --     gets in the way of the family's current one, and does not count for the cap.
---   * Caps: 3 active screens per car, 3 connected cars per family.
+--   * Caps: 3 active screens per car, 3 connected cars per family. A license is not asked for here: a car without one is connected all the same.
 --   * Per family until the later steps: the status, the location, the guest mode STATE (S2) and «Liberar el auto» (S9).
 -- Every function below is the last definition of its migration plus the car; the comment above each says which one and what changed.
 --
@@ -61,7 +62,7 @@ create trigger vehicle_first_car
 
 -- 2. The families there are now --------------------------------------------------------------------------------------------------------------
 -- The first car of a family takes the code of its oldest active screen that reports one; every other code its active screens report is
--- another car. Screens without a code, and disconnected ones (0097 forgets their code), go to the first car.
+-- another car. A disconnected screen goes to the car whose code it had, while 0142 keeps it. Every other one goes to the first car.
 
 alter table public.car_devices add column car_id uuid;
 alter table public.car_orders add column car_id uuid;
@@ -82,7 +83,8 @@ select v.id, c.act_car_hash, case when coalesce(c.n, 1) = 1 then v.created_at el
 
 update public.car_devices d
    set car_id = coalesce(
-     (select c.id from public.cars c where c.vehicle_id = d.vehicle_id and c.car_hash = d.act_car_hash and d.revoked_at is null),
+     (select c.id from public.cars c
+       where c.vehicle_id = d.vehicle_id and c.car_hash = case when d.revoked_at is null then d.act_car_hash else d.left_car_hash end),
      (select c.id from public.cars c where c.vehicle_id = d.vehicle_id order by c.created_at, c.id limit 1));
 
 -- Orders and requests: the car of the screen that took them, else the first car.
@@ -154,7 +156,9 @@ end;
 $$;
 
 -- For a screen being connected: its car, created when needed. The caller holds the family's vehicles row. With a code (p_hash): the car that
--- has it; else the family's only car when its code is not known yet; else a new car. Without one: p_car, or the family's only car.
+-- has it; else the family's only car when its code is not known yet; else a new car. Not a car whose connected screen now reports another code:
+-- for the licenses (0148) those are two cars, so that car keeps its screen, with the code it reports, and this one is a new car.
+-- Without a code: p_car, or the family's only car.
 -- Writes only when refused is null: 'not_yours' | 'choose_car' | 'cars_full' | 'screens_full' (cap = the number for the sentence). Internal.
 create function public.car_place_screen(p_vehicle uuid, p_hash bytea, p_car uuid, p_by uuid, out car uuid, out refused text, out cap integer)
 language plpgsql
@@ -165,10 +169,10 @@ as $$
 declare
   v_cars uuid[];
   v_screens integer;
+  v_kept uuid;         -- the car that had this code and whose screen reports another one
+  v_reported bytea;    -- that other one
 begin
   cap := 3;
-  -- a poll that is storing its car's first code finishes first, or waits
-  perform 1 from public.cars c where c.vehicle_id = p_vehicle for no key update;
   select coalesce(array_agg(c.id), '{}') into v_cars from public.cars c where c.vehicle_id = p_vehicle and c.released_at is null;
 
   if p_car is not null and p_car <> all (v_cars) then
@@ -180,6 +184,12 @@ begin
     select c.id into car from public.cars c where c.vehicle_id = p_vehicle and c.car_hash = p_hash;
     if car is null and cardinality(v_cars) = 1 then
       select c.id into car from public.cars c where c.id = v_cars[1] and c.car_hash is null;
+    end if;
+    select d.act_car_hash into v_reported from public.car_devices d
+     where d.car_id = car and d.revoked_at is null and d.act_car_hash <> p_hash order by d.created_at, d.id limit 1;
+    if found then
+      v_kept := car;
+      car := null;
     end if;
   elsif p_car is not null then
     car := p_car;
@@ -202,6 +212,11 @@ begin
     return;
   end if;
 
+  if v_kept is not null then
+    update public.cars c
+       set car_hash = case when not exists (select 1 from public.cars o where o.vehicle_id = p_vehicle and o.car_hash = v_reported) then v_reported end
+     where c.id = v_kept;
+  end if;
   if car is null then
     insert into public.cars (vehicle_id, car_hash, created_by) values (p_vehicle, p_hash, p_by) returning id into car;
   else
@@ -506,7 +521,7 @@ begin
     get diagnostics v_replaced = row_count;
   end if;
 
-  -- 0144: which car of the family this screen is in
+  -- 0151: which car of the family this screen is in
   select * into v_place from public.car_place_screen(v_vehicle, v_req.act_car_hash, p_car, auth.uid());
   if v_place.refused = 'choose_car' then
     -- nothing was written and the code stays valid: the page asks and calls again with p_car
@@ -545,7 +560,9 @@ begin
 end;
 $$;
 
--- 0101's: the car learns its code from the first poll that brings one.
+-- 0101's: the car learns its code from the first poll that brings one. Locks: the poll already holds its screen, and the update below takes the
+-- license of the car (0148's trigger). A claim holds the family first and then waits for either, so the poll never waits for the family: when
+-- somebody holds it, nothing is stored now and the next poll does it.
 create or replace function public.car_act_store(p_device uuid, p_act jsonb)
 returns void
 language plpgsql
@@ -558,6 +575,7 @@ declare
   v_old bytea;
   v_seen timestamptz;
   v_car uuid;
+  v_vehicle uuid;
 begin
   if p_act is null or jsonb_typeof(p_act) <> 'object'
      or exists (select 1 from jsonb_object_keys(p_act) k where k <> 'req')
@@ -569,7 +587,7 @@ begin
     return;
   end if;
 
-  select d.act_car_hash, d.act_seen_at, d.car_id into v_old, v_seen, v_car
+  select d.act_car_hash, d.act_seen_at, d.car_id, d.vehicle_id into v_old, v_seen, v_car, v_vehicle
     from public.car_devices d
    where d.id = p_device and d.revoked_at is null;
   if not found then
@@ -579,9 +597,14 @@ begin
     return;   -- the common poll: nothing changed, nothing written, nothing compared
   end if;
 
+  perform 1 from public.vehicles v where v.id = v_vehicle for key share skip locked;
+  if not found then
+    return;
+  end if;
+
   update public.car_devices d set act_car_hash = v_hash, act_seen_at = now() where d.id = p_device;
 
-  -- 0144: a car whose code nobody knew takes the first one its screen reports, unless another car of the family has it. The screen never
+  -- 0151: a car whose code nobody knew takes the first one its screen reports, unless another car of the family has it. The screen never
   -- changes car here: a code is not a secret, and a screen could otherwise bring another car's orders to itself.
   if exists (select 1 from public.cars c where c.id = v_car and c.car_hash is null) then
     begin

@@ -41,12 +41,12 @@ export const EXPORT_SOURCES: ExportSource[] = [
   { table: 'vehicles', scope: 'family', order: ['id'] },
   { table: 'vehicle_members', scope: 'family', order: ['user_id'] },
   { table: 'vehicle_data_sharing', scope: 'family', order: ['vehicle_id'] },
-  // 0144. Explicit columns: the car's request-code hash is not granted.
+  // 0151. Explicit columns: the car's request-code hash is not granted.
   { table: 'cars', scope: 'family', columns: ['id, vehicle_id, name, created_at, released_at'], order: ['id'] },
   {
     table: 'car_devices',
     scope: 'family',
-    // Explicit columns only: the public key and the counters are not granted (0045); the reported ones exist from 0094, the car from 0144.
+    // Explicit columns only: the public key and the counters are not granted (0045); the reported ones exist from 0094, the car from 0151.
     columns: CAR_DEVICE_COLUMN_SETS,
     order: ['id'],
   },

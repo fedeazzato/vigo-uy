@@ -58,7 +58,7 @@ create function auth.jwt() returns jsonb language sql stable as $$ select '{}'::
   for (const f of files) if (!skip(path.basename(f))) await db.exec(fs.readFileSync(f, 'utf8'))
   const q = async (sql, params) => (await db.query(sql, params)).rows
   const one = async (sql, params) => (await q(sql, params))[0]
-  const perCar = (await one(`select count(*)::int n from information_schema.columns where table_name = 'car_devices' and column_name = 'car_id'`)).n > 0   // 0144
+  const perCar = (await one(`select count(*)::int n from information_schema.columns where table_name = 'car_devices' and column_name = 'car_id'`)).n > 0   // 0151
   let last = Date.now() - 200000
   const x = {
     db, q, one,

@@ -112,7 +112,7 @@ With the site alone, the page (which nobody has a code for) reads «No pudimos l
 - Only an account with control of the car answers; any other one learns nothing about it.
 - The answer is good for that request of that screen only: the byte layout and every refusal are pinned by the shared vectors.
 - No PIN can be sent, and none is asked for on the site.
-- The same with and without 0144 and 0145 to 0149, and with both switches in either position.
+- The same with and without 0151 and 0145 to 0149, and with both switches in either position.
 
 ## Test plan
 

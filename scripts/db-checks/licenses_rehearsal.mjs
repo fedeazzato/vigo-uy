@@ -55,7 +55,7 @@ const one = async (sql, params) => (await q(sql, params))[0]
 const rpc = async (fn, args = []) => (await one(`select public.${fn}(${args.map((_, i) => '$' + (i + 1)).join(',')}) as r`, args)).r
 const as = (id) => db.exec(`select set_config('request.uid', '${id ?? ''}', false)`)
 const hex = (b) => Buffer.from(b).toString('hex')
-const perCar = (await one(`select count(*)::int n from information_schema.columns where table_name = 'car_devices' and column_name = 'car_id'`)).n > 0   // 0144
+const perCar = (await one(`select count(*)::int n from information_schema.columns where table_name = 'car_devices' and column_name = 'car_id'`)).n > 0   // 0151
 
 const person = async () => { const u = (await one('insert into auth.users(email) values ($1) returning id', [`${crypto.randomUUID()}@example.invalid`])).id; return { u, v: (await one('select vehicle_id v from public.vehicle_members where user_id = $1', [u])).v } }
 /** An account of the allow list. */
@@ -173,7 +173,7 @@ p = await listed(2); await suspend(p); free.push(['Suspended account without any
 
 // ---- 0. the counts --------------------------------------------------------------------------------------------------------------------------------
 const counts = () => db.transaction(async (tx) => { await tx.exec('set transaction read only'); return (await tx.query(COUNTS)).rows })
-title(`0. licenses_before_switch.sql, on the database before 0145${perCar ? ' (with 0144)' : ''}`)
+title(`0. licenses_before_switch.sql, on the database before 0145${perCar ? ' (with 0151)' : ''}`)
 const before = await counts(), n = Object.fromEntries(before.map((r) => [r.case, Number(r.how_many)]))
 table(['case', 'what', 'how many', 'look'], before.map((r) => [r.case, r.what, r.how_many, r.look]))
 same(before.flatMap((r) => Object.values(r)).filter((x) => /@|[0-9a-f]{8}/i.test(String(x))), [], 'the counts carry no e-mail, code or hash')

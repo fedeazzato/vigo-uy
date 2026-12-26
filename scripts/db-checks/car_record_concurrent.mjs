@@ -1,8 +1,9 @@
-// Two calls at the same moment on the car record and the per-car orders (0144, specs/several-cars-per-family.md step S1, issue #233): PGlite
+// Two calls at the same moment on the car record and the per-car orders (0151, specs/several-cars-per-family.md step S1, issue #233): PGlite
 // has one connection, so this check needs a real, EMPTY, LOCAL Postgres 17 and the `pg` package. It applies every migration there and then
 // races, round after round: two claims, a claim and the first poll of another screen, orders for two cars with both screens polling, two
-// screens of one car polling, an order and «Liberar el auto», guest mode requests. It fails on an order in the wrong car or delivered twice,
-// a car or a cap broken, or any deadlock. Never point it at a real project: it refuses any host but this computer.
+// screens of one car polling, an order and «Liberar el auto», guest mode requests. The licenses are switched on (0145 to 0149), as they are live,
+// and also race: a screen that unlinks itself with a choice, a screen that reports another car, two families with the same car. It fails on an
+// order in the wrong car or delivered twice, a car or a cap broken, a license on two cars, or any deadlock. Never point it at a real project: it refuses any host but this computer.
 //   npm install --no-save pg       (or: PG_MODULE=<path to pg/lib/index.js>)
 //   PGURL=postgres://postgres:x@localhost:5433/empty node scripts/db-checks/car_record_concurrent.mjs
 import fs from 'node:fs'
@@ -25,6 +26,7 @@ create function auth.uid() returns uuid language sql stable as $$ select nullif(
 create function auth.role() returns text language sql stable as $$ select 'authenticated'::text $$;
 create function auth.jwt() returns jsonb language sql stable as $$ select '{}'::jsonb $$;`)
 for (const f of fs.readdirSync(MIGRATIONS).filter((f) => /^\d{4}_.*\.sql$/.test(f) && !f.startsWith('0034_')).sort()) await db.query(fs.readFileSync(new URL(f, MIGRATIONS), 'utf8'))
+await db.query('update public.license_settings set codes_on = true, calls_on = true')
 console.log('migrations applied')
 
 const problems = new Map()
@@ -45,7 +47,8 @@ const b32 = (buf) => { let out = '', bits = 0, acc = 0; for (const b of buf) { a
 const codeOf = (h) => b32(h) + b32(crypto.createHash('sha256').update(Buffer.concat([Buffer.from('vigo-activation-v1/request-check'), Buffer.from([0]), h])).digest().subarray(0, 3)).slice(0, 4)
 const hash = () => crypto.randomBytes(10)
 const key = () => 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE' + crypto.randomBytes(64).toString('base64').slice(0, 85) + 'A=='
-const family = async () => { const u = (await one('insert into auth.users(email) values ($1) returning id', [crypto.randomUUID() + '@example.invalid'])).id; return { u, v: (await one('select vehicle_id v from public.vehicle_members where user_id = $1', [u])).v } }
+/** A family whose administrator holds a license for each of three cars. */
+const family = async () => { const u = (await one('insert into auth.users(email) values ($1) returning id', [crypto.randomUUID() + '@example.invalid'])).id; await db.query('insert into public.licenses(holder, tag) select $1, public.license_new_tag() from generate_series(1, 3)', [u]); return { u, v: (await one('select vehicle_id v from public.vehicle_members where user_id = $1', [u])).v } }
 const request = async (h) => { await db.query(`update public.car_pairing_requests set created_at = created_at - interval '2 hours'`); return (await call(0, null, 'request_car_pairing', { p_public_key: key(), p_act: h ? codeOf(h) : null })).code }
 const claim = (i, f, code) => call(i, f.u, 'claim_car_pairing', { p_code: code })
 const link = async (f, h) => { const r = await claim(0, f, await request(h)); if (!r.device_id) throw new Error(JSON.stringify(r)); return r.device_id }
@@ -54,6 +57,9 @@ const poll = (i, d, extra = {}) => call(i, null, 'car_poll_orders', { p_device_i
 const order = (i, f, car = null) => call(i, f.u, 'create_car_order', { p_kind: 'ventilate', p_args: {}, p_car: car })
 const carOf = async (d) => (await one('select car_id c from public.car_devices where id = $1', [d])).c
 const linkedCars = (f) => n('select count(distinct car_id) n from public.car_devices where vehicle_id = $1 and revoked_at is null', [f.v])
+
+const licenseCall = (i, d, h, choice = null) => call(i, null, 'car_license_call', { p_device_id: d, p_ts: Date.now(), p_car: codeOf(h), p_choice: choice })
+const act = (h) => ({ p_act: { req: codeOf(h) } })
 
 for (let round = 0; round < ROUNDS; round++) {
   // two claims of two cars, the family's car still without a code: one takes it, the other is a new car
@@ -97,6 +103,25 @@ for (let round = 0; round < ROUNDS; round++) {
   const [ga, gb] = await Promise.all([poll(1, a.device_id, guest), poll(2, b.device_id, guest)])
   const waiting = (await db.query(`select id, car_id from public.car_guest_requests where vehicle_id = $1 and state = 'pending'`, [f.v])).rows
   if (waiting.length !== 2 || waiting.find((x) => x.car_id === A)?.id !== ga.guest?.id || waiting.find((x) => x.car_id === B)?.id !== gb.guest?.id) bad('guest mode requests crossed')
+
+  // a screen that reports its car for the first time while a reinstall of the same car is connected, each a little before or after the other
+  const j = await family(), j1 = await link(j, null), hj = hash(), jc = await request(hj)
+  const later = async (ms, run) => { await new Promise((go) => setTimeout(go, ms)); return run() }
+  await Promise.all([later(round % 5, () => poll(1, j1, act(hj))), later((round >> 2) % 5, () => claim(2, j, jc)), poll(3, a.device_id)])
+  if ((await n('select count(*) n from public.cars where vehicle_id = $1', [j.v])) !== 1) bad('the same car, reported and connected at once: not one car')
+
+  // a screen that says it is on another car while the first one is connected again: an order for one never reaches the other
+  const k = await family(), ha = hash(), hb = hash(), k1 = await link(k, ha), kc = await request(ha)
+  const [, k2] = await Promise.all([poll(1, k1, act(hb)), claim(2, k, kc)])
+  const kept = await n('select count(*) n from public.car_devices where id = $1 and revoked_at is null', [k1])
+  if (kept && k2.device_id && (await carOf(k1)) === (await carOf(k2.device_id))) bad('two cars in one record')
+
+  // a car unlinks itself with a choice while it is asked for something, connected again, and connected by another family
+  const m = await family(), w = await family(), hm = hash(), m1 = await link(m, hm); await poll(1, m1, { p_guest: { state: 'off', since: null, last_id: null, last_code: null } })
+  const mc = await request(hm), wc = await request(hm)
+  await Promise.all([licenseCall(1, m1, hm, round % 2 ? 'take' : 'leave'), order(2, m), claim(3, m, mc), claim(4, w, wc), call(5, m.u, 'set_car_guest_mode', { p_on: true })])
+  if ((await n(`select count(*) n from public.licenses where car_hash = $1 and state in ('in_use', 'waiting')`, [hm])) > 1) bad('a car with two licenses')
+  if (await n(`select count(*) n from public.car_guest_requests r where r.vehicle_id = $1 and r.state = 'pending' and not exists (select 1 from public.car_devices d where d.car_id = r.car_id and d.revoked_at is null)`, [m.v])) bad('a guest mode request waits for a car that left')
 
   // everything at once on one family: only deadlocks matter here
   const last = await request(H)

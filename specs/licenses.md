@@ -471,7 +471,7 @@ days of the end days start that day.
 - `node scripts/db-checks/licenses_rehearsal.mjs` (PGlite): «Going live» from a database before 0145, one car or account for each case of the conversion, with
   the counts of `licenses_before_switch.sql` compared with what the switch did. It lists every car in use that ends without a license. `EXTRA` as below.
 - `node scripts/db-checks/licenses.mjs` (PGlite, every migration): all of the above; the states against every call; time by moving the dates back.
-  `EXTRA=<file>` adds a migration that is not merged yet: it passes with and without 0144 (several cars per family).
+  `EXTRA=<file>` adds a migration that is not merged yet: it passes with and without 0151 (several cars per family).
 - `node scripts/db-checks/licenses_concurrent.mjs` (an empty local Postgres 17): the races, and no deadlock.
 - `node scripts/db-checks/car_license.mjs` (PGlite, every migration, with the real handler and signed requests): the renewal call, switched off and
   on. `EXTRA` as above; `OLD=<a carDevice.ts of before>` compares the other actions with the handler of before.
@@ -494,6 +494,7 @@ days of the end days start that day.
 - **The holder leaves a family whose car keeps the license:** the license stays on that car and the holder cannot take it back alone; a moderator can
   («Devolver a su cuenta»).
 - **A car that was never unlinked and whose holder is suspended** gives its buyer nothing (`held`) until a moderator acts («Dejarla a la otra cuenta»).
-- **Two cars in one family** read the same in «Tus licencias» («tu Vigo»): a car has no name of its own yet.
+- **Two cars in one family** read the same in «Tus licencias» («tu Vigo»): a car has no name of its own yet. How the car record (0151, not applied) and
+  the licenses fit, and why they share the code and not a key: `several-cars-per-family.md` §3.6.
 - **An account deleted in the same second it asks for a code:** the two may block each other; the database then refuses one, which does nothing and can
   be tried again.

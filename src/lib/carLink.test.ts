@@ -133,7 +133,7 @@ describe('claimCarPairing', () => {
     }
   })
 
-  it('0144: the server asks which car: the choices with a label, and the chosen one goes with the same code', async () => {
+  it('0151: the server asks which car: the choices with a label, and the chosen one goes with the same code', async () => {
     rpcMock.mockResolvedValue({
       data: { error: 'choose_car', cars: [{ id: 'c1', name: null, screens: ['Vigo'] }, { id: 'c2', name: 'La blanca', screens: [] }] },
       error: null,
@@ -186,7 +186,7 @@ describe('fetchCarDevices / revokeCarDevice', () => {
     expect(r.devices.map((d) => d.id)).toEqual(['new', 'old', 'new-revoked', 'old-revoked'])
   })
 
-  it('before 0144 and 0094 the newer columns do not exist: it reads what there is, and stops asking for the others', async () => {
+  it('before 0151 and 0094 the newer columns do not exist: it reads what there is, and stops asking for the others', async () => {
     selectMock
       .mockResolvedValueOnce({ data: null, error: { code: '42703', message: 'column car_id does not exist' } })
       .mockResolvedValueOnce({ data: null, error: { code: '42703', message: 'column reported_model does not exist' } })

@@ -50,7 +50,7 @@ create function auth.jwt() returns jsonb language sql stable as $$ select '{}'::
   for (const f of files.slice(0, files.indexOf(OURS))) await db.exec(fs.readFileSync(f, 'utf8'))
   const q = async (sql, params) => (await db.query(sql, params)).rows
   const one = async (sql, params) => (await q(sql, params))[0]
-  const perCar = (await one(`select count(*)::int n from information_schema.columns where table_name = 'car_devices' and column_name = 'car_id'`)).n > 0   // 0144
+  const perCar = async () => (await one(`select count(*)::int n from information_schema.columns where table_name = 'car_devices' and column_name = 'car_id'`)).n > 0   // 0151: after x.migrate(), not before
   const x = {
     db, q, one,
     migrate: async () => { for (const f of [OURS, ...LATER]) await db.exec(fs.readFileSync(f, 'utf8')) },
@@ -64,7 +64,7 @@ create function auth.jwt() returns jsonb language sql stable as $$ select '{}'::
     /** A linked screen of the family that reports the car's code. */
     screen: async (v, h) => {
       const key = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE' + crypto.randomBytes(64).toString('base64').slice(0, 85) + 'A=='
-      if (!perCar) return (await one('insert into public.car_devices(vehicle_id, public_key, name, act_car_hash, act_seen_at) values ($1,$2,$3,$4,now()) returning id', [v, key, 'Vigo', h])).id
+      if (!(await perCar())) return (await one('insert into public.car_devices(vehicle_id, public_key, name, act_car_hash, act_seen_at) values ($1,$2,$3,$4,now()) returning id', [v, key, 'Vigo', h])).id
       const car = (await one('select id from public.cars where vehicle_id = $1 and car_hash = $2', [v, h])) ?? (await one('insert into public.cars(vehicle_id, car_hash) values ($1,$2) returning id', [v, h]))
       return (await one('insert into public.car_devices(vehicle_id, car_id, public_key, name, act_car_hash, act_seen_at) values ($1,$2,$3,$4,$5,now()) returning id', [v, car.id, key, 'Vigo', h])).id
     },

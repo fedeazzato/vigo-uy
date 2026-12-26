@@ -34,7 +34,7 @@ export default function LinkCarPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [capReached, setCapReached] = useState(false)
-  // Only when the server cannot tell which of the family's cars the screen is in (migration 0144).
+  // Only when the server cannot tell which of the family's cars the screen is in (migration 0151).
   const [cars, setCars] = useState<CarChoice[]>([])
   const [carId, setCarId] = useState('')
   const [linked, setLinked] = useState<ClaimedDevice | null>(null)

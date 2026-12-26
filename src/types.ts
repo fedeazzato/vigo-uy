@@ -469,7 +469,7 @@ export type CarDevice = Pick<
   | 'revoked_by'
 > &
   // What the screen reports about the car (0094, specs/car-model-color.md). Absent from a read made before that migration is
-  // applied (the site then falls back to the columns above), so each is optional here. So is the car it is in (0144).
+  // applied (the site then falls back to the columns above), so each is optional here. So is the car it is in (0151).
   Partial<
     Pick<
       Tables['car_devices']['Row'],

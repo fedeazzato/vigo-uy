@@ -1,9 +1,9 @@
-// specs/several-cars-per-family.md step S1 (issue #233): what migration 0144 must never become. The rules are run against a real Postgres by
+// specs/several-cars-per-family.md step S1 (issue #233): what migration 0151 must never become. The rules are run against a real Postgres by
 // scripts/db-checks/car_record.mjs (and car_record_concurrent.mjs); this test holds its shape: an order and a guest mode request are handed
 // over by car and never by family, the code of a car is granted to nobody, and signed-out callers gain nothing.
 import { describe, it, expect } from 'vitest'
 
-const FILES = import.meta.glob<string>('../supabase/migrations/0144_car_record.sql', { query: '?raw', import: 'default', eager: true })
+const FILES = import.meta.glob<string>('../supabase/migrations/0151_car_record.sql', { query: '?raw', import: 'default', eager: true })
 const SQL = Object.values(FILES)[0] ?? ''
 const LINES = SQL.replace(/--.*$/gm, '').replace(/\r/g, '')
 
@@ -13,7 +13,7 @@ function body(name: string): string {
   return LINES.slice(start, LINES.indexOf('$$;', start))
 }
 
-describe('migration 0144 (the car record)', () => {
+describe('migration 0151 (the car record)', () => {
   it("is found and says it is not applied without the lead's OK", () => {
     expect(SQL).toMatch(/NOT APPLIED\. Applying it needs the lead's explicit OK/)
   })
@@ -30,6 +30,14 @@ describe('migration 0144 (the car record)', () => {
     expect(LINES).toMatch(/insert into public\.car_guest_requests \(vehicle_id, car_id,/)
     expect(LINES.match(/alter column car_id set not null/g)).toHaveLength(3)
     expect(LINES.match(/foreign key \(car_id, vehicle_id\) references public\.cars \(id, vehicle_id\)/g)).toHaveLength(3)
+  })
+
+  it('with the licenses: a car whose screen reports another code is not taken for this one, and a poll never waits for a family', () => {
+    expect(body('car_place_screen')).toMatch(/d\.car_id = car and d\.revoked_at is null and d\.act_car_hash <> p_hash/)
+    const store = body('car_act_store')
+    expect(store).toMatch(/from public\.vehicles v where v\.id = v_vehicle for key share skip locked;\s*if not found then\s*return;/)
+    expect(store.indexOf('skip locked')).toBeLessThan(store.indexOf('update public.car_devices'))
+    expect(LINES).not.toMatch(/licenses?_/) // it names nothing of them: they follow the screens with their own triggers (0148)
   })
 
   it('the code of a car is granted to nobody, and signed-out callers get only the pairing code, as before', () => {
