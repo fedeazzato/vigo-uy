@@ -43,7 +43,7 @@ const call = async (i, p, fn, ...args) => {
   try { return (await c.query(`select public.${fn}(${args.map((_, j) => `$${j + 1}`).join(', ')}) r`, args)).rows[0].r } catch (e) { bad(`${fn}: ${e.code} ${e.message}`); return { error: 'raised' } }
 }
 const person = async () => { const u = (await q('insert into auth.users(email) values ($1) returning id', [crypto.randomUUID() + '@example.invalid']))[0].id; return { u, v: (await q('select vehicle_id v from public.vehicle_members where user_id = $1', [u]))[0].v } }
-const perCar = (await q(`select 1 from information_schema.columns where table_name = 'car_devices' and column_name = 'car_id'`)).length > 0   // 0144
+const perCar = (await q(`select 1 from information_schema.columns where table_name = 'car_devices' and column_name = 'car_id'`)).length > 0   // 0151
 let ts = Date.now() - 250000
 const nonce = () => crypto.randomBytes(16).toString('hex')
 /** A family of two with control, and a linked screen. */

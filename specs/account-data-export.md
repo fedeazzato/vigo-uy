@@ -30,7 +30,7 @@ omitted: [{ table, reason }] }`. Values are the database's own (column names in 
 | Kind | Tables |
 |---|---|
 | Yours | `profiles` (your row), `service_entries`, `trip_logs`, `part_purchases`, `insurance_quotes`, `insurance_quote_addons` (of your quotes), `charging_stations` (the ones you added), `station_reports`, `content_comments`, `content_reactions`, `content_follows`, `notifications`, `route_plans`, `vehicle_config_snapshots`, `installer_reports` (the summary of each report) |
-| Your family's car | `vehicles` (your family, with the plate), `vehicle_members` (with each member's public name), `vehicle_data_sharing`, `car_devices` (the columns members may read), `car_status`, `car_orders`, `car_trip_drafts`, `car_charge_drafts`, `car_odometer_log`, `car_battery_samples`, `car_drive_samples`, `car_fault_events`, `car_diagnostics` (the summary of each report), `car_update_status` |
+| Your family's car | `vehicles` (your family, with the plate), `vehicle_members` (with each member's public name), `vehicle_data_sharing`, `cars` (without the car's code), `car_devices` (the columns members may read), `car_status`, `car_orders`, `car_trip_drafts`, `car_charge_drafts`, `car_odometer_log`, `car_battery_samples`, `car_drive_samples`, `car_fault_events`, `car_diagnostics` (the summary of each report), `car_update_status` |
 
 **Left out, and why** (also written into `omitted` of the file):
 

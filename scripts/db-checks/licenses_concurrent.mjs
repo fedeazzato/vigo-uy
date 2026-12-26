@@ -81,7 +81,7 @@ for (let i = 0; i < 20; i++) {
 }
 
 await q('update public.license_settings set calls_on = true')
-const perCar = (await q(`select 1 from information_schema.columns where table_name = 'car_devices' and column_name = 'car_id'`)).length > 0   // 0144
+const perCar = (await q(`select 1 from information_schema.columns where table_name = 'car_devices' and column_name = 'car_id'`)).length > 0   // 0151
 /** A linked screen of the family on the car, and its call. */
 const screen = async (p) => {
   const key = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE' + crypto.randomBytes(64).toString('base64').slice(0, 85) + 'A=='

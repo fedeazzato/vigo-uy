@@ -124,6 +124,7 @@ describe('createCarOrder / cancelCarOrder', () => {
 
   it.each([
     ['no_car', /todavía no hay una pantalla del auto conectada/i],
+    ['choose_car', /más de un auto conectado.*No se mandó nada/i],
     ['rate_limited', /muchas órdenes seguidas/],
     ['bad_request', /no es válida/],
     ['something_new', /no está disponible/],

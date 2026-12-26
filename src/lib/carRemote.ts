@@ -3,7 +3,7 @@
 // Fetch helpers + Spanish wording. The car picks an order up only while it is awake and online; an order it does not pick
 // up within 2 minutes expires (server side, and shown as expired here as soon as the time has passed).
 import { supabase } from './supabaseClient'
-import { toFriendlyError } from './errors'
+import { CHOOSE_CAR_MESSAGE, toFriendlyError } from './errors'
 import { fetchAuthorNames } from './communityData'
 import { formatRelativeTime } from './format'
 import type { CarOrder } from '../types'
@@ -82,6 +82,7 @@ export async function fetchCarOrders(): Promise<CarOrdersData | null> {
 
 const CREATE_ERRORS: Record<string, string> = {
   no_car: 'Todavía no hay una pantalla del auto conectada.',
+  choose_car: CHOOSE_CAR_MESSAGE,
   rate_limited: 'Mandaste muchas órdenes seguidas. Esperá un minuto y probá de nuevo.',
   bad_request: 'Esa orden no es válida.',
 }
