@@ -1,8 +1,7 @@
 # Several cars in one family: the design (#230)
 
 **Status:** design, 2026-12-18, issue #230; the lead answered every question of section 6 with its recommended default (#230, 2026-12-18).
-**S1 is built, not applied** (issue #233, migration 0151, 2026-12-23; brought up to date with the licenses, 0145 to 0150, on
-2026-12-26): sections 3.5 to 3.7. The rest is design. The lead chose design C of the research
+**S1 is live** (issue #233; migration 0151 applied on 2026-12-26 with the lead's OK; it works with the licenses, 0145 to 0150): sections 3.5 to 3.7. The rest is design. The lead chose design C of the research
 (`specs/research-several-cars-per-family.md`, #219, PR #223): a real car record inside the family, with status, location, orders, car
 data, diagnostics, the beta flag and the Bóveda's routing keyed per car, and a car picker in Mi Vigo. This document defines the car record
 and how a connected screen maps to it (section 2), the migration plan table by table with its way back (section 3), the deliverable steps
@@ -201,7 +200,7 @@ Grouped as in the research (3.4). «Unchanged» means same name, arguments and r
   reads them with a missing-column fallback»), so a step's web can ship before or after its migration, and its migration can be rolled
   back without breaking the deployed site `[inferred]`.
 
-### 3.5 S1 as built (#233, migration 0151, not applied)
+### 3.5 S1 as built (#233, migration 0151, applied 2026-12-26)
 
 What the design left open or what changed while building it:
 
@@ -227,7 +226,8 @@ Limits until the later steps:
   them apart. The second one that reports a code stays where it is until it is connected again or moved (S3).
 - The status, the location and the guest mode state are still one per family (S2), and «Liberar el auto» still releases every car (S9).
 
-How many families this touches (read-only, counts only; to run with the lead's OK before applying, `[unverified]` until then):
+How many families this touches (read-only, counts only; run on 2026-12-26 before applying: no family had two codes, and the
+migration then reported no family with more than one car):
 
 ```sql
 select count(*) filter (where codes > 1) as families_with_two_codes,          -- get more than one car

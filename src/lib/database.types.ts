@@ -1701,34 +1701,6 @@ export type Database = {
           },
         ]
       }
-      charging_networks: {
-        Row: {
-          country: string
-          created_at: string
-          instructions: string | null
-          name: string
-          slug: string
-          sort_order: number
-        }
-        ComputedFields: never
-        Insert: {
-          country: string
-          created_at?: string
-          instructions?: string | null
-          name: string
-          slug: string
-          sort_order?: number
-        }
-        Update: {
-          country?: string
-          created_at?: string
-          instructions?: string | null
-          name?: string
-          slug?: string
-          sort_order?: number
-        }
-        Relationships: []
-      }
       cars: {
         Row: {
           car_hash: string | null
@@ -1763,10 +1735,45 @@ export type Database = {
             foreignKeyName: "cars_vehicle_id_fkey"
             columns: ["vehicle_id"]
             isOneToOne: false
+            referencedRelation: "vehicle_km_leaderboard"
+            referencedColumns: ["vehicle_id"]
+          },
+          {
+            foreignKeyName: "cars_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
             referencedRelation: "vehicles"
             referencedColumns: ["id"]
           },
         ]
+      }
+      charging_networks: {
+        Row: {
+          country: string
+          created_at: string
+          instructions: string | null
+          name: string
+          slug: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          country: string
+          created_at?: string
+          instructions?: string | null
+          name: string
+          slug: string
+          sort_order?: number
+        }
+        Update: {
+          country?: string
+          created_at?: string
+          instructions?: string | null
+          name?: string
+          slug?: string
+          sort_order?: number
+        }
+        Relationships: []
       }
       charging_stations: {
         Row: {
@@ -4136,6 +4143,10 @@ export type Database = {
       }
       car_claim_diag_issue: { Args: { p_upload_id: string }; Returns: Json }
       car_clean_text: { Args: { max_len: number; t: string }; Returns: string }
+      car_connected: {
+        Args: { p_car: string; p_vehicle: string }
+        Returns: Record<string, unknown>
+      }
       car_data_candidates: { Args: { p_device_id: string }; Returns: Json }
       car_data_manifest_header: {
         Args: { p_manifest: string }
@@ -4268,6 +4279,10 @@ export type Database = {
       car_pin_request: {
         Args: { p_device_id: string; p_nonce: string; p_ts: number }
         Returns: Json
+      }
+      car_place_screen: {
+        Args: { p_by: string; p_car: string; p_hash: string; p_vehicle: string }
+        Returns: Record<string, unknown>
       }
       car_poll_orders: {
         Args: {
