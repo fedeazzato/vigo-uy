@@ -209,7 +209,7 @@ Migration 0148. All of it asks for `codes_on` first; until then nothing below ha
 
 | Where | Text |
 |---|---|
-| «Antes de liberarlo» | ¿Qué hacemos con la licencia? · «Me llevo la licencia»: Vuelve a tu cuenta para usarla en otro auto. En este auto, las apps de la comunidad dejan de funcionar la próxima vez que se prenda. Lo de fábrica sigue igual. · «La dejo en el auto»: Queda para la próxima cuenta que se conecte a este auto. Deja de ser tuya. |
+| «Antes de liberarlo» | ¿Qué hacemos con la licencia? · «Me llevo la licencia»: Vuelve a tu cuenta para usarla en otro auto. En este auto, las mejoras de Vigo dejan de funcionar la próxima vez que se prenda. Lo de fábrica sigue igual. · «La dejo en el auto»: Queda para la próxima cuenta que se conecte a este auto. Deja de ser tuya. |
 | The same, when somebody else of the family holds it | «La licencia vuelve a su dueño» instead of «Me llevo la licencia» |
 | «Tu auto se desconectó», and the license's page | La licencia volvió a tu cuenta. · «Dejarla en el auto» |
 | It is on another car by now | Esta licencia ya está en otro auto. |
@@ -235,7 +235,7 @@ It never says anything about another account: not who has the car, nor that some
 **«Borrar mi cuenta»** adds what happens to the licenses, from `my_licenses_on_delete()` (counts only, by the rules of the table above): those that go are lines of
 «Se borra para siempre»; for those on a car it says whether the car goes on, and with whom. Nothing is added while licenses are not in use.
 
-**Wording:** the car itself is called Vigo, so no text says «usar Vigo» or that «Vigo» stops working. It is «las apps de la comunidad», and «Lo de fábrica
+**Wording:** the car itself is called Vigo, so no text says «usar Vigo» or that «Vigo» stops working. It is «las mejoras de Vigo», and «Lo de fábrica
 sigue igual.»
 
 ## Moderation (step 5, #271)

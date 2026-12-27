@@ -20,7 +20,7 @@ export default function OwnFirmwareLine() {
           source="car"
           note={
             <>
-              Son tres cosas distintas: el sistema de la pantalla, la app Mi Vigo y las mejoras de la comunidad.{' '}
+              Son tres cosas distintas: el sistema de la pantalla, la app Mi Vigo y las mejoras de Vigo.{' '}
               <Link to="/novedades" className={styles.touchLink}>
                 ¿Hay una más nueva?
               </Link>

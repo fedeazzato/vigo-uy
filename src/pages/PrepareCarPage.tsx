@@ -85,7 +85,7 @@ export default function PrepareCarPage() {
         icon="maintenance"
 
         title="Preparar mi Vigo"
-        subtitle="Paso a paso para sumarle las apps de la comunidad a tu pantalla, con una computadora con Windows. Primero se abre un menú oculto de la pantalla (el «modo de ingeniería»)."
+        subtitle="Paso a paso para sumarle las mejoras de Vigo a tu pantalla, con una computadora con Windows. Primero se abre un menú oculto de la pantalla (el «modo de ingeniería»)."
       />
 
       {showFeatures && (

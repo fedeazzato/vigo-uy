@@ -89,7 +89,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     id: 'pantalla',
     word: 'Pantalla del auto',
     definition:
-      'La pantalla grande del tablero (en inglés «head unit»). Las mejoras de la comunidad se instalan ahí; se conecta a tu cuenta desde Mi Vigo.',
+      'La pantalla grande del tablero (en inglés «head unit»). Las mejoras de Vigo se instalan ahí; se conecta a tu cuenta desde Mi Vigo.',
   },
   {
     id: 'reiniciar-pantalla',

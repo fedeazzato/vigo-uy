@@ -20,7 +20,7 @@ export default function LicensesCard() {
   return (
     <Card>
       <CardTitle icon="license">Tus licencias</CardTitle>
-      <p className={styles.text}>Cada licencia es para un auto, y con ella funcionan ahí las apps de la comunidad.</p>
+      <p className={styles.text}>Cada licencia es para un auto, y con ella funcionan ahí las mejoras de Vigo.</p>
       <ul className={styles.list} aria-label="Tus licencias">
         {licenses.map((l, i) => (
           <li key={i} className={styles.item}>

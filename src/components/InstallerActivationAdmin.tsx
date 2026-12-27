@@ -217,7 +217,7 @@ type LicenseCount = number | null
 function suspendAccountQuestion(name: string, licenses: LicenseCount): string {
   if (licenses === null) return `¿Suspender a ${name}? No va a poder pedir códigos nuevos. Los que ya tiene siguen funcionando hasta que venzan.`
   const what = licenses === 0 ? 'No puede pedir códigos.' : `${licenses === 1 ? 'Se suspende su licencia' : `Se suspenden sus ${licenses} licencias`} y no puede pedir códigos.`
-  return `¿Suspender a ${name}? ${what} Sus autos no renuevan más: las apps de la comunidad siguen funcionando hasta que se termina el último código de cada uno. Lo de fábrica sigue igual. Para cortarlas antes, cada licencia tiene «Desactivar ahora».`
+  return `¿Suspender a ${name}? ${what} Sus autos no renuevan más: las mejoras de Vigo siguen funcionando hasta que se termina el último código de cada uno. Lo de fábrica sigue igual. Para cortarlas antes, cada licencia tiene «Desactivar ahora».`
 }
 
 function AccountRow({ account, licenses, onChange, onError }: { account: ActivationAccount; licenses: LicenseCount; onChange: () => void; onError: (m: string) => void }) {

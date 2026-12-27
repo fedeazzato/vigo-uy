@@ -21,7 +21,7 @@ export default function PantallaPage() {
       <CarDevicesCard />
       <OwnFirmwareLine />
       <Card>
-        <CardTitle icon="community">Mejoras de la comunidad</CardTitle>
+        <CardTitle icon="community">Mejoras de Vigo</CardTitle>
         <p className={styles.text}>
           Sumale a tu Vigo las aplicaciones de la comunidad: el modo invitado para el lavadero o el estacionamiento, Waze
           en la pantalla, Android Auto sin cable, un copiloto que te entiende en español, un Centro de Energía inteligente

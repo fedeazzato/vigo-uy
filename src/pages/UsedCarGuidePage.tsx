@@ -50,7 +50,7 @@ export default function UsedCarGuidePage() {
       <Card>
         <CardTitle icon="info">Bueno saber</CardTitle>
         <ul className={styles.steps}>
-          <li>Las mejoras de la comunidad que ya tiene el auto siguen funcionando.</li>
+          <li>Las mejoras de Vigo que ya tiene el auto siguen funcionando.</li>
           <li>Lo que registró la cuenta anterior (viajes, cargas, ubicación) no pasa a la tuya, y esa cuenta no ve nada de lo que registres vos.</li>
           <li>
             ¿Dudas? Mirá las <Link to="/faq">preguntas frecuentes</Link>.

@@ -64,8 +64,8 @@ describe('the texts', () => {
     expect(deletedLicenseLines(f)).toEqual(['Licencias libres: 2', 'Licencias que se están liberando: 1', 'Licencias suspendidas en un auto: 1'])
     expect(carLicenseLines(f)).toEqual([
       'La licencia del auto pasa a quien administra la familia, y el auto sigue igual.',
-      'La licencia queda en el auto, para la próxima cuenta que lo conecte. Si nadie lo conecta, las apps de la comunidad dejan de funcionar cuando se termina su último código. Lo de fábrica sigue igual.',
-      'En el auto con la licencia suspendida, las apps de la comunidad dejan de funcionar cuando se termina su último código. Lo de fábrica sigue igual.',
+      'La licencia queda en el auto, para la próxima cuenta que lo conecte. Si nadie lo conecta, las mejoras de Vigo dejan de funcionar cuando se termina su último código. Lo de fábrica sigue igual.',
+      'En el auto con la licencia suspendida, las mejoras de Vigo dejan de funcionar cuando se termina su último código. Lo de fábrica sigue igual.',
     ])
     for (const none of [parseLicenseFates({ licenses: false }), parseLicenseFates(null), parseLicenseFates({ licenses: true })]) {
       expect([deletedLicenseLines(none), carLicenseLines(none)]).toEqual([[], []])

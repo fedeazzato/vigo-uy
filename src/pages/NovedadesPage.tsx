@@ -57,7 +57,7 @@ export default function NovedadesPage() {
       <PageHeader
         icon="info"
         title="Novedades de las mejoras"
-        subtitle="Lo nuevo en las apps de la comunidad. Tu auto se actualiza solo cuando tiene Wi-Fi."
+        subtitle="Lo nuevo en las mejoras de Vigo. Tu auto se actualiza solo cuando tiene Wi-Fi."
       />
       {/* Head-unit software versions seen in the community (moved from Mi Vigo, owner decision 2026-11-24 #7). */}
       <FirmwareCard />

@@ -7,15 +7,15 @@
       "items": [
         {
           "bold": "Sistema operativo:",
-          "text": "Es una tablet Android con un sistema propio de la marca. Android Auto no viene de fábrica, pero se puede sumar sin cable con las apps de la comunidad: mirá «Mejoras de la comunidad» en Mi Vigo."
+          "text": "Es una tablet Android con un sistema propio de la marca. Android Auto no viene de fábrica, pero se puede sumar sin cable con las mejoras de Vigo: mirá «Mejoras de Vigo» en Mi Vigo."
         },
         {
           "bold": "Idioma:",
-          "text": "De fábrica, los comandos de voz son solo en inglés («Open windows», «Close windows», etc.) y, con el menú en español, algunos botones quedan en inglés. Las apps de la comunidad suman un copiloto que te entiende en español y pasan esos textos a un español claro."
+          "text": "De fábrica, los comandos de voz son solo en inglés («Open windows», «Close windows», etc.) y, con el menú en español, algunos botones quedan en inglés. Las mejoras de Vigo suman un copiloto que te entiende en español y pasan esos textos a un español claro."
         },
         {
           "bold": "Fondo de pantalla:",
-          "text": "De fábrica trae solo 5 imágenes (deslizá con el dedo para cambiarla) y no se puede poner una foto tuya. Con las apps de la comunidad, sí."
+          "text": "De fábrica trae solo 5 imágenes (deslizá con el dedo para cambiarla) y no se puede poner una foto tuya. Con las mejoras de Vigo, sí."
         },
         {
           "bold": "Pantalla dividida:",
@@ -150,7 +150,7 @@
     {
       "id": "android-auto",
       "q": "¿La Vigo tiene Android Auto?",
-      "a": "De fábrica, no: con un Android solo tenés Bluetooth (música y llamadas). Podés sumar Android Auto sin cable instalando las apps de la comunidad, una vez, desde una computadora con Windows: mirá «Mejoras de la comunidad» en Mi Vigo. La otra opción es un adaptador Carlinkit (~$4.000–5.000, más barato en Temu o AliExpress). Con iPhone, CarPlay inalámbrico funciona sin nada extra. Más en Accesorios."
+      "a": "De fábrica, no: con un Android solo tenés Bluetooth (música y llamadas). Podés sumar Android Auto sin cable instalando las mejoras de Vigo, una vez, desde una computadora con Windows: mirá «Mejoras de Vigo» en Mi Vigo. La otra opción es un adaptador Carlinkit (~$4.000–5.000, más barato en Temu o AliExpress). Con iPhone, CarPlay inalámbrico funciona sin nada extra. Más en Accesorios."
     },
     {
       "id": "autonomia",

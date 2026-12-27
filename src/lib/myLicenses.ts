@@ -83,7 +83,7 @@ export function deletedLicenseLines(f: LicenseFates | null): string[] {
   return lines
 }
 
-const STOPS = 'las apps de la comunidad dejan de funcionar cuando se termina su último código. Lo de fábrica sigue igual.'
+const STOPS = 'las mejoras de Vigo dejan de funcionar cuando se termina su último código. Lo de fábrica sigue igual.'
 
 /** What happens in the cars, one sentence for each way. */
 export function carLicenseLines(f: LicenseFates | null): string[] {
