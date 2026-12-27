@@ -64,7 +64,7 @@ export default function InstallerFeaturesPage() {
         <Card>
           <CardTitle icon="clock">Muy pronto</CardTitle>
           <p className={styles.benefit}>
-            Estamos preparando el instalador de las mejoras de la comunidad. Cuando esté listo, acá vas a ver
+            Estamos preparando el instalador de las mejoras de Vigo. Cuando esté listo, acá vas a ver
             todo lo que le suma a tu Vigo. Las novedades salen en <Link to="/novedades">Novedades</Link>.
           </p>
         </Card>
@@ -80,7 +80,7 @@ export default function InstallerFeaturesPage() {
         icon="plus"
 
         title={TITLE}
-        subtitle="Lo que vas a tener en la pantalla después de instalar las mejoras de la comunidad, y dónde encontrarlo en el auto."
+        subtitle="Lo que vas a tener en la pantalla después de instalar las mejoras de Vigo, y dónde encontrarlo en el auto."
       />
 
       <Card>

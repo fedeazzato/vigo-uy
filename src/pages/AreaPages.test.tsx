@@ -140,7 +140,7 @@ describe('Pantalla y mejoras (W3b)', () => {
   it('has what «Configuración y service» held, in the same order, under the area title', async () => {
     view(<PantallaPage />)
     expect(screen.getByRole('heading', { level: 2, name: 'Pantalla y mejoras' })).toBeTruthy()
-    const names = [/Pantalla del auto conectada/, /Mejoras de la comunidad/, /¿Vas al service?/]
+    const names = [/Pantalla del auto conectada/, /Mejoras de Vigo/, /¿Vas al service?/]
     const headings = await Promise.all(names.map((n) => screen.findByRole('heading', { level: 3, name: n })))
     headings.slice(1).forEach((h, i) => expect(headings[i].compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy())
     // the software row, once the car reported its version
@@ -162,7 +162,7 @@ describe('Pantalla y mejoras (W3b)', () => {
 
   it('hides «Qué agrega el instalador» from anyone who is not a moderator or a beta tester, and shows it to a moderator', async () => {
     const { unmount } = view(<PantallaPage />)
-    await screen.findByRole('heading', { name: /Mejoras de la comunidad/ })
+    await screen.findByRole('heading', { name: /Mejoras de Vigo/ })
     expect(screen.queryByRole('link', { name: 'Qué agrega el instalador' })).toBeNull()
     unmount()
     car.moderator = true

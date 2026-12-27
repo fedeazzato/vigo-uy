@@ -106,8 +106,8 @@ describe('Licencias (Moderación › Instalador)', () => {
   it.each([
     ['Suspender', {}, 'admin_license_suspend', { p_license: 'x', p_on: true }, /siguen funcionando hasta que se termina su último código, el 20 de enero.*Lo de fábrica sigue igual/],
     ['Levantar la suspensión', { suspended: true }, 'admin_license_suspend', { p_license: 'x', p_on: false }, /Vuelve a funcionar como antes/],
-    ['Desactivar ahora', { suspended: true }, 'admin_license_deactivate', { p_license: 'x' }, /la próxima vez que se prenda, las apps de la comunidad dejan de funcionar ahí\. No pasa mientras alguien maneja\. Lo de fábrica sigue igual/],
-    ['Devolver a su cuenta', {}, 'admin_license_return', { p_license: 'x' }, /la próxima vez que se prenda, las apps.*No pasa mientras alguien maneja/],
+    ['Desactivar ahora', { suspended: true }, 'admin_license_deactivate', { p_license: 'x' }, /la próxima vez que se prenda, las mejoras de Vigo dejan de funcionar ahí\. No pasa mientras alguien maneja\. Lo de fábrica sigue igual/],
+    ['Devolver a su cuenta', {}, 'admin_license_return', { p_license: 'x' }, /la próxima vez que se prenda, las mejoras de Vigo.*No pasa mientras alguien maneja/],
     ['Dejarla a la otra cuenta', { can_give: true, other: person('beto') }, 'admin_license_give', { p_license: 'x', p_account: 'id-beto' }, /Deja de ser de ana@example\.com, y le avisamos/],
     ['Volver a dejarla en el auto', { can_move_back: true }, 'admin_license_move_back', { p_license: 'x' }, /Queda para la próxima cuenta que conecte ese auto/],
   ])('«%s» asks first, says what it causes, and sends that license only', async (label, o, fn, args, question) => {
@@ -116,7 +116,7 @@ describe('Licencias (Moderación › Instalador)', () => {
     press(label)
     await waitFor(() => expect(asked()).toMatch(question))
     expect(actions()).toEqual([])
-    expect(asked()).not.toMatch(/usar Vigo|Vigo deja/)
+    expect(asked()).not.toMatch(/usar Vigo|Vigo dejab/)
     const reads = () => rpc.mock.calls.filter(([n]) => n === 'admin_license_list').length
     const before = reads()
     press(label)

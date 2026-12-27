@@ -234,7 +234,7 @@ describe('MyVigoHub rows (specs/my-vigo-ia.md W3a)', () => {
     car.withStatus = true
     const { container } = renderSignedIn('Ana')
     await screen.findByText('Tu auto ahora')
-    for (const gone of [/Modo invitado/, /Próximo service/, /Datos del auto/, /Mejoras de la comunidad/, /Mi perfil/, /Sesión iniciada/]) {
+    for (const gone of [/Modo invitado/, /Próximo service/, /Datos del auto/, /Mejoras de Vigo/, /Mi perfil/, /Sesión iniciada/]) {
       expect(container.textContent).not.toMatch(gone)
     }
     // the remote buttons are not on the hub: it is read-only
@@ -248,7 +248,7 @@ describe('MyVigoHub rows that are pages of their own (W3b, W3c, W3d)', () => {
     const { container } = renderSignedIn('Ana')
     expect(row('Pantalla y mejoras').getAttribute('href')).toBe('/mi-vigo/pantalla')
     await waitFor(() => expect(row('Pantalla y mejoras').textContent).not.toMatch(/Sin pantalla/))
-    for (const gone of [/Mejoras de la comunidad/, /¿Vas al service?/, /Probar versiones beta/, /Preparar mi Vigo/]) {
+    for (const gone of [/Mejoras de Vigo/, /¿Vas al service?/, /Probar versiones beta/, /Preparar mi Vigo/]) {
       expect(container.textContent).not.toMatch(gone)
     }
   })

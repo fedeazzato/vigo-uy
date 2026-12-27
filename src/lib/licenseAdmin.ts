@@ -223,21 +223,21 @@ export function eventText(e: LicenseEvent): string {
 const holderText = (l: AdminLicense): string => (l.holder ? `la licencia de ${personText(l.holder)}` : 'esta licencia')
 const leaves = (l: AdminLicense): string => (l.holder ? `Deja de ser de ${personText(l.holder)}, y le avisamos.` : '')
 const FACTORY = 'Lo de fábrica sigue igual.'
-const NEXT_START = `Cuando el auto se conecte a internet recibe el aviso y, la próxima vez que se prenda, las apps de la comunidad dejan de funcionar ahí. No pasa mientras alguien maneja. ${FACTORY}`
+const NEXT_START = `Cuando el auto se conecte a internet recibe el aviso y, la próxima vez que se prenda, las mejoras de Vigo dejan de funcionar ahí. No pasa mientras alguien maneja. ${FACTORY}`
 const LATER = ' Por ahora los autos no renuevan solos: el aviso les llega recién cuando se active la renovación.'
 
 export const suspendQuestion = (l: AdminLicense): string =>
   l.carHash
-    ? `¿Suspender ${holderText(l)}? El auto no la puede renovar: las apps de la comunidad siguen funcionando hasta que se termina su último código${l.expires ? `, el ${dayText(l.expires)}` : ''}. ${FACTORY} Podés levantar la suspensión cuando quieras.`
+    ? `¿Suspender ${holderText(l)}? El auto no la puede renovar: las mejoras de Vigo siguen funcionando hasta que se termina su último código${l.expires ? `, el ${dayText(l.expires)}` : ''}. ${FACTORY} Podés levantar la suspensión cuando quieras.`
     : `¿Suspender ${holderText(l)}? No se puede usar en ningún auto hasta que levantes la suspensión.`
 export const liftQuestion = (l: AdminLicense): string => `¿Levantar la suspensión de ${holderText(l)}? Vuelve a funcionar como antes.`
 export const deactivateQuestion = (l: AdminLicense, calls: boolean): string => `¿Desactivar ahora ${holderText(l)}? ${NEXT_START}${calls ? '' : LATER}`
 export const returnQuestion = (l: AdminLicense, calls: boolean): string =>
   `¿Devolver la licencia a ${personText(l.holder)}? Deja este auto. ${NEXT_START}${calls ? '' : LATER} ${l.suspended ? 'La licencia sigue suspendida.' : 'Le avisamos a su dueño.'}`
 export const giveQuestion = (l: AdminLicense): string =>
-  `¿Dejarle la licencia a ${personText(l.other)}? ${leaves(l)}${l.suspended ? ' La suspensión no pasa a la otra cuenta.' : ''} En el auto, las apps de la comunidad siguen con la otra cuenta.`
+  `¿Dejarle la licencia a ${personText(l.other)}? ${leaves(l)}${l.suspended ? ' La suspensión no pasa a la otra cuenta.' : ''} En el auto, las mejoras de Vigo siguen con la otra cuenta.`
 export const moveBackQuestion = (l: AdminLicense): string =>
-  `¿Volver a dejar la licencia en el auto? ${leaves(l)} Queda para la próxima cuenta que conecte ese auto. Si nadie lo conecta, las apps de la comunidad dejan de funcionar ahí cuando se termina su último código. ${FACTORY}`
+  `¿Volver a dejar la licencia en el auto? ${leaves(l)} Queda para la próxima cuenta que conecte ese auto. Si nadie lo conecta, las mejoras de Vigo dejan de funcionar ahí cuando se termina su último código. ${FACTORY}`
 export const grantQuestion = (p: Pick<LicensePerson, 'email' | 'name'>): string => `¿Darle una licencia más a ${personText(p)}? La puede usar en un auto más.`
 export const grantCarQuestion = (c: CarWithoutLicense): string =>
   `¿Darle una licencia al auto ${shortHash(c.carHash)}, de ${personText(c.account)}? ${c.hasFree ? 'Usa la que esa cuenta tiene libre.' : 'Es una licencia nueva para esa cuenta.'}`
