@@ -483,7 +483,7 @@ export default function PrepareCarPage() {
             <CardTitle step={6}>Instalá Waze e iniciá sesión</CardTitle>
             <p className={styles.text}>
               Después del reinicio, con la pantalla conectada a internet por Wi-Fi y el auto en P, instalá Waze
-              desde la Play Store de la pantalla (Mi Vigo › Versiones › «Apps de Google» › «Waze» › «Instalar»).
+              desde la Play Store de la pantalla (Mi Vigo › Versiones › «Apps de Play Store» › «Waze» › «Instalar»).
               La primera vez, iniciá sesión con tu cuenta de Google, directamente en la pantalla. Si Google te
               pide una llave de acceso («passkey»), tocá <strong>«Probar otra manera»</strong> y elegí la
               contraseña u otro método.

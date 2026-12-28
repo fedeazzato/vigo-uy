@@ -232,13 +232,13 @@
           "name": "YouTube y Chrome",
           "status": "opcional",
           "benefit": "Videos y el navegador en la pantalla grande, para la espera mientras cargás. Los videos se ven solo con el auto en P.",
-          "where": "Íconos YouTube y Chrome en la pantalla de inicio. Los elegís al instalar.",
-          "needs": "Internet en la pantalla y los archivos que bajás vos de APKMirror.",
+          "where": "Íconos YouTube y Chrome en la pantalla de inicio. Los instalás en el auto: Mi Vigo › Versiones › «Apps de Play Store».",
+          "needs": "Tu cuenta de Google e internet en la pantalla. No vienen en el instalador: se bajan de la Play Store del auto.",
           "photo": "YouTube abierto en la pantalla del auto, estacionado",
           "shots": [
             {
               "src": "installer/youtube-chrome.jpg",
-              "alt": "Mi Vigo › Versiones › Apps de Google: YouTube y Chrome, todavía sin instalar, cada una con su interruptor",
+              "alt": "Mi Vigo › Versiones: YouTube y Chrome, todavía sin instalar, cada una con su interruptor",
               "width": 735,
               "height": 624
             }

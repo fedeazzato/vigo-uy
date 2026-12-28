@@ -4,7 +4,7 @@
 `license` action of `car-device`; 2026-12-25: issue #269, migration `0147_license_codes.sql`, `installer-activation` and its page; issue #270, migration `0148_license_link.sql`,
 «Linking and unlinking a car»; issue #271, migration `0149_license_moderation.sql`, «The owner's view» and «Moderation»; issue #272, migration
 `0150_car_pin_confirm.sql`, which has a spec of its own: `car-pin-confirm.md`), **applied, deployed and
-the installation codes switched on on 2026-12-25** (`codes_on`); the renewal call stays off (`calls_on`) until the car side is ready. The steps are issues #267 to #272. Decided by the project lead on 2026-12-24; the full design is in the private car repository (vigo-hack#2000). This repository is
+the installation codes switched on on 2026-12-25** (`codes_on`); the renewal call is on since 2026-12-28 (`calls_on`). The steps are issues #267 to #272. Decided by the project lead on 2026-12-24; the full design is in the private car repository (vigo-hack#2000). This repository is
 public: this document holds the product rules and the server side only.
 
 ## The rules
@@ -341,7 +341,7 @@ select public.license_codes_start();   -- returns how many licenses it made; nul
 - **It works once.** From then on `licenses_used()` is true and the licenses are never made again from the installer's tables.
 - Back: `update public.license_settings set codes_on = false;` returns to the rules of before (the set of cars is kept up to date meanwhile). Codes
   already given stay valid. Turning it on again afterwards needs a migration that says what to do with what changed in between.
-- `calls_on` is separate and stays off.
+- `calls_on` is separate (on since 2026-12-28).
 
 **When to turn it on: with steps 4 and 5 (#270, #271) live, not before.** Without step 4, linking or releasing a car does not move its license, so an owner who
 sells a car would not get the license back; until step 5, an account that a moderator adds, or whose `max_cars` is raised, gets no license.
