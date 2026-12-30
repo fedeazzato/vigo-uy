@@ -176,6 +176,8 @@ describe('ActivateInstallerPage: the linked car', () => {
     renderPage()
     expect(await screen.findByText(/Tu auto está activado y vinculado\. Lo vimos hace 5 min\./)).toBeTruthy()
     expect(linkedButton('Pedir un código nuevo para mi auto vinculado')).toBeTruthy()
+    // whoever reinstalled goes to the request code: the one-click code records no consent
+    expect(screen.getByText('Si reinstalaste, pegá abajo el código de pedido: así también se conecta la pantalla.')).toBeTruthy()
   })
 
   it('a linked car that was never activated says that, and the button asks for its first code', async () => {
@@ -258,6 +260,14 @@ describe('ActivateInstallerPage: the linked car', () => {
     expect(screen.getByText(/«Pantalla y mejoras», donde la podés desconectar/)).toBeTruthy()
   })
 
+  it('says that the code does both, and that it replaces the earlier screen after a reinstall (0152)', async () => {
+    renderPage()
+    await screen.findByLabelText('Código de pedido')
+    expect(box().labels?.[0]?.textContent).toContain(
+      'Este código activa el auto y también conecta su pantalla, sola, la primera vez que tenga internet. Si reinstalaste, reemplaza a la pantalla anterior de este auto. Vale una sola vez, durante 48 horas.'
+    )
+  })
+
   it('unticked: withdraws an earlier consent for that car and says nothing about the screen', async () => {
     mocks.requestInstallCode.mockResolvedValue(ISSUED)
     mocks.recordLinkConsent.mockResolvedValue({ kind: 'error' })
@@ -283,7 +293,6 @@ describe('ActivateInstallerPage: the linked car', () => {
   it.each([
     ['no_vehicle', /todavía no creaste tu Vigo ni te uniste a una familia en WikiVigo/],
     ['view_only', /solo tenés permiso para ver/],
-    ['linked', /Ya hay una pantalla de este auto conectada a tu Vigo/],
     ['error', /No pudimos guardar el permiso para conectar la pantalla/],
   ])('says why the screen will not connect by itself (%s), and still shows the install code', async (kind, text) => {
     mocks.requestInstallCode.mockResolvedValue(ISSUED)

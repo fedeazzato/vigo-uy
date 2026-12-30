@@ -194,6 +194,24 @@ A family that sells or hands over its car revokes **every** active screen in one
 and the stored location (`release_my_car`, `selling-a-car.md` R1). The screen learns it on its next call through the guard, as after R4's
 «Desconectar»; nothing changes in the device protocol.
 
+### R9. One approval also connects a reinstalled car (migration `0152_approval_replaces_old_screen.sql`, issue #283)
+
+Lead's decision (2026-12-30): the approval on «Activar el instalador» also replaces the car's earlier screen. It changes R7 in three points;
+everything else of R7 stays (one use, 48 hours, control checked again, the family of the consent, the caps, the answer to the car).
+
+- **The consent is recorded also when a screen of that car is listed.** `linked` is not answered any more.
+- **It may replace the family's earlier screens of the same car**, only when each one was connected before the consent and has not called since
+  (`last_seen_at`; the `license` call does not move it). If one did, nothing is linked and the code is a normal pending code. The old screen
+  ends with `revoked_by` = the person who approved, in the transaction that connects the new one, as in R6: the license stays on the car and
+  nobody is told «Tu auto se desconectó». With no place for the new screen, the old ones stay as they were.
+- **One open consent per car.** A new one withdraws every other, also another account's; a car disconnected from its own screen withdraws its
+  family's.
+- The QR stays (R6), also for a member of the family who does not hold the license.
+- **Delivery.** The migration first (lead's explicit OK), then the site. No Edge Function, no change of `database.types.ts`. Rollback: the two
+  bodies of 0103 and 0151 again, and drop the trigger.
+- **Tests.** `src/approvalReplacesMigration.test.ts` (shape, and that nothing else of the two bodies changed);
+  `scripts/db-checks/car_approval_replaces.mjs` (manual, PGlite, every migration).
+
 ### Explicit non-goals (later phases)
 
 - No `car_submit_*`, drafts inbox, car status, backups or releases yet (PLAN phases 1-5). The heartbeat is the template they copy.
