@@ -96,9 +96,9 @@ await q('update public.license_settings set codes_on = true, calls_on = true')
   await q(`update public.car_devices set last_seen_at = now() + interval '1 second' where id = $1`, [a.s])
   same([await linkedBy(await ask(a.h)), await active(a.p), await open(a.h)], [null, [a.s], [a.p]], 'one heard from after the consent stays, and the consent stays open')
 
-  const b = await car(); await approve(b.p, b.h); const again = await scan(b.p, b.h)
-  await q('update public.car_devices set last_seen_at = null where id = $1', [again])
-  same([await linkedBy(await ask(b.h)), await active(b.p)], [null, [again]], 'nor one connected after the consent')
+  const b = await car(); await approve(b.p, b.h)
+  await q(`update public.car_devices set created_at = now() + interval '1 second', last_seen_at = null where id = $1`, [b.s])
+  same([await linkedBy(await ask(b.h)), await active(b.p)], [null, [b.s]], 'nor one connected after the consent')
 
   const c = await car(); await q('update public.car_devices set last_seen_at = null where id = $1', [c.s]); await approve(c.p, c.h)
   same([(await active(c.p))[0] !== (await linkedBy(await ask(c.h))), (await active(c.p)).length], [true, 1], 'one that never called and is older than the consent gives way')
