@@ -29,8 +29,8 @@ const gone = (was: string, now: string) => {
 }
 
 describe('migration 0152 (the approval replaces the earlier screen)', () => {
-  it("is found and says it is not applied without the lead's OK", () => {
-    expect(raw('0152')).toMatch(/NOT APPLIED\. Applying it needs the lead's explicit OK/)
+  it('is found and says when it was applied', () => {
+    expect(raw('0152')).toMatch(/Applied 2026-12-30/)
   })
 
   it('installer_link_consent only loses the «linked» refusal', () => {
