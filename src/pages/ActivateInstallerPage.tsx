@@ -29,6 +29,8 @@ import styles from './ActivateInstallerPage.module.css'
 // (`#/mi-vigo/activar-instalador`) from its «Abrir WikiVigo» button, so the path is part of the contract.
 // 0103 (issue #202): a checkbox, on by default, records the consent that the car's screen connects to this account's vehicle by itself
 // (specs/installer-activation.md, "Connect the screen"). It is sent right after the install code is issued, for the same request code.
+// 0152 (issue #283): that consent also replaces the car's earlier screen after a reinstall. The one-click code of the linked car records none,
+// so its card sends whoever reinstalled to the request code.
 // 0147 (issue #269): when the server says that codes use a license (`licenses` in the account's status), the page names the signed-in account
 // before a code is asked for, with a way to change it. While it does not say so, nothing here mentions a license: the site is deployed before
 // the server is switched (specs/licenses.md, "Installation codes").
@@ -223,6 +225,7 @@ function Activation({ email, signOutHere }: { email: string | null; signOutHere:
                 ? 'Usa la misma licencia, no una más.'
                 : 'Necesita una licencia libre de tu cuenta.'}
           </p>
+          <p className={styles.note}>Si reinstalaste, pegá abajo el código de pedido: así también se conecta la pantalla.</p>
           <div className={styles.actions}>
             <button type="button" className={formStyles.submitBtnCompact} onClick={() => void reissueLinked()} disabled={busy}>
               {busy ? 'Pidiendo…' : mine.linkedCar.known ? 'Pedir un código nuevo para mi auto vinculado' : 'Pedir el código para mi auto vinculado'}
@@ -275,7 +278,8 @@ function Activation({ email, signOutHere }: { email: string | null; signOutHere:
               <span>
                 Conectar la pantalla de este auto a mi Vigo en WikiVigo
                 <span className={styles.consentHint}>
-                  Se conecta sola la primera vez que tenga internet, sin escanear ningún código. Vale una sola vez, durante 48 horas.
+                  Este código activa el auto y también conecta su pantalla, sola, la primera vez que tenga internet. Si reinstalaste,
+                  reemplaza a la pantalla anterior de este auto. Vale una sola vez, durante 48 horas.
                 </span>
               </span>
             </label>

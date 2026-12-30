@@ -401,7 +401,8 @@ database side are in `specs/car-link-phase0.md`, R7 (migration `0103_car_link_co
 ### Connect the screen (the page)
 
 - In step 1, under «Código de pedido», a checkbox **ticked by default**: «Conectar la pantalla de este auto a mi Vigo en WikiVigo»,
-  with the hint «Se conecta sola la primera vez que tenga internet, sin escanear ningún código. Vale una sola vez, durante 48 horas.»
+  with the hint «Este código activa el auto y también conecta su pantalla, sola, la primera vez que tenga internet. Si reinstalaste,
+  reemplaza a la pantalla anterior de este auto. Vale una sola vez, durante 48 horas.» (#283)
 - After the install code is issued (only then: the consent needs the code issued a moment ago), the page calls
   `installer_link_consent(<the same request code>, <ticked>)` and shows one line under the install code:
   - recorded: «La pantalla del auto se va a conectar sola a tu Vigo la primera vez que tenga internet, hasta el {día} a las {hora}.
@@ -410,19 +411,18 @@ database side are in `specs/car-link-phase0.md`, R7 (migration `0103_car_link_co
     Mi Vigo, en el auto.»
   - `view_only`: «La pantalla no se va a conectar sola: en tu familia solo tenés permiso para ver. Pedile a quien creó la familia que te dé
     control, o que la conecte esa persona.»
-  - `linked`: «Ya hay una pantalla de este auto conectada a tu Vigo, así que no se conecta otra sola. Si reinstalaste, conectá la nueva
-    desde Mi Vigo con el código que muestra: reemplaza a la anterior.»
   - anything else (offline, 0103 not applied, `no_activation`, `bad_code`): «No pudimos guardar el permiso para conectar la pantalla.
     Podés conectarla después desde Mi Vigo, en el auto.»
   - unticked: the call withdraws an earlier consent for that car and nothing is said.
-- A refused install code records nothing. The one-click re-issue for the linked car has no checkbox (its screen is connected already).
+- A refused install code records nothing. The one-click re-issue for the linked car has no checkbox and records no consent; its card says «Si
+  reinstalaste, pegá abajo el código de pedido: así también se conecta la pantalla.» (#283)
 - The installer itself does not change: it never talks to WikiVigo for the activation (car repository `installer/ACTIVATION.md`).
 
 ### Open points for the lead
 
 - The wording above is a proposal. The 48-hour window is the lead's proposal, kept as is.
-- A silent link never replaces a screen of the same car: after «Quitar todo» and a reinstall, while the old screen is still listed, the
-  owner connects the new one from the code on the screen (R6 then replaces the old one), and the page says so (`linked`).
+- Closed (lead, 2026-12-30, #283): after a reinstall the approval replaces the earlier screen (car-link-phase0.md R9). Migration 0152
+  was applied on 2026-12-30, before the page.
 
 ### Test plan (offline)
 

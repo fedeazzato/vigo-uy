@@ -185,7 +185,7 @@ describe('the consent to connect the screen (0103)', () => {
   })
 
   it('reads every refusal, and anything else (0103 not applied, offline) as an error', async () => {
-    for (const reason of ['no_vehicle', 'view_only', 'linked', 'no_activation', 'bad_code']) {
+    for (const reason of ['no_vehicle', 'view_only', 'no_activation', 'bad_code']) {
       expect(parseLinkConsent({ ok: false, reason })).toEqual({ kind: reason })
     }
     expect(parseLinkConsent({ ok: false, reason: 'something new' })).toEqual({ kind: 'error' })
