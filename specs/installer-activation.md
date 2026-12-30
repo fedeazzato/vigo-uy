@@ -421,8 +421,8 @@ database side are in `specs/car-link-phase0.md`, R7 (migration `0103_car_link_co
 ### Open points for the lead
 
 - The wording above is a proposal. The 48-hour window is the lead's proposal, kept as is.
-- Closed (lead, 2026-12-30, #283): after a reinstall the approval replaces the earlier screen (car-link-phase0.md R9). Until migration 0152 is
-  applied the server still answers `linked`, which the page now reads as «No pudimos guardar el permiso…»: the migration goes first.
+- Closed (lead, 2026-12-30, #283): after a reinstall the approval replaces the earlier screen (car-link-phase0.md R9). Migration 0152
+  was applied on 2026-12-30, before the page.
 
 ### Test plan (offline)
 

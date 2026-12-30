@@ -1,5 +1,5 @@
 -- One approval also connects a reinstalled car's screen (issue #283; specs/car-link-phase0.md, R9; vigo-hack#2210).
--- NOT APPLIED. Applying it needs the lead's explicit OK: `npx supabase db push`. No Edge Function change, no new column, no change to
+-- Applied 2026-12-30 (lead: «yes»). No Edge Function change, no new column, no change to
 -- `database.types.ts` (same signatures, same answers). Apply it before the site that goes with it.
 --
 -- Lead's decision (2026-12-30): the approval given on «Activar el instalador» also replaces the car's earlier screen. Until now a consent was
