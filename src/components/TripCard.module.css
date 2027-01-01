@@ -247,3 +247,8 @@
 .summaryToggle:hover .summaryHint {
   opacity: 0.85;
 }
+
+/* What the car measured (specs/trip-publish.md). */
+.figures {
+  margin-bottom: 16px;
+}

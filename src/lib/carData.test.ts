@@ -43,6 +43,12 @@ const drive = (start: string, km: number, kwh: number | null, regen: number | nu
   brake_events: null,
   regen_pct: regen,
   received_at: start,
+  pack_wh: null,
+  fast_pct: null,
+  climate_pct: null,
+  hard_accels: null,
+  hard_brakes: null,
+  dense_km: null,
 })
 
 describe('verifiedSummary (A3)', () => {
@@ -112,15 +118,15 @@ describe('labels', () => {
     const r = (bucket: string): AtlasRow => ({
       dimension: 'temp',
       bucket,
-      vehicles: 5,
+      vehicles: 6,
       trips: 9,
       km: 100,
       kwh_per_100km: 15,
     })
-    expect(atlasRows([r('ge25'), r('lt5'), r('15_25')], 'temp').map((x) => x.bucket)).toEqual([
-      'lt5',
-      '15_25',
-      'ge25',
+    expect(atlasRows([r('gt25'), r('lt10'), r('10_25')], 'temp').map((x) => x.bucket)).toEqual([
+      'lt10',
+      '10_25',
+      'gt25',
     ])
   })
 })

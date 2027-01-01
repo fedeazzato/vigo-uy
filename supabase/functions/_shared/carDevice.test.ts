@@ -746,6 +746,44 @@ describe('parseTripDraft', () => {
     expect(parseCarRequest(draftBody(draft))).toBeNull()
   })
 
+  // «Contract of drives» (specs/trip-publish.md); the database repeats these rules (scripts/db-checks/trip_publish.mjs).
+  const MID = DRAFT.started_at + 3600_000
+  const FIRST = { started_at: DRAFT.started_at, ended_at: MID, driving_s: 3500, distance_km: 100.2, points: 2, energy_kwh: 15.1, start_soc: 90, end_soc: 35, climate_pct: 82, temp_c: 27 }
+  const SECOND = { started_at: MID + 1800_000, ended_at: DRAFT.ended_at, driving_s: 4000, distance_km: 82.2, points: 1, temp_c: -2, temp_approx: true }
+  const without = (o: Record<string, unknown>, key: string) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== key))
+
+  it('accepts the drives of the journey and passes them on as they came', () => {
+    expect(parseTripDraft({ ...DRAFT, drives: [FIRST, SECOND] })?.drives).toEqual([FIRST, SECOND])
+    expect(parseTripDraft({ ...DRAFT, distance_km: 182.6, drives: [FIRST, SECOND] })).not.toBeNull()
+  })
+
+  it('a draft without drives has no such key (older cars)', () => {
+    expect('drives' in (parseTripDraft(DRAFT) ?? {})).toBe(false)
+  })
+
+  it.each([
+    ['not a list', {}],
+    ['null', null],
+    ['fewer drives than trips', [{ ...FIRST, points: 3, distance_km: 182.4 }]],
+    ['an unknown key', [{ ...FIRST, speed: 90 }, SECOND]],
+    ['an inherited name as a key', [{ ...FIRST, toString: 1 }, SECOND]],
+    ['null for unknown', [{ ...FIRST, climate_pct: null }, SECOND]],
+    ['a share over 100', [{ ...FIRST, climate_pct: 101 }, SECOND]],
+    ['a share with decimals', [{ ...FIRST, climate_pct: 82.5 }, SECOND]],
+    ['a temperature out of range', [{ ...FIRST, temp_c: 71 }, SECOND]],
+    ['temp_approx: false', [{ ...FIRST, temp_approx: false }, SECOND]],
+    ['temp_approx without a temperature', [FIRST, without(SECOND, 'temp_c')]],
+    ['no driving time', [{ ...FIRST, driving_s: 0 }, SECOND]],
+    ['a missing key', [without(FIRST, 'driving_s'), SECOND]],
+    ['points that do not add up to the route', [{ ...FIRST, points: 1 }, SECOND]],
+    ['distances that do not add up', [{ ...FIRST, distance_km: 99 }, SECOND]],
+    ['overlapping drives', [FIRST, { ...SECOND, started_at: MID - 1 }]],
+    ['the wrong order', [SECOND, FIRST]],
+    ['a drive after the end of the draft', [FIRST, { ...SECOND, ended_at: DRAFT.ended_at + 1 }]],
+  ])('refuses drives: %s', (_name, drives) => {
+    expect(parseTripDraft({ ...DRAFT, drives })).toBeNull()
+  })
+
   it('parseCarRequest routes the trip_draft action', () => {
     const r = parseCarRequest(TRIP_BODY)
     expect(r?.action).toBe('trip_draft')

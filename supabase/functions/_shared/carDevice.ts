@@ -208,6 +208,10 @@ export type CarRequest =
   | { action: 'restore_request'; ts: number; deviceId: string; requestId: string; carEpk: string; tag: string }
   | { action: 'restore_poll'; ts: number; deviceId: string; requestId: string }
   | { action: 'restore_done'; ts: number; deviceId: string; requestId: string; result: RestoreResult }
+  /** Community averages (specs/community-averages.md): the car's own participation; `set` absent = read only. */
+  | { action: 'data_sharing'; ts: number; deviceId: string; set?: { on: boolean; chosenAt: number } }
+  /** The published averages; `have` = the version the car already has. */
+  | { action: 'consumption_compare'; ts: number; deviceId: string; have: string | null }
   | LicenseCall
   | PinCall
 
@@ -318,6 +322,21 @@ export interface CarTripDraftCharge {
   lon?: number
 }
 
+/** One drive of a shared journey: «Contract of drives» in specs/trip-publish.md. An absent key means unknown. */
+export interface CarTripDraftDrive {
+  started_at: number
+  ended_at: number
+  driving_s: number
+  distance_km: number
+  points: number
+  energy_kwh?: number
+  start_soc?: number
+  end_soc?: number
+  climate_pct?: number
+  temp_c?: number
+  temp_approx?: true
+}
+
 export interface CarTripDraft {
   client_id: string
   started_at: number
@@ -330,6 +349,8 @@ export interface CarTripDraft {
   avg_speed_kmh: number | null
   route: [number, number][]
   charges: CarTripDraftCharge[]
+  /** Only when the car sent it. */
+  drives?: CarTripDraftDrive[]
 }
 
 const CHARGE_END_REASONS = ['completa', 'limite', 'desenchufado', 'fallo', 'detenida', 'sin_datos']
@@ -433,6 +454,7 @@ const DRAFT_KEYS = [
   'avg_speed_kmh',
   'route',
   'charges',
+  'drives',
 ]
 const CHARGE_KEYS = [
   'started_at',
@@ -498,6 +520,53 @@ function parseDraftCharge(c: unknown): CarTripDraftCharge | null {
   return out
 }
 
+// key -> [minimum, maximum, whole number, needed]
+const DRIVE_NUMBERS: Record<string, [number, number, boolean, boolean]> = {
+  started_at: [0, Number.MAX_SAFE_INTEGER, true, true],
+  ended_at: [0, Number.MAX_SAFE_INTEGER, true, true],
+  driving_s: [1, 604800, true, true],
+  distance_km: [0, 5000, false, true],
+  points: [0, MAX_ROUTE_POINTS, true, true],
+  energy_kwh: [0, 1000, false, false],
+  start_soc: [0, 100, true, false],
+  end_soc: [0, 100, true, false],
+  climate_pct: [0, 100, true, false],
+  temp_c: [-40, 70, true, false],
+}
+
+/** The drives of a draft, by the rules of the contract (specs/trip-publish.md); null = bad_request. The database checks them again. */
+function parseDraftDrives(
+  raw: unknown,
+  draft: { started_at: number; ended_at: number; trip_count: number; distance_km: number; points: number }
+): CarTripDraftDrive[] | null {
+  if (!Array.isArray(raw) || raw.length !== draft.trip_count) return null
+  let from = draft.started_at
+  let points = 0
+  let km = 0
+  for (const item of raw as unknown[]) {
+    if (typeof item !== 'object' || item === null || Array.isArray(item)) return null
+    const o = item as Record<string, unknown>
+    for (const [key, value] of Object.entries(o)) {
+      if (key === 'temp_approx') {
+        if (value !== true || !('temp_c' in o)) return null
+        continue
+      }
+      if (!Object.keys(DRIVE_NUMBERS).includes(key)) return null
+      const [min, max, whole] = DRIVE_NUMBERS[key]
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) return null
+      if (whole && !Number.isInteger(value)) return null
+    }
+    if (Object.entries(DRIVE_NUMBERS).some(([key, [, , , needed]]) => needed && !(key in o))) return null
+    const drive = o as unknown as CarTripDraftDrive
+    if (drive.started_at < from || drive.ended_at < drive.started_at || drive.ended_at > draft.ended_at) return null
+    from = drive.ended_at
+    points += drive.points
+    km += drive.distance_km
+  }
+  if (points !== draft.points || Math.abs(km - draft.distance_km) > 0.1 * draft.trip_count + 1e-6) return null
+  return raw as CarTripDraftDrive[]
+}
+
 /** Validates the "draft" object of a trip_draft call; null = bad_request. Unknown keys are refused at every level. */
 export function parseTripDraft(raw: unknown): CarTripDraft | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null
@@ -529,7 +598,19 @@ export function parseTripDraft(raw: unknown): CarTripDraft | null {
     if (!parsedCharge) return null
     charges.push(parsedCharge)
   }
+  const drives =
+    o.drives === undefined
+      ? undefined
+      : parseDraftDrives(o.drives, {
+          started_at: o.started_at,
+          ended_at: o.ended_at,
+          trip_count: trips,
+          distance_km: dist,
+          points: route.length,
+        })
+  if (drives === null) return null
   return {
+    ...(drives && { drives }),
     client_id: o.client_id.toLowerCase(),
     started_at: o.started_at,
     ended_at: o.ended_at,
@@ -650,16 +731,55 @@ const DATA_NUMBERS: Record<CarDataKind, [string, number, number, boolean][]> = {
     ['regen_kwh', 0, 200, false],
     ['brake_events', 0, 10000, true],
     ['regen_pct', 0, 100, false],
+    // specs/community-averages.md: optional, from cars that were told `drive: 2`
+    ['pack_wh', 44940, 51870, true],
+    ['fast_pct', 0, 100, true],
+    ['climate_pct', 0, 100, true],
+    ['hard_accels', 0, 10000, true],
+    ['hard_brakes', 0, 10000, true],
+    ['dense_km', 0, 2000, false],
   ],
   fault: [
     ['value', INT32_MIN, INT32_MAX, true],
     ['odometer_km', 0, ODOMETER_MAX, true],
   ],
 }
+/** The two batteries a Vigo comes with (Wh). */
+const PACKS_WH = [44940, 51870]
 const DATA_REQUIRED: Record<CarDataKind, string[]> = {
   battery: ['energy_kwh', 'start_soc', 'end_soc'],
   drive: ['distance_km'],
   fault: ['value'],
+}
+
+// ---- Community averages (specs/community-averages.md): actions "data_sharing" and "consumption_compare"
+
+const AVERAGES_VERSION = /^[0-9a-f]{16}$/
+const AVERAGES_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
+const AVERAGES_SPEED = ['lt30', '30_60', '60_90', 'ge90']
+const AVERAGES_TEMP = ['lt10', '10_25', 'gt25']
+
+/** Published groups as car_consumption_compare returns them, known keys only; null = malformed. */
+function averagesOut(raw: unknown): Record<string, unknown>[] | null {
+  if (!Array.isArray(raw)) return null
+  const out: Record<string, unknown>[] = []
+  for (const item of raw) {
+    const r = asRecord(item)
+    if (
+      !r ||
+      typeof r.month !== 'string' ||
+      !AVERAGES_MONTH.test(r.month) ||
+      !AVERAGES_SPEED.includes(r.speed as string) ||
+      !AVERAGES_TEMP.includes(r.temp as string) ||
+      typeof r.cars !== 'number' ||
+      typeof r.kwh !== 'number'
+    )
+      return null
+    const g: Record<string, unknown> = { month: r.month, speed: r.speed, temp: r.temp, cars: r.cars, kwh: r.kwh }
+    for (const k of ['fast', 'climate', 'accels', 'brakes']) if (typeof r[k] === 'number') g[k] = r[k]
+    out.push(g)
+  }
+  return out
 }
 
 /** Validates a battery / drive / fault sample; null = bad_request. Unknown keys are refused. */
@@ -694,6 +814,7 @@ export function parseCarData(raw: unknown): CarData | null {
   if (DATA_REQUIRED[kind].some((k) => out[k] === undefined)) return null
   if (kind === 'battery' && (out.end_soc as number) <= (out.start_soc as number)) return null
   if (kind === 'drive' && out.energy_kwh === undefined && out.regen_kwh === undefined) return null
+  if (out.pack_wh !== undefined && !PACKS_WH.includes(out.pack_wh as number)) return null
   return out as CarData
 }
 // ---- Car location (specs/car-location.md): action "location", opt-in, the mode travels with every call
@@ -1311,6 +1432,21 @@ export function parseCarRequest(text: string): CarRequest | null {
       const draft = parseTripDraft(o.draft)
       if (!draft) return null
       return { action: 'trip_draft', ts, deviceId: o.device_id.toLowerCase(), draft }
+    }
+    // Community averages (specs/community-averages.md): strict, an unknown key is refused.
+    case 'data_sharing': {
+      if (typeof o.device_id !== 'string' || !UUID.test(o.device_id)) return null
+      if (Object.keys(o).some((k) => !['v', 'action', 'device_id', 'ts', 'set', 'chosen_at'].includes(k))) return null
+      const deviceId = o.device_id.toLowerCase()
+      if (o.set === undefined && o.chosen_at === undefined) return { action: 'data_sharing', ts, deviceId }
+      if (typeof o.set !== 'boolean' || !isMs(o.chosen_at)) return null
+      return { action: 'data_sharing', ts, deviceId, set: { on: o.set, chosenAt: o.chosen_at } }
+    }
+    case 'consumption_compare': {
+      if (typeof o.device_id !== 'string' || !UUID.test(o.device_id)) return null
+      if (Object.keys(o).some((k) => !['v', 'action', 'device_id', 'ts', 'have'].includes(k))) return null
+      if (o.have !== undefined && (typeof o.have !== 'string' || !AVERAGES_VERSION.test(o.have))) return null
+      return { action: 'consumption_compare', ts, deviceId: o.device_id.toLowerCase(), have: o.have ?? null }
     }
     // Diagnostics (specs/car-diagnostics.md): one base64 slice of gzip(report JSON); note + per-app summary with part 0.
     case 'diag_put': {
@@ -1931,6 +2067,53 @@ export async function handleCarDevice(req: Request, deps: HandlerDeps): Promise<
         },
         now
       )
+    }
+
+    if (parsed.action === 'data_sharing') {
+      const r = await deps.rpc('car_data_sharing', {
+        p_device_id: parsed.deviceId,
+        p_ts: parsed.ts,
+        ...(parsed.set ? { p_set: parsed.set.on, p_chosen_at: parsed.set.chosenAt } : {}),
+      })
+      const row = r.error ? null : asRecord(r.data)
+      if (!row) {
+        log(`data_sharing failed: ${r.error ?? 'empty result'}`)
+        return fail('server', now)
+      }
+      if (typeof row.error === 'string') return fail(GUARD_ERRORS[row.error] ?? 'server', now)
+      return reply(
+        200,
+        {
+          ok: true,
+          on: row.on === true,
+          at: isMs(row.at) ? row.at : null,
+          by: row.by === 'web' || row.by === 'car' ? row.by : null,
+          drive: Number(row.drive) || 1,
+        },
+        now
+      )
+    }
+
+    if (parsed.action === 'consumption_compare') {
+      const r = await deps.rpc('car_consumption_compare', {
+        p_device_id: parsed.deviceId,
+        p_ts: parsed.ts,
+        ...(parsed.have ? { p_have: parsed.have } : {}),
+      })
+      const row = r.error ? null : asRecord(r.data)
+      if (!row) {
+        log(`consumption_compare failed: ${r.error ?? 'empty result'}`)
+        return fail('server', now)
+      }
+      if (typeof row.error === 'string') return fail(GUARD_ERRORS[row.error] ?? 'server', now)
+      if (row.off === true) return reply(200, { ok: true, off: true }, now)
+      if (row.same === true) return reply(200, { ok: true, same: true }, now)
+      const groups = averagesOut(row.groups)
+      if (!groups || typeof row.version !== 'string' || !AVERAGES_VERSION.test(row.version)) {
+        log('consumption_compare: malformed result')
+        return fail('server', now)
+      }
+      return reply(200, { ok: true, version: row.version, groups }, now)
     }
 
     if (parsed.action === 'orders' || parsed.action === 'order_result') {

@@ -53,6 +53,10 @@ export const EXPORT_SOURCES: ExportSource[] = [
   { table: 'car_status', scope: 'family', order: ['vehicle_id'] },
   { table: 'car_orders', scope: 'family', order: ['id'] },
   { table: 'car_trip_drafts', scope: 'family', order: ['id'] },
+  // 0154: the routes of one's own trips as published (what anyone reads), and the places the family hides.
+  { table: 'trip_routes', scope: 'own', ownColumn: 'trip_logs.user_id', columns: ['*, trip_logs!inner(user_id)'], order: ['trip_id'] },
+  { table: 'trip_hidden_places', scope: 'family', order: ['id'] },
+  { table: 'trip_hidden_uses', scope: 'family', order: ['trip_id', 'place_id'] },
   { table: 'car_charge_drafts', scope: 'family', order: ['id'] },
   { table: 'car_odometer_log', scope: 'family', order: ['day'] },
   { table: 'car_battery_samples', scope: 'family', order: ['id'] },

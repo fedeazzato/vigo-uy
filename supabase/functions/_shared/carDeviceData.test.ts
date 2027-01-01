@@ -83,6 +83,7 @@ const DRIVE = {
   brake_events: 37,
   regen_pct: 61.5,
 }
+const FIGURES = { pack_wh: 51870, fast_pct: 12, climate_pct: 100, hard_accels: 3, hard_brakes: 0, dense_km: 41.9 }
 const FAULT = {
   kind: 'fault',
   client_id: CID,
@@ -122,6 +123,12 @@ describe('car data samples (trip_draft, kinds battery / drive / fault)', () => {
     ['a fault code with capitals', { ...FAULT, code: 'Airbag' }],
     ['a fractional fault value', { ...FAULT, value: 1.5 }],
     ['a fault with started_at', { ...FAULT, started_at: NOW }],
+    ['another battery size', { ...DRIVE, pack_wh: 50000 }],
+    ['a fractional battery size', { ...DRIVE, pack_wh: 44940.5 }],
+    ['a share over 100 %', { ...DRIVE, fast_pct: 101 }],
+    ['a fractional share', { ...DRIVE, climate_pct: 10.5 }],
+    ['negative brakings', { ...DRIVE, hard_brakes: -1 }],
+    ['the trip figures on a charge', { ...BATTERY, pack_wh: 44940 }],
     ['a bad client id', { ...FAULT, client_id: 'x' }],
   ])('refuses %s', (_n, d) => {
     const clean = JSON.parse(JSON.stringify(d)) as unknown
@@ -133,6 +140,7 @@ describe('car data samples (trip_draft, kinds battery / drive / fault)', () => {
     ['battery', BATTERY],
     ['drive', DRIVE],
     ['fault', FAULT],
+    ['drive with the six figures', { ...DRIVE, ...FIGURES }],
   ])('routes %s to car_submit_data and returns stored', async (_k, d) => {
     const { rpc, calls } = fakeRpc({
       car_device_public_key: ok(fresh.spki),

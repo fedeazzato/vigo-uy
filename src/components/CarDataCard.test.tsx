@@ -94,6 +94,7 @@ describe('CarDataCard', () => {
     const switches = screen.getAllByRole('switch')
     expect(switches).toHaveLength(5)
     switches.forEach((s) => expect((s as HTMLInputElement).checked).toBe(false))
+    expect(screen.getByText(/te saca de los rankings al instante, y de los promedios de consumo y de batería desde el próximo mes/)).toBeTruthy()
     fireEvent.click(switches[0])
     await waitFor(() => expect(carData.setSharing).toHaveBeenCalledWith('verified_km_public', true))
   })
