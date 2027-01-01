@@ -1,6 +1,7 @@
 # Publish a trip sent from the car, and choose what to hide (#292)
 
-**Status:** Design. Nothing is built. The build waits for the lead's answers (last section) and the approval of the mock-ups.
+**Status:** Approved by the lead on 2027-01-01 (mock-ups and the three recommendations, quoted in #292). In construction; the migration is not applied
+and nothing is deployed: both need the lead's OK.
 Extends [car-trip-drafts.md](car-trip-drafts.md) (replaces its D6 for drafts of the car) and [trip-map.md](trip-map.md).
 
 ## Request
@@ -12,6 +13,9 @@ Lead, 2027-01-01 (#292):
   be enough to find their house.»
 - «also remember that a trip in Wiki Vigo has charging stops, so the share function should have to allow choosing several consecutive trips with
   possibly charging stops in between».
+
+- «yes to the sharing trip question. it would also be useful to know what percentage of each individual trip was with the AC on, and the average
+  temperature, for comparison with other users doing similar trips.»
 
 So the main case is a **journey**: several consecutive drives with the charging stops between them, published as one trip.
 
@@ -50,6 +54,10 @@ So the main case is a **journey**: several consecutive drives with the charging 
 | Model | The owner's choice in Mi Vigo, or the one the car reports | One tap: E2 or E2+ |
 | Distance | Sum of the drives included | Always there |
 | Consumption (kWh/100 km) | Energy of the drives included over their distance. Energy charged is not part of it. | Not shown if any included drive has no figure. Never estimated. |
+| Climate control, per drive | Share of the drive's time with it on. It is the whole system (heating, cooling or fan), so the site says «climatizador», never «aire». | Not shown for that drive. Never 0 % for «unknown». |
+| Outside temperature, per drive | The drive's average. When the car only has the start and the end, their mean, shown as «≈ 24 °C (aproximada)». | Not shown for that drive |
+| Consumption, per drive | The drive's energy over its distance, from 5 km on | Not shown for that drive |
+| Climate control and temperature of the journey | The drives' figures weighted by driving time; approximate if any of them is | Not shown unless **every** included drive has the figure |
 | Battery at start and end | First and last drive included | Not shown |
 | Average speed | Distance over driving time, stops left out | Not shown |
 | Stops | Each charge between two drives: station within 300 m, battery before and after, minutes | See below |
@@ -57,6 +65,10 @@ So the main case is a **journey**: several consecutive drives with the charging 
 | Rating, notes | Empty, optional | |
 
 ### Leaving things out
+
+**Consumption per drive is published** (recommended: without it, two drives with different climate or temperature cannot be compared). It is safe
+because neither the drive's distance nor its energy is published, and the battery next to a hidden place is rounded (H7): what it adds to the
+journey's own consumption is smaller than that rounding. Climate share and temperature say nothing about a place beyond the town and the date.
 
 - **A drive:** its distance, energy and line go. If it was the first or the last, the journey's end moves and the hiding applies to the **new** end.
   A drive taken out of the middle leaves a gap in the line, never a straight jump, and the trip says «Falta un tramo».
@@ -93,9 +105,9 @@ So the main case is a **journey**: several consecutive drives with the charging 
 | H2 | The area is **not centred on the place**. Its radius is twice the chosen distance and its centre is moved at random by up to the chosen distance. | At least the chosen distance is hidden on every side, and the area itself does not point at the house. |
 | H3 | A place has **one area, kept for every trip** of the family. Another end within 300 m uses the same one. | Publishing many trips from home gives away no more than one. |
 | H4 | A hidden place is hidden in **every** later trip, also when it is a stop or the car only passes by. | The owner decides once. |
-| H5 | A larger distance makes a new area and re-cuts the trips already published from there. A smaller one never applies by itself: it is changed in «Lugares escondidos» (Mi Vigo › Datos). | An older trip does not undo a newer choice. |
+| H5 | A larger distance makes a new area and re-cuts the trips already published from there. A smaller one does not apply while a published trip uses the place. A place can be forgotten in «Lugares escondidos» (Mi Vigo › Datos) once none does. | An older trip does not undo a newer choice, nor the other way round. |
 | H6 | The line is cut with room to spare, every stretch that touches an area is dropped whole, and points are rounded to about 10 m. | The cut is not a precise mark. |
-| H7 | With anything hidden, the distance is rounded («≈ 495 km») and the start and end battery go to the nearest 5 %. Distance step: 5, 10, 20 or 50 km for a choice of 1, 2, 5 or 10 km. | The numbers do not say how long the hidden part is. |
+| H7 | With anything hidden, the distance is rounded («≈ 495 km»): to 5, 10, 20 or 50 km for a choice of 1, 2, 5 or 10 km. The battery at a hidden place goes to the nearest 5 % (1 or 2 km), 10 % (5 km) or is not shown (10 km). A drive's consumption goes to the nearest 0,5. | The numbers do not say how long the hidden part is. |
 | H8 | Never published: times of day, the journey's duration, each drive's distance, the total energy, coordinates of a charge, the distance chosen to hide. | |
 | H9 | A stop inside a hidden area is published without its place. | |
 | H10 | For a hidden end in a **small town**, the proposed name is the area's main town: «Zona de Minas». The owner can write another. | The name does not narrow it down to a few houses. |
@@ -119,11 +131,13 @@ One migration, next free number when it is built (0152 is the last on `main` tod
 |---|---|---|
 | `trip_routes` (new) | `trip_id` (key, deleted with the trip), the **cut** route as a list of lines, whether start and end are hidden, how many stops are | Whoever can read that trip in `trip_logs`: same policy, by reference. Hidden by a moderator, private or from a banned author = not readable. |
 | `trip_hidden_places` (new) | family's vehicle, the place, its area, the distance | The family's members. Nobody else, moderators included. |
-| `trip_logs` (two columns) | `consumption_kwh_100km`, `distance_approx` | As today |
-| `car_trip_drafts` (columns) | `drives` (start, end, distance, energy, battery and number of route points of each), `trip_id`, `choice` (what was hidden or left out) | The family's members, as today |
+| `trip_logs` (columns) | `consumption_kwh_100km`, `distance_approx`, `climate_pct`, `outside_temp_c`, `outside_temp_approx`, `drives` (per drive: consumption, climate share, temperature, and after how many stops it comes; nothing else) | As today |
+| `trip_hidden_uses` (new) | Which published trips use which hidden place, for H5 | Nobody: only the functions |
+| `car_trip_drafts` (columns) | `drives`, `trip_id`, `choice` (what was hidden or left out) | The family's members, as today |
 
 - The cut route is stored on its own, not in `trip_logs`, so the community pages do not download every route. The map asks for one when it opens.
 - **The full route never leaves `car_trip_drafts`.** A published trip carries no reference to its draft.
+- Deleting the published trip returns its draft to the list, so no full route stays behind without the owner seeing it.
 - It is kept after publishing so the owner can change what is hidden. «Borrar el recorrido completo» deletes the draft: the published trip stays,
   and from then on its hidden part can only grow.
 - `tripConsumption` (route planner) uses `consumption_kwh_100km` when present. The battery energy still does **not** go into a stop's `energy_kwh`.
@@ -134,7 +148,10 @@ One migration, next free number when it is built (0152 is the last on `main` tod
 |---|---|
 | `trip_publish_preview(draft, choice)` | Returns exactly what would be published, and a fingerprint of it. Creates the area of a new place the first time, so that trying options never draws another for the same distance. |
 | `trip_publish(draft, choice, fields, fingerprint)` | In one transaction: computes it again, refuses if the fingerprint differs, writes `trip_logs` and `trip_routes`, marks the draft `used`. On a draft already published, updates the same trip. |
-| `trip_hidden_place_set(place, km)` / `_delete(place)` | Changes or forgets a place and re-cuts its trips. |
+| `trip_hidden_place_forget(place)` | Forgets a place that no published trip uses. |
+
+Whatever a choice does not say stays hidden: showing a place is always written in it. A place seen only in a preview is kept as pending, does not
+touch other trips, and goes away if nothing is published with it.
 
 **The cut is made in the database, in one place.** The preview shows the server's answer, so what the owner saw and what is stored cannot differ.
 There is no insert or update permission on `trip_routes` and `trip_hidden_places`. The daily limit and the ban check of `trip_logs` still apply.
@@ -147,10 +164,50 @@ drafts, so the family page says it.
 
 Both new tables and the new columns are added to the data export and to the account deletion checks.
 
+## Contract of `drives` (car to server)
+
+An optional key of the draft of [car-trip-drafts.md](car-trip-drafts.md), beside `route` and `charges`. Without it a draft is accepted as today.
+
+```json
+"drives": [
+  {"started_at": 1794654600000, "ended_at": 1794663420000, "driving_s": 8820, "distance_km": 192, "points": 410,
+   "energy_kwh": 31.1, "start_soc": 98, "end_soc": 38, "climate_pct": 82, "temp_c": 27},
+  {"started_at": 1794667500000, "ended_at": 1794675540000, "driving_s": 8040, "distance_km": 183.3, "points": 365,
+   "energy_kwh": 29.7, "start_soc": 92, "end_soc": 35, "climate_pct": 100, "temp_c": 31, "temp_approx": true}
+]
+```
+
+| Key | Type and limits | Needed | Meaning |
+|---|---|---|---|
+| `started_at`, `ended_at` | integer, Unix ms, `ended_at >= started_at` | yes | Same clock as the draft's |
+| `driving_s` | integer, 1 to 604800 | yes | The drive's time with data, short halts with the car on included. The base of `climate_pct`, the speed and every weighting. |
+| `distance_km` | number, 0 to 5000, one decimal | yes | |
+| `points` | integer, 0 to 2000 | yes | How many of the next points of `route` are this drive's. 0 = it has no route. |
+| `energy_kwh` | number, 0 to 1000, two decimals | no | Used by this drive. Never includes energy charged. |
+| `start_soc`, `end_soc` | integer, 0 to 100 | no | |
+| `climate_pct` | integer, 0 to 100 | no | Share of `driving_s` with the climate control on. **Left out when the signal was never received in the drive**: 0 means «off all the time». |
+| `temp_c` | integer, -40 to 70 | no | Average outside temperature, °C |
+| `temp_approx` | `true` | no | Only with `temp_c`, when it is the mean of the first and last values, or the only one there is. Never sent as `false`. |
+
+Rules for the whole list; a draft that breaks one is refused (`bad_request`):
+
+1. One item per drive: as many as `trip_count` (1 to 20), oldest first. Each starts at or after the end of the one before, and all lie inside the
+   draft's `started_at` to `ended_at`.
+2. `points` add up to exactly the length of `route`. So the route is simplified **drive by drive**, each keeping its own first and last point, and
+   repeated points are removed only inside a drive.
+3. The distances add up to the draft's `distance_km`, within 0.1 km per drive (rounding).
+4. No other key. Absent means unknown: never `null`, never a placeholder.
+
+**Size:** an item takes at most about 210 bytes, so 20 take about 4.3 KB. The draft's own limit does not change (30,000 bytes, 1200 points): the car
+simplifies the route a little more when needed, as it does today.
+
+**Order of release:** the server refuses unknown keys, so the car sends `drives` only in a release made **after** the migration and `car-device` are
+live. Every older draft keeps working.
+
 ## The car's part (`vigo-hack`, its own issue)
 
-1. **Send the drives.** The draft gains `drives`. The server refuses unknown keys, so the order is: migration, `car-device`, then the car's release.
-   Until then the car sends what it sends today and everything above keeps working.
+1. **Send the drives**, as in the contract above. The car starts keeping a real average of the outside temperature; drives recorded before that send
+   the mean of start and end with `temp_approx`.
 2. **Propose the journey (recommended).** Sharing from a drive, or choosing the first one in the list, preselects its neighbours when:
    - there is no missing distance between them, and recording was not paused;
    - the stop between them had a charge or lasted under 1 hour, and in any case under 12 hours;
@@ -203,11 +260,12 @@ Parts 1 to 3 already serve journeys chosen by hand in the car.
 
 A WhatsApp link («no to WhatsApp for now»). Photos in trips. Trips written by hand: they have no route, and nothing changes for them.
 
-## Open questions for the lead
+## Decisions (lead, 2027-01-01)
 
-1. **Can a trip be published with nothing hidden?** Recommended: yes, with one confirmation; the default stays both ends, 1 km.
-2. **May WikiVigo remember the hidden places, privately for the family?** Recommended: yes. Without it each trip would hide a different area (H3 would
-   not hold) and the owner would choose again every time.
-3. **Proposing the journey in the car first, and joining drafts on the phone later if it is missed?** Recommended: yes.
+1. A trip can be published with nothing hidden, after one confirmation. The default stays both ends, 1 km.
+2. WikiVigo remembers the hidden places, for the family only.
+3. The car proposes the journey first. Joining drafts on the phone stays an option for later.
+4. Each drive shows its climate share and average temperature, in the preview and in the published trip.
 
-Without other answers these apply: steps of 1, 2, 5 and 10 km, rounded numbers (H7), and the full route kept with the draft until the owner deletes it.
+Defaults that apply without another answer: steps of 1, 2, 5 and 10 km, rounded numbers (H7), consumption per drive published, and the full route kept
+with the draft until the owner deletes it.
