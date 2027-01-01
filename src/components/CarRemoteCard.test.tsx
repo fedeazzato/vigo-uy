@@ -151,7 +151,7 @@ describe('CarRemoteCard', () => {
     expect(screen.queryByRole('heading', { name: /Control remoto/ })).toBeNull()
     // online/offline moved to "Tu auto ahora" (owner decision 2026-11-24 #2)
     expect(screen.queryByText('En línea')).toBeNull()
-    expect(screen.getByText(/si no la recibe en 2 minutos, se cancela/)).toBeTruthy()
+    expect(screen.getByText(/si no la recibe en 2 minutos, se cancela\. Un destino lo espera hasta 15 minutos\./)).toBeTruthy()
     // owner at the car 2026-11-22: no repeated battery / range / cable / time to full
     expect(screen.queryByText('64 %')).toBeNull()
     expect(screen.queryByText('212 km')).toBeNull()
@@ -282,6 +282,33 @@ describe('CarRemoteCard', () => {
       await vi.advanceTimersByTimeAsync(9000)
     })
     expect(mocks.fetchCarOrders).toHaveBeenCalledTimes(4)
+  })
+
+  it('#290: a destination still waiting after 2 minutes is followed every 10 s, says so, and can be canceled', async () => {
+    vi.useFakeTimers()
+    const destination: CarOrder = {
+      ...data().orders[0],
+      kind: 'navigate',
+      args: { lat: -34.9, lon: -56.1, label: 'Plaza Independencia' },
+      created_at: iso(180_000),
+      expires_at: iso(180_000 - 15 * 60_000),
+    }
+    given(data({ orders: [destination] }))
+    const { unmount } = render(<CarRemoteCard />)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(screen.getByText('En cola: Esperando que el auto la reciba (hasta 15 minutos)')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeTruthy()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(9_000)
+    })
+    expect(mocks.fetchCarOrders).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000)
+    })
+    expect(mocks.fetchCarOrders).toHaveBeenCalledTimes(2)
+    unmount()
   })
 
   it('with no order on its way it re-reads the orders only every 30 s', async () => {

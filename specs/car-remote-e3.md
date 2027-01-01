@@ -16,7 +16,7 @@ until Copiloto's "Comandos remotos" switch is on (default off).
 
 Hard constraints (measured on the car, `car-status-e1.md`):
 - The head unit **sleeps when parked** and has **no SIM**: it is reachable only while awake AND online (Wi-Fi or phone tethering). An
-  order the car does not pick up **expires after 2 minutes**; the page says so. Waking the car is out of scope (blocked area).
+  order the car does not pick up **expires after 2 minutes** (a destination after 15: `car-navigate-b2.md` R1, #290); the page says so. Waking the car is out of scope (blocked area).
 - **No new always-on process** on the car: polling runs only while the car is awake (see R4).
 - **Charge schedule is NOT in this spec.** With no T-Box, a schedule can only be carried out by the head unit starting/stopping the
   charge at the set hours (vigo-hack `charge_app/PROPERTIES.md` section 4), which is the blocked timed-wake area. A later spec if that changes.
@@ -123,14 +123,14 @@ ORDER_RESULT_BODY = {"v":1,"action":"order_result","device_id":"6f1c2b4e-8d3a-4c
 
 - Shown to members of a vehicle with a linked car. Top line: **"En línea"** (device `last_seen` < 35 s: the car polls every 10 s while on or
   charging, so one late poll does not flip it) / **"Sin conexión — visto hace X"**
-  with the muted explanation "El auto solo recibe órdenes mientras está encendido y con internet; si no la recibe en 2 minutos, se cancela."
+  with the muted explanation "El auto solo recibe órdenes mientras está encendido y con internet; si no la recibe en 2 minutos, se cancela. Un destino lo espera hasta 15 minutos."
 - **No status display** (owner at the car 2026-11-22: it repeated "Estado del auto"). The live block (battery, range, cable, time to full,
   limit) moved to "Estado del auto" (`car-status-e1.md` R4). The card still reads `car_status` to show "Detener la carga" while charging
   and to start the limit stepper at `limit_pct`.
 - Buttons (stock-look, large): **Ventilar**, **Abrir todas las ventanas**, **Cerrar todas las ventanas**, **Detener la carga** (only when
   charging), **Límite de carga** (stepper 60-100 by 5, "Aplicar"). "Abrir"/"Ventilar" ask for one confirmation ("¿Abrir las 4 ventanas?").
 - Order list (last 10): kind in words, who sent it, state with an icon (en cola → recibida → hecha / falló: reason in words from R3 /
-  vencida), "Cancelar" while queued. The page re-reads the orders (and the shared status) every 3 s while an order is queued or taken, every 30 s otherwise, only while visible (no Realtime; issue #48).
+  vencida), "Cancelar" while queued. The page re-reads the orders (and the shared status) every 3 s while an order is queued or taken (every 10 s once a destination has waited 2 minutes), every 30 s otherwise, only while visible (no Realtime; issue #48).
 - Needs `npm run gen:types` after the migration.
 
 ## Non-goals
@@ -214,7 +214,7 @@ like phase 0). `npm run type-check`, `npm run lint`, `npx vitest run` (61 files,
 - [ ] No insert/update/delete on `car_orders` for `authenticated`; members see only their vehicle's orders.
 - [ ] `create_car_order`: no vehicle / no active device → `no_car`; unknown kind, wrong or extra args, pct outside 60-100, decimals
       or text → `bad_request`; the 7th order in a minute and the 41st in an hour → `rate_limited`; a new order marks the older queued
-      ones `expired` / `superseded`; `expires_at` = `created_at` + 2 min.
+      ones `expired` / `superseded`; `expires_at` = `created_at` + 2 min (`navigate`: 15 since 0153).
 - [ ] `cancel_car_order`: another vehicle's order → `not_found`; queued → `cancelled`; again → `not_queued`; past expiry →
       `not_queued` and `expired` / `not_picked_up`.
 - [ ] `car_poll_orders`: expired queued orders become `expired` / `not_picked_up` and are not handed over; at most 3, oldest

@@ -1,7 +1,7 @@
 // "Control remoto" (specs/car-remote-e3.md R6): remote orders for the linked car and its connection state. The status row is
 // read only to drive the controls (stop button, limit stepper); "Estado del auto" (carStatus.ts) is the one that shows it.
 // Fetch helpers + Spanish wording. The car picks an order up only while it is awake and online; an order it does not pick
-// up within 2 minutes expires (server side, and shown as expired here as soon as the time has passed).
+// up within 2 minutes (a destination: 15, #290) expires (server side, and shown as expired here as soon as the time has passed).
 import { supabase } from './supabaseClient'
 import { CHOOSE_CAR_MESSAGE, toFriendlyError } from './errors'
 import { fetchAuthorNames } from './communityData'
@@ -34,6 +34,10 @@ const ORDER_COLUMNS =
 export const ORDER_LIST_SIZE = 10
 /** Re-read of the orders (and of the shared status) while one is on its way to the car or waiting for its result. */
 export const POLL_MS = 3000
+/** How long an order is followed at POLL_MS while it waits: the 2 minutes every order but a destination has. */
+export const FAST_WAIT_MS = 120_000
+/** Re-read while only a destination still waits after that (up to 15 minutes, #290): the car asks every 10 s. */
+export const SLOW_POLL_MS = 10_000
 /** Re-read of the order list when none is on its way: a family member may have sent one from another phone. */
 export const IDLE_POLL_MS = 30_000
 /**
@@ -195,7 +199,8 @@ export const RESULT_WORDS: Record<string, string> = {
   // clear_pin (specs/car-clear-pin.md R2): the car keeps a PIN chosen after it was linked to this family.
   pin_current: 'el PIN se eligió después de conectar el auto a tu familia; se cambia desde el auto',
   no_pin: 'el auto no tiene PIN',
-  not_picked_up: 'el auto no la recibió en 2 minutos',
+  // orderStateView says in how many minutes
+  not_picked_up: 'el auto no la recibió a tiempo',
   superseded: 'la reemplazó una orden más nueva',
 }
 
@@ -226,6 +231,28 @@ export function orderPhase(
   }
 }
 
+/** When to read the orders again (the card's timer). */
+export function nextPollMs(
+  orders: Pick<CarOrder, 'state' | 'created_at' | 'expires_at' | 'taken_at'>[],
+  now: Date = new Date()
+): number {
+  let next = IDLE_POLL_MS
+  for (const o of orders) {
+    const phase = orderPhase(o, now)
+    if (phase === 'taken') return POLL_MS
+    if (phase !== 'queued') continue
+    if (now.getTime() - new Date(o.created_at).getTime() <= FAST_WAIT_MS) return POLL_MS
+    next = SLOW_POLL_MS
+  }
+  return next
+}
+
+/** The minutes an order waits for the car, from its own times (15 for a destination, 2 for the rest); null when they say nothing. */
+function waitMinutes(o: Pick<CarOrder, 'created_at' | 'expires_at'>): number | null {
+  const min = Math.round((new Date(o.expires_at).getTime() - new Date(o.created_at).getTime()) / 60_000)
+  return Number.isFinite(min) && min > 0 ? min : null
+}
+
 export interface OrderStateView {
   /** A line glyph of `components/Icon.tsx` (W6, #54). */
   icon: IconName
@@ -237,9 +264,14 @@ export interface OrderStateView {
 export function orderStateView(o: CarOrder, now: Date = new Date()): OrderStateView {
   const phase = orderPhase(o, now)
   const reason = o.result_code ? (RESULT_WORDS[o.result_code] ?? null) : null
+  const minutes = waitMinutes(o)
   switch (phase) {
     case 'queued':
-      return { icon: 'clock', label: 'En cola', detail: 'Esperando que el auto la reciba' }
+      return {
+        icon: 'clock',
+        label: 'En cola',
+        detail: minutes ? `Esperando que el auto la reciba (hasta ${minutes} minutos)` : 'Esperando que el auto la reciba',
+      }
     case 'taken':
       return { icon: 'refresh', label: 'Recibida', detail: 'El auto la está ejecutando' }
     case 'no_response':
@@ -249,7 +281,12 @@ export function orderStateView(o: CarOrder, now: Date = new Date()): OrderStateV
     case 'failed':
       return { icon: 'warning', label: 'Falló', detail: reason }
     case 'expired':
-      return { icon: 'danger', label: 'Vencida', detail: reason ?? RESULT_WORDS.not_picked_up }
+      if (reason && o.result_code !== 'not_picked_up') return { icon: 'danger', label: 'Vencida', detail: reason }
+      return {
+        icon: 'danger',
+        label: 'Vencida',
+        detail: minutes ? `el auto no la recibió en ${minutes} minutos` : RESULT_WORDS.not_picked_up,
+      }
     case 'cancelled':
       return { icon: 'close', label: 'Cancelada', detail: null }
   }

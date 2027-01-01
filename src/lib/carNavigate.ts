@@ -1,7 +1,7 @@
 // B2 "Enviar al auto" (specs/car-navigate-b2.md): send a destination (a station, a place or address, a stop of a trip) to the
 // vehicle's linked car. It is a `navigate` remote order (carRemote.ts / migration 0055): the car opens Waze navigation to the
 // coordinates and shows the label. The car only picks orders up while it is on (or charging) and online; an order it does not
-// pick up within 2 minutes expires.
+// pick up within 15 minutes expires (migration 0153, #290; every other order: 2).
 import { supabase } from './supabaseClient'
 import { createCarOrder, type CarDestination } from './carRemote'
 
@@ -87,6 +87,6 @@ export function fetchCarLink(now: number = Date.now()): Promise<CarLink> {
 export const DRIVING_NOTICE =
   'Si el auto está en marcha, Waze cambia el destino en pantalla y el auto muestra quién lo mandó. Quien maneja no tiene que tocar nada.'
 export const DELIVERY_NOTICE =
-  'El auto lo recibe solo si está encendido (o cargando) y con internet; si no lo recibe en 2 minutos, se cancela.'
+  'El auto lo recibe cuando está encendido (o cargando) y con internet. Si no lo recibe en 15 minutos, se cancela.'
 export const REMOTE_OFF_NOTICE =
   'Los comandos remotos están apagados en el auto (Copiloto › Ajustes › Comandos remotos). Activalos para recibir destinos.'

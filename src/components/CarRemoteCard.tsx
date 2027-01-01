@@ -6,15 +6,14 @@ import {
   clampLimit,
   createCarOrder,
   fetchCarOrders,
-  IDLE_POLL_MS,
   LIMIT_MAX,
   LIMIT_MIN,
   LIMIT_STEP,
+  nextPollMs,
   orderKindLabel,
   orderMeta,
   orderPhase,
   orderStateView,
-  POLL_MS,
   type CarOrderKind,
   type CarOrdersData,
 } from '../lib/carRemote'
@@ -31,7 +30,7 @@ import { CAR_CLEAR_PIN_ENABLED } from '../lib/carClearPinFlag'
 // stepper at the car's limit (owner at the car 2026-11-22: no repeated status). Mounted only with
 // VITE_CAR_REMOTE=1 (after migration 0052); hidden when the fetch fails or the vehicle has no linked car. The car, its status and
 // the caller's role come from the shared car link (CarLinkContext); this card reads only the orders. It re-reads them every 3 s
-// (and the shared status with them) while an order is on its way to the car or waiting for its result, every 30 s otherwise,
+// (and the shared status with them) while an order is on its way to the car or waiting for its result (every 10 s once a destination has waited 2 minutes), every 30 s otherwise,
 // only while the page is visible (no Realtime).
 const CONFIRM: Partial<Record<CarOrderKind, string>> = {
   windows_open_all: '¿Abrir las 4 ventanas?',
@@ -84,9 +83,9 @@ export default function CarRemoteCard() {
           const phase = orderPhase(o)
           return phase === 'queued' || phase === 'taken'
         })
-        // While an order is on its way the status follows it at the old 3 s pace (the stop-charging button, the online dot).
+        // While an order is on its way the status follows it at the same pace (the stop-charging button, the online dot).
         if (onItsWay) void refresh()
-        timer = setTimeout(tick, onItsWay ? POLL_MS : IDLE_POLL_MS)
+        timer = setTimeout(tick, nextPollMs(result?.orders ?? []))
       })
     }
     const restartChain = () => {
@@ -239,7 +238,7 @@ export default function CarRemoteCard() {
 
       <p className={styles.note}>
         El auto solo recibe órdenes mientras está encendido y con internet; si no la recibe en 2 minutos, se
-        cancela.
+        cancela. Un destino lo espera hasta 15 minutos.
       </p>
 
       {data.orders.length > 0 && (

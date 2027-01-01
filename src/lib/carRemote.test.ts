@@ -36,6 +36,7 @@ import {
   fetchCarOrders,
   formatRemain,
   isLiveFresh,
+  nextPollMs,
   orderKindLabel,
   orderMeta,
   orderPhase,
@@ -181,11 +182,35 @@ describe('wording', () => {
   it('a queued order past expires_at shows as expired', () => {
     expect(orderPhase(order({}), NOW)).toBe('queued')
     expect(orderPhase(order({ expires_at: ago(1) }), NOW)).toBe('expired')
-    expect(orderStateView(order({ expires_at: ago(1) }), NOW)).toEqual({
+    expect(orderStateView(order({ created_at: ago(120_001), expires_at: ago(1) }), NOW)).toEqual({
       icon: 'danger',
       label: 'Vencida',
       detail: 'el auto no la recibió en 2 minutos',
     })
+  })
+
+  it('#290: a destination waits 15 minutes and every other order 2, in the words too', () => {
+    const at = (ms: number) => new Date(NOW.getTime() + ms)
+    const destination = order({ kind: 'navigate', created_at: ago(0), expires_at: at(15 * 60_000).toISOString() })
+    expect(orderPhase(destination, at(14 * 60_000 + 59_000))).toBe('queued')
+    expect(orderPhase(destination, at(15 * 60_000))).toBe('expired')
+    expect(orderStateView(destination, NOW).detail).toBe('Esperando que el auto la reciba (hasta 15 minutos)')
+    expect(orderStateView(destination, at(15 * 60_000)).detail).toBe('el auto no la recibió en 15 minutos')
+    expect(orderStateView({ ...destination, state: 'expired', result_code: 'not_picked_up' }, NOW).detail).toBe(
+      'el auto no la recibió en 15 minutos'
+    )
+    expect(orderStateView(order({}), NOW).detail).toBe('Esperando que el auto la reciba (hasta 2 minutos)')
+  })
+
+  it('#290: reads every 3 s for the first 2 minutes, every 10 s while a destination still waits, every 30 s otherwise', () => {
+    const waiting = (ms: number) =>
+      order({ kind: 'navigate', created_at: ago(ms), expires_at: new Date(NOW.getTime() - ms + 15 * 60_000).toISOString() })
+    expect(nextPollMs([waiting(120_000)], NOW)).toBe(3_000)
+    expect(nextPollMs([waiting(120_001)], NOW)).toBe(10_000)
+    expect(nextPollMs([waiting(15 * 60_000)], NOW)).toBe(30_000)
+    expect(nextPollMs([waiting(300_000), order({ state: 'taken', taken_at: ago(5_000) })], NOW)).toBe(3_000)
+    expect(nextPollMs([order({ state: 'done' })], NOW)).toBe(30_000)
+    expect(nextPollMs([], NOW)).toBe(30_000)
   })
 
   it('a taken order without a result for more than 60 s shows "Sin respuesta del auto"', () => {
