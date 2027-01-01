@@ -145,13 +145,14 @@ export default function LicencesPage() {
           .
         </p>
         <p className={styles.text}>
-          El código de las apps para el auto y del instalador también tiene licencia MIT. Las partes de
-          terceros que incluyen mantienen sus propias licencias (arriba).
+          El código de Mi Vigo, Carga, Cargadores, Copiloto y del instalador también tiene licencia MIT (y el de Voz en
+          español, que ya no se entrega). Las partes de terceros que incluyen mantienen sus propias licencias (arriba). El
+          texto de la licencia MIT está en{' '}
+          <ExternalLink href="https://github.com/fedeazzato/vigo-uy/blob/main/LICENSE">LICENSE</ExternalLink>.
         </p>
         <p className={styles.text}>
-          Las apps propias son Mi Vigo, Carga, Cargadores, Copiloto y Dashcam (y Voz en español, que ya no se entrega). El texto de la
-          licencia MIT está en{' '}
-          <ExternalLink href="https://github.com/fedeazzato/vigo-uy/blob/main/LICENSE">LICENSE</ExternalLink>.
+          <strong>Dashcam es distinta:</strong> desde la actualización r27 tiene todos los derechos reservados. Podés instalarla
+          y usarla gratis en tu auto, pero no venderla, distribuirla ni modificarla sin permiso.
         </p>
         {BUILD_LABEL && (
           <p className={styles.text}>Versión del sitio: {BUILD_LABEL}. Si algo falla, decinos cuál es.</p>

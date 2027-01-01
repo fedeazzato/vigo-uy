@@ -13,7 +13,8 @@ Cargadores (Open Charge Map).
 - Curated data in `src/data/licences.json` (`LicencesData` in `src/types.ts`): groups of components, each with name, version,
   `licence`, `licenceUrl`, source link, what we changed, flags `gpl` / `restrictions`.
 - GPL source statement (links to the exact source; no promise of copies, lead 2026-12-05), Open RAIL-M use-restrictions summary with the full license link.
-- Our own code: the site, the car apps and the installer are shown as MIT. This text is the lead's: do not change it without a decision.
+- Our own code: the site, the installer and the car apps are shown as MIT, except the Dashcam: all rights reserved from release r27 on, free to
+  install and use on the owner's car (lead, 2027-01-01, #310). This text is the lead's: do not change it without a decision.
 - Not listed: build-only tools that are never shipped (r8, apktool, android.jar platform 29, the laptop bench jars).
 
 **What ships today (#306, 2027-01-01).** The page was compared with the published base release k7, the app release r26 and the site, from
@@ -49,6 +50,6 @@ our own Voz code, which links a GPL library, is decided in vigo-hack, not here.
 ## Acceptance / test plan
 - `LicencesPage.test.tsx`: every component has non-empty fields and https links; eSpeak NG (gpl), sherpa-onnx v1.13.8 source,
   Supertonic 2 (restrictions), the pinned versions of what ships, the site's libraries at the version of `package-lock.json`, no retired or never shipped part, Vosk, JNA, Open Headunit, FFmpeg, libusb, Conscrypt, Open Charge Map, OpenStreetMap, Platform-Tools and Waze are present; the page renders the
-  source offer, the restrictions card, the MIT own-code license and one license link per component.
+  source offer, the restrictions card, the own-code licenses (MIT, and the Dashcam's) and one license link per component.
 - Nothing in this repository can tell that a shipped version changed: the pins are in the car's repository. Its release check is to compare them with this file.
 - Re-check this page whenever `SOURCES.txt` files, the default voice or the installer's downloads change.

@@ -83,8 +83,8 @@ describe('LicencesPage', () => {
     expect(screen.getByText(/restricciones de uso \(Open RAIL-M\)/)).toBeTruthy()
     expect(screen.getByText('Dónde está el código fuente')).toBeTruthy()
     expect(screen.getByText(/Código fuente \(AGPL y LGPL\)/)).toBeTruthy()
-    expect(screen.getByText(/Las apps propias son Mi Vigo, Carga, Cargadores, Copiloto y Dashcam/)).toBeTruthy()
-    expect(screen.getByText(/apps para el auto y del instalador también tiene licencia MIT/)).toBeTruthy()
+    expect(screen.getByText(/El código de Mi Vigo, Carga, Cargadores, Copiloto y del instalador también tiene licencia MIT/)).toBeTruthy()
+    expect(screen.getByText(/desde la actualización r27 tiene todos los derechos reservados/)).toBeTruthy()
     expect(screen.getByText(/YouTube Music, Chrome, Waze, Google Play, Android Auto y Speech Recognition & Synthesis son marcas de Google LLC\. VRadio es de su autor/)).toBeTruthy()
     expect(screen.getAllByText('texto de la licencia')).toHaveLength(all.length)
     // a closed program or a service has no «Código fuente»
