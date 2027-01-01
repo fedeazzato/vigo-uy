@@ -125,6 +125,21 @@ fields on `TripMapPoints`.
   entries (`Route.stops`, hand-authored text with no backing city/station
   data) are unaffected and keep using the existing `RouteMap` timeline only.
 
+### Contact address
+
+The [terms of FOSSGIS's servers](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/) (read 2027-01-01) ask of every website
+that uses them:
+
+> For websites, an email address of the operator must be easily identifiable and directly reachable in order to contact them if necessary.
+
+- **The address is the project's own**, never a person's. It is written once: `CONTACT_EMAIL` in `src/lib/contact.ts`.
+- **Where** (`src/components/ContactLink.tsx`, in `Layout`): «Contacto: …», the whole address visible and a mail link, no form. On a wide
+  screen in the sidebar, which is always in view, over «Basado en el grupo de WhatsApp»; on a phone (900 px or less, no sidebar) under every
+  page. Not only on «Licencias»: nothing links to that page from the phone's bar, so it would not be easy to find. The car's screen, whose
+  sidebar has no links, does not show it.
+- **No address, no deploy:** `npm run build` stops while the constant is empty, is not an address or is a sample (`contactProblem`), and
+  `npm run deploy` builds first. CI builds too, so a pull request without it is red.
+
 ## Files to touch
 
 - `package.json` — add `leaflet`, `react-leaflet` (runtime deps) and

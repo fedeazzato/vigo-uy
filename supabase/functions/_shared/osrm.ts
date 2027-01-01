@@ -3,7 +3,8 @@
 //
 // FOSSGIS's server first, OSRM's own demo server when it does not answer. Their rules (read 2027-01-01):
 //   https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/  requests started by people only, 10 a minute on average over
-//     every user of the application, a User-Agent of its own, attribution with a «fix the map» link;
+//     every user of the application, a User-Agent of its own, attribution with a «fix the map» link,
+//     the operator's e-mail easy to find on the site (src/lib/contact.ts);
 //   https://github.com/Project-OSRM/osrm-backend/wiki/Api-usage-policy     best effort, access may end at any time.
 import type { RoadStretch } from './reach.ts'
 

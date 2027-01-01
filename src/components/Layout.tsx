@@ -4,6 +4,7 @@ import ErrorBoundary from './ErrorBoundary'
 import OfflineBanner from './OfflineBanner'
 import UpdateCard from './UpdateCard'
 import SiteSearch from './SiteSearch'
+import ContactLink from './ContactLink'
 import { Segmented, Skeleton } from './UI'
 import { Icon } from './Icon'
 import type { IconName } from './Icon'
@@ -254,6 +255,7 @@ export default function Layout() {
                 Licencias
               </NavLink>
             </div>
+            <ContactLink className={styles.contact} />
             <div className={styles.footerText}>
               Basado en el grupo de WhatsApp
               <br />
@@ -343,6 +345,8 @@ export default function Layout() {
                 <Outlet />
               </Suspense>
             </ErrorBoundary>
+            {/* The phone has no sidebar: the address goes under every page. */}
+            <ContactLink className={`${styles.contact} ${styles.contactPage}`} />
           </div>
         </main>
 
