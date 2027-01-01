@@ -14,7 +14,14 @@ is awake and online: Mi Vigo polls every 10 s while ACC is on or charging, Copil
 - `car_orders.kind` adds `navigate`; `args` exactly `{"lat": <number -90..90>, "lon": <number -180..180>, "label": <text 1..80>}`.
   The table check pins the shape (`car_navigate_args_ok`, internal), `create_car_order` validates and normalizes: unknown keys, text
   coordinates, (0, 0) and an empty label → `bad_request`; lat/lon rounded to 6 decimals; label through `car_clean_text(label, 80)`.
-- Same rate limits (6/min, 40/h per vehicle), same 2-minute expiry, same supersede rule (a new destination replaces a queued one).
+- Same rate limits (6/min, 40/h per vehicle), and since 0153 (#290) **a waiting destination is replaced only
+  by a newer destination** of the same car, and a waiting order of another kind only by a newer one that is not a destination. They say
+  different things («go there», «close the windows»), so neither cancels the other: at most two wait, and the poll hands both over, the older
+  first. The car runs them one after the other and answers each.
+- **A destination waits up to 15 minutes for the car** (issue #290, migration `0153_destination_wait.sql`; lead, 2027-01-01: «15 min is
+  the most it could make sense»); every other order keeps 2 minutes. `create_car_order` writes `expires_at`; the server decides with its
+  own clock when the car asks (`car_poll_orders`), so nothing older is ever handed over. The car opens it as it opens any other, with no
+  new question. An order already waiting when 0153 is applied keeps its time.
 - New car result code `no_app` (Waze missing or the start refused): table check, `car_order_result`, Edge Function `ORDER_RESULT_CODES`.
 - The inline checks of 0052 are dropped by their Postgres names: `car_orders_kind_check`, `car_orders_check` (the args check reads
   two columns, so Postgres named it after the table; verified on PGlite), `car_orders_result_code_check`.
@@ -52,14 +59,16 @@ E3's R3 plus `no_app`. On the page: "Waze no está instalado en el auto o no abr
 
 - `src/lib/carNavigate.ts`: `cleanLabel`, `validDestination`, `sendDestination` (→ `create_car_order('navigate', …)`), `fetchCarLink`
   (active device + `remote_on`, cached 60 s, tolerant of a missing column), the notice texts.
-- `src/components/SendToCarButton.tsx`: "🚗 Enviar al auto" → confirmation ("Navegar a …", delivery notice "solo si está encendido (o
-  cargando) y con internet; si no lo recibe en 2 minutos, se cancela", driving notice "Si el auto está en marcha, Waze cambia el destino
+- `src/components/SendToCarButton.tsx`: "🚗 Enviar al auto" → confirmation ("Navegar a …", delivery notice "El auto lo recibe cuando está
+  encendido (o cargando) y con internet. Si no lo recibe en 15 minutos, se cancela.", driving notice "Si el auto está en marcha, Waze cambia el destino
   en pantalla y el auto muestra quién lo mandó. Quien maneja no tiene que tocar nada.", remote-off warning) → "Destino enviado. Seguí si
   el auto lo recibió en Mi Vigo › Control remoto". Rendered only with the flag, signed in, and a linked car.
 - Where: station popups of the stations map (`StationsMap`), point popups of a trip's map (`TripMap`: origin, destination, charge
   stops = "trip plans"), and the Mi Vigo card "Enviar un destino al auto" (`SendPlaceCard`: free-text place / address search through
   OpenStreetMap Nominatim, `searchPlaces`, up to 5 results).
-- The "Control remoto" order list words a navigate order "Navegar a <label>".
+- The "Control remoto" order list words a navigate order "Navegar a <label>". While it waits: "En cola: Esperando que el auto la reciba
+  (hasta 15 minutos)" and «Cancelar»; afterwards "Vencida: el auto no la recibió en 15 minutos". The minutes come from the order's own
+  times, so a 2-minute order says 2. The list is read every 3 s for the first 2 minutes and every 10 s while a destination still waits.
 
 ## R6. Shared links: «Compartir» from Google Maps or Waze, and pasted links (issue #256)
 
@@ -75,9 +84,11 @@ route `#/enviar`; the share menu name stays the manifest `short_name` («Vigo Wi
   leaves the address bar and the history at once. The share is forgotten once it is sent (or when the tab closes).
 - **Parser** (`src/lib/placeLink.ts`, pure), in this order: links (Google Maps: the place's pin `!3d…!4d…` before the view's
   `@lat,lon`; `destination` / `query` / `q` / `ll`; the last stop of `/maps/dir/`; `/maps/search/`; any `google.<country>` domain. Waze:
-  `/ul/h<geohash>`, `ll=`, `live-map/directions?to=ll.`. `geo:` URIs, with `?q=lat,lon(Label)`), plain decimal coordinates (decimals
+  `/ul/h<geohash>`, `ll=`, `live-map/directions?to=ll.`. Apple Maps, `maps.apple.com`
+  (#291): `destination` / `daddr`; `coordinate` / `ll` with the name of `name` / `q` or the `address`; `address` / `query` / `q` as a search; the
+  view's `center` last; a link with only a `place-id` is not recognized. `geo:` URIs, with `?q=lat,lon(Label)`), plain decimal coordinates (decimals
   required: «Calle 18, 25» is an address), degrees-minutes-seconds (N/S/E/W/O), a full Plus Code (Open Location Code, decoded offline),
-  a short link (`maps.app.goo.gl`, `goo.gl/maps/`), then the words as a search. (0, 0) and out-of-range points are refused, as
+  a short link (`maps.app.goo.gl`, `goo.gl/maps/`, `maps.apple/`), then the words as a search. (0, 0) and out-of-range points are refused, as
   `validDestination`. The label: the place name of the URL, the `(Label)` of a `geo:`, the text shared with the link, else «Lugar
   compartido»; always through `cleanLabel`. Short Plus Codes with a locality go to the search (not decoded).
 - **Short links** (`src/lib/placeLinkExpand.ts`): the Edge Function `place-link` (`specs/place-link-function.md`) expands them and the
@@ -91,16 +102,16 @@ route `#/enviar`; the share menu name stays the manifest `short_name` («Vigo Wi
   | Resolving | «Buscando el lugar…» |
   | Found | a small map with the pin (`SharedPlaceMap`, lazy), the place, and the existing «Enviar al auto» (its confirmation «Navegar a …», delivery and driving notices, remote-off warning with «Enviar igual», and «Destino enviado. Seguí si el auto lo recibió en Mi Vigo › Controles.», all unchanged) |
   | Several matches | «Elegí el lugar:» and the results |
-  | Not recognized | «No pude reconocer el lugar.» «Probá abrir el enlace en Google Maps y compartirlo desde ahí, o buscá la dirección:» and the search box, prefilled with the words we got |
+  | Not recognized | «No pude reconocer el lugar.» «Probá abrir el lugar en Google Maps, Waze o Apple Maps y copiar el enlace desde ahí, o buscá la dirección:» and the search box, prefilled with the words we got |
   | Signed out | «Iniciá sesión para enviar este lugar a tu auto.» and «Iniciar sesión» (back to `#/enviar`; the share waits) |
   | No linked car | «Para enviar lugares, primero vinculá tu auto.» and «Vincular tu auto» (`#/mi-vigo/vincular`) |
   | View-only member | the existing `VIEW_ONLY_NOTICE` (`src/lib/carRole.ts`) |
-  | No share | «Buscá un lugar o una dirección, o pegá un enlace de Google Maps o Waze.» and the search box |
+  | No share | «Buscá un lugar o una dirección, o pegá un enlace de Google Maps, Waze o Apple Maps.» and the search box |
 
   Nothing is resolved (no Nominatim, no function call) until the person is signed in with a car they may control.
 - **Paste fallback**: the Mi Vigo card «Enviar un destino al auto» (`SendPlaceCard`) runs the same resolver on what is typed or pasted
-  (placeholder «Lugar, dirección o enlace de Google Maps / Waze»), on an iPhone and a PC too, and says «Desde el celular también podés
-  compartir un lugar de Google Maps o Waze a Vigo Wiki (con la app instalada).» («Vigo Wiki» is the name the share sheet shows.)
+  (placeholder «Lugar, dirección o enlace»; the text above it names Google Maps, Waze and Apple Maps), on an iPhone and a PC too, and says «En Android también podés
+  compartir un lugar desde Google Maps o Waze a Vigo Wiki (con la app instalada). En iPhone, copiá el enlace del lugar y pegalo acá.» («Vigo Wiki» is the name the share sheet shows.)
 - Not covered: WhatsApp location messages (`[unverified]` whether they can be shared as text; the path is to open the pin in Google
   Maps, then «Compartir»), live location, short Plus Codes.
 
@@ -127,6 +138,10 @@ Route planning with stops, sending a whole trip, other navigation apps, location
   (every state), `SendPlaceCard.test.tsx`; the function: `specs/place-link-function.md`.
 - Phone (R6): install the app from Chrome on Android, share a place from Google Maps and from Waze, and a link from WhatsApp; `#/enviar`
   finds it. Record the three shared fields as fixtures.
+- #290: `scripts/db-checks/car_destination_wait.mjs` (PGlite, every migration: each kind is handed over 5 s before its limit and not 1 s
+  after it, what replaces what, two handed over together, cancel, privileges), `destinationWaitMigration.test.ts` (0153 is 0151's function plus the two times),
+  `carRemote.test.ts` and `CarRemoteCard.test.tsx` (words, reading pace, cancel). On a car: send with the car off, start it a few minutes
+  later; and again after more than 15 minutes. With the car on: a destination and «Cerrar todas las ventanas» sent one after the other.
 - SQL (PGlite harness, not in the repo, 37 assertions for 0054-0056): navigate validation and normalization, other kinds unchanged, client
   insert refused, check refuses bad args, poll hands args + sender, `no_app` result, privileges.
 - vigo-hack: Mi Vigo `Wave2Tests` (navigate parse, remote-off executor, fallback), Copiloto `NavigateTests` (no gear/speed needed, switch,

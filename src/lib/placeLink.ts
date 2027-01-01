@@ -1,5 +1,5 @@
-// «Enviar al auto» from a shared link (issue #256, specs/car-navigate-b2.md R6): turns what a phone shares (Google Maps, Waze, a geo:
-// URI, coordinates, a Plus Code, an address) into a place. Pure: no network here. A short link (`maps.app.goo.gl`) comes back as
+// «Enviar al auto» from a shared link (issue #256, specs/car-navigate-b2.md R6): turns what a phone shares (Google Maps, Waze, Apple Maps, a
+// geo: URI, coordinates, a Plus Code, an address) into a place. Pure: no network here. A short link (`maps.app.goo.gl`, `maps.apple`) comes back as
 // `short`, for the Edge Function `place-link` to expand (src/lib/placeLinkExpand.ts) and this parser to read again; a name or an
 // address comes back as `query`, for the existing Nominatim search (`searchPlaces`).
 import { cleanLabel } from './carNavigate'
@@ -152,7 +152,7 @@ const GOOGLE_HOST = /^(?:www\.|maps\.)?google\.(?:com|[a-z]{2}|com?\.[a-z]{2})$/
 export function isShortLink(u: URL): boolean {
   return (
     u.protocol === 'https:' &&
-    (u.hostname === 'maps.app.goo.gl' || (u.hostname === 'goo.gl' && u.pathname.startsWith('/maps/'))) &&
+    (u.hostname === 'maps.app.goo.gl' || u.hostname === 'maps.apple' || (u.hostname === 'goo.gl' && u.pathname.startsWith('/maps/'))) &&
     u.pathname.length > 1
   )
 }
@@ -250,6 +250,34 @@ function parseWaze(u: URL): ParsedPlace | null {
   return null
 }
 
+/**
+ * maps.apple.com (#291). The paths do not matter: each parameter means the same in all of them. Documented: `/place?coordinate=&address=&name=`,
+ * `/directions?destination=`, `/search?query=&center=`, `/frame?center=` (developer.apple.com/documentation/mapkit/unified-map-urls). Before
+ * them: `?ll=&q=&address=` (`ll` wins over `address`, `q` is then the name) and `?daddr=`. A link with only a `place-id` names no place here.
+ */
+function parseApple(u: URL): ParsedPlace | null {
+  const get = (key: string) => (u.searchParams.get(key) ?? '').replace(/\s+/g, ' ').trim()
+  // 1. directions: where they end
+  for (const key of ['destination', 'daddr']) {
+    const p = fromValue(get(key), null)
+    if (p) return p
+  }
+  // 2. the place's own coordinates, with its name
+  const name = [get('name'), get('q')].find((n) => n && !pairAt(n)) ?? get('address')
+  for (const key of ['coordinate', 'll']) {
+    const p = pairAt(get(key))
+    if (p) return point(p.lat, p.lon, label(name))
+  }
+  // 3. an address or words (or coordinates in them)
+  for (const key of ['address', 'query', 'q', 'name']) {
+    const p = fromValue(get(key), null)
+    if (p) return p
+  }
+  // 4. the view's centre: last, as it is where the map was looking, not a pin
+  const center = pairAt(get('center'))
+  return center && point(center.lat, center.lon, null)
+}
+
 /** geo:<lat>,<lon>[;…][?q=…] (RFC 5870 and Android's `geo:0,0?q=`). */
 function parseGeo(uri: string): ParsedPlace | null {
   const m = /^geo:([^?;#\s]+)[^?#\s]*(?:\?(\S*))?/i.exec(uri.trim())
@@ -273,6 +301,7 @@ function parseUrl(raw: string): ParsedPlace | null {
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return null
   if (isShortLink(u)) return { kind: 'short', url: u.href, label: null }
   if (isGoogleMaps(u)) return parseGoogle(u)
+  if (u.hostname === 'maps.apple.com') return parseApple(u)
   if (u.hostname === 'waze.com' || u.hostname.endsWith('.waze.com')) return parseWaze(u)
   return null
 }
@@ -305,7 +334,7 @@ export function sharedText(f: SharedFields): string {
 }
 
 /**
- * Reads a shared text or a typed one. Order (research on #256): a link (Google: the pin «!3d!4d» before «@»; Waze; geo:), plain
+ * Reads a shared text or a typed one. Order (research on #256): a link (Google: the pin «!3d!4d» before «@»; Waze; Apple; geo:), plain
  * coordinates, degrees-minutes-seconds, a full Plus Code, a short link to expand, then the words as a search.
  */
 export function parsePlace(input: string): ParsedPlace {

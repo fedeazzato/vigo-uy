@@ -56,7 +56,7 @@ function DraftMap({
         emptyMessage="El auto no envió el recorrido."
       >
         {route.length > 1 && (
-          <Polyline positions={route} pathOptions={{ className: styles.routeLine, weight: 3 }} />
+          <Polyline positions={route} className={styles.routeLine} pathOptions={{ weight: 3 }} />
         )}
         {route.length > 0 && <Marker position={route[0]} icon={dotIcon('var(--chart-1)')} />}
         {route.length > 1 && <Marker position={route[route.length - 1]} icon={dotIcon('var(--chart-2)')} />}

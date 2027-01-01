@@ -1,4 +1,4 @@
-// «Enviar al auto» from a shared link (specs/car-navigate-b2.md R6): a Google Maps short link is expanded by the Edge Function
+// «Enviar al auto» from a shared link (specs/car-navigate-b2.md R6): a Google or Apple Maps short link is expanded by the Edge Function
 // `place-link` (specs/place-link-function.md), then parsed again; a name or an address goes to the Nominatim search. Every failure,
 // including the function not being deployed yet, ends as «not recognized» and the page offers the search.
 import { supabase } from './supabaseClient'

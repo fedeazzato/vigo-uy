@@ -79,7 +79,7 @@ describe('SendToCarButton', () => {
     renderIt()
     fireEvent.click(await screen.findByRole('button', { name: /Enviar al auto/ }))
     expect(screen.getByText('Navegar a Tata Punta Carretas')).toBeTruthy()
-    expect(screen.getByText(/2 minutos/)).toBeTruthy()
+    expect(screen.getByText(/Si no lo recibe en 15 minutos, se cancela/)).toBeTruthy()
     expect(screen.getByText(/en marcha/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Enviar' }))
     await screen.findByText(/Destino enviado/)

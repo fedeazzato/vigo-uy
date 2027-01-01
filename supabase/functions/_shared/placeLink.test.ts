@@ -29,7 +29,7 @@ function net(routes: Record<string, () => Response | Promise<Response>>) {
 }
 
 describe('acceptFirstUrl', () => {
-  it.each([SHORT, 'https://goo.gl/maps/AbCdEf12345', '  https://maps.app.goo.gl/x?g_st=iw  '])('accepts %s', (u) => {
+  it.each([SHORT, 'https://goo.gl/maps/AbCdEf12345', 'https://maps.apple/p/AbCdEf123456', '  https://maps.app.goo.gl/x?g_st=iw  '])('accepts %s', (u) => {
     expect(acceptFirstUrl(u)).not.toBeNull()
   })
   it.each([
@@ -42,6 +42,13 @@ describe('acceptFirstUrl', () => {
     'https://evil.example/?u=maps.app.goo.gl', // another host
     'https://127.0.0.1/maps', // an address
     'https://www.google.com/maps/place/x', // already a full link: the browser parses it, nothing to expand
+    'http://maps.apple/p/AbCdEf', // Apple's, not https
+    'https://maps.apple:8443/p/AbCdEf',
+    'https://maps.apple/', // no token
+    'https://x.maps.apple/p/AbCdEf', // a subdomain
+    'https://apple/p/AbCdEf',
+    'https://maps.apple.evil.example/p/AbCdEf',
+    'https://maps.apple.com/place?coordinate=-34.9,-56.1', // already a full link
     'file:///etc/passwd',
     'not a url',
     `https://maps.app.goo.gl/${'a'.repeat(2100)}`, // too long
@@ -55,7 +62,7 @@ describe('acceptStepUrl and isMapsUrl', () => {
   it('resolves a relative Location against the step', () => {
     expect(acceptStepUrl('/XyZ', from)?.href).toBe('https://maps.app.goo.gl/XyZ')
   })
-  it.each(['https://consent.google.com/m?continue=x', 'http://www.google.com/maps', 'https://www.google.com:444/maps', 'https://evil.example/'])(
+  it.each(['https://consent.google.com/m?continue=x', 'http://www.google.com/maps', 'https://www.google.com:444/maps', 'https://evil.example/', 'http://maps.apple.com/place', 'https://www.apple.com/maps/', 'https://maps.apple.com.evil.example/'])(
     'refuses a step to %s',
     (loc) => {
       expect(acceptStepUrl(loc, from)).toBeNull()
@@ -65,6 +72,8 @@ describe('acceptStepUrl and isMapsUrl', () => {
     ['https://www.google.com/maps/place/x', true],
     ['https://google.com/maps?q=-34.9,-56.1', true],
     ['https://maps.google.com/?q=Some+place&ftid=0x1:0x2', true],
+    ['https://maps.apple.com/place?coordinate=-34.9,-56.1', true],
+    ['https://maps.apple/p/x', false],
     ['https://www.google.com/search?q=x', false],
     ['https://www.google.com/mapsearch', false],
     ['https://goo.gl/maps/x', false],
@@ -88,6 +97,17 @@ describe('expandShortLink', () => {
     const f = net({ [old]: () => redirect('https://maps.app.goo.gl/New456', 301), 'https://maps.app.goo.gl/New456': () => redirect(TARGET) })
     expect(await expandShortLink(old, f)).toEqual({ ok: true, url: TARGET })
     expect(f).toHaveBeenCalledTimes(2)
+  })
+
+  it('#291: an Apple Maps short link: one step, and the full link is not fetched', async () => {
+    const short = 'https://maps.apple/p/AbCdEf123456'
+    const full = 'https://maps.apple.com/place?address=Montevideo&coordinate=-34.906400,-56.199900&name=Plaza%20Independencia&map=explore'
+    const f = net({ [short]: () => redirect(full, 301) })
+    expect(await expandShortLink(short, f)).toEqual({ ok: true, url: full })
+    expect(f).toHaveBeenCalledTimes(1)
+    const away = net({ [short]: () => redirect('https://www.apple.com/maps/', 301) })
+    expect(await expandShortLink(short, away)).toEqual({ ok: false, error: 'unsupported' })
+    expect(away).toHaveBeenCalledTimes(1)
   })
 
   it('refuses a step to a host outside the list (no fetch of it)', async () => {

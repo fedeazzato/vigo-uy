@@ -34,6 +34,15 @@ describe('resolvePlace', () => {
     expect(r).toMatchObject({ kind: 'found', place: { lat: -34.9064, lon: -56.1999, label: 'Plaza Independencia' } })
   })
 
+  it('#291: an Apple Maps short link goes through place-link too; one without a place is not recognized', async () => {
+    const short = 'https://maps.apple/p/AbCdEf123456'
+    const d = deps('https://maps.apple.com/place?address=Montevideo&coordinate=-34.906400,-56.199900&name=Plaza%20Independencia&map=explore')
+    expect(await resolvePlace(short, d)).toMatchObject({ kind: 'found', place: { lat: -34.9064, lon: -56.1999, label: 'Plaza Independencia' } })
+    expect(d.expand).toHaveBeenCalledWith(short)
+    expect(await resolvePlace(short, deps('https://maps.apple.com/place?place-id=I0123456789ABCDEF'))).toEqual({ kind: 'none', query: '' })
+    expect(await resolvePlace(short, deps(null))).toEqual({ kind: 'none', query: '' })
+  })
+
   it('a short link whose target has only a name: the shared name labels it, or the name is searched', async () => {
     const coords = deps('https://www.google.com/maps/@-34.9064,-56.1999,15z')
     expect(await resolvePlace(`Mi lugar\n${SHORT}`, coords)).toMatchObject({ kind: 'found', place: { label: 'Mi lugar' } })
