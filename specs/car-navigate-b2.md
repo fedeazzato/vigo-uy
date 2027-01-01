@@ -14,7 +14,14 @@ is awake and online: Mi Vigo polls every 10 s while ACC is on or charging, Copil
 - `car_orders.kind` adds `navigate`; `args` exactly `{"lat": <number -90..90>, "lon": <number -180..180>, "label": <text 1..80>}`.
   The table check pins the shape (`car_navigate_args_ok`, internal), `create_car_order` validates and normalizes: unknown keys, text
   coordinates, (0, 0) and an empty label → `bad_request`; lat/lon rounded to 6 decimals; label through `car_clean_text(label, 80)`.
-- Same rate limits (6/min, 40/h per vehicle), same 2-minute expiry, same supersede rule (a new destination replaces a queued one).
+- Same rate limits (6/min, 40/h per vehicle), and since 0153 (#290) **a waiting destination is replaced only
+  by a newer destination** of the same car, and a waiting order of another kind only by a newer one that is not a destination. They say
+  different things («go there», «close the windows»), so neither cancels the other: at most two wait, and the poll hands both over, the older
+  first. The car runs them one after the other and answers each.
+- **A destination waits up to 15 minutes for the car** (issue #290, migration `0153_destination_wait.sql`; lead, 2027-01-01: «15 min is
+  the most it could make sense»); every other order keeps 2 minutes. `create_car_order` writes `expires_at`; the server decides with its
+  own clock when the car asks (`car_poll_orders`), so nothing older is ever handed over. The car opens it as it opens any other, with no
+  new question. An order already waiting when 0153 is applied keeps its time.
 - New car result code `no_app` (Waze missing or the start refused): table check, `car_order_result`, Edge Function `ORDER_RESULT_CODES`.
 - The inline checks of 0052 are dropped by their Postgres names: `car_orders_kind_check`, `car_orders_check` (the args check reads
   two columns, so Postgres named it after the table; verified on PGlite), `car_orders_result_code_check`.
@@ -52,14 +59,16 @@ E3's R3 plus `no_app`. On the page: "Waze no está instalado en el auto o no abr
 
 - `src/lib/carNavigate.ts`: `cleanLabel`, `validDestination`, `sendDestination` (→ `create_car_order('navigate', …)`), `fetchCarLink`
   (active device + `remote_on`, cached 60 s, tolerant of a missing column), the notice texts.
-- `src/components/SendToCarButton.tsx`: "🚗 Enviar al auto" → confirmation ("Navegar a …", delivery notice "solo si está encendido (o
-  cargando) y con internet; si no lo recibe en 2 minutos, se cancela", driving notice "Si el auto está en marcha, Waze cambia el destino
+- `src/components/SendToCarButton.tsx`: "🚗 Enviar al auto" → confirmation ("Navegar a …", delivery notice "El auto lo recibe cuando está
+  encendido (o cargando) y con internet. Si no lo recibe en 15 minutos, se cancela.", driving notice "Si el auto está en marcha, Waze cambia el destino
   en pantalla y el auto muestra quién lo mandó. Quien maneja no tiene que tocar nada.", remote-off warning) → "Destino enviado. Seguí si
   el auto lo recibió en Mi Vigo › Control remoto". Rendered only with the flag, signed in, and a linked car.
 - Where: station popups of the stations map (`StationsMap`), point popups of a trip's map (`TripMap`: origin, destination, charge
   stops = "trip plans"), and the Mi Vigo card "Enviar un destino al auto" (`SendPlaceCard`: free-text place / address search through
   OpenStreetMap Nominatim, `searchPlaces`, up to 5 results).
-- The "Control remoto" order list words a navigate order "Navegar a <label>".
+- The "Control remoto" order list words a navigate order "Navegar a <label>". While it waits: "En cola: Esperando que el auto la reciba
+  (hasta 15 minutos)" and «Cancelar»; afterwards "Vencida: el auto no la recibió en 15 minutos". The minutes come from the order's own
+  times, so a 2-minute order says 2. The list is read every 3 s for the first 2 minutes and every 10 s while a destination still waits.
 
 ## R6. Shared links: «Compartir» from Google Maps or Waze, and pasted links (issue #256)
 
@@ -127,6 +136,10 @@ Route planning with stops, sending a whole trip, other navigation apps, location
   (every state), `SendPlaceCard.test.tsx`; the function: `specs/place-link-function.md`.
 - Phone (R6): install the app from Chrome on Android, share a place from Google Maps and from Waze, and a link from WhatsApp; `#/enviar`
   finds it. Record the three shared fields as fixtures.
+- #290: `scripts/db-checks/car_destination_wait.mjs` (PGlite, every migration: each kind is handed over 5 s before its limit and not 1 s
+  after it, what replaces what, two handed over together, cancel, privileges), `destinationWaitMigration.test.ts` (0153 is 0151's function plus the two times),
+  `carRemote.test.ts` and `CarRemoteCard.test.tsx` (words, reading pace, cancel). On a car: send with the car off, start it a few minutes
+  later; and again after more than 15 minutes. With the car on: a destination and «Cerrar todas las ventanas» sent one after the other.
 - SQL (PGlite harness, not in the repo, 37 assertions for 0054-0056): navigate validation and normalization, other kinds unchanged, client
   insert refused, check refuses bad args, poll hands args + sender, `no_app` result, privileges.
 - vigo-hack: Mi Vigo `Wave2Tests` (navigate parse, remote-off executor, fallback), Copiloto `NavigateTests` (no gear/speed needed, switch,
