@@ -1,4 +1,5 @@
-// specs/car-navigate-b2.md R1 (issue #290): migration 0153 is 0151's create_car_order with the two waiting times and nothing else. The
+// specs/car-navigate-b2.md R1 (issue #290): migration 0153 is 0151's create_car_order with the two waiting times, what a new
+// order replaces, and nothing else. The
 // behaviour runs in scripts/db-checks/car_destination_wait.mjs; this test holds the shape.
 import { describe, it, expect } from 'vitest'
 
@@ -23,12 +24,21 @@ describe('migration 0153 (a destination waits 15 minutes)', () => {
     expect(b).toContain("now() + case when p_kind = 'navigate' then destination_wait else order_wait end)")
   })
 
+  it('a destination replaces only a destination, and another order only another order, of the same car', () => {
+    expect(body(sql('0153'))).toContain(
+      "where o.car_id = v_car.car and o.state = 'queued' and (o.kind = 'navigate') = (p_kind = 'navigate');"
+    )
+  })
+
   it('changes nothing else of the function of 0151', () => {
+    const comment = / {2}-- The [^\n]*latest (intent|destination)[^\n]*\n/
     const undone = body(sql('0153'))
+      .replace(" and (o.kind = 'navigate') = (p_kind = 'navigate');", ';')
+      .replace(comment, '')
       .replace(/ {2}(order|destination)_wait constant interval := [^\n]*\n/g, '')
       .replace('kind, args, expires_at)', 'kind, args)')
       .replace(/p_kind, v_args,\n\s+now\(\) \+ case [^\n]* end\)/, 'p_kind, v_args)')
-    expect(undone).toBe(body(sql('0151')))
+    expect(undone).toBe(body(sql('0151')).replace(comment, ''))
   })
 
   it('grants nothing to anon', () => {

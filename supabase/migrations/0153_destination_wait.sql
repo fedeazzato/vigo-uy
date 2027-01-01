@@ -1,8 +1,12 @@
 -- «Enviar al auto»: a destination waits up to 15 minutes for the car (issue #290, specs/car-navigate-b2.md R1). NOT APPLIED. Applying it
 -- needs the lead's explicit OK: `npx supabase db push`. No Edge Function change and no new types: the same arguments and answers. Deploy the
 -- site after it: its texts say 15 minutes.
--- Needs 0151, whose create_car_order this is, with one change: an order's expires_at is written here, 15 minutes for `navigate` and 2
--- minutes for every other kind (the table's default, 0052, stays at 2). The expiry is still decided by the server's clock when the car asks
+-- Needs 0151, whose create_car_order this is, with two changes:
+--   * an order's expires_at is written here, 15 minutes for `navigate` and 2 minutes for every other kind (the table's default, 0052,
+--     stays at 2);
+--   * a waiting destination is replaced only by a newer destination, and a waiting order of another kind only by a newer one that is not a
+--     destination. So at most two wait for a car, and the poll (at most 3, oldest first) hands both over.
+-- The expiry is still decided by the server's clock when the car asks
 -- (car_poll_orders and car_orders_expire read expires_at; neither changes). Orders already waiting keep the time they have.
 -- Anon surface added: none.
 -- Rollback: create the function again from 0151.
@@ -87,10 +91,10 @@ begin
   end if;
 
   perform public.car_orders_expire(v_vehicle);
-  -- The car only ever runs the latest intent: its older queued orders are superseded (a new destination replaces an old one too).
+  -- The latest destination and the latest of the other orders are what the car runs: each supersedes only what waits of its own sort.
   update public.car_orders o
      set state = 'expired', result_code = 'superseded', finished_at = now()
-   where o.car_id = v_car.car and o.state = 'queued';
+   where o.car_id = v_car.car and o.state = 'queued' and (o.kind = 'navigate') = (p_kind = 'navigate');
 
   insert into public.car_orders (vehicle_id, car_id, created_by, kind, args, expires_at)
   values (v_vehicle, v_car.car, auth.uid(), p_kind, v_args,

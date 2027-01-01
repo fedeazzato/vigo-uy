@@ -14,8 +14,10 @@ is awake and online: Mi Vigo polls every 10 s while ACC is on or charging, Copil
 - `car_orders.kind` adds `navigate`; `args` exactly `{"lat": <number -90..90>, "lon": <number -180..180>, "label": <text 1..80>}`.
   The table check pins the shape (`car_navigate_args_ok`, internal), `create_car_order` validates and normalizes: unknown keys, text
   coordinates, (0, 0) and an empty label → `bad_request`; lat/lon rounded to 6 decimals; label through `car_clean_text(label, 80)`.
-- Same rate limits (6/min, 40/h per vehicle), same supersede rule (any newer order of the same car replaces a queued one, a destination
-  too).
+- Same rate limits (6/min, 40/h per vehicle), and since 0153 (#290; lead, 2027-01-01) **a waiting destination is replaced only
+  by a newer destination** of the same car, and a waiting order of another kind only by a newer one that is not a destination. They say
+  different things («go there», «close the windows»), so neither cancels the other: at most two wait, and the poll hands both over, the older
+  first. The car runs them one after the other and answers each.
 - **A destination waits up to 15 minutes for the car** (issue #290, migration `0153_destination_wait.sql`; lead, 2027-01-01: «15 min is
   the most it could make sense»); every other order keeps 2 minutes. `create_car_order` writes `expires_at`; the server decides with its
   own clock when the car asks (`car_poll_orders`), so nothing older is ever handed over. The car opens it as it opens any other, with no
@@ -135,9 +137,9 @@ Route planning with stops, sending a whole trip, other navigation apps, location
 - Phone (R6): install the app from Chrome on Android, share a place from Google Maps and from Waze, and a link from WhatsApp; `#/enviar`
   finds it. Record the three shared fields as fixtures.
 - #290: `scripts/db-checks/car_destination_wait.mjs` (PGlite, every migration: each kind is handed over 5 s before its limit and not 1 s
-  after it, replace, cancel, privileges), `destinationWaitMigration.test.ts` (0153 is 0151's function plus the two times),
+  after it, what replaces what, two handed over together, cancel, privileges), `destinationWaitMigration.test.ts` (0153 is 0151's function plus the two times),
   `carRemote.test.ts` and `CarRemoteCard.test.tsx` (words, reading pace, cancel). On a car: send with the car off, start it a few minutes
-  later; and again after more than 15 minutes.
+  later; and again after more than 15 minutes. With the car on: a destination and «Cerrar todas las ventanas» sent one after the other.
 - SQL (PGlite harness, not in the repo, 37 assertions for 0054-0056): navigate validation and normalization, other kinds unchanged, client
   insert refused, check refuses bad args, poll hands args + sender, `no_app` result, privileges.
 - vigo-hack: Mi Vigo `Wave2Tests` (navigate parse, remote-off executor, fallback), Copiloto `NavigateTests` (no gear/speed needed, switch,

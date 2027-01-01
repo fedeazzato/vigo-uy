@@ -104,8 +104,9 @@ function rpcError(data: unknown, table: Record<string, string>): string | null {
 }
 
 /**
- * Queues an order; a newer order replaces a queued older one (the car only runs the latest intent). `navigate` takes its
- * destination through sendDestination (carNavigate.ts), which calls this with `dest`.
+ * Queues an order; a newer destination replaces a queued one, and any other newer order a queued one that is not a
+ * destination (0153): the car runs the latest of each. `navigate` takes its destination through sendDestination
+ * (carNavigate.ts), which calls this with `dest`.
  */
 export async function createCarOrder(
   kind: CarOrderKind,

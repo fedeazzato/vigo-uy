@@ -1,6 +1,6 @@
 // Runs EVERY migration up to 0153 (a destination waits up to 15 minutes, specs/car-navigate-b2.md R1, issue #290) in an in-memory Postgres
 // (PGlite) and checks both limits end to end: what create_car_order writes, and what the poll hands over just before and just after each
-// limit, by the server's clock; replacing and canceling a waiting destination; the refusals; the privileges; an order already waiting when
+// limit, by the server's clock; what replaces what, and two orders handed over together; canceling a waiting destination; the refusals; the privileges; an order already waiting when
 // 0153 is applied. Nothing is applied to any real project. A manual check, not part of "npm test" (the project does not depend on PGlite):
 //   npm install --no-save @electric-sql/pglite     (or: PGLITE=<path to pglite/dist> node scripts/db-checks/car_destination_wait.mjs)
 // Exit code 1 when any check fails.
@@ -85,6 +85,30 @@ await pass(600)
 const second = await order('navigate', { ...PLACE, label: 'Puerta de la Ciudadela' })
 same([await state(first.id), await state(second.id)], ['expired/superseded', 'queued'], 'a newer destination replaces the waiting one')
 same((await poll()).orders.map((o) => o.args.label), ['Puerta de la Ciudadela'], 'the car gets only the newer one')
+await hour()
+
+for (const [kind, args] of KINDS.filter(([k]) => k !== 'navigate')) {
+  const place = await order('navigate', PLACE)
+  await pass(60)
+  const other = await order(kind, args)
+  same([await state(place.id), await state(other.id)], ['queued', 'queued'], `${kind} leaves the waiting destination alone`)
+  same((await poll()).orders.map((o) => o.id), [place.id, other.id], `${kind}: the car gets both in one answer, the older first`)
+  await hour()
+  const before2 = await order(kind, args)
+  await pass(60)
+  const place2 = await order('navigate', PLACE)
+  same((await poll()).orders.map((o) => o.id), [before2.id, place2.id], `a new destination leaves a waiting ${kind} alone`)
+  await hour()
+}
+const a1 = await order('navigate', PLACE), b1 = await order('windows_open_all'), a2 = await order('navigate', PLACE), b2 = await order('windows_close_all')
+same([await state(a1.id), await state(b1.id), await state(a2.id), await state(b2.id)], ['expired/superseded', 'expired/superseded', 'queued', 'queued'],
+  'each replaces the waiting one of its own sort: never more than two wait')
+same((await poll()).orders.map((o) => o.kind), ['navigate', 'windows_close_all'], 'and the car gets those two')
+await hour()
+const both = [await order('navigate', PLACE), await order('windows_close_all')]
+await pass(121)
+same((await poll()).orders.map((o) => o.id), [both[0].id], 'after 2 minutes only the destination is left')
+same(await state(both[1].id), 'expired/not_picked_up', 'and the other order is expired')
 await hour()
 
 const cancelled = await order('navigate', PLACE)

@@ -37,7 +37,7 @@ Hard constraints (measured on the car, `car-status-e1.md`):
   (`current_user_vehicle_id()` not null) that has at least one non-revoked `car_devices` row → else `{"error":"no_car"}`. Validates kind and
   args exactly (unknown keys → `bad_request`). Rate limit per vehicle: ≤ 6 orders per minute and ≤ 40 per hour → `{"error":"rate_limited"}`.
   A new order **expires older `queued` orders of the same vehicle** (state `expired`, `result_code` `superseded`): the car only ever runs
-  the latest intent. Returns `{"ok":true,"id":"<uuid>"}`.
+  the latest intent. (Since 0153 a destination and the other orders do not replace each other: `car-navigate-b2.md` R1.) Returns `{"ok":true,"id":"<uuid>"}`.
 - **`cancel_car_order(p_id uuid) → jsonb`** (`authenticated`, member of the order's vehicle): `queued` → `cancelled`; any other state → `{"error":"not_queued"}`.
 - **`car_poll_orders(p_device_id uuid, p_ts bigint, p_live jsonb) → jsonb`** (`service_role` only):
   1. `car_device_accept(p_device_id, p_ts)` first (as every car call). The device's `last_seen` is updated by the guard (phase 0).
