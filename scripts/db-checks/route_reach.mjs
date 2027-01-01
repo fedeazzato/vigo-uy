@@ -148,17 +148,17 @@ for (const [text, region, expected] of [
   const got = await says(text, region)
   assert(got === expected, `«${text}${region ? ', ' + region : ''}» is ${got || 'unknown'}${got === expected ? '' : ', not ' + (expected || 'unknown')}`)
 }
-// Every curated town is in the list too, so «pando de canelones» is found. Where the two disagree on the place is only said.
+// Every curated town is in the list too, so «pando de canelones» is found. And in the same place, within 3 km (#315).
 const km = (a, b) => Math.hypot(a.lat - b.lat, (a.lng - b.lng) * 0.84) * 111
 const missing = []
 const apart = []
 for (const [name, [lat, lng]] of Object.entries(CITY_COORDINATES)) {
   const rows = readTowns(await rpc('route_reach_find', [foldPlace(name)])).filter((t) => t.country === 'Uruguay' && t.match !== 'start')
   if (rows.length === 0) missing.push(name)
-  else if (!rows.some((t) => km(t, { lat, lng }) < 10)) apart.push(name)
+  else if (!rows.some((t) => km(t, { lat, lng }) < 3)) apart.push(name)
 }
 assert(missing.length === 0, `the curated towns are in the list too${missing.length > 0 ? ', but ' + missing.join(', ') : ''}`)
-console.log(`note the curated place is over 10 km from the list's: ${apart.join(', ') || 'none'}`)
+assert(apart.length === 0, `and within 3 km of it${apart.length > 0 ? ', but ' + apart.join(', ') : ''}`)
 for (const bad of [[], ['a'], ['Ñandú'], ['x%'], ['ab', 'cd', 'ef'], [null]])
   assert((await rpc('route_reach_find', bad)).raised, `${JSON.stringify(bad)} is refused`)
 

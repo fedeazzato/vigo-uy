@@ -145,7 +145,8 @@ that uses them:
 - `package.json` — add `leaflet`, `react-leaflet` (runtime deps) and
   `@types/leaflet` (dev dep).
 - `supabase/functions/_shared/cityCoordinates.ts` — new curated lookup, one entry per
-  `UY_CITIES` city (lat/lng in decimal degrees).
+  `UY_CITIES` city (lat/lng in decimal degrees). Check a new or changed position against two
+  sources; `cityCoordinates.test.ts` compares each with GeoNames' (3 km at most, #315).
 - `src/lib/tripMap.ts` — new: `resolveTripMapPoints(trip, stations)` pure
   function; exported `TripMapPoint` type.
 - `src/lib/osrmRouting.ts` — new: `fetchRoute(points)`, a best-effort OSRM
