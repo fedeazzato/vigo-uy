@@ -1,0 +1,1 @@
+import{rn as e}from"./index-jVHQSPPD.js";import{t}from"./vendor-react-CBnRBgFJ.js";var n=t();function r(){return(0,n.jsxs)(e,{type:`info`,children:[`Tu Bóveda ya tiene `,6,` claves de privacidad, el máximo. Para guardar otra, borrá antes una.`]})}export{r as t};
