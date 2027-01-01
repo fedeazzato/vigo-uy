@@ -20,7 +20,7 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
   )
 }
 
-function ComponentRow({ c }: { c: LicenceComponent }) {
+function ComponentRow({ c, linkLabel = 'Código fuente' }: { c: LicenceComponent; linkLabel?: string }) {
   return (
     <div className={styles.component}>
       <p className={styles.name}>
@@ -35,7 +35,7 @@ function ComponentRow({ c }: { c: LicenceComponent }) {
         <dd>
           {c.licence} · <ExternalLink href={c.licenceUrl}>texto de la licencia</ExternalLink>
         </dd>
-        <dt>Código fuente</dt>
+        <dt>{linkLabel}</dt>
         <dd>
           <ExternalLink href={c.sourceUrl}>{c.sourceUrl}</ExternalLink>
         </dd>
@@ -59,12 +59,13 @@ export default function LicencesPage() {
         <CardTitle icon="info">Antes de leer</CardTitle>
         <p className={styles.text}>
           Las mejoras que instalás desde <Link to="/mi-vigo/preparar">Preparar mi Vigo</Link> usan programas y
-          datos de otros proyectos. Cada uno sigue bajo su propia licencia; acá están todos, con enlaces a la
-          licencia y al código fuente de la versión exacta. Última revisión: {data.updated}.
+          datos de otros proyectos. Cada uno sigue bajo su propia licencia; acá están, con enlaces a la licencia y al
+          código fuente (o a la página oficial, si el código no es público). Última revisión: {data.updated}, con {data.checkedWith}.
         </p>
         <Alert type="info">
-          <strong>Código fuente (GPL):</strong> la app «Voz en español» incluye eSpeak NG, que tiene licencia
-          GPL-3.0-or-later. El código fuente correspondiente es público y está en los enlaces de esa sección.
+          <strong>Código fuente (GPL):</strong> la app «Voz en español», que ya no se entrega, incluye eSpeak NG, que
+          tiene licencia GPL-3.0-or-later. El código fuente correspondiente es público y está en los enlaces de esa
+          sección.
         </Alert>
       </Card>
 
@@ -73,7 +74,7 @@ export default function LicencesPage() {
           <CardTitle icon={g.icon}>{g.title}</CardTitle>
           <p className={styles.text}>{g.intro}</p>
           {g.components.map((c) => (
-            <ComponentRow key={c.name} c={c} />
+            <ComponentRow key={c.name} c={c} linkLabel={g.linkLabel} />
           ))}
         </Card>
       ))}
@@ -81,12 +82,11 @@ export default function LicencesPage() {
       <Card>
         <CardTitle icon="code">Dónde está el código fuente</CardTitle>
         <p className={styles.text}>
-          Los componentes grandes que baja el instalador (Voz en español, las bibliotecas de Copiloto, Android Auto y
-          nuestras apps) se publican en{' '}
+          Los componentes grandes que baja el instalador (nuestras apps, las bibliotecas de Copiloto y Android Auto) se
+          publican en{' '}
           <ExternalLink href={RELEASES_URL}>github.com/fedeazzato/vigo-releases</ExternalLink>. La publicación actual
           no trae el código fuente de Open Headunit, de FFmpeg ni de libusb: está en los sitios de esos proyectos, en
-          los enlaces de abajo. Para todo lo demás, la ficha de cada pieza (arriba) enlaza el código fuente de la
-          versión exacta.
+          los enlaces de abajo. Para todo lo demás, la ficha de cada pieza (arriba) enlaza su código fuente.
         </p>
         <Alert type="info">
           <strong>Código fuente (AGPL y LGPL):</strong> Open Headunit 4.0.0:{' '}
@@ -101,9 +101,10 @@ export default function LicencesPage() {
       </Card>
 
       <Card>
-        <CardTitle icon="document">Voces Supertonic: restricciones de uso (Open RAIL-M)</CardTitle>
+        <CardTitle icon="document">Voz Supertonic: restricciones de uso (Open RAIL-M)</CardTitle>
         <p className={styles.text}>
-          Los pesos de las voces Supertonic tienen la licencia BigScience Open RAIL-M. Se pueden usar y
+          La voz de la app «Voz en español», que ya no se entrega, es Supertonic 2. Sus pesos tienen la licencia
+          BigScience Open RAIL-M. Se pueden usar y
           compartir gratis, pero quien los usa o los recibe acepta no usarlos para, entre otras cosas:
         </p>
         <ul className={styles.list}>
@@ -128,7 +129,9 @@ export default function LicencesPage() {
       <Card>
         <CardTitle icon="document">Marcas</CardTitle>
         <p className={styles.text}>
-          YouTube, Chrome, Waze y Speech Recognition & Synthesis son marcas de Google LLC. Este proyecto no está afiliado a Google.
+          YouTube, YouTube Music, Chrome, Waze, Google Play, Android Auto y Speech Recognition & Synthesis son marcas de Google
+          LLC. VRadio es de su autor. Mi Vigo muestra los íconos de las apps que podés instalar, que son de sus dueños. Este
+          proyecto no está afiliado a Google ni a ninguno de ellos.
         </p>
       </Card>
 
@@ -146,7 +149,7 @@ export default function LicencesPage() {
           terceros que incluyen mantienen sus propias licencias (arriba).
         </p>
         <p className={styles.text}>
-          Las apps propias son Mi Vigo, Carga, Cargadores, Copiloto, Voz en español y Dashcam. El texto de la
+          Las apps propias son Mi Vigo, Carga, Cargadores, Copiloto y Dashcam (y Voz en español, que ya no se entrega). El texto de la
           licencia MIT está en{' '}
           <ExternalLink href="https://github.com/fedeazzato/vigo-uy/blob/main/LICENSE">LICENSE</ExternalLink>.
         </p>

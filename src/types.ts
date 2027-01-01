@@ -666,11 +666,15 @@ export interface LicenceGroup {
   /** A glyph name; absent when the group has no concept to draw. */
   icon?: IconName
   intro: string
+  /** What `sourceUrl` is called when it is not source code (a service, a closed program); «Código fuente» when absent. */
+  linkLabel?: string
   components: LicenceComponent[]
 }
 
 export interface LicencesData {
   updated: string
+  /** What the page was compared with, in the sentence «Última revisión: <updated>, con <checkedWith>.» */
+  checkedWith: string
   groups: LicenceGroup[]
 }
 
