@@ -39,7 +39,11 @@ function median(values: number[]): number {
 // energy_kwh (a stop without it would make the trip look too efficient).
 export function tripConsumption(trip: TripLog, batteryKwh: number): number | null {
   const { distance_km, starting_charge_percentage: start, ending_charge_percentage: end } = trip
-  if (distance_km == null || distance_km < 40 || start == null || end == null) return null
+  if (distance_km == null || distance_km < 40) return null
+  // Measured by the car over the whole journey: better than the battery's whole percents and the energy each charger billed.
+  if (trip.consumption_kwh_100km != null)
+    return trip.consumption_kwh_100km >= 6 && trip.consumption_kwh_100km <= 35 ? trip.consumption_kwh_100km : null
+  if (start == null || end == null) return null
   let kwh = ((start - end) / 100) * batteryKwh
   for (const stop of trip.charging_stops) {
     if (stop.energy_kwh == null) return null

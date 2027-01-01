@@ -4,6 +4,8 @@ import { Card, Alert, RatingStars } from '../components/UI'
 import { Icon } from '../components/Icon'
 import { InlineIcon } from '../components/InlineIcon'
 import TripCard, { TripSummaryButton } from '../components/TripCard'
+import { fetchPublishedDrafts } from '../lib/tripPublish'
+import { DRAFTS_PATH } from '../lib/hubSummary'
 import { useAuth } from '../context/AuthContext'
 import { useRegisterSheet } from '../context/RegisterSheetContext'
 import { supabase } from '../lib/supabaseClient'
@@ -84,6 +86,8 @@ export default function DashboardPage() {
   const [loadingInsurance, setLoadingInsurance] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  const [publishedDrafts, setPublishedDrafts] = useState(new Map<string, string>())
+
   // Trip rows expand in place to the full TripCard (stops, battery, costs),
   // same pattern as the Comunidad feed.
   const [expandedTrips, toggleTrip] = useToggleSet()
@@ -141,6 +145,7 @@ export default function DashboardPage() {
         setLoadingInsurance(false)
       })
 
+    void fetchPublishedDrafts().then(setPublishedDrafts)
     void fetchInsuranceProviders().then(({ providers }) => setInsuranceProviders(providers))
     void fetchInsuranceAddons().then(({ addons }) => setInsuranceAddons(addons))
   }, [user])
@@ -517,6 +522,12 @@ export default function DashboardPage() {
                     </div>
                     {expandedTrips.has(trip.id) && (
                       <div className={styles.itemDetail}>
+                        {/* The family still keeps the full route of this one (specs/trip-publish.md). */}
+                        {publishedDrafts.has(trip.id) && (
+                          <Link to={`${DRAFTS_PATH}/${publishedDrafts.get(trip.id)}`} className={listStyles.actionLink}>
+                            Cambiar lo que se ve
+                          </Link>
+                        )}
                         <TripCard trip={trip} />
                       </div>
                     )}

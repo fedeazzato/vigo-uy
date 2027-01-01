@@ -3,7 +3,8 @@ import { render, screen, waitFor } from '@testing-library/react'
 import TripMap from './TripMap'
 import type { ChargingStation, TripLog } from '../types'
 
-const { fetchChargingStationsMock, useUserPrefsMock, fetchRouteMock, geocodeCityMock } = vi.hoisted(() => ({
+const { fetchChargingStationsMock, useUserPrefsMock, fetchRouteMock, geocodeCityMock, fetchTripRouteMock } = vi.hoisted(() => ({
+  fetchTripRouteMock: vi.fn(),
   fetchChargingStationsMock: vi.fn(),
   useUserPrefsMock: vi.fn(),
   fetchRouteMock: vi.fn(),
@@ -15,6 +16,10 @@ vi.mock('../lib/communityData', () => ({
 }))
 vi.mock('../context/UserPrefsContext', () => ({
   useUserPrefs: useUserPrefsMock,
+}))
+vi.mock('../lib/tripPublish', async (original) => ({
+  ...(await original<typeof import('../lib/tripPublish')>()),
+  fetchTripRoute: fetchTripRouteMock,
 }))
 vi.mock('../lib/osrmRouting', () => ({
   fetchRoute: fetchRouteMock,
@@ -105,6 +110,8 @@ describe('TripMap', () => {
     // straight-line fallback unless a test opts into a resolved route.
     fetchRouteMock.mockReset().mockResolvedValue(null)
     geocodeCityMock.mockReset().mockResolvedValue(null)
+    // No route of its own, as every trip written by hand.
+    fetchTripRouteMock.mockReset().mockResolvedValue(null)
   })
 
   it('renders nothing when closed', () => {
@@ -282,5 +289,26 @@ describe('TripMap', () => {
 
     await waitFor(() => expect(screen.getByText(/Solymar/)).toBeTruthy())
     expect(screen.getByText('No encontramos "Nowhereville" para ubicarlo en el mapa.')).toBeTruthy()
+  })
+
+  // specs/trip-publish.md
+  it('draws the route published from the car as it is: no road, no geocoder, no pin on a hidden end', async () => {
+    const lines = [[[-34.7, -56.1], [-34.5, -55.6]], [[-34.4, -55.2], [-34.48, -54.33]]]
+    fetchTripRouteMock.mockResolvedValue({ lines, start_hidden: true, end_hidden: false, hidden_stops: 0, has_gap: false })
+    const trip = makeTrip({ origin: 'Nowhereville', destination: 'Rocha' })
+    render(<TripMap trip={trip} open onClose={vi.fn()} />)
+
+    await waitFor(() => expect(screen.getAllByTestId('polyline')).toHaveLength(2))
+    expect(screen.getAllByTestId('popup').map((p) => p.textContent)).toEqual(['DestinoRocha'])
+    expect(screen.getByText('Quien lo publicó escondió la salida.')).toBeTruthy()
+    expect(fetchRouteMock).not.toHaveBeenCalled()
+    expect(geocodeCityMock).not.toHaveBeenCalled()
+  })
+
+  it('a trip published without its route is drawn by road, like one written by hand', async () => {
+    fetchTripRouteMock.mockResolvedValue({ lines: [], start_hidden: true, end_hidden: true, hidden_stops: 0, has_gap: false })
+    render(<TripMap trip={makeTrip()} open onClose={vi.fn()} />)
+    await waitFor(() => expect(screen.getAllByTestId('marker')).toHaveLength(2))
+    expect(fetchRouteMock).toHaveBeenCalled()
   })
 })

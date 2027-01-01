@@ -40,7 +40,8 @@ export interface TripMapPoints {
 }
 
 function cityPoint(type: 'origin' | 'destination', cityName: string): TripMapPoint | null {
-  const coords = foldedCityCoordinates.get(foldAccents(cityName))
+  // «Zona de Minas»: the name proposed for a hidden end (specs/trip-publish.md H10)
+  const coords = foldedCityCoordinates.get(foldAccents(cityName.replace(/^Zona de /i, '')))
   if (!coords) return null
   return { type, lat: coords[0], lng: coords[1], label: cityName }
 }
