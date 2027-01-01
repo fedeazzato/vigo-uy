@@ -1,5 +1,5 @@
 // B2 "Enviar al auto" (specs/car-navigate-b2.md R5, R6): any place or address. Mi Vigo card for members with a linked car: search
-// (OpenStreetMap Nominatim, as the trip map's geocoding) or paste a Google Maps / Waze link or coordinates (the shared-link
+// (OpenStreetMap Nominatim, as the trip map's geocoding) or paste a Google Maps / Waze / Apple Maps link or coordinates (the shared-link
 // resolver, src/lib/placeLinkExpand.ts: the fallback without the installed app, also on an iPhone or a PC), pick a result, send
 // it with the shared SendToCarButton.
 import { useState, type FormEvent } from 'react'
@@ -12,8 +12,9 @@ import SendToCarButton from './SendToCarButton'
 import styles from './SendToCarButton.module.css'
 import formStyles from '../styles/formControls.module.css'
 
+// An iPhone does not offer a web app in its share sheet, so there the link is pasted.
 export const SHARE_HINT =
-  'Desde el celular también podés compartir un lugar de Google Maps o Waze a Vigo Wiki (con la app instalada).'
+  'En Android también podés compartir un lugar desde Google Maps o Waze a Vigo Wiki (con la app instalada). En iPhone, copiá el enlace del lugar y pegalo acá.'
 
 export default function SendPlaceCard() {
   // A view-only member gets no destination form (the server refuses their orders, 0070); an unknown role keeps it.
@@ -43,8 +44,8 @@ export default function SendPlaceCard() {
     <Card>
       <CardTitle icon="route">Enviar un destino al auto</CardTitle>
       <p className={styles.note}>
-        Buscá un lugar o una dirección, o pegá un enlace de Google Maps o Waze, y mandalo a Waze en el auto. También podés enviar
-        estaciones de carga desde su mapa y paradas desde el mapa de un viaje.
+        Buscá un lugar o una dirección, o pegá un enlace de Google Maps, Waze o Apple Maps, y mandalo a Waze en el auto.
+        También podés enviar estaciones de carga desde su mapa y paradas desde el mapa de un viaje.
       </p>
       <p className={styles.note}>{SHARE_HINT}</p>
       <form onSubmit={search} className={styles.row} style={{ marginTop: 8 }}>
@@ -53,7 +54,7 @@ export default function SendPlaceCard() {
           className={formStyles.input}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Lugar, dirección o enlace de Google Maps / Waze"
+          placeholder="Lugar, dirección o enlace"
           aria-label="Lugar, dirección o enlace"
           style={{ flex: 1, minWidth: 0 }}
         />

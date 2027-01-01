@@ -1,5 +1,5 @@
 // «Enviar al auto» from a shared link (issue #256, specs/place-link-function.md): the Edge Function `place-link` expands a Google Maps
-// short link (`maps.app.goo.gl/…`, the old `goo.gl/maps/…`) into the Maps URL it points to, which the browser then parses (the browser
+// short link (`maps.app.goo.gl/…`, the old `goo.gl/maps/…`) or an Apple Maps one (`maps.apple/…`, #291) into the Maps URL it points to, which the browser then parses (the browser
 // cannot follow these redirects itself: cross-origin, a manual redirect is opaque). It is not a general fetcher:
 //   - signed-in people only (a session JWT checked with the Auth server; the anon key is a JWT too) and the site's origin only;
 //   - https, default port, no user info, an EXACT host allow-list for the first URL and for every redirect step;
@@ -11,9 +11,16 @@
 import { DEFAULT_ALLOWED_ORIGINS } from './installerActivation.ts'
 
 /** Hosts a shared link may start at. `goo.gl` only with a `/maps/` path (the old Maps short links). */
-export const FIRST_HOSTS: readonly string[] = ['maps.app.goo.gl', 'goo.gl']
+export const FIRST_HOSTS: readonly string[] = ['maps.app.goo.gl', 'goo.gl', 'maps.apple']
 /** Hosts a redirect step may go to. Anything else ends the expansion as `unsupported`. */
-export const STEP_HOSTS: readonly string[] = ['maps.app.goo.gl', 'goo.gl', 'maps.google.com', 'www.google.com', 'google.com']
+export const STEP_HOSTS: readonly string[] = [
+  'maps.app.goo.gl',
+  'goo.gl',
+  'maps.google.com',
+  'www.google.com',
+  'google.com',
+  'maps.apple.com', // where a `maps.apple` link goes in one step; never fetched (isMapsUrl)
+]
 export const MAX_STEPS = 3
 export const STEP_TIMEOUT_MS = 4000
 export const TOTAL_TIMEOUT_MS = 8000
@@ -67,9 +74,9 @@ export function acceptStepUrl(location: string, from: URL): URL | null {
   return u && STEP_HOSTS.includes(u.hostname) ? u : null
 }
 
-/** A Google Maps URL the browser can parse: the expansion stops here without fetching it. */
+/** A Google or Apple Maps URL the browser can parse: the expansion stops here without fetching it. */
 export function isMapsUrl(u: URL): boolean {
-  if (u.hostname === 'maps.google.com') return true
+  if (u.hostname === 'maps.google.com' || u.hostname === 'maps.apple.com') return true
   return (u.hostname === 'www.google.com' || u.hostname === 'google.com') && (u.pathname === '/maps' || u.pathname.startsWith('/maps/'))
 }
 

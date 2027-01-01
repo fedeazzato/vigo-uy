@@ -84,9 +84,11 @@ route `#/enviar`; the share menu name stays the manifest `short_name` («Vigo Wi
   leaves the address bar and the history at once. The share is forgotten once it is sent (or when the tab closes).
 - **Parser** (`src/lib/placeLink.ts`, pure), in this order: links (Google Maps: the place's pin `!3d…!4d…` before the view's
   `@lat,lon`; `destination` / `query` / `q` / `ll`; the last stop of `/maps/dir/`; `/maps/search/`; any `google.<country>` domain. Waze:
-  `/ul/h<geohash>`, `ll=`, `live-map/directions?to=ll.`. `geo:` URIs, with `?q=lat,lon(Label)`), plain decimal coordinates (decimals
+  `/ul/h<geohash>`, `ll=`, `live-map/directions?to=ll.`. Apple Maps, `maps.apple.com`
+  (#291): `destination` / `daddr`; `coordinate` / `ll` with the name of `name` / `q` or the `address`; `address` / `query` / `q` as a search; the
+  view's `center` last; a link with only a `place-id` is not recognized. `geo:` URIs, with `?q=lat,lon(Label)`), plain decimal coordinates (decimals
   required: «Calle 18, 25» is an address), degrees-minutes-seconds (N/S/E/W/O), a full Plus Code (Open Location Code, decoded offline),
-  a short link (`maps.app.goo.gl`, `goo.gl/maps/`), then the words as a search. (0, 0) and out-of-range points are refused, as
+  a short link (`maps.app.goo.gl`, `goo.gl/maps/`, `maps.apple/`), then the words as a search. (0, 0) and out-of-range points are refused, as
   `validDestination`. The label: the place name of the URL, the `(Label)` of a `geo:`, the text shared with the link, else «Lugar
   compartido»; always through `cleanLabel`. Short Plus Codes with a locality go to the search (not decoded).
 - **Short links** (`src/lib/placeLinkExpand.ts`): the Edge Function `place-link` (`specs/place-link-function.md`) expands them and the
@@ -100,16 +102,16 @@ route `#/enviar`; the share menu name stays the manifest `short_name` («Vigo Wi
   | Resolving | «Buscando el lugar…» |
   | Found | a small map with the pin (`SharedPlaceMap`, lazy), the place, and the existing «Enviar al auto» (its confirmation «Navegar a …», delivery and driving notices, remote-off warning with «Enviar igual», and «Destino enviado. Seguí si el auto lo recibió en Mi Vigo › Controles.», all unchanged) |
   | Several matches | «Elegí el lugar:» and the results |
-  | Not recognized | «No pude reconocer el lugar.» «Probá abrir el enlace en Google Maps y compartirlo desde ahí, o buscá la dirección:» and the search box, prefilled with the words we got |
+  | Not recognized | «No pude reconocer el lugar.» «Probá abrir el lugar en Google Maps, Waze o Apple Maps y copiar el enlace desde ahí, o buscá la dirección:» and the search box, prefilled with the words we got |
   | Signed out | «Iniciá sesión para enviar este lugar a tu auto.» and «Iniciar sesión» (back to `#/enviar`; the share waits) |
   | No linked car | «Para enviar lugares, primero vinculá tu auto.» and «Vincular tu auto» (`#/mi-vigo/vincular`) |
   | View-only member | the existing `VIEW_ONLY_NOTICE` (`src/lib/carRole.ts`) |
-  | No share | «Buscá un lugar o una dirección, o pegá un enlace de Google Maps o Waze.» and the search box |
+  | No share | «Buscá un lugar o una dirección, o pegá un enlace de Google Maps, Waze o Apple Maps.» and the search box |
 
   Nothing is resolved (no Nominatim, no function call) until the person is signed in with a car they may control.
 - **Paste fallback**: the Mi Vigo card «Enviar un destino al auto» (`SendPlaceCard`) runs the same resolver on what is typed or pasted
-  (placeholder «Lugar, dirección o enlace de Google Maps / Waze»), on an iPhone and a PC too, and says «Desde el celular también podés
-  compartir un lugar de Google Maps o Waze a Vigo Wiki (con la app instalada).» («Vigo Wiki» is the name the share sheet shows.)
+  (placeholder «Lugar, dirección o enlace»; the text above it names Google Maps, Waze and Apple Maps), on an iPhone and a PC too, and says «En Android también podés
+  compartir un lugar desde Google Maps o Waze a Vigo Wiki (con la app instalada). En iPhone, copiá el enlace del lugar y pegalo acá.» («Vigo Wiki» is the name the share sheet shows.)
 - Not covered: WhatsApp location messages (`[unverified]` whether they can be shared as text; the path is to open the pin in Google
   Maps, then «Compartir»), live location, short Plus Codes.
 

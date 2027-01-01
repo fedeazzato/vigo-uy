@@ -13,9 +13,9 @@ export const SHARED_PLACE_TEXTS = {
   signedOut: 'Iniciá sesión para enviar este lugar a tu auto.',
   noCar: 'Para enviar lugares, primero vinculá tu auto.',
   notRecognized: 'No pude reconocer el lugar.',
-  notRecognizedHint: 'Probá abrir el enlace en Google Maps y compartirlo desde ahí, o buscá la dirección:',
+  notRecognizedHint: 'Probá abrir el lugar en Google Maps, Waze o Apple Maps y copiar el enlace desde ahí, o buscá la dirección:',
   choose: 'Elegí el lugar:',
-  empty: 'Buscá un lugar o una dirección, o pegá un enlace de Google Maps o Waze.',
+  empty: 'Buscá un lugar o una dirección, o pegá un enlace de Google Maps, Waze o Apple Maps.',
 } as const
 
 const STORAGE_KEY = 'vigo-shared-place'

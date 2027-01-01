@@ -1,4 +1,4 @@
-// Supabase Edge Function `place-link` (Deno): expands a Google Maps short link shared to «Enviar al auto» (issue #256,
+// Supabase Edge Function `place-link` (Deno): expands a Google or Apple Maps short link shared to «Enviar al auto» (issue #256,
 // specs/place-link-function.md). Deploy (needs the lead's explicit OK; never done by the work that wrote this file):
 //   npx supabase functions deploy place-link
 // config.toml sets verify_jwt = true; the function also asks the Auth server who the user is (the anon key alone is refused). All
