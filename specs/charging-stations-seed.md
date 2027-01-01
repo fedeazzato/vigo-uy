@@ -43,8 +43,9 @@ of starting from zero.
    (UMT EV Charge, 2 stations). `instructions` left `null` (unknown) like
    `otro` already has.
 3. Seed rows are inserted with `verified = true` and
-   `user_id = (select id from auth.users where email = 'fedeazzato@gmail.com')`
-   resolved inline in the migration (no hardcoded UUID) — verified rows
+   `user_id = (select id from auth.users where email = nullif(current_setting('app.seed_owner_email', true), ''))`
+   resolved inline in the migration (no hardcoded UUID, and no address in the
+   repository: a new database needs that setting, and the user, before this) — verified rows
    render the "Oficial" badge per D2 (`0020_verified_content.sql`).
 4. The `limit_charging_stations_per_day` trigger (`0009`) is disabled for
    the duration of the bulk insert and re-enabled immediately after —

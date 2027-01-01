@@ -49,7 +49,7 @@ alter table public.charging_stations disable trigger limit_charging_stations_per
 insert into public.charging_stations
   (user_id, ocm_id, name, network, city, address, lat, lng, connector, current_type, max_power_kw, ocm_last_synced_at, verified)
 select
-  (select id from auth.users where email = 'fedeazzato@gmail.com'),
+  (select id from auth.users where email = nullif(current_setting('app.seed_owner_email', true), '')),
   v.ocm_id, v.name, v.network, v.city, v.address, v.lat, v.lng, v.connector, v.current_type, v.max_power_kw, v.ocm_last_synced_at::timestamptz, true
 from (values
   (500048, 'Playa Pascual', 'eve-move', 'Ciudad del Plata', 'Tropas, Playa Pascual', -34.741727, -56.445627, 'CCS2', 'DC', 120, '2026-07-22T22:14:00Z'),
