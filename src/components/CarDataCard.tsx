@@ -171,7 +171,10 @@ export function CarDataPrivacy({ state }: { state: MyCarDataState }) {
             {SHARING_TEXT[key].title}
           </Switch>
         ))}
-        <p className={styles.small}>Apagar una opción te saca al instante de los rankings y promedios.</p>
+        <p className={styles.small}>
+          Apagar una opción te saca de los rankings al instante, y de los promedios de consumo y de batería desde el próximo mes que se
+          publique.
+        </p>
       </section>
 
       <section className={styles.section}>

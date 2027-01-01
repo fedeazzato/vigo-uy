@@ -4,6 +4,9 @@
 (after 0060), `car-device` **NOT deployed**, `database.types.ts` extended by hand (run `npm run gen:types` after applying).
 Car side: Carga 0.8 (records + switches), Mi Vigo 2.10 core `TripDraft` (kinds battery / drive / fault).
 
+**Since 0155 (issue #299) the consumption and battery averages follow `community-averages.md`**: published once a month, for 6 or more cars. What D4, D6, D7 and the
+test plan say about them below is the first version.
+
 ## Context
 
 Carga already measures every charge (kWh, SOC), every trip (distance, energy) and the braking analysis "Frenadas"
@@ -18,10 +21,10 @@ nothing public without a member switching it on.
 | D1 | Transport: Mi Vigo's trip-draft outbox and action `trip_draft`, draft `kind` = `battery` / `drive` / `fault` → Edge Function action `car_data` → `car_submit_data`. No new receiver on the car. |
 | D2 | Car switch (Carga): "Guardar mis datos del auto en WikiVigo (privado)", **off by default**; turning it on backfills the last 90 days once (deterministic client_id, server dedupes). A9 needs a second switch "Registrar avisos del tablero" (off). |
 | D3 | Every row is members-only (RLS select/delete). Members can delete each kind (`delete_my_car_data`). |
-| D4 | Sharing opt-ins per vehicle in `vehicle_data_sharing` (no row = all off), written only by `set_vehicle_data_sharing`: `verified_km_public`, `battery_community`, `consumption_atlas`, `eco_league`, `fault_matching`. Turning one off removes the vehicle at once (aggregates are computed live). |
+| D4 | Sharing opt-ins per vehicle in `vehicle_data_sharing` (no row = all off), written only by `set_vehicle_data_sharing`: `verified_km_public`, `battery_community`, `consumption_atlas`, `eco_league`, `fault_matching`. Turning one off removes the vehicle at once (aggregates are computed live; since 0155 not the consumption and battery averages: `community-averages.md` R3). |
 | D5 | A3: a trigger on `car_status` keeps a daily odometer (`car_odometer_log`); a reading lower than an earlier day sets `anomaly` and keeps the vehicle off the verified board. `verified_km_leaderboard()` (anon): opted-in, ≥ 2 readings, no anomaly. Badge "✓ km verificados por el auto" on the community km ranking. |
-| D6 | A5: `capacity_kwh` = kWh added × 100 / SOC delta, only for charges of ≥ 20 points (generated column). Private chart in Mi Vigo; charges below 10 °C drawn hollow and left out of the estimate when there are ≥ 3 warm ones. Community: median per vehicle, then median per model and 20 000 km band, ≥ 5 vehicles (`battery_health_community`, anon). Note: Carga's kWh are as measured by the car (charger side losses included), so the estimate is a trend, not a lab capacity. |
-| D7 | A6: `consumption_atlas()` (anon): kWh/100 km by season (southern hemisphere), outside temperature band and average-speed band; trips ≥ 2 km with 3–60 kWh/100 km; ≥ 5 vehicles per bucket. Drive samples carry no location. |
+| D6 | A5: `capacity_kwh` = kWh added × 100 / SOC delta, only for charges of ≥ 20 points (generated column). Private chart in Mi Vigo; charges below 10 °C drawn hollow and left out of the estimate when there are ≥ 3 warm ones. Community: median per vehicle, then median per model and 20 000 km band, ≥ 5 vehicles (`battery_health_community`, anon; since 0155 monthly and ≥ 6). Note: Carga's kWh are as measured by the car (charger side losses included), so the estimate is a trend, not a lab capacity. |
+| D7 | A6: `consumption_atlas()` (anon): kWh/100 km by season (southern hemisphere), outside temperature band and average-speed band; trips ≥ 2 km with 3–60 kWh/100 km; ≥ 5 vehicles per bucket (since 0155: `community-averages.md`). Drive samples carry no location. |
 | D8 | A7: monthly km-weighted regen % in Mi Vigo; `eco_league(month)` (anon) lists opted-in vehicles with ≥ 3 trips with braking data, labeled by member names like the km leaderboard. |
 | D9 | A9: `car_fault_events` private; `fault_code_counts()` (authenticated only) = number of opted-in vehicles that saw a code, ≥ 3, never which. The meaning of the cluster fault values is not verified on the car yet (vigo-hack `charge_app/FAULTS.md`). |
 | D10 | Rate: the device guard plus at most 200 rows per vehicle and kind per day; samples older than 90 days refused. |
@@ -29,7 +32,7 @@ nothing public without a member switching it on.
 ## Wire
 
 - battery `{"kind","client_id","started_at","ended_at"(ms),"energy_kwh" 0.5..200,"start_soc","end_soc" int, end > start,"temp_c"? int -40..70,"odometer_km"?}`
-- drive `{"kind","client_id","started_at","ended_at","distance_km" 0.5..2000,"energy_kwh"?,"avg_speed_kmh"? 0..200,"temp_c"?,"regen_kwh"?,"brake_events"? int 0..10000,"regen_pct"? 0..100}`, energy_kwh or regen_kwh required
+- drive `{"kind","client_id","started_at","ended_at","distance_km" 0.5..2000,"energy_kwh"?,"avg_speed_kmh"? 0..200,"temp_c"?,"regen_kwh"?,"brake_events"? int 0..10000,"regen_pct"? 0..100}`, energy_kwh or regen_kwh required; six more optional keys since 0155 (`community-averages.md`)
 - fault `{"kind","client_id","observed_at","source" cluster|tpms|charge|traction,"code" [a-z0-9_]{1,40},"value" int32,"odometer_km"?}`
 
 Unknown keys refused (car, Edge Function and SQL). Reply `{ok, stored}` (false = duplicate client_id).
