@@ -652,11 +652,17 @@ export type Database = {
           avg_speed_kmh: number | null
           brake_events: number | null
           client_id: string
+          climate_pct: number | null
+          dense_km: number | null
           device_id: string | null
           distance_km: number
           ended_at: string
           energy_kwh: number | null
+          fast_pct: number | null
+          hard_accels: number | null
+          hard_brakes: number | null
           id: string
+          pack_wh: number | null
           received_at: string
           regen_kwh: number | null
           regen_pct: number | null
@@ -669,11 +675,17 @@ export type Database = {
           avg_speed_kmh?: number | null
           brake_events?: number | null
           client_id: string
+          climate_pct?: number | null
+          dense_km?: number | null
           device_id?: string | null
           distance_km: number
           ended_at: string
           energy_kwh?: number | null
+          fast_pct?: number | null
+          hard_accels?: number | null
+          hard_brakes?: number | null
           id?: string
+          pack_wh?: number | null
           received_at?: string
           regen_kwh?: number | null
           regen_pct?: number | null
@@ -685,11 +697,17 @@ export type Database = {
           avg_speed_kmh?: number | null
           brake_events?: number | null
           client_id?: string
+          climate_pct?: number | null
+          dense_km?: number | null
           device_id?: string | null
           distance_km?: number
           ended_at?: string
           energy_kwh?: number | null
+          fast_pct?: number | null
+          hard_accels?: number | null
+          hard_brakes?: number | null
           id?: string
+          pack_wh?: number | null
           received_at?: string
           regen_kwh?: number | null
           regen_pct?: number | null
@@ -3583,6 +3601,8 @@ export type Database = {
         Row: {
           battery_community: boolean
           consumption_atlas: boolean
+          consumption_atlas_at: string | null
+          consumption_atlas_by: string | null
           eco_league: boolean
           fault_matching: boolean
           updated_at: string
@@ -3594,6 +3614,8 @@ export type Database = {
         Insert: {
           battery_community?: boolean
           consumption_atlas?: boolean
+          consumption_atlas_at?: string | null
+          consumption_atlas_by?: string | null
           eco_league?: boolean
           fault_matching?: boolean
           updated_at?: string
@@ -3604,6 +3626,8 @@ export type Database = {
         Update: {
           battery_community?: boolean
           consumption_atlas?: boolean
+          consumption_atlas_at?: string | null
+          consumption_atlas_by?: string | null
           eco_league?: boolean
           fault_matching?: boolean
           updated_at?: string
@@ -4147,6 +4171,10 @@ export type Database = {
         Args: { p_car: string; p_vehicle: string }
         Returns: Record<string, unknown>
       }
+      car_consumption_compare: {
+        Args: { p_device_id: string; p_have?: string; p_ts: number }
+        Returns: Json
+      }
       car_data_candidates: { Args: { p_device_id: string }; Returns: Json }
       car_data_manifest_header: {
         Args: { p_manifest: string }
@@ -4160,6 +4188,15 @@ export type Database = {
           rollout_salt: string
           serial: number
         }[]
+      }
+      car_data_sharing: {
+        Args: {
+          p_chosen_at?: number
+          p_device_id: string
+          p_set?: boolean
+          p_ts: number
+        }
+        Returns: Json
       }
       car_device_accept: {
         Args: { p_device_id: string; p_kind?: string; p_ts: number }

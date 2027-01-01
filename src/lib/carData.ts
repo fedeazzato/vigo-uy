@@ -1,6 +1,7 @@
 // Car data features (specs/car-data-a3-a9.md, PLAN A3/A5/A6/A7/A9): verified kilometers, battery health, consumption atlas,
 // eco-driving board and the dashboard warnings log. Every row is private to the vehicle's members; the community views only
-// include vehicles whose members switched the matching option on (vehicle_data_sharing, all off by default). Every fetch
+// include vehicles whose members switched the matching option on (vehicle_data_sharing, all off by default); the consumption and
+// battery averages are published once a month for 6 or more cars (specs/community-averages.md, migration 0155). Every fetch
 // degrades to null / [] before migration 0061 is applied.
 import { supabase } from './supabaseClient'
 import { toFriendlyError } from './errors'
@@ -38,11 +39,11 @@ export const SHARING_TEXT: Record<SharingKey, { title: string; hint: string }> =
   },
   battery_community: {
     title: 'Sumar mi batería a la curva de la comunidad',
-    hint: 'Anónimo: solo una mediana por modelo y tramo de 20 000 km, y solo si hay al menos 5 autos en ese tramo.',
+    hint: 'Anónimo: solo una mediana por modelo y tramo de 20 000 km, y solo si hay al menos 6 autos en ese tramo. Se publica una vez por mes.',
   },
   consumption_atlas: {
     title: 'Sumar mis consumos al atlas de la comunidad',
-    hint: 'Anónimo: promedios de kWh/100 km por estación, temperatura y velocidad, con al menos 5 autos por grupo. Nunca se guarda por dónde andás.',
+    hint: 'Anónimo: promedios de kWh/100 km por estación, temperatura y velocidad, con al menos 6 autos por grupo. Se publican una vez por mes. Nunca se guarda por dónde andás.',
   },
   eco_league: {
     title: 'Participar en la liga de manejo eficiente',
@@ -264,10 +265,9 @@ const BUCKET_LABELS: Record<string, string> = {
   otono: 'Otoño',
   invierno: 'Invierno',
   primavera: 'Primavera',
-  lt5: 'Menos de 5 °C',
-  '5_15': '5 a 15 °C',
-  '15_25': '15 a 25 °C',
-  ge25: '25 °C o más',
+  lt10: 'Menos de 10 °C',
+  '10_25': '10 a 25 °C',
+  gt25: 'Más de 25 °C',
   lt30: 'Menos de 30 km/h',
   '30_60': '30 a 60 km/h',
   '60_90': '60 a 90 km/h',
@@ -276,7 +276,7 @@ const BUCKET_LABELS: Record<string, string> = {
 
 export const ATLAS_DIMENSIONS: { key: string; title: string; order: string[] }[] = [
   { key: 'season', title: 'Por estación', order: ['verano', 'otono', 'invierno', 'primavera'] },
-  { key: 'temp', title: 'Por temperatura exterior', order: ['lt5', '5_15', '15_25', 'ge25'] },
+  { key: 'temp', title: 'Por temperatura exterior', order: ['lt10', '10_25', 'gt25'] },
   { key: 'speed', title: 'Por velocidad promedio', order: ['lt30', '30_60', '60_90', 'ge90'] },
 ]
 
