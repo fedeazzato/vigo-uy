@@ -14,7 +14,7 @@ is awake and online: Mi Vigo polls every 10 s while ACC is on or charging, Copil
 - `car_orders.kind` adds `navigate`; `args` exactly `{"lat": <number -90..90>, "lon": <number -180..180>, "label": <text 1..80>}`.
   The table check pins the shape (`car_navigate_args_ok`, internal), `create_car_order` validates and normalizes: unknown keys, text
   coordinates, (0, 0) and an empty label → `bad_request`; lat/lon rounded to 6 decimals; label through `car_clean_text(label, 80)`.
-- Same rate limits (6/min, 40/h per vehicle), and since 0153 (#290; lead, 2027-01-01) **a waiting destination is replaced only
+- Same rate limits (6/min, 40/h per vehicle), and since 0153 (#290) **a waiting destination is replaced only
   by a newer destination** of the same car, and a waiting order of another kind only by a newer one that is not a destination. They say
   different things («go there», «close the windows»), so neither cancels the other: at most two wait, and the poll hands both over, the older
   first. The car runs them one after the other and answers each.
