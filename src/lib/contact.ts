@@ -1,7 +1,7 @@
 // The project's own address, the one place where it is written. It is public: never a person's private address.
 // Required by the routing server of FOSSGIS (specs/trip-map.md, «Contact address»). `npm run build`, and so `npm run deploy`, fails while it
 // is empty (vite.config.ts).
-export const CONTACT_EMAIL: string = ''
+export const CONTACT_EMAIL: string = 'dongfengvigouy@gmail.com'
 
 /** Why the site cannot be published with this address, or null. */
 export function contactProblem(email: string): string | null {
