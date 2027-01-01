@@ -38,8 +38,8 @@ vi.mock('react-leaflet', () => ({
   TileLayer: ({ url }: { url: string }) => <div data-testid="tile-layer" data-url={url} />,
   Marker: ({ children }: { children: React.ReactNode }) => <div data-testid="marker">{children}</div>,
   Popup: ({ children }: { children: React.ReactNode }) => <div data-testid="popup">{children}</div>,
-  Polyline: ({ positions }: { positions: [number, number][] }) => (
-    <div data-testid="polyline" data-positions={JSON.stringify(positions)} />
+  Polyline: ({ positions, className }: { positions: [number, number][]; className?: string }) => (
+    <div data-testid="polyline" className={className} data-positions={JSON.stringify(positions)} />
   ),
   useMap: () => ({ fitBounds: vi.fn(), setView: vi.fn() }),
 }))
@@ -115,6 +115,12 @@ describe('TripMap', () => {
   it('shows one marker per resolvable point (origin + destination)', async () => {
     render(<TripMap trip={makeTrip()} open onClose={vi.fn()} />)
     await waitFor(() => expect(screen.getAllByTestId('marker')).toHaveLength(2))
+  })
+
+  // react-leaflet applies pathOptions after the line is drawn, when Leaflet no longer reads a class (#296).
+  it('gives the route line its class as a prop, so the site colour applies', async () => {
+    render(<TripMap trip={makeTrip()} open onClose={vi.fn()} />)
+    expect((await screen.findByTestId('polyline')).className).toContain('routeLine')
   })
 
   it('adds a marker for a charging stop linked to a located station', async () => {
