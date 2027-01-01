@@ -171,7 +171,7 @@ export default function SharedPlacePage() {
               className={`${formStyles.input} ${styles.input}`}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Lugar, dirección o enlace de Google Maps / Waze"
+              placeholder="Lugar, dirección o enlace"
               aria-label="Lugar, dirección o enlace"
             />
             <button type="submit" className={sendStyles.send} disabled={query.trim().length < 3}>

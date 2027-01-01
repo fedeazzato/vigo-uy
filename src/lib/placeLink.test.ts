@@ -182,6 +182,80 @@ describe('parsePlace: Waze', () => {
   })
 })
 
+// #291. The shapes: Apple's «Adopting unified Maps URLs» (documented), its older «Map Links» page and public examples of shared links.
+describe('parsePlace: Apple Maps', () => {
+  it('a short link (expanded by place-link), and only that host', () => {
+    expect(parsePlace('Plaza Independencia\nhttps://maps.apple/p/AbCdEf123456')).toEqual({
+      kind: 'short',
+      url: 'https://maps.apple/p/AbCdEf123456',
+      label: 'Plaza Independencia',
+    })
+    for (const u of ['https://maps.apple/', 'http://maps.apple/p/AbC', 'https://x.maps.apple/p/AbC', 'https://maps.apple.evil.example/p/AbC']) {
+      expect(parsePlace(u), u).toEqual({ kind: 'none' })
+    }
+  })
+
+  it('a place: its coordinates and its name, else its address', () => {
+    const url = 'https://maps.apple.com/place?address=Plaza%20Independencia,%20Montevideo,%20Uruguay&coordinate=-34.906400,-56.199900'
+    expect(parsePlace(`${url}&name=Plaza%20Independencia&map=explore`)).toEqual({ kind: 'point', lat: LAT, lon: LON, label: 'Plaza Independencia' })
+    expect(parsePlace(url)).toMatchObject({ kind: 'point', label: 'Plaza Independencia, Montevideo, Uruguay' })
+    expect(parsePlace('https://maps.apple.com/place?coordinate=-34.9064%2C-56.1999')).toEqual({ kind: 'point', lat: LAT, lon: LON, label: null })
+    near(parsePlace('https://maps.apple.com/look-around?coordinate=-34.9064,-56.1999'), LAT, LON, 1e-9)
+  })
+
+  it('a place with only an address goes to the search', () => {
+    expect(parsePlace('https://maps.apple.com/place?address=Mercado%20del%20Puerto%0AMontevideo')).toEqual({
+      kind: 'query',
+      text: 'Mercado del Puerto Montevideo',
+    })
+  })
+
+  it('directions: where they end, never where they start or stop on the way', () => {
+    near(
+      parsePlace('https://maps.apple.com/directions?source=-34.9100,-56.1500&waypoint=-34.9200,-56.1600&destination=-34.9064,-56.1999&mode=driving'),
+      LAT,
+      LON,
+      1e-9
+    )
+    expect(parsePlace('https://maps.apple.com/directions?source=-34.91,-56.15&destination=Teatro%20Sol%C3%ADs,%20Montevideo')).toEqual({
+      kind: 'query',
+      text: 'Teatro Solís, Montevideo',
+    })
+    near(parsePlace('http://maps.apple.com/?saddr=-34.91,-56.15&daddr=-34.9064,-56.1999&dirflg=d'), LAT, LON, 1e-9)
+  })
+
+  it('a search: the words, not the centre of the map', () => {
+    expect(parsePlace('https://maps.apple.com/search?query=Tres+Cruces&center=-34.89,-56.16&span=0.05,0.05')).toEqual({
+      kind: 'query',
+      text: 'Tres Cruces',
+    })
+  })
+
+  it('the view of the map (/frame), when there is nothing else', () => {
+    near(parsePlace('https://maps.apple.com/frame?center=-34.9064,-56.1999&distance=10000'), LAT, LON, 1e-9)
+  })
+
+  it('the links before iOS 18.4: ll with the name in q, and q alone', () => {
+    expect(
+      parsePlace('https://maps.apple.com/?address=Plaza%20Independencia,%20Montevideo&auid=1234567890&ll=-34.906400,-56.199900&lsp=9902&q=Plaza%20Independencia&t=m')
+    ).toEqual({ kind: 'point', lat: LAT, lon: LON, label: 'Plaza Independencia' })
+    near(parsePlace('https://maps.apple.com/?q=-34.9064,-56.1999'), LAT, LON, 1e-9)
+    expect(parsePlace('https://maps.apple.com/?q=Mercado+del+Puerto&sll=-34.9,-56.2&z=10')).toEqual({ kind: 'query', text: 'Mercado del Puerto' })
+  })
+
+  it('no place in it, or a look-alike host: not recognized', () => {
+    for (const u of [
+      'https://maps.apple.com/place?place-id=I0123456789ABCDEF',
+      'https://maps.apple.com/guides',
+      'https://maps.apple.com/?ll=0.0,0.0',
+      'https://maps.apple.com.evil.example/?ll=-34.9064,-56.1999',
+      'https://www.apple.com/maps/?ll=-34.9064,-56.1999',
+    ]) {
+      expect(parsePlace(u), u).toEqual({ kind: 'none' })
+    }
+  })
+})
+
 describe('parsePlace: geo:, coordinates, Plus Codes, addresses', () => {
   it('geo: URIs', () => {
     near(parsePlace('geo:-34.9064,-56.1999'), LAT, LON, 1e-9)
