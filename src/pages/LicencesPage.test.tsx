@@ -41,25 +41,17 @@ describe('LicencesPage', () => {
     }
   })
 
-  it('says that «Voz en español» no longer ships, and keeps its source links', () => {
-    const voz = data.groups.find((g) => g.id === 'voz')!
-    expect(voz.title).toContain('ya no se entrega')
-    expect(voz.components.some((c) => c.gpl)).toBe(true)
+  it('does not list «Voz en español»: no release has it any more (#312)', () => {
+    expect(JSON.stringify(data)).not.toMatch(/Voz en español|Supertonic|eSpeak|sherpa|ONNX/i)
   })
 
-  it('covers the GPL and Open RAIL-M parts the distribution plan requires', () => {
-    expect(all.some((c) => c.gpl && c.name.includes('eSpeak NG'))).toBe(true)
-    expect(all.some((c) => c.sourceUrl.includes('sherpa-onnx/tree/v1.13.8'))).toBe(true)
-    expect(all.some((c) => c.restrictions && c.name.includes('Supertonic 2'))).toBe(true)
+  it('covers the parts the distribution plan requires', () => {
     for (const name of ['Vosk', 'JNA', 'Open Headunit', 'FFmpeg', 'libusb', 'Conscrypt', 'Open Charge Map', 'OpenStreetMap', 'Platform-Tools', 'Waze']) {
       expect(all.some((c) => c.name.includes(name)), name).toBe(true)
     }
   })
 
-  it('names the exact eSpeak NG source and the Open Headunit AGPL source (base release, #163)', () => {
-    const espeak = all.find((c) => c.name.startsWith('eSpeak NG (enlazado'))!
-    expect(espeak.version).toContain('ed530aa113046142eb5115cf2fc9157854d0ffe1')
-    expect(espeak.sourceUrl).toContain('csukuangfj/espeak-ng/tree/ed530aa113046142eb5115cf2fc9157854d0ffe1')
+  it('names the Open Headunit AGPL source (base release, #163)', () => {
     const ohu = all.find((c) => c.name === 'Open Headunit')!
     expect(ohu.gpl).toBe(true)
     expect(ohu.licence).toContain('AGPL-3.0')
@@ -73,14 +65,13 @@ describe('LicencesPage', () => {
     }
   })
 
-  it('renders the source statements, the use restrictions and the MIT own-code license', () => {
+  it('renders the source statements and the own-code licenses', () => {
     render(
       <MemoryRouter>
         <LicencesPage />
       </MemoryRouter>,
     )
-    expect(screen.getByText(/Código fuente \(GPL\)/)).toBeTruthy()
-    expect(screen.getByText(/restricciones de uso \(Open RAIL-M\)/)).toBeTruthy()
+    expect(screen.queryByText(/Voz en español|Supertonic/)).toBeNull()
     expect(screen.getByText('Dónde está el código fuente')).toBeTruthy()
     expect(screen.getByText(/Código fuente \(AGPL y LGPL\)/)).toBeTruthy()
     expect(screen.getByText(/El código de Mi Vigo, Carga, Cargadores, Copiloto y del instalador también tiene licencia MIT/)).toBeTruthy()
