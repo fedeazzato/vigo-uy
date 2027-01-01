@@ -9,7 +9,6 @@ import { formatBuildTime } from '../lib/buildInfo'
 const data = rawData as LicencesData
 const BUILD_LABEL = formatBuildTime()
 
-const OPEN_RAIL_M_URL = 'https://huggingface.co/spaces/bigscience/license'
 const RELEASES_URL = 'https://github.com/fedeazzato/vigo-releases/releases'
 
 function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
@@ -62,11 +61,6 @@ export default function LicencesPage() {
           datos de otros proyectos. Cada uno sigue bajo su propia licencia; acá están, con enlaces a la licencia y al
           código fuente (o a la página oficial, si el código no es público). Última revisión: {data.updated}, con {data.checkedWith}.
         </p>
-        <Alert type="info">
-          <strong>Código fuente (GPL):</strong> la app «Voz en español», que ya no se entrega, incluye eSpeak NG, que
-          tiene licencia GPL-3.0-or-later. El código fuente correspondiente es público y está en los enlaces de esa
-          sección.
-        </Alert>
       </Card>
 
       {data.groups.map((g) => (
@@ -101,32 +95,6 @@ export default function LicencesPage() {
       </Card>
 
       <Card>
-        <CardTitle icon="document">Voz Supertonic: restricciones de uso (Open RAIL-M)</CardTitle>
-        <p className={styles.text}>
-          La voz de la app «Voz en español», que ya no se entrega, es Supertonic 2. Sus pesos tienen la licencia
-          BigScience Open RAIL-M. Se pueden usar y
-          compartir gratis, pero quien los usa o los recibe acepta no usarlos para, entre otras cosas:
-        </p>
-        <ul className={styles.list}>
-          <li>violar leyes o regulaciones nacionales o internacionales;</li>
-          <li>explotar, dañar o intentar dañar a menores de edad;</li>
-          <li>generar o difundir información falsa verificable con el fin de perjudicar a otros;</li>
-          <li>generar o difundir datos personales que puedan usarse para dañar a alguien;</li>
-          <li>difamar, menospreciar o acosar a otras personas;</li>
-          <li>tomar decisiones totalmente automáticas que afecten los derechos legales de una persona;</li>
-          <li>discriminar o dañar a personas o grupos por su comportamiento social o sus características;</li>
-          <li>aprovecharse de la vulnerabilidad de un grupo de personas (edad, discapacidad, etc.);</li>
-          <li>dar consejos médicos o interpretar resultados médicos;</li>
-          <li>generar información para la administración de justicia, la policía o migraciones.</li>
-        </ul>
-        <p className={styles.text}>
-          Este resumen no reemplaza la licencia: el texto completo, que rige y que acompaña a la voz, está en{' '}
-          <ExternalLink href={OPEN_RAIL_M_URL}>{OPEN_RAIL_M_URL}</ExternalLink>. Si compartís la app con la
-          voz, tenés que pasar estas mismas restricciones y una copia de la licencia.
-        </p>
-      </Card>
-
-      <Card>
         <CardTitle icon="document">Marcas</CardTitle>
         <p className={styles.text}>
           YouTube, YouTube Music, Chrome, Waze, Google Play, Android Auto y Speech Recognition & Synthesis son marcas de Google
@@ -145,9 +113,8 @@ export default function LicencesPage() {
           .
         </p>
         <p className={styles.text}>
-          El código de Mi Vigo, Carga, Cargadores, Copiloto y del instalador también tiene licencia MIT (y el de Voz en
-          español, que ya no se entrega). Las partes de terceros que incluyen mantienen sus propias licencias (arriba). El
-          texto de la licencia MIT está en{' '}
+          El código de Mi Vigo, Carga, Cargadores, Copiloto y del instalador también tiene licencia MIT. Las partes de
+          terceros que incluyen mantienen sus propias licencias (arriba). El texto de la licencia MIT está en{' '}
           <ExternalLink href="https://github.com/fedeazzato/vigo-uy/blob/main/LICENSE">LICENSE</ExternalLink>.
         </p>
         <p className={styles.text}>

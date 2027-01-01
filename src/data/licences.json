@@ -268,47 +268,6 @@
           "changes": "Ninguno."
         }
       ]
-    },
-    {
-      "id": "voz",
-      "title": "Voz en español (ya no se entrega)",
-      "intro": "Desde la actualización r22 y los componentes k4, la app «Voz en español» no viene más: Copiloto habla con la voz de Google. Estas licencias valen si tu auto todavía la tiene, y para las publicaciones anteriores que la traen y se pueden bajar: k1, k2 y r15 a r21.",
-      "components": [
-        {
-          "name": "sherpa-onnx",
-          "version": "1.13.8 (binario oficial para Android arm64, onnxruntime enlazado estáticamente)",
-          "licence": "Apache-2.0",
-          "licenceUrl": "https://github.com/k2-fsa/sherpa-onnx/blob/v1.13.8/LICENSE",
-          "sourceUrl": "https://github.com/k2-fsa/sherpa-onnx/tree/v1.13.8",
-          "changes": "Ninguno. Usamos los archivos publicados en https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.13.8 (sherpa-onnx-jvm-1.13.8.jar y sherpa-onnx-v1.13.8-android-static-link-onnxruntime.tar.bz2), verificados por sha256."
-        },
-        {
-          "name": "eSpeak NG (enlazado dentro de libsherpa-onnx-jni.so)",
-          "version": "La que fija sherpa-onnx v1.13.8: la bifurcación csukuangfj/espeak-ng, commit ed530aa113046142eb5115cf2fc9157854d0ffe1 (archivo zip con SHA-256 e4e262cbe34f7fe21f91f1ba3397f2728e1f30eafbae7853f2b753a9ed13f0dd)",
-          "licence": "GPL-3.0-or-later",
-          "licenceUrl": "https://github.com/csukuangfj/espeak-ng/blob/ed530aa113046142eb5115cf2fc9157854d0ffe1/COPYING",
-          "sourceUrl": "https://github.com/csukuangfj/espeak-ng/tree/ed530aa113046142eb5115cf2fc9157854d0ffe1",
-          "changes": "Nosotros no cambiamos nada. Es parte del binario oficial de sherpa-onnx, que baja y compila esa versión (se indica en el archivo cmake/espeak-ng-for-piper.cmake del árbol https://github.com/k2-fsa/sherpa-onnx/tree/v1.13.8/cmake). El proyecto original está en https://github.com/espeak-ng/espeak-ng.",
-          "gpl": true
-        },
-        {
-          "name": "ONNX Runtime (enlazado dentro de libsherpa-onnx-jni.so)",
-          "version": "1.28.2 (la que fija sherpa-onnx v1.13.8)",
-          "licence": "MIT",
-          "licenceUrl": "https://github.com/microsoft/onnxruntime/blob/v1.28.2/LICENSE",
-          "sourceUrl": "https://github.com/microsoft/onnxruntime/tree/v1.28.2",
-          "changes": "Ninguno."
-        },
-        {
-          "name": "Voz Supertonic 2",
-          "version": "sherpa-onnx-supertonic-tts-int8-2026-03-06 (conversión int8 hecha por sherpa-onnx)",
-          "licence": "Pesos del modelo: BigScience Open RAIL-M. Código de Supertonic: MIT",
-          "licenceUrl": "https://huggingface.co/Supertone/supertonic-2/blob/75e6727618a02f323c720cba9478152d4bc16ca4/LICENSE",
-          "sourceUrl": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-supertonic-tts-int8-2026-03-06.tar.bz2",
-          "changes": "Reempaquetada sin cambiar los pesos: el modelo, sus tokens y un archivo de ajustes van comprimidos en assets/voice/voice.zip.",
-          "restrictions": true
-        }
-      ]
     }
   ]
 }

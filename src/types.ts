@@ -656,7 +656,7 @@ export interface LicenceComponent {
   changes: string
   /** GPL code: the page must offer the corresponding source. */
   gpl?: boolean
-  /** Open RAIL-M weights: the use restrictions must travel with the voice. */
+  /** The license restricts what the part may be used for: shown as a badge. */
   restrictions?: boolean
 }
 
