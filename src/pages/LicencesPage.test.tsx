@@ -28,7 +28,7 @@ describe('LicencesPage', () => {
       ['FFmpeg', '9.0.2'], ['libusb', '1.0.27'], ['Conscrypt', '2.5.3'], ['Roboto (letra de las ventanas)', '2.138'],
     ]
     for (const [name, version] of exact) expect(all.find((c) => c.name.startsWith(name))?.version, name).toContain(version)
-    for (const name of ['Servicios de Google Play', 'YouTube Music', 'Chrome', 'VRadio', 'Voz y dictado de Google', 'WebView', 'OpenFreeMap', 'Nominatim']) {
+    for (const name of ['Servicios de Google Play', 'YouTube Music', 'Chrome', 'VRadio', 'Voz y dictado de Google', 'WebView', 'OpenFreeMap', 'Nominatim', 'GeoNames']) {
       expect(all.some((c) => c.name.includes(name)), name).toBe(true)
     }
     expect(JSON.stringify(data)).not.toMatch(/En estudio|todavía no se instalan|Piper|Coqui|Supertonic 3|0\.3\.47/)

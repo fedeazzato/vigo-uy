@@ -1,6 +1,6 @@
-// The town somebody said to the car, as a point on the map (specs/route-reach.md): the curated towns first, then OpenStreetMap's
-// geocoder, Uruguay before its neighbours. Only towns: a person's place («lo de…», «mi casa») is never sent anywhere.
-// Pure TypeScript: the caller brings the geocoder.
+// The town somebody said to the car, as a point on the map (specs/route-reach.md): the curated towns first, then our own list in the
+// database (migration 0157), Uruguay before its neighbours. Only towns: a person's place («lo de…», «mi casa») is not even looked up.
+// Pure TypeScript: the caller brings the rows.
 import { CITY_COORDINATES } from './cityCoordinates.ts'
 
 export interface Place {
@@ -49,13 +49,7 @@ const DEPARTMENTS = new Set(
     'salto,san jose,soriano,tacuarembo,treinta y tres'
   ).split(',')
 )
-const COUNTRIES: Record<string, string> = {
-  uruguay: 'uy',
-  argentina: 'ar',
-  brasil: 'br',
-  paraguay: 'py',
-  chile: 'cl',
-}
+const COUNTRIES = new Set(['uruguay', 'argentina', 'brasil', 'paraguay', 'chile'])
 
 /** Words that say a person's place, not a town. */
 const PRIVATE =
@@ -89,7 +83,7 @@ export function readPlace(text: string, region: string | null): PlaceQuery | nul
   for (let i = 1; i < words.length - 1; i++) {
     if (!['de', 'en', 'del'].includes(words[i])) continue
     const r = words.slice(i + 1).join(' ')
-    if (!DEPARTMENTS.has(r) && !(r in COUNTRIES)) continue
+    if (!DEPARTMENTS.has(r) && !COUNTRIES.has(r)) continue
     const town = words.slice(0, i).join(' ')
     return { town: ALIASES[town] ?? town, region: r, whole }
   }
@@ -99,7 +93,7 @@ export function readPlace(text: string, region: string | null): PlaceQuery | nul
 const inRegion = (p: Place, region: string) =>
   foldPlace(p.region ?? '') === region || foldPlace(p.country ?? '') === region
 
-/** The curated towns for a question, or null: ask the geocoder. */
+/** The curated towns for a question, or null: look in the list. */
 export function curatedPlaces(q: PlaceQuery): Place[] | null {
   const town = CURATED.get(q.town)
   if (!town) return null
@@ -118,101 +112,82 @@ export function curatedPlaces(q: PlaceQuery): Place[] | null {
   return match.length > 0 ? match : null
 }
 
-export const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search'
-
-/** The geocoder's questions in order: Uruguay, then the neighbours; one of them only when the region says which. */
-export function geocoderUrls(q: PlaceQuery): string[] {
-  const country = q.region === null ? undefined : COUNTRIES[q.region]
-  const codes = country
-    ? [country]
-    : q.region !== null && DEPARTMENTS.has(q.region)
-      ? ['uy']
-      : ['uy', 'ar,br,py,cl']
-  const text = q.region !== null && !country ? `${q.town}, ${q.region}` : q.town
-  return codes.map(
-    (c) =>
-      `${NOMINATIM_URL}?${new URLSearchParams({
-        q: text,
-        format: 'jsonv2',
-        countrycodes: c,
-        featureType: 'settlement',
-        addressdetails: '1',
-        'accept-language': 'es',
-        limit: '10',
-      }).toString()}`
-  )
+/** A row of the database function route_reach_find (migration 0157). */
+export interface TownRow extends Place {
+  folded: string
+  country: string
+  /** 0 = not known. */
+  people: number
+  /** Found by its own name, by another name it goes by, or by a name that goes on after the one asked. */
+  match: 'name' | 'other' | 'start'
 }
 
-/** Of two towns abroad with one name, the better known wins when it is this much more so (Nominatim's `importance`, 0 to 1). */
-const CLEARLY_BETTER_KNOWN = 0.1
-
-interface GeocoderRow {
-  lat?: unknown
-  lon?: unknown
-  name?: unknown
-  importance?: unknown
-  address?: {
-    state?: unknown
-    province?: unknown
-    region?: unknown
-    country?: unknown
-    country_code?: unknown
-  }
-}
-
-const str = (v: unknown, max = 80) =>
-  typeof v === 'string' && v.trim() !== '' ? v.trim().slice(0, max) : null
-
-/** The towns in the geocoder's answer that carry the name asked, one per region, best known first; null = not an answer. */
-export function readGeocoder(body: unknown, q: PlaceQuery): Place[] | null {
-  if (!Array.isArray(body)) return null
-  const rows = (body as GeocoderRow[]).flatMap((r) => {
-    const name = str(r.name)
-    const lat = Number(r.lat)
-    const lng = Number(r.lon)
-    if (name === null || !Number.isFinite(lat) || !Number.isFinite(lng)) return []
-    const a = r.address ?? {}
-    return [
-      {
-        place: {
-          name,
-          region: str(a.state) ?? str(a.province) ?? str(a.region),
-          country: str(a.country),
-          lat,
-          lng,
-        },
-        abroad: a.country_code !== 'uy',
-        importance: typeof r.importance === 'number' ? r.importance : 0,
-        folded: foldPlace(name),
-      },
-    ]
-  })
-  const wanted = rows.filter((r) => q.region === null || inRegion(r.place, q.region) || r.folded === q.whole)
-  const exact = wanted.filter((r) => r.folded === q.town || r.folded === q.whole)
-  // «villa serrana» for «Villa Serrana del Este»: the name may go on. Anything else is another place: not guessed.
-  const named = (exact.length > 0 ? exact : wanted.filter((r) => r.folded.startsWith(`${q.town} `))).sort(
-    (x, y) => y.importance - x.importance
-  )
-  const seen = new Set<string>()
-  const list = named.filter((r) => {
-    const key = `${foldPlace(r.place.region ?? '')}|${foldPlace(r.place.country ?? '')}`
-    if (seen.has(key)) return false
-    seen.add(key)
-    return true
-  })
-  if (list.length > 1 && list[0].abroad && list[0].importance - list[1].importance >= CLEARLY_BETTER_KNOWN)
-    list.length = 1
-  return list.slice(0, 5).map((r) => r.place)
-}
-
-/** Places as the cache gives them back, or null when they are not. */
-export function readPlaces(v: unknown): Place[] | null {
+/** What the database gave, or null when it is not a list of towns. */
+export function readTowns(v: unknown): TownRow[] | null {
   if (!Array.isArray(v)) return null
-  const out: Place[] = []
-  for (const p of v as Record<string, unknown>[]) {
-    const name = str(p?.name)
-    if (name === null || typeof p.lat !== 'number' || typeof p.lng !== 'number') return null
-    out.push({ name, region: str(p.region), country: str(p.country), lat: p.lat, lng: p.lng })
+  const ok = (v as (Partial<TownRow> | null)[]).every(
+    (t) =>
+      typeof t?.name === 'string' &&
+      typeof t.folded === 'string' &&
+      typeof t.country === 'string' &&
+      (t.region === null || typeof t.region === 'string') &&
+      typeof t.lat === 'number' &&
+      typeof t.lng === 'number' &&
+      typeof t.people === 'number' &&
+      (t.match === 'name' || t.match === 'other' || t.match === 'start')
+  )
+  return ok ? (v as TownRow[]) : null
+}
+
+/** Of towns abroad with one name, those with less than this part of the biggest one's people are not meant. */
+const WELL_KNOWN_PART = 0.2
+/** A town abroad this big is asked about when its namesake in Uruguay is a hamlet («Colón»). */
+const KNOWN_ABROAD = 10_000
+
+/**
+ * The towns meant, best known first: none = there is no such town, several = ask of which region. Uruguay before its neighbours, a town's
+ * own name before its other names. In Uruguay one name in two departments is always asked.
+ */
+export function pickTowns(rows: TownRow[], q: PlaceQuery): Place[] {
+  const { region } = q
+  const wanted = rows.filter(
+    (r) => region === null || inRegion(r, region) || (q.whole !== q.town && r.folded === q.whole)
+  )
+  const called = (home: boolean) => {
+    const here = wanted.filter((r) => (r.country === 'Uruguay') === home)
+    const own = here.filter((r) => r.match === 'name')
+    return own.length > 0 ? own : here.filter((r) => r.match === 'other')
   }
-  return out
+  const home = called(true)
+  let abroad = called(false)
+  if (home.some((r) => r.match === 'name' && r.people > 0)) abroad = []
+  else if (home.length > 0) abroad = abroad.filter((r) => r.people >= KNOWN_ABROAD)
+  const biggest = Math.max(0, ...abroad.map((r) => r.people))
+  abroad = abroad.filter((r) => r.people >= biggest * WELL_KNOWN_PART)
+
+  let found = onePerRegion([...home, ...abroad])
+  if (found.length === 0) {
+    // «josé batlle» for «José Batlle y Ordóñez»: the name may go on, when only one does.
+    found = onePerRegion(wanted.filter((r) => r.match === 'start'))
+    if (new Set(found.map((r) => r.folded)).size > 1) return []
+  }
+  return found.slice(0, 5).map(({ name, region, country, lat, lng }) => ({ name, region, country, lat, lng }))
+}
+
+function onePerRegion(rows: TownRow[]): TownRow[] {
+  const seen = new Set<string>()
+  return [...rows]
+    .sort((a, b) => b.people - a.people)
+    .filter((r) => {
+      const key = `${r.region ?? ''}|${r.country}`
+      return !seen.has(key) && seen.add(key)
+    })
+}
+
+/** How to ask which one: the region, or the country when two countries have a region of that name («Río Negro»). */
+export function regionNames(places: Place[]): string[] {
+  const names = places.map((p) => p.region ?? p.country ?? p.name)
+  return places.map((p, i) =>
+    names.filter((n) => n === names[i]).length > 1 ? (p.country ?? names[i]) : names[i]
+  )
 }

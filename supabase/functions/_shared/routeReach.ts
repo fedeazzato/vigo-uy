@@ -2,18 +2,17 @@
 // A town's name, the car's rounded position and its battery go in; enough, tight or not enough comes out, decided by the planner of the
 // site (reach.ts, routePlan.ts).
 //
-// Pure TypeScript: the Deno entry point (../route-reach/index.ts) injects the database functions of migration 0156, the public station
-// reads, fetch and the secret; Vitest tests this module under Node.
+// Pure TypeScript: the Deno entry point (../route-reach/index.ts) injects the database functions (migrations 0156 and 0157), the
+// public station reads, fetch and the secret; Vitest tests this module under Node.
 //
-// Kept: towns found on the map, by a keyed hash of the text (never who asked). Never kept and never logged: the place asked, the position,
-// the battery, the road. The log is one word about the outcome.
+// Never kept and never logged: the place asked, the position, the battery, the road. The log is one word about the outcome, and which
+// code a map service gave when it failed.
 import { haversineKm } from './geo.ts'
 import { clientIp } from './ocmStations.ts'
 import type { RpcResult } from './ocmStations.ts'
 import { OSRM_SERVERS, askOsrm } from './osrm.ts'
 import type { Road } from './osrm.ts'
-import { curatedPlaces, geocoderUrls, readGeocoder, readPlace, readPlaces } from './reachPlaces.ts'
-import type { Place, PlaceQuery } from './reachPlaces.ts'
+import { curatedPlaces, pickTowns, readPlace, readTowns, regionNames } from './reachPlaces.ts'
 import { reach, routeUse } from './reach.ts'
 import { isFlaky, recentFailures } from './recentFailures.ts'
 import type { StationReportLite } from './recentFailures.ts'
@@ -22,9 +21,10 @@ import type { RouteGeometry, StationRow } from './routePlan.ts'
 
 export const REACH_USER_AGENT = 'WikiVigo/1 (route-reach)'
 export const REACH_ATTRIBUTION = '© OpenStreetMap, OSRM'
+/** When the town comes from our list, whose licence (CC BY 4.0) asks for the credit. */
+export const TOWN_ATTRIBUTION = `GeoNames, ${REACH_ATTRIBUTION}`
 /** The car waits 8 s. */
 export const TOTAL_MS = 7000
-const GEOCODER_MS = 2500
 const ROAD_MS = 3500
 /** Less than this left: not worth a request. */
 const MIN_STEP_MS = 400
@@ -159,40 +159,13 @@ class Trip {
     if (wait > 0) await this.deps.sleep(wait)
     return true
   }
-  async refused(service: string, status: number | undefined): Promise<void> {
+  async failed(service: string, status: number | undefined): Promise<void> {
+    this.deps.log?.(`${service} ${status ?? 'no answer'}`)
     if (status === 429 || status === 403) await this.call('route_reach_block', { p_service: service })
   }
   signal(ms: number): AbortSignal {
     return AbortSignal.timeout(Math.max(1, Math.min(ms, this.left())))
   }
-}
-
-async function geocode(q: PlaceQuery, key: string, trip: Trip, deps: ReachDeps): Promise<Place[]> {
-  let places: Place[] = []
-  for (const url of geocoderUrls(q)) {
-    if (!(await trip.turn('nominatim'))) throw new Stop('busy')
-    let res: Response
-    let body: unknown
-    try {
-      res = await deps.fetch(url, {
-        headers: { 'User-Agent': REACH_USER_AGENT },
-        signal: trip.signal(GEOCODER_MS),
-      })
-      body = res.ok ? await res.json() : null
-    } catch {
-      throw new Stop('upstream')
-    }
-    if (!res.ok) {
-      await trip.refused('nominatim', res.status)
-      throw new Stop('upstream')
-    }
-    const found = readGeocoder(body, q)
-    if (found === null) throw new Stop('upstream')
-    places = found
-    if (places.length > 0) break
-  }
-  await trip.call('route_reach_remember', { p_place: key, p_places: places })
-  return places
 }
 
 /** The road, or null when the map says that none joins the two places. */
@@ -214,7 +187,7 @@ async function findRoad(
     })
     if ('road' in r) return r.road
     if (r.error === 'none') return null
-    await trip.refused(server.id, r.status)
+    await trip.failed(server.id, r.status)
   }
   throw new Stop(asked ? 'upstream' : 'busy')
 }
@@ -239,28 +212,22 @@ async function answer(
   trip: Trip,
   deps: ReachDeps
 ): Promise<Record<string, unknown>> {
-  const q = readPlace(ask.place, ask.region)
-  let places = q === null ? [] : curatedPlaces(q)
-  const key =
-    q !== null && places === null
-      ? await keyed(deps.secret, `route-reach-place|${q.town}|${q.region ?? ''}|${q.whole}`)
-      : null
-  const begin = (await trip.call('route_reach_begin', { p_client: client, p_place: key })) as {
+  const begin = (await trip.call('route_reach_begin', { p_client: client, p_place: null })) as {
     error?: string
     retry_after?: number
-    places?: unknown
   } | null
   if (begin?.error) throw new Stop('rate_limited', Number(begin.retry_after) || 60)
-  if (places === null && q !== null && key !== null)
-    places = readPlaces(begin?.places) ?? (await geocode(q, key, trip, deps))
-  if (!places || places.length === 0) return { status: 'unknown' }
-  if (places.length > 1) {
-    return {
-      status: 'several',
-      place: places[0].name,
-      regions: places.map((p) => p.region ?? p.country ?? p.name),
-    }
+  const q = readPlace(ask.place, ask.region)
+  if (q === null) return { status: 'unknown' }
+  const curated = curatedPlaces(q)
+  let places = curated ?? []
+  if (curated === null) {
+    const towns = readTowns(await trip.call('route_reach_find', { p_names: [...new Set([q.town, q.whole])] }))
+    if (towns === null) throw new Stop('server')
+    places = pickTowns(towns, q)
   }
+  if (places.length === 0) return { status: 'unknown' }
+  if (places.length > 1) return { status: 'several', place: places[0].name, regions: regionNames(places) }
 
   const [to] = places
   if (haversineKm({ lat: ask.lat, lng: ask.lng }, to) > MAX_STRAIGHT_KM)
@@ -295,7 +262,7 @@ async function answer(
     km: Math.max(1, Math.round(inputs.totalKm)),
     arrival: result.arrivalSoc,
     stop: result.stop,
-    attribution: REACH_ATTRIBUTION,
+    attribution: curated === null ? TOWN_ATTRIBUTION : REACH_ATTRIBUTION,
   }
 }
 
