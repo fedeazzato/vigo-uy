@@ -248,7 +248,11 @@
   .navLinkGuide {
     min-height: 44px;
   }
-  .footerLink,
+  .footerLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
   .contact a {
     display: inline-flex;
     align-items: center;
