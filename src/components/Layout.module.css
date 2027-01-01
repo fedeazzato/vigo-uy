@@ -253,6 +253,11 @@
     align-items: center;
     min-height: 44px;
   }
+  .contact a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 .footerGlyph {
@@ -279,6 +284,20 @@
   font-size: 12px;
   color: var(--text-secondary);
   line-height: 1.4;
+}
+
+.contact {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+.contact a {
+  overflow-wrap: anywhere;
+}
+/* Under the page only where there is no sidebar (900 px or less, below). */
+.contactPage {
+  display: none;
 }
 
 /* ── Main ── */
@@ -422,6 +441,19 @@
 }
 
 @media (max-width: 900px) {
+  .contactPage {
+    display: block;
+    margin-top: 2rem;
+    padding-top: 4px;
+    border-top: 1px solid var(--divider-page);
+    font-size: 14px;
+    text-align: center;
+  }
+  .contactPage a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
   .shell {
     flex-direction: column;
   }
@@ -619,6 +651,7 @@
     gap: 6px;
   }
   .footerLinks,
+  .contact,
   .footerText {
     display: none;
   }

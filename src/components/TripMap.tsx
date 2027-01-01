@@ -9,7 +9,7 @@ import { useUserPrefs } from '../context/UserPrefsContext'
 import { fetchChargingStations } from '../lib/communityData'
 import { resolveTripMapPoints } from '../lib/tripMap'
 import type { TripMapPoint } from '../lib/tripMap'
-import { fetchRoute } from '../lib/osrmRouting'
+import { ROUTE_ATTRIBUTION, fetchRoute } from '../lib/osrmRouting'
 import { geocodeCity } from '../lib/nominatimGeocoding'
 import { dotIcon } from '../lib/mapMarkerIcon'
 import MapModal from './MapModal'
@@ -60,8 +60,11 @@ export default function TripMap({ trip, open, onClose }: TripMapProps) {
   const points = useMemo(() => {
     if (ownRoute === undefined) return []
     if (!drawn) return resolved.points
-    const end = (type: 'origin' | 'destination', p: [number, number] | null, label: string): TripMapPoint[] =>
-      p ? [{ type, lat: p[0], lng: p[1], label }] : []
+    const end = (
+      type: 'origin' | 'destination',
+      p: [number, number] | null,
+      label: string
+    ): TripMapPoint[] => (p ? [{ type, lat: p[0], lng: p[1], label }] : [])
     return [
       ...end('origin', firstPoint(drawn), trip.origin),
       ...resolved.points.filter((p) => p.type === 'charge'),
@@ -69,7 +72,7 @@ export default function TripMap({ trip, open, onClose }: TripMapProps) {
     ]
   }, [ownRoute, drawn, resolved, trip.origin, trip.destination])
 
-  // A place name outside the curated cityCoordinates.json lookup (a
+  // A place name outside the curated cityCoordinates.ts lookup (a
   // Uruguayan town the list missed, or a trip into Argentina/Brazil) gets
   // a live geocoding attempt instead of just being dropped. Best-effort:
   // any failure just leaves that endpoint without a pin, same as before.
@@ -92,7 +95,12 @@ export default function TripMap({ trip, open, onClose }: TripMapProps) {
     ]).then(([originResult, destinationResult]) => {
       if (cancelled) return
       if (originResult && unresolvedOrigin) {
-        setGeocodedOrigin({ type: 'origin', lat: originResult.lat, lng: originResult.lng, label: unresolvedOrigin })
+        setGeocodedOrigin({
+          type: 'origin',
+          lat: originResult.lat,
+          lng: originResult.lng,
+          label: unresolvedOrigin,
+        })
       }
       if (destinationResult && unresolvedDestination) {
         setGeocodedDestination({
@@ -170,7 +178,13 @@ export default function TripMap({ trip, open, onClose }: TripMapProps) {
         {/* Stroke color comes from CSS (a theme token), not from Leaflet's
             color option, which only takes literal colors. */}
         {routeLines.map((line, i) => (
-          <Polyline key={`l${i}`} positions={line} className={styles.routeLine} pathOptions={{ weight: 3 }} />
+          <Polyline
+            key={`l${i}`}
+            positions={line}
+            className={styles.routeLine}
+            pathOptions={{ weight: 3 }}
+            attribution={drawn ? undefined : ROUTE_ATTRIBUTION}
+          />
         ))}
         {allPoints.map((p, i) => (
           <Marker key={i} position={[p.lat, p.lng]} icon={dotIcon(POINT_COLOR[p.type])}>

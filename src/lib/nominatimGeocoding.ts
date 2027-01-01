@@ -1,5 +1,5 @@
 // Best-effort live geocoding fallback for an origin/destination city name
-// that isn't in the curated cityCoordinates.json lookup -- either a
+// that isn't in the curated cityCoordinates.ts lookup -- either a
 // Uruguayan town the curated list simply missed, or a trip that crosses
 // into Argentina/Brazil. Uses OpenStreetMap's free Nominatim geocoder (no
 // API key). Best-effort only, same spirit as osrmRouting.ts: any failure

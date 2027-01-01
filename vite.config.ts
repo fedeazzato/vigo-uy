@@ -1,11 +1,21 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { CONTACT_EMAIL, contactProblem } from './src/lib/contact'
 
 export default defineConfig({
   // When this build was made: shown on «Licencias» so a bug report can say which version the owner had (specs/pwa-updates.md).
   define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
   plugins: [
+    {
+      // No build, and so no deploy, without the project's contact address (specs/trip-map.md, «Contact address»).
+      name: 'contact-address',
+      apply: 'build',
+      buildStart() {
+        const problem = contactProblem(CONTACT_EMAIL)
+        if (problem) this.error(problem)
+      },
+    },
     react(),
     VitePWA({
       registerType: 'autoUpdate',

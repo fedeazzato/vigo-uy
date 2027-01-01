@@ -23,6 +23,7 @@ vi.mock('../lib/tripPublish', async (original) => ({
 }))
 vi.mock('../lib/osrmRouting', () => ({
   fetchRoute: fetchRouteMock,
+  ROUTE_ATTRIBUTION: 'routes',
 }))
 vi.mock('../lib/nominatimGeocoding', () => ({
   geocodeCity: geocodeCityMock,
