@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import LicencesPage from './LicencesPage'
 import rawData from '../data/licences.json'
+import lock from '../../package-lock.json'
 import type { LicencesData } from '../types'
 
 const data = rawData as LicencesData
@@ -19,6 +20,31 @@ describe('LicencesPage', () => {
       expect(c.licenceUrl, c.name).toMatch(/^https:\/\//)
       expect(c.sourceUrl, c.name).toMatch(/^https:\/\//)
     }
+  })
+
+  it('lists what ships today and not what was only built or studied (#306)', () => {
+    const exact: [string, string][] = [
+      ['Vosk para Android', '0.3.70'], ['JNA', '5.13.0'], ['Modelo de español de Vosk', 'small-es-0.42'], ['Open Headunit', '4.0.0'],
+      ['FFmpeg', '9.0.2'], ['libusb', '1.0.27'], ['Conscrypt', '2.5.3'], ['Roboto (letra de las ventanas)', '2.138'],
+    ]
+    for (const [name, version] of exact) expect(all.find((c) => c.name.startsWith(name))?.version, name).toContain(version)
+    for (const name of ['Servicios de Google Play', 'YouTube Music', 'Chrome', 'VRadio', 'Voz y dictado de Google', 'WebView', 'OpenFreeMap', 'Nominatim']) {
+      expect(all.some((c) => c.name.includes(name)), name).toBe(true)
+    }
+    expect(JSON.stringify(data)).not.toMatch(/En estudio|todavía no se instalan|Piper|Coqui|Supertonic 3|0\.3\.47/)
+  })
+
+  it('names the site libraries at the installed version', () => {
+    for (const [name, pkg] of [['Leaflet', 'leaflet'], ['React Leaflet', 'react-leaflet'], ['MapLibre GL JS', 'maplibre-gl'], ['Roboto (letra del sitio)', '@fontsource/roboto']]) {
+      const installed = lock.packages[`node_modules/${pkg}` as keyof typeof lock.packages] as { version: string }
+      expect(all.find((c) => c.name === name)!.version, name).toContain(installed.version)
+    }
+  })
+
+  it('says that «Voz en español» no longer ships, and keeps its source links', () => {
+    const voz = data.groups.find((g) => g.id === 'voz')!
+    expect(voz.title).toContain('ya no se entrega')
+    expect(voz.components.some((c) => c.gpl)).toBe(true)
   })
 
   it('covers the GPL and Open RAIL-M parts the distribution plan requires', () => {
@@ -57,9 +83,13 @@ describe('LicencesPage', () => {
     expect(screen.getByText(/restricciones de uso \(Open RAIL-M\)/)).toBeTruthy()
     expect(screen.getByText('Dónde está el código fuente')).toBeTruthy()
     expect(screen.getByText(/Código fuente \(AGPL y LGPL\)/)).toBeTruthy()
-    expect(screen.getByText(/Las apps propias son Mi Vigo, Carga, Cargadores, Copiloto, Voz en español y Dashcam/)).toBeTruthy()
+    expect(screen.getByText(/Las apps propias son Mi Vigo, Carga, Cargadores, Copiloto y Dashcam/)).toBeTruthy()
     expect(screen.getByText(/apps para el auto y del instalador también tiene licencia MIT/)).toBeTruthy()
-    expect(screen.getByText('YouTube, Chrome, Waze y Speech Recognition & Synthesis son marcas de Google LLC. Este proyecto no está afiliado a Google.')).toBeTruthy()
+    expect(screen.getByText(/YouTube Music, Chrome, Waze, Google Play, Android Auto y Speech Recognition & Synthesis son marcas de Google LLC\. VRadio es de su autor/)).toBeTruthy()
     expect(screen.getAllByText('texto de la licencia')).toHaveLength(all.length)
+    // a closed program or a service has no «Código fuente»
+    const closed = data.groups.filter((g) => g.linkLabel).flatMap((g) => g.components).length
+    expect(screen.getAllByText('Página oficial', { selector: 'dt' })).toHaveLength(closed)
+    expect(screen.getAllByText('Código fuente', { selector: 'dt' })).toHaveLength(all.length - closed)
   })
 })
