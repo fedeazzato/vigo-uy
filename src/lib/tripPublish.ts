@@ -2,7 +2,7 @@
 // (migration 0154: trip_publish_preview / trip_publish); this file asks it, reads its answer and proposes the fields that it cannot
 // know: the towns and how much to hide. The towns come from our own list, compared here: the ends of a trip are never sent to a map or
 // search service.
-import cityCoordinatesData from '../data/cityCoordinates.json'
+import { CITY_COORDINATES } from '../../supabase/functions/_shared/cityCoordinates'
 import { supabase } from './supabaseClient'
 import { haversineKm } from './geo'
 import { draftRoute } from './carTripDrafts'
@@ -345,7 +345,7 @@ export async function forgetHiddenPlace(id: string): Promise<boolean> {
 
 // ── Towns ────────────────────────────────────────────────────────────────
 
-const CITIES = Object.entries(cityCoordinatesData as unknown as Record<string, LatLng>)
+const CITIES = Object.entries(CITY_COORDINATES as unknown as Record<string, LatLng>)
 
 // Towns large enough to be named for a hidden end; a smaller one is «Zona de <the nearest of these>» (H10).
 const MAIN_TOWNS = new Set([
