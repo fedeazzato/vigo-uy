@@ -1,6 +1,6 @@
 # Publish a trip sent from the car, and choose what to hide (#292)
 
-**Status:** Approved by the lead on 2027-01-01 (mock-ups and the three recommendations, quoted in #292). In construction; the migration is not applied
+**Status:** Approved by the lead on 2027-01-01 (mock-ups and the three recommendations, quoted in #292). Parts 1 to 3 are built (migration 0154); the migration is not applied
 and nothing is deployed: both need the lead's OK.
 Extends [car-trip-drafts.md](car-trip-drafts.md) (replaces its D6 for drafts of the car) and [trip-map.md](trip-map.md).
 
@@ -43,13 +43,13 @@ So the main case is a **journey**: several consecutive drives with the charging 
 4. **«Publicar viaje»** publishes what the preview shows. Nothing else is asked when nothing is missing.
 5. Afterwards the trip is under Mi actividad, where the owner can edit it, change what is hidden, make it private or delete it.
 
-«Usar para registrar el viaje» goes away for a draft that can be previewed. The normal trip form stays for trips written by hand.
+«Usar para registrar el viaje» goes away. It appears only on the trip's own page, and only while the database does not have the migration. The normal trip form stays for trips written by hand.
 
 ### Fields
 
 | Field | Filled from | If it is missing |
 |---|---|---|
-| Origin, destination | The nearest town of our own city list to each end of the journey. The comparison happens in our code: **the ends are never sent to a map or search service**. | Left blank (no route, or outside the list, for example abroad). The owner types it, and «Publicar» waits for it. |
+| Origin, destination | The nearest town of our own city list to each end of the journey. The comparison happens in our code: **the ends are never sent to a map or search service**. | Left blank (no route, or outside the list, for example abroad: nothing is proposed outside Uruguay). The owner types it, and «Publicar» waits for it. |
 | Date | The first drive | Always there |
 | Model | The owner's choice in Mi Vigo, or the one the car reports | One tap: E2 or E2+ |
 | Distance | Sum of the drives included | Always there |
@@ -93,7 +93,8 @@ journey's own consumption is smaller than that rounding. Climate share and tempe
 - Three kinds of switch: «Esconder la salida», «Esconder la llegada», and one per stop that may be a home.
 - One distance for all: **1, 2, 5 or 10 km, «como mínimo»**. 5 and 10 are for the countryside.
 - **Default: both ends, 1 km.** When an end is outside every town of our list, the default is 5 km and the screen says why.
-- **A stop is hidden by default** when it has no known station, or when the car stood there 3 hours or more away from one.
+- **A stop is hidden by default** when it has no known station, or when the car stood 3 hours or more at a
+  place more than 100 m from one. The same goes for a stay of 3 hours or more without a charge, and for the two sides of a missing drive.
 - Turning everything off is possible and asks once: «Se va a ver exactamente de dónde saliste y a dónde llegaste. ¿Publicar igual?» (question 1).
 - The map has two views: «Lo ven todos», exactly what will be published, and «Lo ves vos», with the hidden stretch dashed and the area shaded.
 
@@ -102,15 +103,15 @@ journey's own consumption is smaller than that rounding. Climate share and tempe
 | # | Rule | What it solves |
 |---|---|---|
 | H1 | Everything inside an **area** around the place is hidden, not the first kilometres of the line. | A road that passes near the house again, on this journey or another, does not show it. |
-| H2 | The area is **not centred on the place**. Its radius is twice the chosen distance and its centre is moved at random by up to the chosen distance. | At least the chosen distance is hidden on every side, and the area itself does not point at the house. |
+| H2 | The area is **not centred on the place**. Its radius is twice the chosen distance plus 330 m, and its centre is moved at random by up to the chosen distance. | At least the chosen distance is hidden on every side, and the area itself does not point at the house. |
 | H3 | A place has **one area, kept for every trip** of the family. Another end within 300 m uses the same one. | Publishing many trips from home gives away no more than one. |
-| H4 | A hidden place is hidden in **every** later trip, also when it is a stop or the car only passes by. | The owner decides once. |
-| H5 | A larger distance makes a new area and re-cuts the trips already published from there. A smaller one does not apply while a published trip uses the place. A place can be forgotten in «Lugares escondidos» (Mi Vigo › Datos) once none does. | An older trip does not undo a newer choice, nor the other way round. |
+| H4 | A hidden place is hidden in **every** later trip, also when it is a stop or the car only passes by. | The owner decides once. Trips already published that pass by a newly hidden place are cut again. |
+| H5 | The areas of the four distances are drawn together, once, each containing the smaller ones. A larger distance re-cuts the trips already published from there. A smaller one does not apply while a published trip uses the place. A place can be forgotten in «Lugares escondidos» (Mi Vigo › Datos) once none does. | An older trip does not undo a newer choice, nor the other way round. |
 | H6 | The line is cut with room to spare, every stretch that touches an area is dropped whole, and points are rounded to about 10 m. | The cut is not a precise mark. |
-| H7 | With anything hidden, the distance is rounded («≈ 495 km»): to 5, 10, 20 or 50 km for a choice of 1, 2, 5 or 10 km. The battery at a hidden place goes to the nearest 5 % (1 or 2 km), 10 % (5 km) or is not shown (10 km). A drive's consumption goes to the nearest 0,5. | The numbers do not say how long the hidden part is. |
+| H7 | With anything hidden, the distance is rounded («≈ 495 km»): to 5, 10, 20 or 50 km for a choice of 1, 2, 5 or 10 km. The battery at a hidden place goes to the nearest 5 % (1 or 2 km), 10 % (5 km) or is not shown (10 km). A drive's consumption goes to the nearest 0,5 and every climate share to the nearest 5 %. | The numbers do not say how long the hidden part is. |
 | H8 | Never published: times of day, the journey's duration, each drive's distance, the total energy, coordinates of a charge, the distance chosen to hide. | |
 | H9 | A stop inside a hidden area is published without its place. | |
-| H10 | For a hidden end in a **small town**, the proposed name is the area's main town: «Zona de Minas». The owner can write another. | The name does not narrow it down to a few houses. |
+| H10 | For a hidden end in a **small town** (a list in the code), the proposed name is the area's main town: «Zona de Minas». The owner can write another. | The name does not narrow it down to a few houses. |
 | H11 | The notes carry a reminder: «No escribas direcciones ni nombres». A trip has no photos today; if it ever does, their location data is removed first. | |
 
 ### What remains, in the owner's words
@@ -125,17 +126,18 @@ The owner can always publish **without the route** («Publicar sin el recorrido�
 
 ## Data model
 
-One migration, next free number when it is built (0152 is the last on `main` today). **It needs the lead's OK to be applied.**
+One migration, `0154_trip_publish.sql`. **It needs the lead's OK to be applied.**
 
 | Object | Content | Who reads it |
 |---|---|---|
 | `trip_routes` (new) | `trip_id` (key, deleted with the trip), the **cut** route as a list of lines, whether start and end are hidden, how many stops are | Whoever can read that trip in `trip_logs`: same policy, by reference. Hidden by a moderator, private or from a banned author = not readable. |
 | `trip_hidden_places` (new) | family's vehicle, the place, its area, the distance | The family's members. Nobody else, moderators included. |
 | `trip_logs` (columns) | `consumption_kwh_100km`, `distance_approx`, `climate_pct`, `outside_temp_c`, `outside_temp_approx`, `drives` (per drive: consumption, climate share, temperature, and after how many stops it comes; nothing else) | As today |
-| `trip_hidden_uses` (new) | Which published trips use which hidden place, for H5 | Nobody: only the functions |
+| `trip_hidden_uses` (new) | Which published trips use which hidden place, for H5 | The family's members |
 | `car_trip_drafts` (columns) | `drives`, `trip_id`, `choice` (what was hidden or left out) | The family's members, as today |
 
-- The cut route is stored on its own, not in `trip_logs`, so the community pages do not download every route. The map asks for one when it opens.
+- The cut route is stored on its own, not in `trip_logs`, so the community pages do not download every route. A trip's card asks for its own when it comes into view; the map inside
+  the card does not move with the finger, and «Ver en mapa» opens the one that does.
 - **The full route never leaves `car_trip_drafts`.** A published trip carries no reference to its draft.
 - Deleting the published trip returns its draft to the list, so no full route stays behind without the owner seeing it.
 - It is kept after publishing so the owner can change what is hidden. «Borrar el recorrido completo» deletes the draft: the published trip stays,
