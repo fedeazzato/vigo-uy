@@ -60,8 +60,11 @@ export default function TripMap({ trip, open, onClose }: TripMapProps) {
   const points = useMemo(() => {
     if (ownRoute === undefined) return []
     if (!drawn) return resolved.points
-    const end = (type: 'origin' | 'destination', p: [number, number] | null, label: string): TripMapPoint[] =>
-      p ? [{ type, lat: p[0], lng: p[1], label }] : []
+    const end = (
+      type: 'origin' | 'destination',
+      p: [number, number] | null,
+      label: string
+    ): TripMapPoint[] => (p ? [{ type, lat: p[0], lng: p[1], label }] : [])
     return [
       ...end('origin', firstPoint(drawn), trip.origin),
       ...resolved.points.filter((p) => p.type === 'charge'),
@@ -176,12 +179,12 @@ export default function TripMap({ trip, open, onClose }: TripMapProps) {
             color option, which only takes literal colors. */}
         {routeLines.map((line, i) => (
           <Polyline
-              key={`l${i}`}
-              positions={line}
-              className={styles.routeLine}
-              pathOptions={{ weight: 3 }}
-              attribution={drawn ? undefined : ROUTE_ATTRIBUTION}
-            />
+            key={`l${i}`}
+            positions={line}
+            className={styles.routeLine}
+            pathOptions={{ weight: 3 }}
+            attribution={drawn ? undefined : ROUTE_ATTRIBUTION}
+          />
         ))}
         {allPoints.map((p, i) => (
           <Marker key={i} position={[p.lat, p.lng]} icon={dotIcon(POINT_COLOR[p.type])}>

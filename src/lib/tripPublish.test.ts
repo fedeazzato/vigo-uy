@@ -20,7 +20,7 @@ import {
   toPublishDraft,
 } from './tripPublish'
 import type { LatLng, PublishPlace } from './tripPublish'
-import cityCoordinates from '../data/cityCoordinates.json'
+import { CITY_COORDINATES as cityCoordinates } from '../../supabase/functions/_shared/cityCoordinates'
 import { resolveTripMapPoints } from './tripMap'
 import { tripConsumption } from './routePlan'
 import { tripToStops } from './tripStops'
