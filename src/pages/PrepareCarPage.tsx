@@ -239,7 +239,8 @@ export default function PrepareCarPage() {
           <Card>
             <CardTitle step={1}>Buscá el número de serie (PDSN)</CardTitle>
             <p className={styles.text}>
-              En la pantalla del auto: <strong>Ajustes › Información del vehículo</strong>, pestaña{' '}
+              En la pantalla del auto: <strong>Ajustes › Información del vehículo</strong> (si ya
+              pasaste el instalador, puede decir solo <strong>«Información»</strong>), pestaña{' '}
               <strong>«Información del sistema» › «Acerca del IVI»</strong>, línea{' '}
               <strong>«Número de serie PDSN»</strong>. Escribilo acá tal cual lo ves.
             </p>

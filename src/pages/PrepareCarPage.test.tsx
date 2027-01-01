@@ -63,6 +63,14 @@ describe('PrepareCarPage (specs/prepare-my-vigo.md)', () => {
     expect(screen.getByLabelText('Número de serie PDSN')).toBeTruthy()
   })
 
+  it('step 1 names the menu as it reads before and after the install (#287)', () => {
+    renderPage()
+    accept()
+    const step = screen.getByText(/^En la pantalla del auto:/).textContent
+    expect(step).toContain('Ajustes › Información del vehículo (')
+    expect(step).toContain('solo «Información»')
+  })
+
   it('computes the Factory code in the browser and echoes the PDSN used', async () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem')
     renderPage()
