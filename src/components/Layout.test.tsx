@@ -18,6 +18,8 @@ vi.mock('./SiteSearch', () => ({ default: () => null }))
 vi.mock('./OfflineBanner', () => ({ default: () => null }))
 vi.mock('./UpdateCard', () => ({ default: () => null }))
 
+vi.mock('../lib/contact', () => ({ CONTACT_EMAIL: 'contacto@wikivigo.test' }))
+
 afterEach(cleanup)
 
 const show = () =>
@@ -40,6 +42,14 @@ describe('Layout', () => {
     auth.moderator = false
     show()
     expect(screen.queryByRole('link', { name: 'Moderación' })).toBeNull()
+  })
+
+  it('shows the whole contact address, with a mail link, in the sidebar and under the page', () => {
+    show()
+    const links = screen.getAllByRole('link', { name: 'contacto@wikivigo.test' })
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['mailto:contacto@wikivigo.test', 'mailto:contacto@wikivigo.test'])
+    expect(links[0].closest('aside')).not.toBeNull()
+    expect(links[1].closest('main')).not.toBeNull()
   })
 
   it('starts with «Saltar al contenido», the first focusable element, and it moves focus to the main landmark', () => {
