@@ -30,8 +30,8 @@ import { CAR_CLEAR_PIN_ENABLED } from '../lib/carClearPinFlag'
 // stepper at the car's limit (owner at the car 2026-11-22: no repeated status). Mounted only with
 // VITE_CAR_REMOTE=1 (after migration 0052); hidden when the fetch fails or the vehicle has no linked car. The car, its status and
 // the caller's role come from the shared car link (CarLinkContext); this card reads only the orders. It re-reads them every 3 s
-// (and the shared status with them) while an order is on its way to the car or waiting for its result (every 10 s once a destination has waited 2 minutes), every 30 s otherwise,
-// only while the page is visible (no Realtime).
+// (and the shared status with them) while an order is on its way to the car or waiting for its result (every 10 s once a
+// destination has waited 2 minutes), every 30 s otherwise, only while the page is visible (no Realtime).
 const CONFIRM: Partial<Record<CarOrderKind, string>> = {
   windows_open_all: '¿Abrir las 4 ventanas?',
   ventilate: '¿Abrir las 4 ventanas para ventilar el auto?',
