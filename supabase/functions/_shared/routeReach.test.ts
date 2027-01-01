@@ -1,20 +1,26 @@
 // specs/route-reach.md test plan: the places, the request, the limits and the answers, with fakes for the database and the map services.
 import { describe, expect, it } from 'vitest'
 import { CITY_COORDINATES } from './cityCoordinates.ts'
-import { curatedPlaces, geocoderUrls, readGeocoder, readPlace } from './reachPlaces.ts'
+import { curatedPlaces, foldPlace, pickTowns, readPlace, readTowns, regionNames } from './reachPlaces.ts'
+import type { TownRow } from './reachPlaces.ts'
 import { REACH_USER_AGENT, handleRouteReach, readAsk } from './routeReach.ts'
 import type { NearStations, ReachDeps } from './routeReach.ts'
 
 const MVD = { lat: -34.9011, lng: -56.1645 }
 
-const town = (name: string, state: string, over: Record<string, unknown> = {}) => ({
+const town = (name: string, region: string | null, over: Partial<TownRow> = {}): TownRow => ({
   name,
-  lat: '-31.5',
-  lon: '-56',
-  importance: 0.3,
-  address: { state, country: 'Uruguay', country_code: 'uy' },
+  folded: foldPlace(name),
+  region,
+  country: 'Uruguay',
+  lat: -31.5,
+  lng: -56,
+  people: 0,
+  match: 'name',
   ...over,
 })
+const abroad = (name: string, region: string | null, people: number, over: Partial<TownRow> = {}) =>
+  town(name, region, { country: 'Argentina', people, ...over })
 
 /** A straight road east of Montevideo, `km` long, at 90 km/h. */
 function roadBody(km: number) {
@@ -37,11 +43,10 @@ interface World {
 
 function world(
   over: {
-    geocoder?: (url: string) => unknown
+    towns?: unknown
     road?: (host: string) => { status?: number; body?: unknown } | Error
     turn?: (service: string) => number | null
     begin?: unknown
-    cached?: unknown
     stations?: NearStations | null
   } = {}
 ): World {
@@ -66,7 +71,9 @@ function world(
     rpc: (fn, args) => {
       w.rpcs.push({ fn, args })
       if (fn === 'route_reach_begin')
-        return Promise.resolve({ data: over.begin ?? { places: over.cached ?? null }, error: null })
+        return Promise.resolve({ data: over.begin ?? { places: null }, error: null })
+      if (fn === 'route_reach_find')
+        return Promise.resolve({ data: over.towns === undefined ? [] : over.towns, error: null })
       if (fn === 'route_reach_turn') {
         const service = args.p_service as string
         return Promise.resolve({ data: over.turn ? over.turn(service) : 0, error: null })
@@ -83,8 +90,6 @@ function world(
       w.urls.push(url)
       w.headers.push((init.headers ?? {}) as Record<string, string>)
       const host = new URL(url).host
-      if (host === 'nominatim.openstreetmap.org')
-        return Promise.resolve(new Response(JSON.stringify(over.geocoder?.(url) ?? [])))
       const r = over.road?.(host) ?? { body: roadBody(130) }
       if (r instanceof Error) return Promise.reject(r)
       return Promise.resolve(new Response(JSON.stringify(r.body ?? {}), { status: r.status ?? 200 }))
@@ -182,38 +187,72 @@ describe('the place', () => {
     ])
   })
 
-  it('asks for Uruguay first and its neighbours after, for towns only', () => {
-    const urls = geocoderUrls(readPlace('torres', null)!).map((u) => new URL(u).searchParams)
-    expect(urls.map((p) => p.get('countrycodes'))).toEqual(['uy', 'ar,br,py,cl'])
-    expect(urls[0].get('featureType')).toBe('settlement')
-    expect(geocoderUrls(readPlace('torres en brasil', null)!)).toHaveLength(1)
-    expect(geocoderUrls(readPlace('sarandí de flores', null)!)).toHaveLength(1)
-  })
-
-  it('takes only towns with the name asked', () => {
-    const q = readPlace('tupambaé', null)!
-    expect(readGeocoder([town('Otra Cosa', 'Rivera')], q)).toEqual([])
-    expect(readGeocoder([town('Tupambaé', 'Cerro Largo')], q)).toMatchObject([
-      { name: 'Tupambaé', region: 'Cerro Largo' },
-    ])
-    expect(readGeocoder([town('Tupambaé Norte', 'Rivera'), town('Tupambaé', 'Cerro Largo')], q)).toHaveLength(
-      1
-    )
-    expect(readGeocoder({ error: 'x' }, q)).toBeNull()
-  })
-
-  it('keeps one per region; abroad the much better known one wins, in Uruguay it asks', () => {
+  it('a name in two departments of Uruguay is always asked, best known first', () => {
     const q = readPlace('bella vista', null)!
-    const two = [
-      town('Bella Vista', 'Maldonado', { importance: 0.5 }),
+    const rows = [
       town('Bella Vista', 'Maldonado'),
-      town('Bella Vista', 'Paysandú', { importance: 0.1 }),
+      town('Bella Vista', 'Maldonado', { people: 90 }),
+      town('Bella Vista', 'Paysandú', { people: 900 }),
     ]
-    expect(readGeocoder(two, q)?.map((p) => p.region)).toEqual(['Maldonado', 'Paysandú'])
-    const abroad = (state: string, importance: number) =>
-      town('Bella Vista', state, { importance, address: { state, country: 'Argentina', country_code: 'ar' } })
-    expect(readGeocoder([abroad('Corrientes', 0.5), abroad('Tucumán', 0.3)], q)).toHaveLength(1)
-    expect(readGeocoder([abroad('Corrientes', 0.35), abroad('Tucumán', 0.3)], q)).toHaveLength(2)
+    expect(pickTowns(rows, q).map((p) => p.region)).toEqual(['Paysandú', 'Maldonado'])
+    expect(pickTowns(rows, readPlace('bella vista', 'Maldonado')!)).toHaveLength(1)
+    expect(pickTowns(rows, readPlace('bella vista', 'Rocha')!)).toEqual([])
+    expect(pickTowns([], q)).toEqual([])
+  })
+
+  it('Uruguay comes before its neighbours, but a hamlet does not hide a city', () => {
+    const q = readPlace('colón', null)!
+    const city = abroad('Colón', 'Entre Ríos', 58000)
+    expect(pickTowns([town('Colón', 'Lavalleja', { people: 500 }), city], q)).toMatchObject([
+      { region: 'Lavalleja' },
+    ])
+    expect(pickTowns([town('Colón', 'Lavalleja'), city], q).map((p) => p.region)).toEqual([
+      'Entre Ríos',
+      'Lavalleja',
+    ])
+    expect(pickTowns([town('Colón', 'Lavalleja'), { ...city, people: 900 }], q)).toHaveLength(1)
+  })
+
+  it('abroad the much bigger one wins; of two alike it asks', () => {
+    const q = readPlace('paraná', null)!
+    expect(
+      pickTowns([abroad('Paraná', 'Entre Ríos', 247000), abroad('Paraná', 'X', 10000)], q)
+    ).toMatchObject([{ region: 'Entre Ríos' }])
+    expect(pickTowns([abroad('Paraná', 'Y', 30000), abroad('Paraná', 'X', 10000)], q)).toHaveLength(2)
+  })
+
+  it('its own name before its other names, and a name that goes on only when one does', () => {
+    const q = readPlace('cerrillos', null)!
+    const other = town('Los Cerrillos', 'Canelones', { match: 'other', people: 2500 })
+    expect(pickTowns([town('Cerrillos', 'Rivera'), other], q)).toMatchObject([{ region: 'Rivera' }])
+    expect(pickTowns([other], q)).toMatchObject([{ name: 'Los Cerrillos' }])
+    const longer = (name: string) => town(name, 'Rocha', { match: 'start' })
+    expect(pickTowns([longer('Cerrillos del Este')], q)).toMatchObject([{ name: 'Cerrillos del Este' }])
+    expect(
+      pickTowns([longer('Cerrillos del Este'), { ...longer('Cerrillos Sur'), region: 'Salto' }], q)
+    ).toEqual([])
+  })
+
+  it('finds a town whose whole name ends like a region', () => {
+    const q = readPlace('rincón de artigas', null)!
+    expect(q).toMatchObject({ town: 'rincon', region: 'artigas' })
+    expect(pickTowns([town('Rincón', 'Salto'), town('Rincón de Artigas', 'Rivera')], q)).toMatchObject([
+      { name: 'Rincón de Artigas' },
+    ])
+  })
+
+  it('asks by country when the region has the same name in both, or there is none', () => {
+    const q = readPlace('san javier', null)!
+    const places = pickTowns([town('San Javier', 'Río Negro'), abroad('San Javier', 'Río Negro', 20000)], q)
+    expect(regionNames(places)).toEqual(['Argentina', 'Uruguay'])
+    expect(regionNames(pickTowns([abroad('Buenos Aires', null, 3e6)], q))).toEqual(['Argentina'])
+  })
+
+  it('refuses what is not a list of towns', () => {
+    expect(readTowns(null)).toBeNull()
+    expect(readTowns([{ ...town('X', 'Y'), lat: '1' }])).toBeNull()
+    expect(readTowns([null])).toBeNull()
+    expect(readTowns([town('X', null)])).toHaveLength(1)
   })
 })
 
@@ -246,7 +285,7 @@ describe('readAsk', () => {
 })
 
 describe('handleRouteReach', () => {
-  it('enough: no geocoder, no stations, one road', async () => {
+  it('enough: no list, no stations, one road', async () => {
     const w = world()
     expect(await ask(w)).toEqual({
       status: 200,
@@ -265,6 +304,7 @@ describe('handleRouteReach', () => {
     expect(new URL(w.urls[0]).host).toBe('routing.openstreetmap.de')
     expect(w.headers[0]['User-Agent']).toBe(REACH_USER_AGENT)
     expect(w.calls).not.toContain('stations')
+    expect(w.rpcs.map((r) => r.fn)).toEqual(['route_reach_begin', 'route_reach_turn'])
   })
 
   it('not enough and tight: names the first charger within reach', async () => {
@@ -323,28 +363,39 @@ describe('handleRouteReach', () => {
     const w = world()
     expect((await ask(w, { place: 'la casa de Juan' })).body).toEqual({ v: 1, status: 'unknown' })
     expect(w.urls).toEqual([])
+    expect(w.rpcs.map((r) => r.fn)).toEqual(['route_reach_begin'])
   })
 
-  it('a town of the geocoder is remembered by a hash, and found again without asking', async () => {
-    const w = world({ geocoder: () => [town('Tupambaé', 'Cerro Largo')] })
-    expect((await ask(w, { place: 'tupambaé' })).body).toMatchObject({ status: 'reach', place: 'Tupambaé' })
-    const stored = w.rpcs.find((r) => r.fn === 'route_reach_remember')!
-    expect(stored.args.p_place).toMatch(/^[0-9a-f]{32}$/)
-    expect(JSON.stringify(stored.args)).not.toMatch(/soc|client|56\.16/)
-
-    const again = world({ cached: stored.args.p_places })
-    expect((await ask(again, { place: 'tupambaé' })).body.status).toBe('reach')
-    expect(again.urls.filter((u) => u.includes('nominatim'))).toEqual([])
+  it('a town of the list: looked up, credited, and no geocoder asked', async () => {
+    const w = world({ towns: [town('Tupambaé', 'Cerro Largo')] })
+    expect((await ask(w, { place: 'tupambaé' })).body).toMatchObject({
+      status: 'reach',
+      place: 'Tupambaé',
+      attribution: 'GeoNames, © OpenStreetMap, OSRM',
+    })
+    expect(w.rpcs).toContainEqual({ fn: 'route_reach_find', args: { p_names: ['tupambae'] } })
+    expect(w.urls.map((u) => new URL(u).host)).toEqual(['routing.openstreetmap.de'])
+    expect(w.rpcs.map((r) => r.fn)).not.toContain('route_reach_remember')
   })
 
-  it('a town that is nowhere is remembered too', async () => {
+  it('two towns of the list are asked about', async () => {
+    const w = world({ towns: [town('Bella Vista', 'Maldonado'), town('Bella Vista', 'Paysandú')] })
+    expect((await ask(w, { place: 'bella vista' })).body).toEqual({
+      v: 1,
+      status: 'several',
+      place: 'Bella Vista',
+      regions: ['Maldonado', 'Paysandú'],
+    })
+  })
+
+  it('a town that is nowhere is unknown, and nobody else is asked', async () => {
     const w = world()
-    expect((await ask(w, { place: 'zzyzx' })).body).toEqual({ v: 1, status: 'unknown' })
-    expect(w.urls).toHaveLength(2)
-    expect(w.rpcs.find((r) => r.fn === 'route_reach_remember')?.args.p_places).toEqual([])
-    const again = world({ cached: [] })
-    expect((await ask(again, { place: 'zzyzx' })).body.status).toBe('unknown')
-    expect(again.urls).toEqual([])
+    expect(await ask(w, { place: 'zzyzx' })).toEqual({ status: 200, body: { v: 1, status: 'unknown' } })
+    expect(w.urls).toEqual([])
+  })
+
+  it('a list that cannot be read is an error, never «no such town»', async () => {
+    expect((await ask(world({ towns: null }), { place: 'zzyzx' })).status).toBe(500)
   })
 
   it('asks the second server when the first fails, and leaves a server that refused alone', async () => {
@@ -353,6 +404,7 @@ describe('handleRouteReach', () => {
     })
     expect((await ask(w)).body.status).toBe('reach')
     expect(w.rpcs).toContainEqual({ fn: 'route_reach_block', args: { p_service: 'fossgis' } })
+    expect(w.logs).toEqual(['fossgis 429', 'reach'])
     expect(w.urls).toHaveLength(2)
   })
 
@@ -406,10 +458,10 @@ describe('handleRouteReach', () => {
     expect((await handleRouteReach(new Request('https://x.test'), w.deps)).status).toBe(500)
   })
 
-  it('logs one word, never what was asked', async () => {
+  it('logs the outcome and what the services gave, never what was asked', async () => {
     const w = world({ road: () => new Error('down at -34.9') })
     await ask(w)
     await ask(w, { place: 'las piedras' })
-    expect(w.logs).toEqual(['upstream', 'several'])
+    expect(w.logs).toEqual(['fossgis no answer', 'osrm no answer', 'upstream', 'several'])
   })
 })

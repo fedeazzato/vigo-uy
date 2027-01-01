@@ -130,6 +130,14 @@
           "changes": "Ninguno: se busca el nombre del lugar y se usa su ubicación."
         },
         {
+          "name": "GeoNames (lista de localidades para «¿llego a…?»)",
+          "version": "Archivos de Uruguay, Argentina, Brasil, Paraguay y Chile del 1/1/2027",
+          "licence": "CC BY 4.0",
+          "licenceUrl": "https://creativecommons.org/licenses/by/4.0/deed.es",
+          "sourceUrl": "https://www.geonames.org/",
+          "changes": "Elegimos las localidades de Uruguay y las ciudades más grandes de los países vecinos, pusimos en español los nombres de las provincias y los estados, y agregamos una localidad y corregimos un departamento con datos de Wikidata (CC0)."
+        },
+        {
           "name": "Mapa de OpenStreetMap (recorrido de los viajes en Carga y en Dashcam)",
           "version": "Teselas estándar de tile.openstreetmap.org",
           "licence": "Datos: ODbL 1.0 («© colaboradores de OpenStreetMap»); uso de teselas según la política de la OSMF",

@@ -1,11 +1,13 @@
-// Runs EVERY migration (the seed 0034 is skipped: it names a real account) up to 0156 in an in-memory Postgres (PGlite) and checks
+// Runs EVERY migration (the seed 0034 is skipped: it names a real account) up to 0157 in an in-memory Postgres (PGlite) and checks
 // what `route-reach` keeps and the limits it obeys (specs/route-reach.md): the limit per client, the turns with each map service, the
-// pause after a refusal, the remembered towns and who may call what. Nothing is applied to any real project. A manual check:
+// pause after a refusal, the remembered towns, the town list with the code that reads it, and who may call what. Nothing is applied to any real project. A manual check:
 //   npm install --no-save @electric-sql/pglite        (or: PGLITE=<path to pglite/dist>)
-//   node scripts/db-checks/route_reach.mjs
+//   node scripts/db-checks/route_reach.mjs             (Node 22.18 or newer: it imports the function's TypeScript)
 // Exit code 1 when any check fails.
 import fs from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { CITY_COORDINATES } from '../../supabase/functions/_shared/cityCoordinates.ts'
+import { curatedPlaces, foldPlace, pickTowns, readPlace, readTowns, regionNames } from '../../supabase/functions/_shared/reachPlaces.ts'
 const lib = (p) => (process.env.PGLITE ? pathToFileURL(`${process.env.PGLITE}/${p}.js`).href : `@electric-sql/pglite${p === 'index' ? '' : '/' + p}`)
 const { PGlite } = await import(lib('index'))
 const { unaccent } = await import(lib('contrib/unaccent'))
@@ -24,7 +26,7 @@ create function auth.jwt() returns jsonb language sql stable as $$ select '{}'::
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 `)
-const files = fs.readdirSync(MIGRATIONS).filter((f) => /^\d{4}_.*\.sql$/.test(f) && f < '0157').sort()
+const files = fs.readdirSync(MIGRATIONS).filter((f) => /^\d{4}_.*\.sql$/.test(f) && f < '0158').sort()
 for (const f of files) {
   if (f.startsWith('0034_')) continue
   await db.exec(fs.readFileSync(new URL(f, MIGRATIONS), 'utf8'))
@@ -105,19 +107,74 @@ await db.exec(`update public.route_reach_places set expires_at = now() - interva
 assert((await rpc('route_reach_begin', B, P)).places === null, 'and forgotten')
 assert((await rpc('route_reach_remember', 'punta del este', towns)).raised, 'a text in the clear is refused as a key')
 
+// The town list, read as the function reads it.
+const find = async (text, region = null) => {
+  const q = readPlace(text, region)
+  if (q === null) return []
+  const curated = curatedPlaces(q)
+  if (curated !== null) return curated
+  return pickTowns(readTowns(await rpc('route_reach_find', [...new Set([q.town, q.whole])])), q)
+}
+const says = async (text, region) => {
+  const places = await find(text, region)
+  return places.length > 1 ? `${places[0].name}: ${regionNames(places).join(', ')}` : places.map((p) => `${p.name}, ${p.region ?? p.country}`).join()
+}
+const count = await one(`select count(*) n, count(*) filter (where country = 'Uruguay') uy from public.route_reach_towns`)
+assert(Number(count.n) > 3000 && Number(count.uy) > 1000, `${count.n} towns, ${count.uy} of Uruguay`)
+const folded = (await db.query('select name, folded, others from public.route_reach_towns')).rows
+const plain = (s) => foldPlace(s).replace(/^dieciocho de /, '18 de ').replace(/^diecinueve de /, '19 de ').replace(/^veinticinco de /, '25 de ')
+assert(folded.every((t) => t.folded === plain(t.name) && t.others.every((o) => o === plain(o))), 'names are folded as the function folds them')
+for (const [text, region, expected] of [
+  ['Villa Serrana', null, 'Villa Serrana, Lavalleja'],
+  ['Gualeguaychú', null, 'Gualeguaychú, Entre Ríos'],
+  ['las piedras', null, 'Las Piedras: Canelones, Artigas'],
+  ['las piedras', 'Artigas', 'Las Piedras, Artigas'],
+  ['pando de canelones', null, 'Pando, Canelones'],
+  ['tupambaé', null, 'Tupambaé, Cerro Largo'],
+  ['la charqueada', null, 'General Enrique Martínez, Treinta y Tres'],
+  ['dieciocho de julio de rocha', null, 'Dieciocho de Julio, Rocha'],
+  ['veinticinco de mayo', null, '25 de Mayo, Florida'],
+  ['lago merín', null, 'Lago Merín, Cerro Largo'],
+  ['termas de guaviyú', null, 'Termas de Guaviyú, Paysandú'],
+  ['josé batlle', null, 'José Batlle y Ordóñez, Lavalleja'],
+  ['porto alegre', null, 'Porto Alegre, Río Grande del Sur'],
+  ['santana do livramento', null, "Sant'Ana do Livramento, Río Grande del Sur"],
+  ['torres en brasil', null, 'Torres, Río Grande del Sur'],
+  ['asunción', null, 'Asunción, Paraguay'],
+  ['zzyzx', null, ''],
+  ['villa inventada', null, ''],
+  ['santa', null, ''],
+]) {
+  const got = await says(text, region)
+  assert(got === expected, `«${text}${region ? ', ' + region : ''}» is ${got || 'unknown'}${got === expected ? '' : ', not ' + (expected || 'unknown')}`)
+}
+// Every curated town is in the list too, so «pando de canelones» is found. Where the two disagree on the place is only said.
+const km = (a, b) => Math.hypot(a.lat - b.lat, (a.lng - b.lng) * 0.84) * 111
+const missing = []
+const apart = []
+for (const [name, [lat, lng]] of Object.entries(CITY_COORDINATES)) {
+  const rows = readTowns(await rpc('route_reach_find', [foldPlace(name)])).filter((t) => t.country === 'Uruguay' && t.match !== 'start')
+  if (rows.length === 0) missing.push(name)
+  else if (!rows.some((t) => km(t, { lat, lng }) < 10)) apart.push(name)
+}
+assert(missing.length === 0, `the curated towns are in the list too${missing.length > 0 ? ', but ' + missing.join(', ') : ''}`)
+console.log(`note the curated place is over 10 km from the list's: ${apart.join(', ') || 'none'}`)
+for (const bad of [[], ['a'], ['Ñandú'], ['x%'], ['ab', 'cd', 'ef'], [null]])
+  assert((await rpc('route_reach_find', bad)).raised, `${JSON.stringify(bad)} is refused`)
+
 // Who may.
 for (const role of ['anon', 'authenticated']) {
   const fns = await one(
     `select bool_or(has_function_privilege($1, p.oid, 'execute')) x, count(*) n from pg_proc p where p.proname like 'route\\_reach\\_%'`,
     [role]
   )
-  assert(fns.x === false && Number(fns.n) === 4, `${role} may call none of the 4 functions`)
+  assert(fns.x === false && Number(fns.n) === 5, `${role} may call none of the 5 functions`)
   const tables = await one(
     `select bool_or(has_table_privilege($1, c.oid, 'select, insert, update, delete')) x, bool_and(c.relrowsecurity) rls, count(*) n
      from pg_class c where c.relkind = 'r' and c.relname like 'route\\_reach\\_%'`,
     [role]
   )
-  assert(tables.x === false && tables.rls && Number(tables.n) === 3, `${role} reads and writes none of the 3 tables`)
+  assert(tables.x === false && tables.rls && Number(tables.n) === 4, `${role} reads and writes none of the 4 tables`)
 }
 const service = await one(
   `select bool_and(has_function_privilege('service_role', p.oid, 'execute')) x from pg_proc p where p.proname like 'route\\_reach\\_%'`

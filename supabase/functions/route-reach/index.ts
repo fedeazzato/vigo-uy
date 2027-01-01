@@ -1,4 +1,4 @@
-// Supabase Edge Function `route-reach` (Deno): «¿llego a…?» from the car (specs/route-reach.md, #302). Deploy, after migration 0156, with
+// Supabase Edge Function `route-reach` (Deno): «¿llego a…?» from the car (specs/route-reach.md, #302). Deploy, after migration 0157, with
 //   npx supabase functions deploy route-reach --no-verify-jwt
 // (config.toml also sets verify_jwt = false: the car has no session; the limits live in migration 0156).
 // All logic lives in ../_shared/routeReach.ts; this file only wires the environment. SUPABASE_URL, SUPABASE_ANON_KEY and
