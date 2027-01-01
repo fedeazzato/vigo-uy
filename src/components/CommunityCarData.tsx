@@ -22,7 +22,7 @@ function memberLabel(names: string[]): string {
 }
 
 // Community view of the car data (specs/car-data-a3-a9.md): consumption atlas (A6), eco league (A7) and the battery curve
-// (A5). Only vehicles whose members opted in; aggregates need at least 5 cars per group. Renders nothing while all are empty.
+// (A5). Only vehicles whose members opted in; aggregates are published once a month for groups of at least 6 cars (specs/community-averages.md). Renders nothing while all are empty.
 export default function CommunityCarData() {
   const [atlas, setAtlas] = useState<AtlasRow[]>([])
   const [eco, setEco] = useState<EcoRow[]>([])
@@ -53,8 +53,8 @@ export default function CommunityCarData() {
             Consumo real de la comunidad
           </h2>
           <p className={styles.small}>
-            Promedios anónimos de los autos que eligieron sumarse (al menos 5 autos por grupo), medidos por el
-            auto.
+            Promedios anónimos de los autos que eligieron sumarse (al menos 6 autos por grupo), medidos por el
+            auto. Se publican una vez por mes.
           </p>
           {ATLAS_DIMENSIONS.map((d) => {
             const rows = atlasRows(atlas, d.key)
@@ -68,7 +68,7 @@ export default function CommunityCarData() {
                       <tr key={r.bucket}>
                         <td>{bucketLabel(r.bucket)}</td>
                         <td>{fmt(r.kwh_per_100km)} kWh/100 km</td>
-                        <td>{r.vehicles} autos</td>
+                        <td>{r.vehicles} autos o más</td>
                       </tr>
                     ))}
                   </tbody>
@@ -101,7 +101,7 @@ export default function CommunityCarData() {
             Salud de batería de la comunidad
           </h2>
           <p className={styles.small}>
-            Capacidad útil estimada (mediana), anónima, con al menos 5 autos por tramo.
+            Capacidad útil estimada (mediana), anónima, con al menos 6 autos por tramo. Se publica una vez por mes.
           </p>
           <table className={styles.table}>
             <tbody>
@@ -112,7 +112,7 @@ export default function CommunityCarData() {
                     {r.km_band.toLocaleString('es-UY')}–{(r.km_band + 20000).toLocaleString('es-UY')} km
                   </td>
                   <td>{fmt(r.median_capacity_kwh)} kWh</td>
-                  <td>{r.vehicles} autos</td>
+                  <td>{r.vehicles} autos o más</td>
                 </tr>
               ))}
             </tbody>

@@ -18,6 +18,8 @@ import SendToCarButton from './SendToCarButton'
 import PointDot from './PointDot'
 import { POINT_COLOR } from '../lib/pointKinds'
 import { InlineIcon } from './InlineIcon'
+import { fetchTripRoute, firstPoint, hiddenText, lastPoint } from '../lib/tripPublish'
+import type { TripRoute } from '../lib/tripPublish'
 import type { ChargingStation, TripLog } from '../types'
 import styles from './TripMap.module.css'
 
@@ -36,10 +38,36 @@ export default function TripMap({ trip, open, onClose }: TripMapProps) {
     void fetchChargingStations().then(({ stations }) => setStations(stations))
   }, [open])
 
-  const { points, unresolvedStopCount, unresolvedOrigin, unresolvedDestination } = useMemo(
-    () => resolveTripMapPoints(trip, stations),
-    [trip, stations]
-  )
+  // A trip published from the car brings its own route, already cut (specs/trip-publish.md): it is drawn as it is, its hidden ends get
+  // no pin, and neither its towns nor its points are sent to the geocoder or the router. undefined = not known yet.
+  const [ownRoute, setOwnRoute] = useState<TripRoute | null | undefined>(undefined)
+  useEffect(() => {
+    if (!open) return
+    let cancelled = false
+    void fetchTripRoute(trip.id).then((r) => {
+      if (!cancelled) setOwnRoute(r)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [open, trip.id])
+  const drawn = ownRoute && ownRoute.lines.length > 0 ? ownRoute : null
+  // The road between the stops is only worked out for the trips without a route of their own.
+  const byRoad = open && ownRoute !== undefined && !drawn
+
+  const resolved = useMemo(() => resolveTripMapPoints(trip, stations), [trip, stations])
+  const { unresolvedStopCount, unresolvedOrigin, unresolvedDestination } = resolved
+  const points = useMemo(() => {
+    if (ownRoute === undefined) return []
+    if (!drawn) return resolved.points
+    const end = (type: 'origin' | 'destination', p: [number, number] | null, label: string): TripMapPoint[] =>
+      p ? [{ type, lat: p[0], lng: p[1], label }] : []
+    return [
+      ...end('origin', firstPoint(drawn), trip.origin),
+      ...resolved.points.filter((p) => p.type === 'charge'),
+      ...end('destination', lastPoint(drawn), trip.destination),
+    ]
+  }, [ownRoute, drawn, resolved, trip.origin, trip.destination])
 
   // A place name outside the curated cityCoordinates.ts lookup (a
   // Uruguayan town the list missed, or a trip into Argentina/Brazil) gets
@@ -54,7 +82,7 @@ export default function TripMap({ trip, open, onClose }: TripMapProps) {
     // without this every expanded trip with an unresolved place would
     // fire a background geocoding request whether or not anyone ever
     // opens its map.
-    if (!open) return
+    if (!byRoad) return
     if (!unresolvedOrigin && !unresolvedDestination) return
     let cancelled = false
     setGeocoding(true)
@@ -84,7 +112,7 @@ export default function TripMap({ trip, open, onClose }: TripMapProps) {
     return () => {
       cancelled = true
     }
-  }, [open, unresolvedOrigin, unresolvedDestination])
+  }, [byRoad, unresolvedOrigin, unresolvedDestination])
 
   // points never already has an origin/destination when geocodedOrigin/
   // geocodedDestination end up set -- resolveTripMapPoints only reports
@@ -109,7 +137,7 @@ export default function TripMap({ trip, open, onClose }: TripMapProps) {
   useEffect(() => {
     // Same reasoning as the geocoding effect: don't fire in the
     // background just because the trip's detail is expanded.
-    if (!open) return
+    if (!byRoad) return
     setRoadRoute(null)
     setRouteFailed(false)
     // Wait for geocoding to settle first -- otherwise a trip with an
@@ -126,31 +154,35 @@ export default function TripMap({ trip, open, onClose }: TripMapProps) {
     return () => {
       cancelled = true
     }
-  }, [open, positions, geocoding])
+  }, [byRoad, positions, geocoding])
 
-  const routeLine = roadRoute ?? (routeFailed ? positions : null)
+  const roadLine = roadRoute ?? (routeFailed ? positions : null)
+  const routeLines = drawn ? drawn.lines : roadLine ? [roadLine] : []
+  const framed = useMemo(() => (drawn ? drawn.lines.flat() : positions), [drawn, positions])
+  const hidden = drawn && hiddenText(drawn)
 
   // While geocoding is still resolving a trip with nothing placed yet,
   // "couldn't find this" would be a lie told a moment too early -- say
   // what's actually happening instead.
   const emptyMessage =
-    geocoding && positions.length === 0
+    (geocoding || ownRoute === undefined) && positions.length === 0
       ? 'Buscando ubicaciones…'
       : 'No pudimos ubicar este viaje en el mapa todavía.'
 
   return (
     <MapModal open={open} onClose={onClose} title={trip.title} ariaLabel={`Mapa de ${trip.title}`}>
-      <FittedMapContainer positions={positions} effectiveTheme={effectiveTheme} emptyMessage={emptyMessage}>
+      <FittedMapContainer positions={framed} effectiveTheme={effectiveTheme} emptyMessage={emptyMessage}>
         {/* Stroke color comes from CSS (a theme token), not from Leaflet's
             color option, which only takes literal colors. */}
-        {routeLine && (
+        {routeLines.map((line, i) => (
           <Polyline
-            positions={routeLine}
-            className={styles.routeLine}
-            pathOptions={{ weight: 3 }}
-            attribution={ROUTE_ATTRIBUTION}
-          />
-        )}
+              key={`l${i}`}
+              positions={line}
+              className={styles.routeLine}
+              pathOptions={{ weight: 3 }}
+              attribution={drawn ? undefined : ROUTE_ATTRIBUTION}
+            />
+        ))}
         {allPoints.map((p, i) => (
           <Marker key={i} position={[p.lat, p.lng]} icon={dotIcon(POINT_COLOR[p.type])}>
             <Popup>
@@ -167,15 +199,16 @@ export default function TripMap({ trip, open, onClose }: TripMapProps) {
           </Marker>
         ))}
       </FittedMapContainer>
-      {unresolvedStopCount > 0 && (
+      {hidden && <p className={styles.note}>{hidden}</p>}
+      {unresolvedStopCount > 0 && !drawn && (
         <p className={styles.note}>
           {unresolvedStopCount} {unresolvedStopCount === 1 ? 'parada' : 'paradas'} sin ubicación registrada
         </p>
       )}
-      {!geocoding && unresolvedOrigin && !geocodedOrigin && (
+      {byRoad && !geocoding && unresolvedOrigin && !geocodedOrigin && (
         <p className={styles.note}>No encontramos "{unresolvedOrigin}" para ubicarlo en el mapa.</p>
       )}
-      {!geocoding && unresolvedDestination && !geocodedDestination && (
+      {byRoad && !geocoding && unresolvedDestination && !geocodedDestination && (
         <p className={styles.note}>No encontramos "{unresolvedDestination}" para ubicarlo en el mapa.</p>
       )}
     </MapModal>

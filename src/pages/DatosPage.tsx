@@ -3,6 +3,7 @@ import AreaPage, { HUB_PATH } from '../components/AreaPage'
 import { Card } from '../components/UI'
 import CarDataCard, { CarDataPrivacy } from '../components/CarDataCard'
 import CarDraftsCard from '../components/CarDraftsCard'
+import HiddenPlacesCard from '../components/HiddenPlacesCard'
 import ServiceReminderCard from '../components/ServiceReminderCard'
 import BestTrips from '../components/BestTrips'
 import { useCarLink } from '../context/CarLinkContext'
@@ -37,6 +38,7 @@ export default function DatosPage() {
           )}
         </Card>
       )}
+      <HiddenPlacesCard />
       <CarDataPrivacy state={carData} />
     </AreaPage>
   )

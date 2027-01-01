@@ -1,4 +1,4 @@
-// specs/car-trip-drafts.md test plan: empty when the feature is absent, list renders, "Usar" fills the trip form and navigates.
+// specs/car-trip-drafts.md test plan: empty when the feature is absent, list renders, each draft opens its page (TripPublishPage.test.tsx).
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
@@ -46,7 +46,7 @@ function renderPage() {
       <MemoryRouter initialEntries={['/mi-vigo/borradores']}>
         <Routes>
           <Route path="/mi-vigo/borradores" element={<CarDraftsPage />} />
-          <Route path="/viajes/nuevo" element={<p>formulario de viaje</p>} />
+          <Route path="/mi-vigo/borradores/d1" element={<p>publicar d1</p>} />
         </Routes>
       </MemoryRouter>
     </UserPrefsProvider>
@@ -74,31 +74,12 @@ describe('CarDraftsPage', () => {
     expect(screen.getByText('Carga sin cargador identificado')).toBeTruthy()
   })
 
-  it('"Usar" writes the trip form draft, marks it used and opens the form', async () => {
+  it('«Revisar y publicar» opens the page of that trip', async () => {
     mocks.fetchPendingDrafts.mockResolvedValue([ROW])
     renderPage()
-    fireEvent.click(await screen.findByText('Usar para registrar el viaje'))
-    expect(await screen.findByText('formulario de viaje')).toBeTruthy()
-    expect(mocks.markDraft).toHaveBeenCalledWith('d1', 'used')
-    const stored = JSON.parse(localStorage.getItem('vigo-trip-draft') ?? '{}') as {
-      state: { distanceKm: string; stops: unknown[] }
-    }
-    expect(stored.state.distanceKm).toBe('95')
-    expect(stored.state.stops).toHaveLength(1)
-  })
-
-  it('asks before replacing an unfinished trip in the form', async () => {
-    localStorage.setItem(
-      'vigo-trip-draft',
-      JSON.stringify({ version: 1, savedAt: new Date().toISOString(), state: { origin: 'x' } })
-    )
-    mocks.fetchPendingDrafts.mockResolvedValue([ROW])
-    renderPage()
-    fireEvent.click(await screen.findByText('Usar para registrar el viaje'))
-    expect(await screen.findByText(/se reemplaza por este borrador/)).toBeTruthy()
+    fireEvent.click(await screen.findByRole('link', { name: 'Revisar y publicar' }))
+    expect(await screen.findByText('publicar d1')).toBeTruthy()
     expect(mocks.markDraft).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByText('Reemplazar y registrar'))
-    expect(await screen.findByText('formulario de viaje')).toBeTruthy()
   })
 
   it('"Descartar" removes it from the list', async () => {

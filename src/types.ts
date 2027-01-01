@@ -339,10 +339,25 @@ export type TripChargingStop = {
   station_id?: string
 }
 
-export type TripLog = Omit<Tables['trip_logs']['Row'], 'model' | 'charging_stops'> & {
-  model: Model | null
-  charging_stops: TripChargingStop[]
+// One drive of a trip published from the car (specs/trip-publish.md). An absent figure is unknown, never zero.
+export type TripDrive = {
+  /** How many of the trip's stops come before it. */
+  after_stops: number
+  consumption_kwh_100km?: number
+  climate_pct?: number
+  outside_temp_c?: number
+  outside_temp_approx?: boolean
 }
+
+// The columns of 0154: optional, because a trip read before that migration (or written by hand) has none.
+type TripCarColumns = 'consumption_kwh_100km' | 'distance_approx' | 'climate_pct' | 'outside_temp_c' | 'outside_temp_approx'
+
+export type TripLog = Omit<Tables['trip_logs']['Row'], 'model' | 'charging_stops' | 'drives' | TripCarColumns> &
+  Partial<Pick<Tables['trip_logs']['Row'], TripCarColumns>> & {
+    model: Model | null
+    charging_stops: TripChargingStop[]
+    drives?: TripDrive[] | null
+  }
 
 // ── Charging stations (D4, community-maintained) ────────────────────────────
 
@@ -623,7 +638,8 @@ export type CarOrder = Pick<
 >
 
 // A trip shared from the linked car, waiting for review (specs/car-trip-drafts.md R3). Route and charges are jsonb.
-export type CarTripDraftRow = Tables['car_trip_drafts']['Row']
+// What publishing reads (drives, trip_id, choice; 0154) is asked for apart, in src/lib/tripPublish.ts.
+export type CarTripDraftRow = Omit<Tables['car_trip_drafts']['Row'], 'drives' | 'trip_id' | 'choice'>
 
 // A diagnostic sent from the linked car (specs/car-diagnostics.md R3); apps is the jsonb per-app summary of part 0. The issue
 // columns (R5) belong to the server: the page does not read them.
