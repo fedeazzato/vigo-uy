@@ -51,16 +51,20 @@ fields on `TripMapPoints`.
   resolves to a real location, a destination pin, and a polyline connecting
   them in trip order.
   - The polyline follows actual roads, not a straight line between points —
-    fetched from OSRM's free public routing server (`router.project-osrm.org`,
-    no API key, CORS-enabled). No line renders until the request settles
+    fetched from the free public OSRM servers (no API key, CORS-enabled):
+    FOSSGIS's (`routing.openstreetmap.de`) first, OSRM's own demo server
+    (`router.project-osrm.org`) when it does not answer within 8 s (#289).
+    FOSSGIS asks for a credit with a «fix the map» link, shown in the map's
+    corner while a route is drawn, and for 10 requests a minute on average
+    over all users (`supabase/functions/_shared/osrm.ts` links both rules). No line renders until the request settles
     (drawing a straight line first and swapping it a moment later reads as
     a glitch, not a placeholder): the road route draws once it arrives, and
     the straight line only ever appears as a genuine fallback, once the
     request has actually failed (network, rate limit, no drivable route
-    between the points — OSRM's demo server has no SLA). See
+    between the points — neither server has an SLA). See
     `src/lib/osrmRouting.ts`.
   - Origin/destination coordinates come first from a curated
-    `src/data/cityCoordinates.json` lookup keyed by the exact `UY_CITIES`
+    `supabase/functions/_shared/cityCoordinates.ts` lookup keyed by the exact `UY_CITIES`
     strings (accent/case-insensitive match via the existing
     `foldAccents` helper, mirroring `normalizeCityCasing`'s approach) — the
     fast path, no network needed. A city that misses this lookup falls back
@@ -114,7 +118,7 @@ fields on `TripMapPoints`.
   Verified visually (no automated test — jsdom doesn't render CSS
   filters), not tunable further without eyeballing a screenshot.
 - Coordinate-resolution logic (matching origin/destination to
-  `cityCoordinates.json`, matching stops to stations, counting unresolved
+  `cityCoordinates.ts`, matching stops to stations, counting unresolved
   stops) is a pure, testable function separate from the Leaflet rendering —
   it must not require mounting a real map to test.
 - This is scoped to community `TripLog` trips only. Curated `routes.json`
@@ -125,7 +129,7 @@ fields on `TripMapPoints`.
 
 - `package.json` — add `leaflet`, `react-leaflet` (runtime deps) and
   `@types/leaflet` (dev dep).
-- `src/data/cityCoordinates.json` — new curated lookup, one entry per
+- `supabase/functions/_shared/cityCoordinates.ts` — new curated lookup, one entry per
   `UY_CITIES` city (lat/lng in decimal degrees).
 - `src/lib/tripMap.ts` — new: `resolveTripMapPoints(trip, stations)` pure
   function; exported `TripMapPoint` type.
@@ -154,7 +158,7 @@ fields on `TripMapPoints`.
 
 - `src/lib/tripMap.test.ts`:
   - Origin and destination both resolve when they exactly match a
-    `cityCoordinates.json` entry.
+    `cityCoordinates.ts` entry.
   - Accent/case-insensitive match (e.g. `"montevideo"` still resolves to
     Montevideo's coordinates).
   - A city not present in the lookup is omitted (no pin, no throw).
@@ -205,6 +209,8 @@ fields on `TripMapPoints`.
     geometry back to `lat,lng` pairs.
   - Returns `null` (not a throw) on a non-ok HTTP response, an OSRM
     `code !== 'Ok'` response, or a network error.
+  - Asks the second server when the first does not answer, and not when the
+    first says there is no road.
 
 ## Acceptance criteria
 

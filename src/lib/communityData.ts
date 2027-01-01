@@ -8,6 +8,7 @@ import { supabase } from './supabaseClient'
 import { toFriendlyError } from './errors'
 import { formatCurrency } from './format'
 import { purchaseCategoryTitle } from './purchaseCatalog'
+import { isFlaky } from '../../supabase/functions/_shared/recentFailures'
 import type {
   ChargingCostStat,
   ChargingNetwork,
@@ -371,7 +372,7 @@ export type ReliabilityLevel = 'ok' | 'flaky' | 'unknown'
 // >30% failures over >=3 reports in the last 90 days reads as flaky.
 export function reliabilityLevel(rel: StationReliability | undefined): ReliabilityLevel {
   if (!rel || rel.report_count < 3) return 'unknown'
-  return rel.failure_ratio > 0.3 ? 'flaky' : 'ok'
+  return isFlaky(rel.report_count, rel.failure_ratio) ? 'flaky' : 'ok'
 }
 
 export interface NetworkCostStat {

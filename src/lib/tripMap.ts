@@ -1,16 +1,14 @@
 // Resolves a trip's origin/destination/charging stops to real map
 // coordinates, kept separate from TripMap.tsx's Leaflet rendering so it's
 // testable without mounting a map. See specs/trip-map.md.
-import cityCoordinatesData from '../data/cityCoordinates.json'
+import { CITY_COORDINATES } from '../../supabase/functions/_shared/cityCoordinates'
 import { foldAccents } from './cities'
 import type { ChargingStation, TripLog } from '../types'
-
-const cityCoordinates = cityCoordinatesData as unknown as Record<string, [number, number]>
 
 // Folded-name -> [lat, lng], built once so lookups are accent/case
 // -insensitive without re-folding every key on every call.
 const foldedCityCoordinates = new Map<string, [number, number]>(
-  Object.entries(cityCoordinates).map(([name, coords]) => [foldAccents(name), coords])
+  Object.entries(CITY_COORDINATES).map(([name, coords]) => [foldAccents(name), coords])
 )
 
 export type TripMapPointType = 'origin' | 'destination' | 'charge'
@@ -32,7 +30,7 @@ export interface TripMapPoints {
   // 0041), so a resolved station is always placeable.
   unresolvedStopCount: number
   // The raw origin/destination string, when it didn't match the curated
-  // cityCoordinates.json lookup -- TripMap falls back to live geocoding
+  // cityCoordinates.ts lookup -- TripMap falls back to live geocoding
   // (nominatimGeocoding.ts) for these instead of just omitting the pin.
   // null when it resolved from the curated list (the common, fast path).
   unresolvedOrigin: string | null

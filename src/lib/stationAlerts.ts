@@ -4,44 +4,12 @@
 // existing public station_reports rows -- no new table or view.
 import { useEffect, useState } from 'react'
 import { supabase } from './supabaseClient'
+import { RECENT_FAILURE_HOURS, recentFailures } from '../../supabase/functions/_shared/recentFailures'
+import type { StationAlert } from '../../supabase/functions/_shared/recentFailures'
 
-export const RECENT_FAILURE_HOURS = 48
-
-export interface StationReportLite {
-  station_id: string
-  status: string
-  created_at: string
-}
-
-export interface StationAlert {
-  failures: number
-  lastFailureAt: string
-}
-
-export function recentFailures(reports: StationReportLite[], now: Date = new Date()): Map<string, StationAlert> {
-  const since = now.getTime() - RECENT_FAILURE_HOURS * 3600_000
-  const byStation = new Map<string, StationReportLite[]>()
-  for (const r of reports) {
-    if (new Date(r.created_at).getTime() < since) continue
-    const list = byStation.get(r.station_id) ?? []
-    list.push(r)
-    byStation.set(r.station_id, list)
-  }
-  const alerts = new Map<string, StationAlert>()
-  for (const [stationId, list] of byStation) {
-    list.sort((a, b) => b.created_at.localeCompare(a.created_at))
-    const lastFailure = list.find((r) => r.status === 'fallo')
-    if (!lastFailure) continue
-    // A "funcionó" newer than the last failure clears the alert; "ocupado" says nothing about it.
-    const workedSince = list.some((r) => r.status === 'funciono' && r.created_at > lastFailure.created_at)
-    if (workedSince) continue
-    alerts.set(stationId, {
-      failures: list.filter((r) => r.status === 'fallo').length,
-      lastFailureAt: lastFailure.created_at,
-    })
-  }
-  return alerts
-}
+export { RECENT_FAILURE_HOURS, recentFailures }
+export type { StationAlert }
+export type { StationReportLite } from '../../supabase/functions/_shared/recentFailures'
 
 let inflight: { at: number; promise: Promise<Map<string, StationAlert>> } | null = null
 

@@ -18,6 +18,7 @@ vi.mock('../context/UserPrefsContext', () => ({
 }))
 vi.mock('../lib/osrmRouting', () => ({
   fetchRoute: fetchRouteMock,
+  ROUTE_ATTRIBUTION: 'routes',
 }))
 vi.mock('../lib/nominatimGeocoding', () => ({
   geocodeCity: geocodeCityMock,

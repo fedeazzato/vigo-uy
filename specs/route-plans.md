@@ -18,10 +18,14 @@ energy. No paid API is added.
 - R2 Consumption: median kWh/100 km over public trips (>= 40 km, start and end
   SOC, every stop with `energy_kwh`) of the chosen model (or no model):
   `(start-end)% x battery + sum(stop energy_kwh)` / distance. Needs >= 3 such
-  trips, else the curated "ruta con aire" figure, 15 kWh/100 km. The form says
-  which one is used and the resulting range at 100%.
+  trips, else two figures (#302): 15 kWh/100 km in town (the curated "ruta con
+  aire" figure) and 17 on the road, a stretch being road from 60 km/h by the
+  map's own speed (OSRM `annotations=speed,distance`; without speeds all of it
+  is road). A community or typed figure counts for both. The form says which
+  one is used and the resulting range at 100% (the road's).
 - R3 Battery: gross capacity from charging.json (E2 44,94 kWh, E2+ 51,87 kWh).
-- R4 Route: OSRM road geometry; distance is the sum of the polyline.
+- R4 Route: OSRM road geometry (servers: specs/trip-map.md); distance is the sum
+  of the polyline.
   Candidate stations: WikiVigo stations within 10 km of the road (vertex snap);
   the detour counts both ways.
 - R5 Plan (greedy): from the current position, among the stations reachable
@@ -42,7 +46,11 @@ energy. No paid API is added.
 ## Files
 
 - `supabase/migrations/0057_route_plans.sql` (NOT applied)
-- `src/lib/routePlan.ts` (pure), `src/lib/routePlanData.ts` (network)
+- `supabase/functions/_shared/routePlan.ts` (pure: geometry, range, planner),
+  `reach.ts` (town and road), `recentFailures.ts`, `osrm.ts`, `geo.ts`: shared
+  with the Edge Function of specs/route-reach.md, so there is one planner
+- `src/lib/routePlan.ts` (re-exports it; community consumption, share link),
+  `src/lib/routePlanData.ts` (network)
 - `src/pages/RoutePlannerPage.tsx` + `.module.css`, route in `src/App.tsx`,
   link in `src/pages/RoutesPage.tsx`
 - `src/lib/tripMap.ts`: `lookupCityCoords` export
@@ -61,7 +69,8 @@ energy. No paid API is added.
 short/incomplete trips), community median vs fallback and per-model filter,
 range, geometry snapping, plan: no stop / furthest reachable / DC preference /
 failing skipped / detour + 10 km limit / multi-stop chain, share link
-round-trip and clamping.
+round-trip and clamping. `supabase/functions/_shared/reach.test.ts`: town and road
+(one figure for both = the same plan as before), stations near the road.
 
 ## Owner decisions
 

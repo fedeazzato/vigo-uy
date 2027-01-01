@@ -17,7 +17,7 @@ function collect(value: unknown, path: string, out: { path: string; value: unkno
 
 describe('curated data icons', () => {
   it('reads every data file', () => {
-    expect(Object.keys(FILES).length).toBeGreaterThan(10)
+    expect(Object.keys(FILES).length).toBeGreaterThanOrEqual(10)
   })
 
   it('every `icon` field is the name of a glyph', () => {

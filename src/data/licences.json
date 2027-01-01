@@ -184,6 +184,14 @@
           "licenceUrl": "https://www.openstreetmap.org/copyright",
           "sourceUrl": "https://operations.osmfoundation.org/policies/tiles/",
           "changes": "Ninguno: se descargan una vez y quedan guardadas en el auto."
+        },
+        {
+          "name": "Rutas por calles (planificador y mapas de viajes de WikiVigo)",
+          "version": "Servidores públicos de OSRM: FOSSGIS y, si no responde, el de demostración de OSRM",
+          "licence": "Datos: ODbL 1.0 («© colaboradores de OpenStreetMap»); OSRM: BSD de 2 cláusulas",
+          "licenceUrl": "https://www.openstreetmap.org/copyright",
+          "sourceUrl": "https://routing.openstreetmap.de/about.html",
+          "changes": "Ninguno: se pide la ruta entre dos lugares y se dibuja en el mapa."
         }
       ]
     },
