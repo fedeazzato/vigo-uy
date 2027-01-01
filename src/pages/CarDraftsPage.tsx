@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import AreaHeader from '../components/AreaHeader'
-import { DATA_PATH } from '../lib/hubSummary'
+import { DATA_PATH, DRAFTS_PATH } from '../lib/hubSummary'
 import { Marker, Popup, Polyline } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { Card, CardTitle, Alert, StatGrid, Skeleton } from '../components/UI'
@@ -15,20 +15,19 @@ import {
   describeDraft,
   draftCharges,
   draftRoute,
-  draftToTripState,
   fetchPendingDrafts,
   markDraft,
   nearestStation,
 } from '../lib/carTripDrafts'
-import { loadDraft, saveDraft } from '../lib/tripDraftStore'
 import { dotIcon } from '../lib/mapMarkerIcon'
+import { stayText } from '../lib/tripPublish'
 import type { CarTripDraftRow, ChargingStation } from '../types'
 import styles from './CarDraftsPage.module.css'
 import formStyles from '../styles/formControls.module.css'
 
 // "Borradores del auto" (specs/car-trip-drafts.md R3): trips the driver shared from the car land here as drafts, visible
-// only to the vehicle's members. Nothing is published from here: "Usar para registrar el viaje" fills the normal new-trip
-// form (D6), where the owner completes and saves it as any other trip. Before migration 0050 the fetch fails and the page
+// only to the vehicle's members. «Revisar y publicar» opens the trip's own page, where the owner sees what others will see and chooses
+// what to hide (specs/trip-publish.md). Before migration 0050 the fetch fails and the page
 // only says there is nothing to review.
 
 function DraftMap({
@@ -78,12 +77,9 @@ function DraftMap({
 }
 
 export default function CarDraftsPage() {
-  const navigate = useNavigate()
-  const { model: preferredModel } = useUserPrefs()
   const [drafts, setDrafts] = useState<CarTripDraftRow[] | null | undefined>(undefined)
   const [stations, setStations] = useState<ChargingStation[]>([])
   const [mapFor, setMapFor] = useState<CarTripDraftRow | null>(null)
-  const [confirmReplace, setConfirmReplace] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -99,20 +95,6 @@ export default function CarDraftsPage() {
       cancelled = true
     }
   }, [])
-
-  async function handleUse(row: CarTripDraftRow) {
-    // The trip form keeps one local draft; don't overwrite an unfinished trip without a second tap.
-    if (confirmReplace !== row.id && loadDraft() !== null) {
-      setConfirmReplace(row.id)
-      return
-    }
-    setBusy(row.id)
-    setError(null)
-    saveDraft(draftToTripState(row, stations, preferredModel ?? ''))
-    // Marking is best-effort: if it fails the draft simply stays in the list.
-    await markDraft(row.id, 'used')
-    void navigate('/viajes/nuevo')
-  }
 
   async function discard(row: CarTripDraftRow) {
     setBusy(row.id)
@@ -161,7 +143,7 @@ export default function CarDraftsPage() {
                   return (
                     <li key={i}>
                       <strong>{station?.name ?? 'Carga sin cargador identificado'}</strong>
-                      {[soc, minutes > 0 ? `${minutes} min` : null, chargeNote(c) || null]
+                      {[soc, minutes > 0 ? stayText(minutes) : null, chargeNote(c) || null]
                         .filter(Boolean)
                         .map((t) => ` · ${t}`)
                         .join('')}
@@ -170,20 +152,10 @@ export default function CarDraftsPage() {
                 })}
               </ul>
             )}
-            {confirmReplace === row.id && (
-              <Alert type="warning">
-                Tenés un viaje sin terminar en el formulario. Si seguís, se reemplaza por este borrador.
-              </Alert>
-            )}
             <div className={styles.actions}>
-              <button
-                type="button"
-                className={formStyles.submitBtnCompact}
-                disabled={busy !== null}
-                onClick={() => void handleUse(row)}
-              >
-                {confirmReplace === row.id ? 'Reemplazar y registrar' : 'Usar para registrar el viaje'}
-              </button>
+              <Link to={`${DRAFTS_PATH}/${row.id}`} className={styles.primary}>
+                Revisar y publicar
+              </Link>
               <button type="button" className={formStyles.backBtn} onClick={() => setMapFor(row)}>
                 Ver recorrido
               </button>
