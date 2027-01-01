@@ -209,9 +209,9 @@ Migration 0148. All of it asks for `codes_on` first; until then nothing below ha
 
 | Where | Text |
 |---|---|
-| «Antes de liberarlo» | ¿Qué hacemos con la licencia? · «Me llevo la licencia»: Vuelve a tu cuenta para usarla en otro auto. En este auto, las mejoras de Vigo dejan de funcionar la próxima vez que se prenda. Lo de fábrica sigue igual. · «La dejo en el auto»: Queda para la próxima cuenta que se conecte a este auto. Deja de ser tuya. |
+| «Antes de liberarlo» | ¿Qué hacemos con la licencia? · «Me llevo la licencia»: Vuelve a tu cuenta para usarla en otro auto. En este auto, las mejoras de Vigo dejan de funcionar la próxima vez que se prenda. Lo de fábrica sigue igual. · «La dejo en el auto»: Las mejoras de Vigo siguen por un tiempo en este auto. Para que no se detengan, la próxima cuenta tiene que conectarse. La licencia deja de ser tuya. |
 | The same, when somebody else of the family holds it | «La licencia vuelve a su dueño» instead of «Me llevo la licencia» |
-| «Tu auto se desconectó», and the license's page | La licencia volvió a tu cuenta. · «Dejarla en el auto» |
+| «Tu auto se desconectó», and the license's page | La licencia volvió a tu cuenta. · «Dejarla en el auto»: ¿Dejar la licencia en el auto? Para que las mejoras de Vigo funcionen en este auto, la próxima cuenta tiene que conectarse. La licencia deja de ser tuya. |
 | It is on another car by now | Esta licencia ya está en otro auto. |
 
 The «Instalador» line of «Antes de liberarlo» (the 30 days of 0111) is not shown once licenses are in use.

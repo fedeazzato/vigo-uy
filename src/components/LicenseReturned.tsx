@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Alert, Card, CardTitle } from './UI'
 import { confirmDialog } from '../lib/confirmDialog'
-import { leaveLicenseOnCar } from '../lib/carLicense'
+import { LEAVE_TAKEN_TEXT, leaveLicenseOnCar } from '../lib/carLicense'
 import styles from '../pages/SellCar.module.css'
 
 // «La licencia volvió a tu cuenta.» and «Dejarla en el auto» (specs/licenses.md, issue #270), on the page of «Tu auto se desconectó» and on the
@@ -12,7 +12,7 @@ export default function LicenseReturned({ license }: { license: string }) {
   const [error, setError] = useState<string | null>(null)
 
   async function leave() {
-    const question = '¿Dejar la licencia en el auto? Queda para la próxima cuenta que se conecte a este auto. Deja de ser tuya.'
+    const question = `¿Dejar la licencia en el auto? ${LEAVE_TAKEN_TEXT}`
     if (!(await confirmDialog(question, { confirmLabel: 'Dejarla en el auto', danger: true }))) return
     setBusy(true)
     setError(null)

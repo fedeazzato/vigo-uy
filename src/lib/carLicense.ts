@@ -122,7 +122,9 @@ export interface LicenseOption {
   text: string
 }
 
-const LEAVE_TEXT = 'Queda para la próxima cuenta que se conecte a este auto.'
+// The car's own text in «Desconectar» (vigo-hack#2105). Once the license was taken the car may have stopped, so that one does not say «siguen».
+const LEAVE_TEXT = 'Las mejoras de Vigo siguen por un tiempo en este auto. Para que no se detengan, la próxima cuenta tiene que conectarse.'
+export const LEAVE_TAKEN_TEXT = 'Para que las mejoras de Vigo funcionen en este auto, la próxima cuenta tiene que conectarse. La licencia deja de ser tuya.'
 const TAKE = 'Me llevo la licencia'
 const LEAVE = 'La dejo en el auto'
 
@@ -131,7 +133,7 @@ export function licenseOptions(l: MyCarLicense | null | undefined): LicenseOptio
   if (l?.state === 'taken') {
     return [
       { value: 'take', title: TAKE, text: 'Ya está en tu cuenta, para usarla en otro auto.' },
-      { value: 'leave', title: LEAVE, text: `${LEAVE_TEXT} Deja de ser tuya.` },
+      { value: 'leave', title: LEAVE, text: LEAVE_TAKEN_TEXT },
     ]
   }
   if (l?.state !== 'on_car') return null
@@ -139,11 +141,11 @@ export function licenseOptions(l: MyCarLicense | null | undefined): LicenseOptio
   return l.mine
     ? [
         { value: 'take', title: TAKE, text: `Vuelve a tu cuenta para usarla en otro auto. ${stops}` },
-        { value: 'leave', title: LEAVE, text: `${LEAVE_TEXT} Deja de ser tuya.` },
+        { value: 'leave', title: LEAVE, text: `${LEAVE_TEXT} La licencia deja de ser tuya.` },
       ]
     : [
         { value: 'take', title: 'La licencia vuelve a su dueño', text: `Vuelve a la cuenta de tu familia que la tiene, y le avisamos. ${stops}` },
-        { value: 'leave', title: LEAVE, text: `${LEAVE_TEXT} Deja de ser de quien la tiene, y le avisamos.` },
+        { value: 'leave', title: LEAVE, text: `${LEAVE_TEXT} La licencia deja de ser de quien la tiene, y le avisamos.` },
       ]
 }
 
