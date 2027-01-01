@@ -139,7 +139,7 @@ export default function TripMap({ trip, open, onClose }: TripMapProps) {
         {/* Stroke color comes from CSS (a theme token), not from Leaflet's
             color option, which only takes literal colors. */}
         {routeLine && (
-          <Polyline positions={routeLine} pathOptions={{ className: styles.routeLine, weight: 3 }} />
+          <Polyline positions={routeLine} className={styles.routeLine} pathOptions={{ weight: 3 }} />
         )}
         {allPoints.map((p, i) => (
           <Marker key={i} position={[p.lat, p.lng]} icon={dotIcon(POINT_COLOR[p.type])}>

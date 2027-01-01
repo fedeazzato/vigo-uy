@@ -403,7 +403,7 @@ export default function RoutePlannerPage() {
               effectiveTheme={effectiveTheme}
               emptyMessage=""
             >
-              <Polyline positions={result.route} pathOptions={{ className: styles.routeLine, weight: 3 }} />
+              <Polyline positions={result.route} className={styles.routeLine} pathOptions={{ weight: 3 }} />
               <Marker position={result.endpoints.origin} icon={dotIcon(POINT_COLOR.origin)}>
                 <Popup>
                   <PointDot kind="origin" />
