@@ -322,6 +322,21 @@ export interface CarTripDraftCharge {
   lon?: number
 }
 
+/** One drive of a shared journey: «Contract of drives» in specs/trip-publish.md. An absent key means unknown. */
+export interface CarTripDraftDrive {
+  started_at: number
+  ended_at: number
+  driving_s: number
+  distance_km: number
+  points: number
+  energy_kwh?: number
+  start_soc?: number
+  end_soc?: number
+  climate_pct?: number
+  temp_c?: number
+  temp_approx?: true
+}
+
 export interface CarTripDraft {
   client_id: string
   started_at: number
@@ -334,6 +349,8 @@ export interface CarTripDraft {
   avg_speed_kmh: number | null
   route: [number, number][]
   charges: CarTripDraftCharge[]
+  /** Only when the car sent it. */
+  drives?: CarTripDraftDrive[]
 }
 
 const CHARGE_END_REASONS = ['completa', 'limite', 'desenchufado', 'fallo', 'detenida', 'sin_datos']
@@ -437,6 +454,7 @@ const DRAFT_KEYS = [
   'avg_speed_kmh',
   'route',
   'charges',
+  'drives',
 ]
 const CHARGE_KEYS = [
   'started_at',
@@ -502,6 +520,53 @@ function parseDraftCharge(c: unknown): CarTripDraftCharge | null {
   return out
 }
 
+// key -> [minimum, maximum, whole number, needed]
+const DRIVE_NUMBERS: Record<string, [number, number, boolean, boolean]> = {
+  started_at: [0, Number.MAX_SAFE_INTEGER, true, true],
+  ended_at: [0, Number.MAX_SAFE_INTEGER, true, true],
+  driving_s: [1, 604800, true, true],
+  distance_km: [0, 5000, false, true],
+  points: [0, MAX_ROUTE_POINTS, true, true],
+  energy_kwh: [0, 1000, false, false],
+  start_soc: [0, 100, true, false],
+  end_soc: [0, 100, true, false],
+  climate_pct: [0, 100, true, false],
+  temp_c: [-40, 70, true, false],
+}
+
+/** The drives of a draft, by the rules of the contract (specs/trip-publish.md); null = bad_request. The database checks them again. */
+function parseDraftDrives(
+  raw: unknown,
+  draft: { started_at: number; ended_at: number; trip_count: number; distance_km: number; points: number }
+): CarTripDraftDrive[] | null {
+  if (!Array.isArray(raw) || raw.length !== draft.trip_count) return null
+  let from = draft.started_at
+  let points = 0
+  let km = 0
+  for (const item of raw as unknown[]) {
+    if (typeof item !== 'object' || item === null || Array.isArray(item)) return null
+    const o = item as Record<string, unknown>
+    for (const [key, value] of Object.entries(o)) {
+      if (key === 'temp_approx') {
+        if (value !== true || !('temp_c' in o)) return null
+        continue
+      }
+      if (!Object.keys(DRIVE_NUMBERS).includes(key)) return null
+      const [min, max, whole] = DRIVE_NUMBERS[key]
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) return null
+      if (whole && !Number.isInteger(value)) return null
+    }
+    if (Object.entries(DRIVE_NUMBERS).some(([key, [, , , needed]]) => needed && !(key in o))) return null
+    const drive = o as unknown as CarTripDraftDrive
+    if (drive.started_at < from || drive.ended_at < drive.started_at || drive.ended_at > draft.ended_at) return null
+    from = drive.ended_at
+    points += drive.points
+    km += drive.distance_km
+  }
+  if (points !== draft.points || Math.abs(km - draft.distance_km) > 0.1 * draft.trip_count + 1e-6) return null
+  return raw as CarTripDraftDrive[]
+}
+
 /** Validates the "draft" object of a trip_draft call; null = bad_request. Unknown keys are refused at every level. */
 export function parseTripDraft(raw: unknown): CarTripDraft | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null
@@ -533,7 +598,19 @@ export function parseTripDraft(raw: unknown): CarTripDraft | null {
     if (!parsedCharge) return null
     charges.push(parsedCharge)
   }
+  const drives =
+    o.drives === undefined
+      ? undefined
+      : parseDraftDrives(o.drives, {
+          started_at: o.started_at,
+          ended_at: o.ended_at,
+          trip_count: trips,
+          distance_km: dist,
+          points: route.length,
+        })
+  if (drives === null) return null
   return {
+    ...(drives && { drives }),
     client_id: o.client_id.toLowerCase(),
     started_at: o.started_at,
     ended_at: o.ended_at,

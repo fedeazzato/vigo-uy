@@ -1,9 +1,12 @@
 import { useState } from 'react'
-import { Card, Badge, RatingStars } from './UI'
+import { Card, Badge, RatingStars, StatGrid } from './UI'
 import { Icon } from './Icon'
 import { LabelGlyph } from './LabelGlyph'
 import ContentReactions from './ContentReactions'
 import TripMap from './TripMap'
+import { TripDrives, TripRouteInline } from './TripCarData'
+import { carFigures, isCarTrip } from '../lib/tripPublish'
+import { tripToStops } from '../lib/tripStops'
 import { formatDate } from '../lib/format'
 import type { Stop, StopType, TripLog } from '../types'
 import styles from './TripCard.module.css'
@@ -51,39 +54,6 @@ export function RouteMap({ stops }: RouteMapProps) {
   )
 }
 
-// Maps a community trip log onto the same Stop timeline the curated routes
-// use, so both render through RouteMap.
-function tripToStops(trip: TripLog): Stop[] {
-  const stops: Stop[] = [
-    {
-      type: 'origin',
-      name: trip.origin,
-      note:
-        trip.starting_charge_percentage != null ? `Salió con ${trip.starting_charge_percentage}%` : undefined,
-    },
-  ]
-  for (const cs of trip.charging_stops) {
-    const detailParts: string[] = []
-    if (cs.duration_minutes != null) detailParts.push(`${cs.duration_minutes} min`)
-    if (cs.energy_kwh != null) detailParts.push(`${cs.energy_kwh.toLocaleString('es-UY')} kWh`)
-    if (cs.cost_uyu != null) detailParts.push(`$${cs.cost_uyu.toLocaleString('es-UY')}`)
-    stops.push({
-      type: 'charge',
-      name: cs.name,
-      arrivalNote: cs.arrival_percentage != null ? `Llegó con ${cs.arrival_percentage}%` : undefined,
-      chargeDetail: detailParts.join(' · ') || undefined,
-      departureNote: cs.departure_percentage != null ? `Salió con ${cs.departure_percentage}%` : undefined,
-      note: cs.note || undefined,
-    })
-  }
-  stops.push({
-    type: 'destination',
-    name: trip.destination,
-    note: trip.ending_charge_percentage != null ? `Llegó con ${trip.ending_charge_percentage}%` : undefined,
-  })
-  return stops
-}
-
 // Sum of the recorded charge costs, or null when no stop has one.
 function tripChargeTotal(trip: TripLog): number | null {
   const costs = trip.charging_stops.map((cs) => cs.cost_uyu).filter((c): c is number => c != null)
@@ -101,8 +71,15 @@ interface TripDetailProps {
 export function TripDetail({ trip }: TripDetailProps) {
   const [mapOpen, setMapOpen] = useState(false)
   const chargeTotal = tripChargeTotal(trip)
+  const figures = carFigures(trip)
   return (
     <>
+      {isCarTrip(trip) && <TripRouteInline trip={trip} />}
+      {figures.length > 0 && (
+        <div className={styles.figures}>
+          <StatGrid stats={figures} />
+        </div>
+      )}
       <RouteMap stops={tripToStops(trip)} />
 
       <button type="button" className={styles.mapTrigger} onClick={() => setMapOpen(true)}>
@@ -110,6 +87,8 @@ export function TripDetail({ trip }: TripDetailProps) {
         Ver en mapa
       </button>
       <TripMap trip={trip} open={mapOpen} onClose={() => setMapOpen(false)} />
+
+      <TripDrives trip={trip} />
 
       {chargeTotal != null && (
         <p className={styles.routeChargeTotal}>
@@ -147,7 +126,7 @@ export function TripSummaryButton({ trip, expanded, onToggle }: TripSummaryButto
       </div>
       <div className={styles.summaryMeta}>
         {formatDate(trip.trip_date)} · {trip.origin} → {trip.destination}
-        {trip.distance_km != null && ` · ${trip.distance_km.toLocaleString('es-UY')} km`}
+        {trip.distance_km != null && ` · ${trip.distance_approx ? '≈ ' : ''}${trip.distance_km.toLocaleString('es-UY')} km`}
         {trip.rating != null && (
           <>
             {' · '}
@@ -185,6 +164,7 @@ export default function TripCard({ trip, authorName }: TripCardProps) {
             {trip.distance_km != null && (
               <span className={styles.routeDistance}>
                 <LabelGlyph name="distance" size={14} />
+                {trip.distance_approx && '≈ '}
                 {trip.distance_km.toLocaleString('es-UY')} km
               </span>
             )}

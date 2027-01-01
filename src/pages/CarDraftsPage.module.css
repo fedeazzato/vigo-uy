@@ -37,3 +37,7 @@
   border-radius: 50%;
   background: var(--accent);
 }
+
+.primary {
+  composes: primary from '../styles/buttons.module.css';
+}

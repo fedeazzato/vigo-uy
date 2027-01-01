@@ -1532,9 +1532,11 @@ export type Database = {
         Row: {
           avg_speed_kmh: number | null
           charges: NonNullable<Json>
+          choice: Json | null
           client_id: string
           device_id: string | null
           distance_km: number
+          drives: Json | null
           end_soc: number | null
           ended_at: string
           energy_kwh: number | null
@@ -1545,6 +1547,7 @@ export type Database = {
           started_at: string
           status: string
           trip_count: number
+          trip_id: string | null
           used_at: string | null
           vehicle_id: string
         }
@@ -1552,9 +1555,11 @@ export type Database = {
         Insert: {
           avg_speed_kmh?: number | null
           charges?: NonNullable<Json>
+          choice?: Json | null
           client_id: string
           device_id?: string | null
           distance_km: number
+          drives?: Json | null
           end_soc?: number | null
           ended_at: string
           energy_kwh?: number | null
@@ -1565,15 +1570,18 @@ export type Database = {
           started_at: string
           status?: string
           trip_count: number
+          trip_id?: string | null
           used_at?: string | null
           vehicle_id: string
         }
         Update: {
           avg_speed_kmh?: number | null
           charges?: NonNullable<Json>
+          choice?: Json | null
           client_id?: string
           device_id?: string | null
           distance_km?: number
+          drives?: Json | null
           end_soc?: number | null
           ended_at?: string
           energy_kwh?: number | null
@@ -1584,6 +1592,7 @@ export type Database = {
           started_at?: string
           status?: string
           trip_count?: number
+          trip_id?: string | null
           used_at?: string | null
           vehicle_id?: string
         }
@@ -3225,13 +3234,97 @@ export type Database = {
           },
         ]
       }
+      trip_hidden_places: {
+        Row: {
+          active: boolean
+          centers: NonNullable<Json>
+          created_at: string
+          id: string
+          km: number
+          lat: number
+          lng: number
+          vehicle_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          centers: NonNullable<Json>
+          created_at?: string
+          id?: string
+          km: number
+          lat: number
+          lng: number
+          vehicle_id: string
+        }
+        Update: {
+          active?: boolean
+          centers?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          km?: number
+          lat?: number
+          lng?: number
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_hidden_places_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_km_leaderboard"
+            referencedColumns: ["vehicle_id"]
+          },
+          {
+            foreignKeyName: "trip_hidden_places_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trip_hidden_uses: {
+        Row: {
+          place_id: string
+          trip_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          place_id: string
+          trip_id: string
+        }
+        Update: {
+          place_id?: string
+          trip_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_hidden_uses_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "trip_hidden_places"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trip_hidden_uses_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trip_logs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trip_logs: {
         Row: {
           average_speed_kmh: number | null
           charging_stops: NonNullable<Json>
+          climate_pct: number | null
+          consumption_kwh_100km: number | null
           created_at: string
           destination: string
+          distance_approx: boolean
           distance_km: number | null
+          drives: Json | null
           ending_charge_percentage: number | null
           hidden: boolean
           id: string
@@ -3239,6 +3332,8 @@ export type Database = {
           model: string | null
           notes: string | null
           origin: string
+          outside_temp_approx: boolean
+          outside_temp_c: number | null
           rating: number | null
           starting_charge_percentage: number | null
           title: string
@@ -3251,9 +3346,13 @@ export type Database = {
         Insert: {
           average_speed_kmh?: number | null
           charging_stops?: NonNullable<Json>
+          climate_pct?: number | null
+          consumption_kwh_100km?: number | null
           created_at?: string
           destination: string
+          distance_approx?: boolean
           distance_km?: number | null
+          drives?: Json | null
           ending_charge_percentage?: number | null
           hidden?: boolean
           id?: string
@@ -3261,6 +3360,8 @@ export type Database = {
           model?: string | null
           notes?: string | null
           origin: string
+          outside_temp_approx?: boolean
+          outside_temp_c?: number | null
           rating?: number | null
           starting_charge_percentage?: number | null
           title: string
@@ -3272,9 +3373,13 @@ export type Database = {
         Update: {
           average_speed_kmh?: number | null
           charging_stops?: NonNullable<Json>
+          climate_pct?: number | null
+          consumption_kwh_100km?: number | null
           created_at?: string
           destination?: string
+          distance_approx?: boolean
           distance_km?: number | null
+          drives?: Json | null
           ending_charge_percentage?: number | null
           hidden?: boolean
           id?: string
@@ -3282,6 +3387,8 @@ export type Database = {
           model?: string | null
           notes?: string | null
           origin?: string
+          outside_temp_approx?: boolean
+          outside_temp_c?: number | null
           rating?: number | null
           starting_charge_percentage?: number | null
           title?: string
@@ -3303,6 +3410,42 @@ export type Database = {
             columns: ["vehicle_id"]
             isOneToOne: false
             referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trip_routes: {
+        Row: {
+          end_hidden: boolean
+          has_gap: boolean
+          hidden_stops: number
+          lines: NonNullable<Json>
+          start_hidden: boolean
+          trip_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          end_hidden?: boolean
+          has_gap?: boolean
+          hidden_stops?: number
+          lines?: NonNullable<Json>
+          start_hidden?: boolean
+          trip_id: string
+        }
+        Update: {
+          end_hidden?: boolean
+          has_gap?: boolean
+          hidden_stops?: number
+          lines?: NonNullable<Json>
+          start_hidden?: boolean
+          trip_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_routes_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: true
+            referencedRelation: "trip_logs"
             referencedColumns: ["id"]
           },
         ]
@@ -5134,6 +5277,12 @@ export type Database = {
         Args: { p_role: string; p_user: string }
         Returns: undefined
       }
+      trip_hidden_place_forget: { Args: { p_place: string }; Returns: Json }
+      trip_publish: {
+        Args: { p_choice: Json; p_draft: string; p_fields: Json; p_fingerprint: string }
+        Returns: Json
+      }
+      trip_publish_preview: { Args: { p_choice: Json; p_draft: string }; Returns: Json }
       unaccent: { Args: { "": string }; Returns: string }
       vault_restore_sweep: {
         Args: Record<PropertyKey, never>
