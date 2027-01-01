@@ -161,9 +161,6 @@
   color: var(--accent-text);
   cursor: pointer;
 }
-.link:hover {
-  text-decoration: underline;
-}
 
 .only {
   display: inline-flex;
