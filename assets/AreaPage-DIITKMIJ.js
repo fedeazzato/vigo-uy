@@ -1,1 +1,0 @@
-import{t as e}from"./AreaHeader-8OlZd_yO.js";import{fn as t}from"./index-jVHQSPPD.js";import{t as n}from"./vendor-react-CBnRBgFJ.js";var r=n();function i({title:n,subtitle:i,children:a}){return(0,r.jsxs)(`div`,{children:[(0,r.jsx)(e,{title:n,subtitle:i,as:`h2`,areas:!0}),(0,r.jsx)(t,{level:3,children:a})]})}export{i as t};
