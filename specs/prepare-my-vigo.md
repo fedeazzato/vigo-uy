@@ -50,7 +50,7 @@ and keeps that code out of every screen and log.
   1. the header;
   2. the disclaimer with an "acepto" checkbox;
   3. once accepted: what you need (the car on and in P, a Windows PC, a USB-C cable to the LEFT console port);
-  4. step 1, find the PDSN (Ajustes > Información del vehículo > Acerca del IVI > "Número de serie PDSN"), with the input and its picture (D5);
+  4. step 1, find the PDSN (Ajustes > Información del vehículo, or only «Información» on a car that already has the installer's Spanish texts, #287 > Acerca del IVI > "Número de serie PDSN"), with the input and its picture (D5);
   5. step 2, open the engineering menu (Ajustes > Sistema, tap the software-version line about 7 times), with the Factory code and two pictures (the row to tap, the password box);
   6. step 3, choose «ADB» in the first row («USB/ADB切换») of the engineering page, with the Master code and its picture (the picture from the car (2026-12-04) shows a USB / ADB choice, not an «adb开启» switch);
   7. step 4, download and run the installer;
