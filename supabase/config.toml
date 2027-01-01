@@ -419,6 +419,11 @@ verify_jwt = true
 [functions.place-link]
 verify_jwt = true
 
+# «¿Llego a…?» from the car (specs/route-reach.md, #302): a town, a rounded position and the battery go in, nothing of them is kept. The car
+# has no session; the limits live in migration 0156.
+[functions.route-reach]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327
